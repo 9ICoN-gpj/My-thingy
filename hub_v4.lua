@@ -91,6 +91,9 @@ local LangData = {
 		opt_fullbright = "Полная яркость",
 		opt_nofog = "Убрать туман",
 		opt_nokillerzoom = "Убрать зум на киллера",
+		sub_zoom_align = "Откл. Camera.Align",
+		sub_zoom_fov = "Блок зума FOV",
+		sub_zoom_basefov = "Базовый FOV",
 		opt_limbalert = "Тревога конечностей",
 		sub_limbpct = "Порог тревоги",
 		sub_limbalways = "Показывать всегда",
@@ -244,6 +247,9 @@ local LangData = {
 		opt_fullbright = "Fullbright",
 		opt_nofog = "No Fog",
 		opt_nokillerzoom = "No Killer Cam Zoom",
+		sub_zoom_align = "Disable Camera.Align",
+		sub_zoom_fov = "Block FOV Zoom",
+		sub_zoom_basefov = "Base FOV",
 		opt_limbalert = "Limb Health Alert",
 		sub_limbpct = "Alert Threshold",
 		sub_limbalways = "Always Show",
@@ -397,6 +403,9 @@ local LangData = {
 		opt_fullbright = "Повна яскравість",
 		opt_nofog = "Прибрати туман",
 		opt_nokillerzoom = "Прибрати зум на кілера",
+		sub_zoom_align = "Вимк. Camera.Align",
+		sub_zoom_fov = "Блок зуму FOV",
+		sub_zoom_basefov = "Базовий FOV",
 		opt_limbalert = "Тривога кінцівок",
 		sub_limbpct = "Поріг тривоги",
 		sub_limbalways = "Показувати завжди",
@@ -542,9 +551,9 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Яркость, Зум, Конечности", en = "Radar, Bright, Zoom, Limbs", uk = "Радар, Яскравість, Зум, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка: показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ бежит к тебе, ▼ уходит) и активный ночной ивент / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает флаг Fearless, глушит ивенты Seen/PreChase/Peak и режет принудительный поворот/приближение камеры на киллера (не ломая Glory Kill).\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
-			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless flag, suppresses Seen/PreChase/Peak events, and blocks forced camera snap/zoom onto the Killer (without breaking Glory Kill).\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
-			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless, глушить Seen/PreChase/Peak і блокує примусовий поворот/наближення камери на кілера (не ламаючи Glory Kill).\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка: показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ бежит к тебе, ▼ уходит) и активный ночной ивент / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт наводки камеры CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: не даёт камере резко приближаться при виде киллера (не ломая Glory Kill).\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
+			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: prevents forced zoom-in when spotting the Killer (without breaking Glory Kill).\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
+			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: не дає камері різко наближатися при погляді на кілера (не ламаючи Glory Kill).\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
 		},
 	},
 	{
@@ -673,6 +682,9 @@ local Config = {
 	fullbright = false,
 	noFog = false,
 	noKillerZoom = false,
+	noZoomDisableAlign = true,
+	noZoomLockFov = true,
+	noZoomBaseFov = 70,
 	limbAlert = false,
 	limbAlertPct = 30,
 	limbAlwaysShow = false,
@@ -750,83 +762,8 @@ local function isPlayerInFinisher()
 		or (ufin and ufin:IsA("BoolValue") and ufin.Value == true)
 end
 
--- Единый безопасный __namecall хук (не наслаивается при перезапуске скрипта)
-local LiveRemoteLogFn = nil
-
-local function ensureNamecallHook()
-	if not (hookmetamethod and getnamecallmethod) then return false end
-	if _G.__CsNamecallInstalled then return true end
-	local ok = pcall(function()
-		local oldNamecall
-		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
-			local cb = _G.__CsNamecallActive
-			if cb then
-				local method = getnamecallmethod()
-				local action, overrideRet = cb(oldNamecall, self, method, ...)
-				if action == "block" then
-					return nil
-				elseif action == "replace" then
-					return overrideRet
-				end
-			end
-			return oldNamecall(self, ...)
-		end)
-		_G.__CsNamecallInstalled = true
-	end)
-	return ok
-end
-
-local function updateNamecallDispatcher()
-	if State.unloaded then
-		_G.__CsNamecallActive = nil
-		return
-	end
-	local wantBlock = Config.noKillerZoom == true
-	local wantLog = LiveRemoteLogFn ~= nil
-	if not wantBlock and not wantLog then
-		_G.__CsNamecallActive = nil
-		return
-	end
-	ensureNamecallHook()
-	_G.__CsNamecallActive = function(oldNamecall, self, method, ...)
-		if method == "FireServer" and typeof(self) == "Instance" and self:IsA("RemoteEvent") then
-			local nm = self.Name
-			if LiveRemoteLogFn then
-				if nm == "Parry" or nm == "Parried" or nm == "PerfectParry" or nm == "Seen"
-					or nm == "UnSeen" or nm == "PreChase" or nm == "EndChase" or nm == "Peak"
-					or nm == "MeleeHit" or nm == "Hit" or nm == "SwingFeedback" or nm == "Push" or nm == "PromptEvent" then
-					local args = { ... }
-					task.defer(function()
-						if LiveRemoteLogFn then
-							LiveRemoteLogFn(nm, args)
-						end
-					end)
-				end
-			end
-			if Config.noKillerZoom and (nm == "Seen" or nm == "UnSeen" or nm == "PreChase" or nm == "Peak") then
-				return "block"
-			end
-		elseif Config.noKillerZoom and method == "Create" and self == Tween then
-			local target, tInfo, props = ...
-			if target and target == Workspace.CurrentCamera and type(props) == "table" and not isPlayerInFinisher() then
-				-- Блокируем принудительный поворот камеры на киллера и резкий зум FOV (< 62)
-				local hasCamSnap = props.CFrame ~= nil
-				local hasZoomIn = (type(props.FieldOfView) == "number" and props.FieldOfView < 62)
-				if hasCamSnap or hasZoomIn then
-					if LiveRemoteLogFn then
-						local infoStr = (hasCamSnap and "CFrame " or "") .. (hasZoomIn and ("FOV=" .. tostring(props.FieldOfView)) or "")
-						task.defer(function()
-							if LiveRemoteLogFn then LiveRemoteLogFn("BLOCKED_CAM_TWEEN", { infoStr }) end
-						end)
-					end
-					-- Возвращаем настоящий пустой Tween, чтобы скрипт игры не упал с ошибкой на :Play() / .Completed
-					return "replace", oldNamecall(self, target, TweenInfo.new(0.01), {})
-				end
-			end
-		end
-		return nil
-	end
-end
+-- Сброс старого __namecall хука от предыдущих версий (чтобы не просаживал FPS)
+_G.__CsNamecallActive = nil
 
 local ControlRegistry = {}
 local function bindControl(cfgKey, handle)
@@ -886,16 +823,17 @@ local function getVisiblePart(item)
 	if item:IsA("BasePart") then
 		return item.Transparency < 0.99 and item or nil
 	end
-	local preferred = item:FindFirstChild("HumanoidRootPart")
-		or item:FindFirstChild("Main")
+	local preferred = item:FindFirstChild("Main")
 		or item:FindFirstChild("Handle")
+		or item:FindFirstChild("HumanoidRootPart")
 		or (item:IsA("Model") and item.PrimaryPart)
-	if preferred and preferred:IsA("BasePart") and preferred.Transparency < 0.99 then
-		return preferred
+	if preferred and preferred:IsA("BasePart") then
+		-- Если главный узел существует, но уже скрыт (лут подобран) — не перебираем десятки MeshPart через GetDescendants
+		return preferred.Transparency < 0.99 and preferred or nil
 	end
-	for _, d in ipairs(item:GetDescendants()) do
-		if d:IsA("BasePart") and d.Transparency < 0.99 then
-			return d
+	for _, ch in ipairs(item:GetChildren()) do
+		if ch:IsA("BasePart") and ch.Transparency < 0.99 then
+			return ch
 		end
 	end
 	return nil
@@ -922,32 +860,44 @@ local function isRealPlayerCharacter(model)
 	return false
 end
 
+local friendlyNpcCache = setmetatable({}, { __mode = "k" })
+
 local function isFriendlyNpc(model)
 	if not model then return true end
+	local cached = friendlyNpcCache[model]
+	if cached ~= nil then return cached end
+
+	local res = false
 	if model:GetAttribute("ProtectedKeeper") == true or model:GetAttribute("BanditQuestGiver") == true then
-		return true
-	end
-	local nm = model.Name
-	if nm == "Dealer" or nm == "SeasonKeeper" or nm == "Shopkeeper" or nm == "DistressedQuestNPC" then
-		return true
-	end
-	local low = string.lower(nm)
-	if low:find("dealer", 1, true) or low:find("trader", 1, true) or low:find("shop", 1, true)
-		or low:find("merchant", 1, true) or low:find("vendor", 1, true) or low:find("pass", 1, true)
-		or low:find("season", 1, true) or low:find("quest", 1, true) or low:find("keeper", 1, true)
-		or low:find("guide", 1, true) or low:find("reward", 1, true) or low:find("lobby", 1, true) then
-		return true
-	end
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("Dialog") then
-			return true
+		res = true
+	else
+		local nm = model.Name
+		if nm == "Dealer" or nm == "SeasonKeeper" or nm == "Shopkeeper" or nm == "DistressedQuestNPC" then
+			res = true
+		else
+			local low = string.lower(nm)
+			if low:find("dealer", 1, true) or low:find("trader", 1, true) or low:find("shop", 1, true)
+				or low:find("merchant", 1, true) or low:find("vendor", 1, true) or low:find("pass", 1, true)
+				or low:find("season", 1, true) or low:find("quest", 1, true) or low:find("keeper", 1, true)
+				or low:find("guide", 1, true) or low:find("reward", 1, true) or low:find("lobby", 1, true) then
+				res = true
+			else
+				local map = Workspace:FindFirstChild("Map")
+				if map and model:IsDescendantOf(map) then
+					res = true
+				else
+					for _, d in ipairs(model:GetDescendants()) do
+						if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("Dialog") then
+							res = true
+							break
+						end
+					end
+				end
+			end
 		end
 	end
-	local map = Workspace:FindFirstChild("Map")
-	if map and model:IsDescendantOf(map) then
-		return true
-	end
-	return false
+	friendlyNpcCache[model] = res
+	return res
 end
 
 local function isBanditModel(model)
@@ -999,13 +949,20 @@ local function isMimicModel(model)
 	return false
 end
 
+local npcCacheTime = 0
+local npcCacheList = {}
+
 local function collectNpcModels()
+	local now = os.clock()
+	if (now - npcCacheTime) < 0.2 then
+		return npcCacheList
+	end
+	npcCacheTime = now
 	local models = {}
 	local seen = {}
-	local function scanContainer(container, deep)
+	local function scanContainer(container)
 		if not container then return end
-		local list = deep and container:GetDescendants() or container:GetChildren()
-		for _, ch in ipairs(list) do
+		for _, ch in ipairs(container:GetChildren()) do
 			if ch:IsA("Model") and not seen[ch] and not isRealPlayerCharacter(ch) then
 				if ch:FindFirstChildOfClass("Humanoid") or ch:FindFirstChild("HumanoidRootPart") then
 					seen[ch] = true
@@ -1015,10 +972,11 @@ local function collectNpcModels()
 		end
 	end
 
-	scanContainer(Workspace:FindFirstChild("Characters"), false)
-	scanContainer(Workspace:FindFirstChild("NPCs"), true)
-	scanContainer(Workspace:FindFirstChild("Enemies"), true)
-	scanContainer(Workspace:FindFirstChild("Entities"), true)
+	scanContainer(Workspace:FindFirstChild("Characters"))
+	scanContainer(Workspace:FindFirstChild("NPCs"))
+	scanContainer(Workspace:FindFirstChild("Enemies"))
+	scanContainer(Workspace:FindFirstChild("Entities"))
+	npcCacheList = models
 	return models
 end
 
@@ -2472,7 +2430,7 @@ local function createLootEsp(opts)
 		local myToken = token
 		task.spawn(function()
 			while isActive and token == myToken and not State.unloaded do
-				task.wait(0.25)
+				task.wait(opts.interval or 0.35)
 				if not (isActive and token == myToken and not State.unloaded) then break end
 				sync()
 			end
@@ -2629,7 +2587,7 @@ local function createEntityEsp(opts)
 		local myToken = token
 		task.spawn(function()
 			while isActive and token == myToken and not State.unloaded do
-				task.wait(0.25)
+				task.wait(opts.interval or 0.35)
 				if not (isActive and token == myToken and not State.unloaded) then break end
 				sync()
 			end
@@ -2691,6 +2649,7 @@ ESP.skillTower = createEntityEsp({
 })
 
 ESP.killer = createEntityEsp({
+	interval = 0.2,
 	getLabel = function() return T("esp_killer") end,
 	getColors = function() return Color3.fromRGB(255, 65, 65), Color3.fromRGB(255, 160, 160) end,
 	getTargets = function() return getCharacterTargets("Monster") end,
@@ -3125,11 +3084,14 @@ local function readPartLimbPct(part)
 		local maxObj = part:FindFirstChild("MaxHealth") or part:FindFirstChild("MaxHP")
 		return extractPctFromNum(valObj.Value, maxObj and maxObj:IsA("ValueBase") and maxObj.Value or nil)
 	end
-	-- 3. Процент в BillboardGui / TextLabel на конечности (когда активен бинт)
-	for _, d in ipairs(part:GetDescendants()) do
-		if d:IsA("TextLabel") and d.Text ~= "" then
-			local num = tonumber(d.Text:match("(%d+)%%"))
-			if num then return math.clamp(num, 0, 100) end
+	-- 3. Процент в BillboardGui на конечности (без тяжелого GetDescendants по мешам)
+	for _, ch in ipairs(part:GetChildren()) do
+		if ch:IsA("BillboardGui") or ch:IsA("SurfaceGui") then
+			local lbl = ch:FindFirstChildWhichIsA("TextLabel", true)
+			if lbl and lbl.Text ~= "" then
+				local num = tonumber(lbl.Text:match("(%d+)%%"))
+				if num then return math.clamp(num, 0, 100) end
+			end
 		end
 	end
 	return nil
@@ -3256,11 +3218,7 @@ do
 			if not Config.limbAlert then
 				limbFrame.Visible = false
 			else
-				local now = os.clock()
-				if #cachedLimbTables == 0 and (now - lastLimbGcScan) > 8 then
-					lastLimbGcScan = now
-					task.spawn(scanLimbGcTables)
-				end
+				-- Не дёргаем getgc в цикле (устраняет фризы)
 
 				local results, hasData = readAllLimbsHealth()
 				if not results then
@@ -3911,18 +3869,71 @@ local function setNoFog(enabled)
 	end
 end
 
--- === NO KILLER CAM ZOOM (FEARLESS + SEEN/PRECHASE/PEAK + ПЕРЕХВАТ CAMERA TWEEN) ===
+-- === NO KILLER CAM ZOOM (0% НАГРУЗКИ НА FPS: ALIGN + FOV LOCK + FEARLESS + SEEN/PEAK) ===
 local cameraConfigTables = {}
+local cameraTablesScanned = false
 local disabledZoomConns = {}
 local origFearless = nil
+local fearlessConn = nil
+local fovLockConn = nil
+local disabledAlignScript = nil
+
+local function setCameraAlignDisabled(disable)
+	local char = localPlayer and localPlayer.Character
+	local cm = char and char:FindFirstChild("CameraModule")
+	local align = cm and cm:FindFirstChild("Align")
+	if disable then
+		if align and align:IsA("LocalScript") and not align.Disabled then
+			pcall(function() align.Disabled = true end)
+			disabledAlignScript = align
+		end
+	else
+		if disabledAlignScript and disabledAlignScript.Parent then
+			pcall(function() disabledAlignScript.Disabled = false end)
+		elseif align and align:IsA("LocalScript") and align.Disabled then
+			pcall(function() align.Disabled = false end)
+		end
+		disabledAlignScript = nil
+	end
+end
+
+local function updateFovLockLoop()
+	local wantLock = Config.noKillerZoom and Config.noZoomLockFov and not State.unloaded
+	if wantLock then
+		if not fovLockConn then
+			fovLockConn = RunService.RenderStepped:Connect(function()
+				if State.unloaded or not (Config.noKillerZoom and Config.noZoomLockFov) then return end
+				local c = Workspace.CurrentCamera
+				if c and not isPlayerInFinisher() then
+					local minFov = Config.noZoomBaseFov or 70
+					if c.FieldOfView < (minFov - 1.5) then
+						c.FieldOfView = minFov
+					end
+				end
+			end)
+		end
+	else
+		if fovLockConn then
+			fovLockConn:Disconnect()
+			fovLockConn = nil
+		end
+	end
+end
 
 local function applyFearlessState(enabled)
+	if fearlessConn then pcall(function() fearlessConn:Disconnect() end) fearlessConn = nil end
 	local st = getPlayerStatsFolder()
 	local fl = st and st:FindFirstChild("Fearless")
 	if not (fl and fl:IsA("BoolValue")) then return end
 	if enabled then
 		if origFearless == nil then origFearless = fl.Value end
 		if fl.Value ~= true then pcall(function() fl.Value = true end) end
+		fearlessConn = fl:GetPropertyChangedSignal("Value"):Connect(function()
+			if Config.noKillerZoom and not State.unloaded and fl.Value ~= true then
+				pcall(function() fl.Value = true end)
+			end
+		end)
+		addConn(fearlessConn)
 	else
 		if origFearless ~= nil then
 			pcall(function() fl.Value = origFearless end)
@@ -3931,7 +3942,9 @@ local function applyFearlessState(enabled)
 	end
 end
 
-local function scanCameraDebTables()
+local function scanCameraDebTablesOnce()
+	if cameraTablesScanned then return end
+	cameraTablesScanned = true
 	table.clear(cameraConfigTables)
 	if not getgc then return end
 	pcall(function()
@@ -3973,13 +3986,14 @@ end
 
 local function setNoKillerZoom(enabled)
 	Config.noKillerZoom = enabled == true
-	updateNamecallDispatcher()
 	toggleSeenRemoteConns(Config.noKillerZoom)
 	applyFearlessState(Config.noKillerZoom)
+	setCameraAlignDisabled(Config.noKillerZoom and Config.noZoomDisableAlign)
+	updateFovLockLoop()
 
 	if Config.noKillerZoom then
 		task.spawn(function()
-			scanCameraDebTables()
+			scanCameraDebTablesOnce()
 			for _, t in ipairs(cameraConfigTables) do
 				pcall(function() t.CameraDeb = true end)
 			end
@@ -3988,25 +4002,8 @@ local function setNoKillerZoom(enabled)
 		for _, t in ipairs(cameraConfigTables) do
 			pcall(function() t.CameraDeb = false end)
 		end
-		table.clear(cameraConfigTables)
 	end
 end
-
-task.spawn(function()
-	while not State.unloaded do
-		task.wait(0.25)
-		if Config.noKillerZoom then
-			applyFearlessState(true)
-			if #cameraConfigTables == 0 then scanCameraDebTables() end
-			for _, t in ipairs(cameraConfigTables) do
-				if rawget(t, "CameraDeb") == false then
-					pcall(function() t.CameraDeb = true end)
-				end
-			end
-			toggleSeenRemoteConns(true)
-		end
-	end
-end)
 
 -- === GAMEPLAY: INSTANT PICKUP, AUTO COLLECT & AFK AUTO FARM ===
 local CollectionHoldTime = nil
@@ -4493,8 +4490,14 @@ if localPlayer then
 				applySprintDrainState()
 			end
 			if Config.noKillerZoom then
+				cameraTablesScanned = false
 				applyFearlessState(true)
-				scanCameraDebTables()
+				setCameraAlignDisabled(Config.noZoomDisableAlign)
+				toggleSeenRemoteConns(true)
+				scanCameraDebTablesOnce()
+				for _, t in ipairs(cameraConfigTables) do
+					pcall(function() t.CameraDeb = true end)
+				end
 			end
 		end)
 	end))
@@ -4616,7 +4619,19 @@ do
 
 	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) setFullbright(v) end))
 	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) setNoFog(v) end))
-	bindControl("noKillerZoom", UI.MakeCheck(gWorld, "opt_nokillerzoom", false, function(v) setNoKillerZoom(v) end))
+	local zoomCheck = bindControl("noKillerZoom", UI.MakeCheck(gWorld, "opt_nokillerzoom", false, function(v) setNoKillerZoom(v) end))
+	local zoomSet = UI.MakeBooleanSettings(zoomCheck.Frame)
+	bindControl("noZoomDisableAlign", UI.MakeCheck(zoomSet, "sub_zoom_align", Config.noZoomDisableAlign, function(v)
+		Config.noZoomDisableAlign = v
+		setCameraAlignDisabled(Config.noKillerZoom and v)
+	end))
+	bindControl("noZoomLockFov", UI.MakeCheck(zoomSet, "sub_zoom_fov", Config.noZoomLockFov, function(v)
+		Config.noZoomLockFov = v
+		updateFovLockLoop()
+	end))
+	bindControl("noZoomBaseFov", UI.MakeSlider(zoomSet, "sub_zoom_basefov", 65, 100, Config.noZoomBaseFov, "", function(v)
+		Config.noZoomBaseFov = v
+	end))
 
 	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
 		Config.limbAlert = v
@@ -4965,87 +4980,10 @@ do
 					end
 				end)
 
-				if _getconstants and _getupvalues then
-					local char = localPlayer and localPlayer.Character
-					local function fmtUpval(uv)
-						local tv = typeof(uv)
-						if tv == "Instance" then
-							local ex = uv:IsA("ValueBase") and ("=" .. tostring(uv.Value)) or ""
-							return uv.Name .. "[" .. uv.ClassName .. "]" .. ex
-						elseif tv == "table" then
-							local ks = {}
-							for k, val in pairs(uv) do
-								table.insert(ks, tostring(k) .. "=" .. ((type(val) == "number" or type(val) == "boolean") and tostring(val) or type(val)))
-								if #ks >= 4 then break end
-							end
-							return "{" .. table.concat(ks, ",") .. "}"
-						elseif tv == "number" then
-							return string.format("%.2f", uv)
-						elseif tv == "boolean" or tv == "string" then
-							return tostring(uv)
-						end
-						return tv
-					end
-
-					local cHits = 0
-					pcall(function()
-						for _, fn in ipairs(getgc(false)) do
-							if type(fn) == "function" and _islclosure(fn) then
-								local okE, env = pcall(_getfenv, fn)
-								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
-								local inChar = scr and typeof(scr) == "Instance" and char and scr:IsDescendantOf(char)
-								if inChar then
-									local okC, cs = pcall(_getconstants, fn)
-									if okC and type(cs) == "table" then
-										local hitStrs = {}
-										for _, c in pairs(cs) do
-											if type(c) == "string" then
-												local lc = string.lower(c)
-												if lc:find("stam") or lc:find("sprint") or lc:find("energy") or lc:find("parry")
-													or lc:find("seen") or lc:find("prechase") or lc:find("cameradeb") or lc:find("swing") then
-													table.insert(hitStrs, c)
-												end
-											end
-										end
-										if #hitStrs > 0 then
-											cHits = cHits + 1
-											if cHits <= 20 then
-												local uvs = {}
-												local okU, us = pcall(_getupvalues, fn)
-												if okU and type(us) == "table" then
-													for ui, uv in pairs(us) do
-														table.insert(uvs, tostring(ui) .. ":" .. fmtUpval(uv))
-														if #uvs >= 14 then break end
-													end
-												end
-												scanLog("  FN[" .. scr.Name .. "] C={" .. table.concat(hitStrs, ",") .. "} U={" .. table.concat(uvs, "; ") .. "}")
-											end
-										end
-									end
-								end
-							end
-						end
-					end)
-				end
-				scanLog("\n=== 7. LIMB HEALTH & BANDAGE AUDIT ===")
+				scanLog("\n=== 7. CAMERA ZOOM, BANDAGE & LIMBS AUDIT (FAST) ===")
 				pcall(function()
 					local char = localPlayer and localPlayer.Character
 					if char then
-						scanLog("  CharAttrs:" .. scanFmtAttrs(char))
-						for _, pn in ipairs({ "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do
-							local p = char:FindFirstChild(pn)
-							if p then
-								local kids = {}
-								for _, k in ipairs(p:GetChildren()) do
-									if k:IsA("ValueBase") then
-										table.insert(kids, k.Name .. "=" .. tostring(k.Value))
-									elseif k:IsA("BillboardGui") or k:IsA("SurfaceGui") then
-										table.insert(kids, k.Name .. "[" .. k.ClassName .. "]")
-									end
-								end
-								scanLog("  LIMB " .. pn .. scanFmtAttrs(p) .. (#kids > 0 and (" kids={" .. table.concat(kids, ", ") .. "}") or ""))
-							end
-						end
 						local hum = char:FindFirstChildOfClass("Humanoid")
 						if hum then scanLog("  HumAttrs:" .. scanFmtAttrs(hum)) end
 						if localPlayer then scanLog("  PlrAttrs:" .. scanFmtAttrs(localPlayer)) end
@@ -5063,35 +5001,58 @@ do
 								end
 							end
 						end
-						local mods = ReplicatedStorage:FindFirstChild("Modules")
-						if mods then
-							local mNames = {}
-							for _, m in ipairs(mods:GetChildren()) do table.insert(mNames, m.Name) end
-							scanLog("  RS.Modules: " .. table.concat(mNames, ", "))
+					end
+
+					local mods = ReplicatedStorage:FindFirstChild("Modules")
+					if mods then
+						local mNames = {}
+						for _, m in ipairs(mods:GetChildren()) do table.insert(mNames, m.Name) end
+						scanLog("  RS.Modules: " .. table.concat(mNames, ", "))
+					end
+
+					local ps = localPlayer and localPlayer:FindFirstChild("PlayerScripts")
+					if ps then
+						local psNames = {}
+						for _, ch in ipairs(ps:GetChildren()) do
+							if ch.Name ~= "PlayerModule" and ch.Name ~= "RbxCharacterSounds" and ch.Name ~= "PlayerScriptsLoader" then
+								table.insert(psNames, ch.Name .. "[" .. ch.ClassName .. "]")
+							end
 						end
-						-- Ищем функции Bandage и зума камеры (Seen/Fearless/Limb) по всем клиентским скриптам
-						if _getconstants and _getupvalues then
-							local zHits = 0
-							for _, fn in ipairs(getgc(false)) do
-								if type(fn) == "function" and _islclosure(fn) then
-									local okE, env = pcall(_getfenv, fn)
-									local scr = okE and type(env) == "table" and rawget(env, "script") or nil
-									if scr and typeof(scr) == "Instance" and not scr:IsDescendantOf(CoreGui) then
-										local okC, cs = pcall(_getconstants, fn)
-										if okC and type(cs) == "table" then
-											local hs = {}
-											for _, c in pairs(cs) do
-												if type(c) == "string" then
-													local lc = string.lower(c)
-													if lc:find("limb") or lc:find("fearless") or lc == "seen" or lc == "prechase"
-														or lc == "peak" or lc:find("monsterisnear") or lc:find("bandage") then
-														table.insert(hs, c)
-													end
+						scanLog("  PlayerScripts: " .. table.concat(psNames, ", "))
+					end
+				end)
+
+				-- Один быстрый проход по getgc(false) с паузами каждые 1000 элементов (без фриза!)
+				if _getconstants then
+					local okF, fns = pcall(getgc, false)
+					if okF and type(fns) == "table" then
+						local hits = 0
+						local seenScr = {}
+						for i, fn in ipairs(fns) do
+							if i % 1000 == 0 then task.wait() end
+							if type(fn) == "function" and _islclosure(fn) then
+								local okE, env = pcall(_getfenv, fn)
+								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
+								if scr and typeof(scr) == "Instance" and not scr:IsDescendantOf(CoreGui) then
+									local okC, cs = pcall(_getconstants, fn)
+									if okC and type(cs) == "table" then
+										local hs = {}
+										for _, c in pairs(cs) do
+											if type(c) == "string" then
+												local lc = string.lower(c)
+												if lc:find("limb") or lc == "seen" or lc == "prechase" or lc == "peak"
+													or lc:find("fearless") or lc:find("fieldofview") or lc:find("monsterisnear")
+													or lc:find("bandage") or lc:find("align") then
+													table.insert(hs, c)
 												end
 											end
-											if #hs > 0 then
-												zHits = zHits + 1
-												if zHits <= 15 then
+										end
+										if #hs > 0 then
+											local key = scr:GetFullName() .. "|" .. table.concat(hs, ",")
+											if not seenScr[key] then
+												seenScr[key] = true
+												hits = hits + 1
+												if hits <= 25 then
 													scanLog("  AUDIT[" .. scr:GetFullName() .. "] C={" .. table.concat(hs, ",") .. "}")
 												end
 											end
@@ -5101,52 +5062,7 @@ do
 							end
 						end
 					end
-					local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-					if pg then
-						local lCnt = 0
-						for _, d in ipairs(pg:GetDescendants()) do
-							local ln = string.lower(d.Name)
-							if ln:find("limb") or ln:find("bandage") or ln:find("body") or (d:IsA("TextLabel") and d.Text:find("%%")) then
-								lCnt = lCnt + 1
-								if lCnt <= 25 then
-									local tx = d:IsA("TextLabel") and (" txt=" .. string.sub(d.Text, 1, 30)) or ""
-									scanLog("  PG_LIMB: " .. d:GetFullName() .. " [" .. d.ClassName .. "]" .. tx)
-								end
-							end
-						end
-					end
-					local gcLimbs = 0
-					for _, v in ipairs(gc) do
-						if type(v) == "table" then
-							local lh = 0
-							pcall(function()
-								for k in pairs(v) do
-									if type(k) == "string" then
-										local lk = string.lower(k)
-										if lk == "head" or lk == "left arm" or lk == "leftarm" or lk == "right arm" or lk == "rightarm" or lk == "left leg" or lk == "leftleg" then
-											lh = lh + 1
-										end
-									end
-								end
-							end)
-							if lh >= 3 then
-								gcLimbs = gcLimbs + 1
-								if gcLimbs <= 8 then
-									local ks = {}
-									pcall(function()
-										for kk, vv in pairs(v) do
-											local tv = type(vv)
-											local s = (tv == "number" or tv == "boolean" or tv == "string") and tostring(vv) or tv
-											table.insert(ks, tostring(kk) .. "=" .. s)
-											if #ks >= 8 then break end
-										end
-									end)
-									scanLog("  GC_LIMB: {" .. table.concat(ks, ", ") .. "}")
-								end
-							end
-						end
-					end
-				end)
+				end
 				scanRefreshBox()
 				swStatus.Text = "Scan done! Lines: " .. tostring(#scanLogs) .. " (press COPY LOG)"
 			end)
@@ -5188,22 +5104,7 @@ do
 		scanSetCompact(true)
 		setMenuOpen(false)
 		swStatus.Text = "LIVE ON! Parry/Swing/Jump, then press COPY LOG."
-		LiveRemoteLogFn = function(remName, args)
-			if not scanLive then return end
-			local parts = {}
-			for i, a in ipairs(args) do
-				local t = typeof(a)
-				if t == "Instance" then
-					table.insert(parts, a.Name .. "[" .. a.ClassName .. "]")
-				else
-					table.insert(parts, tostring(a) .. "(" .. t .. ")")
-				end
-				if i >= 6 then break end
-			end
-			scanLog(string.format("[%.1f] FIRE %s(%s)", os.clock() % 1000, remName, table.concat(parts, ", ")))
-		end
-		updateNamecallDispatcher()
-		task.spawn(runEmbeddedScan)
+			task.spawn(runEmbeddedScan)
 
 		local chars = Workspace:FindFirstChild("Characters")
 		if chars then
@@ -5245,9 +5146,7 @@ do
 
 	addConn(swBtnCopy.MouseButton1Click:Connect(function()
 		scanLive = false
-		LiveRemoteLogFn = nil
-		updateNamecallDispatcher()
-		scanClearConns()
+				scanClearConns()
 		scanSetCompact(false)
 		scanRefreshBox()
 		local full = table.concat(scanLogs, "\n")
@@ -5262,9 +5161,7 @@ do
 
 	addConn(swBtnClose.MouseButton1Click:Connect(function()
 		scanLive = false
-		LiveRemoteLogFn = nil
-		updateNamecallDispatcher()
-		scanClearConns()
+				scanClearConns()
 		scanWin.Visible = false
 	end))
 
@@ -5645,7 +5542,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v15] Auto-loaded config:", auto)
+					print("[CS GUI v16] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -5990,7 +5887,6 @@ _G.__CsGuiCleanup = function()
 
 	setFullbright(false)
 	setNoFog(false)
-	LiveRemoteLogFn = nil
 	setNoKillerZoom(false)
 	_G.__CsNamecallActive = nil
 	setInfStamina(false)
@@ -6007,4 +5903,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v15] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v16] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
