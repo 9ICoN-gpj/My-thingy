@@ -61,7 +61,6 @@ local LangData = {
 		grp_combat_parry = "Парирование",
 		grp_combat_super = "Супер-удар (КМ)",
 		grp_gameplay = "Фарм и движение",
-		grp_perf = "Производительность",
 		grp_interface = "Интерфейс",
 
 		opt_enabled = "Включить ESP",
@@ -113,9 +112,7 @@ local LangData = {
 		sub_safekiller = "Бояться киллера",
 		sub_aimcam = "Поворот камеры",
 		opt_infstam = "Беск. стамина",
-		opt_nojumpcd = "Прыжок без КД",
 
-		opt_fps = "Бустер FPS (Low)",
 		opt_menukey = "Клавиша меню",
 		opt_mobilebtn = "Кнопка CS на экране",
 		opt_configs = "Сетапы (Конфиги)",
@@ -168,10 +165,11 @@ local LangData = {
 
 		cred_for = "Разработан для",
 		cred_by = "Разработали",
-		cred_l1 = "Изначально скрипт начал делать @buaag специально для семпайчика, но потом за гайки взялся сам 9icon — и теперь тащит проект в соло.",
-		cred_l2 = "В проект вложены часы тестов, куча нервных клеток, пара сломанных камер и бесконечные правки.",
-		cred_l3 = "Теперь скрипт обновляется и дорабатывается для 9icon и @buaag как полноценный комбайн.",
-		cred_l4 = "❤️ Отдельная благодарность оппайчику (@buaag) за старт, идею и уделённое время!",
+		cred_l1 = "Данный скрипт разработан мощной командой из двух человек — @buaag и 9icon.",
+		cred_l2 = "В проект вложены время, старания и немного нервных клеток.",
+		cred_l3 = "А в качестве оплаты мы получили бесценные комплименты о том, какие же мы молодцы.",
+		cred_l4 = "❤️ Отдельная благодарность семпайчику (9icon) за доверие!",
+		cred_l5 = "❤️ Отдельная благодарность оппайчику (@buaag) за время и старания!",
 
 		guide_hint = "Выбери любую функцию слева, чтобы прочитать простое объяснение каждого параметра.",
 	},
@@ -188,7 +186,6 @@ local LangData = {
 		grp_combat_parry = "Parrying",
 		grp_combat_super = "Super Attack (MMB)",
 		grp_gameplay = "Farm & Movement",
-		grp_perf = "Performance",
 		grp_interface = "Interface",
 
 		opt_enabled = "Enable ESP",
@@ -240,9 +237,7 @@ local LangData = {
 		sub_safekiller = "Avoid Killer",
 		sub_aimcam = "Aim Camera",
 		opt_infstam = "Infinite Stamina",
-		opt_nojumpcd = "No Jump Cooldown",
 
-		opt_fps = "FPS Booster (Low)",
 		opt_menukey = "Menu Hotkey",
 		opt_mobilebtn = "On-Screen CS Button",
 		opt_configs = "Configs (Setups)",
@@ -295,10 +290,11 @@ local LangData = {
 
 		cred_for = "Developed for",
 		cred_by = "Developed by",
-		cred_l1 = "Originally started by @buaag for senpai, before 9icon grabbed the wrench and kept building it solo.",
-		cred_l2 = "Built with hours of testing, lost brain cells, a couple broken cameras, and endless fixes.",
-		cred_l3 = "Now actively maintained and expanded as a full-featured hub for both 9icon and @buaag.",
-		cred_l4 = "❤️ Special thanks to oppai-chik (@buaag) for the start, the idea, and the time!",
+		cred_l1 = "This script was built by a mighty team of two — @buaag and 9icon.",
+		cred_l2 = "Time, effort, and a few brain cells went into this project.",
+		cred_l3 = "As payment, we received priceless compliments for doing a great job.",
+		cred_l4 = "❤️ Special thanks to senpai (9icon) for the trust!",
+		cred_l5 = "❤️ Special thanks to oppai-chik (@buaag) for the time and effort!",
 
 		guide_hint = "Pick any feature on the left to read a simple, beginner-friendly explanation.",
 	},
@@ -315,7 +311,6 @@ local LangData = {
 		grp_combat_parry = "Парирування",
 		grp_combat_super = "Супер-удар (СКМ)",
 		grp_gameplay = "Фарм і рух",
-		grp_perf = "Продуктивність",
 		grp_interface = "Інтерфейс",
 
 		opt_enabled = "Увімкнути ESP",
@@ -367,9 +362,7 @@ local LangData = {
 		sub_safekiller = "Уникати кілера",
 		sub_aimcam = "Поворот камери",
 		opt_infstam = "Нескінч. стаміна",
-		opt_nojumpcd = "Стрибок без КД",
 
-		opt_fps = "Бустер FPS (Low)",
 		opt_menukey = "Клавіша меню",
 		opt_mobilebtn = "Кнопка CS на екрані",
 		opt_configs = "Сетапи (Конфіги)",
@@ -422,10 +415,11 @@ local LangData = {
 
 		cred_for = "Розроблено для",
 		cred_by = "Розробили",
-		cred_l1 = "Спочатку скрипт почав робити @buaag спеціально для семпайчика, але згодом за гайки взявся сам 9icon — і тепер тягне проєкт у соло.",
-		cred_l2 = "У проєкт вкладені години тестів, купа нервових клітин, пара зламаних камер і нескінченні правки.",
-		cred_l3 = "Тепер скрипт оновлюється та допрацьовується для 9icon і @buaag як повноцінний комбайн.",
-		cred_l4 = "❤️ Окрема подяка оппайчику (@buaag) за старт, ідею та приділений час!",
+		cred_l1 = "Цей скрипт розроблено потужною командою з двох людей — @buaag та 9icon.",
+		cred_l2 = "У проєкт вкладені час, старання та трохи нервових клітин.",
+		cred_l3 = "А як оплату ми отримали безцінні компліменти про те, які ж ми молодці.",
+		cred_l4 = "❤️ Окрема подяка семпайчику (9icon) за довіру!",
+		cred_l5 = "❤️ Окрема подяка оппайчику (@buaag) за час і старання!",
 
 		guide_hint = "Обери будь-яку функцію зліва, щоб прочитати просте пояснення кожного параметра.",
 	},
@@ -496,12 +490,12 @@ local GuideTopics = {
 		},
 	},
 	{
-		id = "movement_fps",
-		title = { ru = "Стамина, Прыжок, FPS и Меню", en = "Stamina, Jump, FPS & Menu", uk = "Стаміна, Стрибок, FPS і Меню" },
+		id = "stamina_menu",
+		title = { ru = "Стамина, Сканер и Меню", en = "Stamina, Scanner & Menu", uk = "Стаміна, Сканер і Меню" },
 		body = {
-			ru = "• Беск. стамина — обнуляет расход выносливости при беге.\n• Прыжок без КД — убирает полсекундную задержку между прыжками, можно прыгать сразу при касании земли.\n• Бустер FPS (Low) — режим для слабых ноутбуков. Отключает тени, свечения, туманные эффекты, частицы и упрощает текстуры (всё можно вернуть обратно, просто выключив галочку).\n• Клавиша меню — нажми на кнопку и выбери любую клавишу на клавиатуре для открытия/закрытия окна (Escape — отмена, Backspace — убрать бинд).\n• Кнопка CS на экране — скрыть или вернуть плавающий квадрат для телефона.\n• Выгрузить скрипт — полностью закрывает чит и возвращает игре стандартные настройки.",
-			en = "• Infinite Stamina — sets sprint drain to zero so you can run endlessly.\n• No Jump Cooldown — removes the delay between jumps so you jump the moment you land.\n• FPS Booster (Low) — potato-PC mode. Disables shadows, bloom/blur effects, particles, and simplifies surfaces (turning it off restores everything).\n• Menu Hotkey — click and press any keyboard key to toggle the menu (Escape cancels, Backspace clears).\n• On-Screen CS Button — show or hide the floating mobile button.\n• Unload Script — cleanly removes the UI and restores all game settings.",
-			uk = "• Нескінч. стаміна — прибирає витрату витривалості під час бігу.\n• Стрибок без КД — прибирає затримку між стрибками, можна стрибати одразу після приземлення.\n• Бустер FPS (Low) — режим для слабких ноутбуків. Вимикає тіні, ефекти світла, частинки та спрощує текстури (вимкнення галочки повертає все назад).\n• Клавіша меню — натисни й обери будь-яку клавішу для відкриття/закриття вікна (Escape — скасувати, Backspace — очистити).\n• Кнопка CS на екрані — сховати або показати квадратну кнопку.\n• Вивантажити скрипт — повністю закриває скрипт і повертає стандартні налаштування гри.",
+			ru = "• Беск. стамина — обнуляет расход выносливости при обычном беге.\n• Клавиша меню — нажми на кнопку и выбери любую клавишу на клавиатуре для открытия/закрытия окна (Escape — отмена, Backspace — убрать бинд).\n• Кнопка CS на экране — скрыть или вернуть плавающий квадрат для телефона.\n• Встроенный сканер — собирает названия объектов, анимаций и событий в игре для точной настройки новых функций.\n• Выгрузить скрипт — полностью закрывает чит и возвращает игре стандартные настройки.",
+			en = "• Infinite Stamina — sets sprint drain to zero during running.\n• Menu Hotkey — click and press any keyboard key to toggle the menu (Escape cancels, Backspace clears).\n• On-Screen CS Button — show or hide the floating mobile button.\n• Built-in Scanner — inspects game objects, animations, and events to fine-tune features.\n• Unload Script — cleanly removes the UI and restores all game settings.",
+			uk = "• Нескінч. стаміна — прибирає витрату витривалості під час бігу.\n• Клавіша меню — натисни й обери будь-яку клавішу для відкриття/закриття вікна (Escape — скасувати, Backspace — очистити).\n• Кнопка CS на екрані — сховати або показати квадратну кнопку.\n• Вбудований сканер — збирає назви об'єктів, анімацій і подій у грі для точного налаштування функцій.\n• Вивантажити скрипт — повністю закриває скрипт і повертає стандартні налаштування гри.",
 		},
 	},
 }
@@ -612,8 +606,6 @@ local Config = {
 	farmAimCam = true,
 
 	infStamina = false,
-	noJumpCd = false,
-	fpsBooster = false,
 
 	menuKey = Enum.KeyCode.RightShift,
 	showMobileBtn = true,
@@ -836,28 +828,70 @@ local function getMimicTargets()
 	return out
 end
 
+local function isFriendlyNpc(model)
+	if not model then return true end
+	local low = string.lower(model.Name)
+	if low:find("dealer", 1, true) or low:find("trader", 1, true) or low:find("shop", 1, true)
+		or low:find("merchant", 1, true) or low:find("vendor", 1, true) or low:find("pass", 1, true)
+		or low:find("season", 1, true) or low:find("quest", 1, true) or low:find("mission", 1, true)
+		or low:find("guide", 1, true) or low:find("reward", 1, true) or low:find("skin", 1, true)
+		or low:find("event", 1, true) or low:find("login", 1, true) or low:find("lobby", 1, true)
+		or low:find("basecamp", 1, true) or low:find("camp", 1, true) or low:find("survivor", 1, true) then
+		return true
+	end
+	-- Мирные NPC (торговец, квесты, батлпасс) имеют промпты взаимодействия или диалоги
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("Dialog") then
+			return true
+		end
+		if d:IsA("StringValue") and (string.lower(d.Name):find("quest", 1, true) or string.lower(d.Name):find("dialog", 1, true)) then
+			return true
+		end
+	end
+	local map = Workspace:FindFirstChild("Map")
+	if map and model:IsDescendantOf(map) then
+		return true
+	end
+	return false
+end
+
+local function isRareEntityModel(model)
+	if not model or not model:IsA("Model") then return false end
+	if isRealPlayerCharacter(model) or isBanditModel(model) or isMimicModel(model) or isFriendlyNpc(model) then
+		return false
+	end
+	if model.Name == "Monster" or model.Name == "Dealer" then return false end
+	if model:GetAttribute("IsRare") == true or model:GetAttribute("RareEntity") == true or model:GetAttribute("RareMob") == true then
+		return true
+	end
+	local low = string.lower(model.Name)
+	if low:find("eye", 1, true) or low:find("stare", 1, true) or low:find("watch", 1, true)
+		or low:find("stalk", 1, true) or low:find("phantom", 1, true) or low:find("entity", 1, true)
+		or low:find("shadow", 1, true) or low:find("halluc", 1, true) or low:find("rare", 1, true)
+		or low:find("nightmare", 1, true) or low:find("gaze", 1, true) or low:find("apparition", 1, true)
+		or low:find("wendigo", 1, true) or low:find("screamer", 1, true) then
+		return true
+	end
+	return false
+end
+
 local function getRareTargets()
 	local out = {}
-	for _, m in ipairs(collectNpcModels()) do
-		if m.Name ~= "Monster"
-			and m.Name ~= "Dealer"
-			and not isBanditModel(m)
-			and not isMimicModel(m) then
+	local seen = {}
+	local function check(m)
+		if m and not seen[m] and isRareEntityModel(m) then
+			seen[m] = true
 			table.insert(out, m)
 		end
 	end
-	-- Также ищем модели редкого существа без Humanoid (например, в CurrentCamera или Workspace)
+
+	for _, m in ipairs(collectNpcModels()) do
+		check(m)
+	end
 	local curCam = Workspace.CurrentCamera
 	for _, pool in ipairs(curCam and { Workspace, curCam } or { Workspace }) do
 		for _, ch in ipairs(pool:GetChildren()) do
-			if ch:IsA("Model") and not isRealPlayerCharacter(ch) then
-				local low = string.lower(ch.Name)
-				if low:find("eye", 1, true) or low:find("stare", 1, true) or low:find("watch", 1, true)
-					or low:find("stalk", 1, true) or low:find("phantom", 1, true) or low:find("entity", 1, true)
-					or low:find("shadow", 1, true) or low:find("halluc", 1, true) then
-					table.insert(out, ch)
-				end
-			end
+			if ch:IsA("Model") then check(ch) end
 		end
 	end
 	return out
@@ -2882,240 +2916,134 @@ if localPlayer then
 	end)
 end
 
--- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG — БЕЗ ЛАГОВ ПРОГРУЗКИ) ===
-local origLighting = {
-	Brightness = Lighting.Brightness,
-	ClockTime = Lighting.ClockTime,
-	FogEnd = Lighting.FogEnd,
-	FogStart = Lighting.FogStart,
-	GlobalShadows = Lighting.GlobalShadows,
-	Ambient = Lighting.Ambient,
-	OutdoorAmbient = Lighting.OutdoorAmbient,
-	EnvironmentDiffuseScale = Lighting.EnvironmentDiffuseScale,
-	EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
-}
+-- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG — ЛЁГКИЙ РЕЖИМ БЕЗ ЛАГОВ ПРОГРУЗКИ) ===
+local origFB = nil
+local origFog = nil
 local origAtmospheres = {}
-local FB_AMBIENT = Color3.fromRGB(175, 175, 175)
-local lightingGuard = false
+local cachedAtmospheres = {}
+local FB_AMBIENT = Color3.fromRGB(165, 165, 165)
+local lightingRenderConn = nil
 
-local function clearAtmosphere(atm)
+local function registerAtmosphere(atm)
 	if not (atm and atm:IsA("Atmosphere")) then return end
-	if not origAtmospheres[atm] then
-		origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
+	cachedAtmospheres[atm] = true
+	if Config.noFog then
+		if not origAtmospheres[atm] then
+			origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
+		end
+		atm.Density = 0
+		atm.Haze = 0
+		atm.Glare = 0
 	end
-	if atm.Density > 0.01 then atm.Density = 0 end
-	if atm.Haze > 0.01 then atm.Haze = 0 end
-	if atm.Glare > 0.01 then atm.Glare = 0 end
 end
 
-local function applyLightingState()
-	if lightingGuard then return end
-	lightingGuard = true
+for _, ch in ipairs(Lighting:GetChildren()) do
+	if ch:IsA("Atmosphere") then cachedAtmospheres[ch] = true end
+end
+addConn(Lighting.ChildAdded:Connect(function(ch)
+	if ch:IsA("Atmosphere") then registerAtmosphere(ch) end
+end))
+addConn(Lighting.ChildRemoved:Connect(function(ch)
+	cachedAtmospheres[ch] = nil
+	origAtmospheres[ch] = nil
+end))
 
-	pcall(function()
+local function stopLightingLoopIfIdle()
+	if not Config.fullbright and not Config.noFog then
+		if lightingRenderConn then
+			lightingRenderConn:Disconnect()
+			lightingRenderConn = nil
+		end
+	end
+end
+
+local function ensureLightingLoop()
+	if lightingRenderConn or State.unloaded then return end
+	-- Переписываем только дешёвые uniform-параметры перед рендером, не трогая GlobalShadows / ClockTime / EnvironmentDiffuseScale
+	lightingRenderConn = RunService.RenderStepped:Connect(function()
+		if State.unloaded then return end
 		if Config.fullbright then
-			if Lighting.Brightness < 2 then Lighting.Brightness = 2.1 end
-			if Lighting.GlobalShadows then Lighting.GlobalShadows = false end
+			if Lighting.Brightness ~= 2 then Lighting.Brightness = 2 end
 			if Lighting.Ambient ~= FB_AMBIENT then Lighting.Ambient = FB_AMBIENT end
 			if Lighting.OutdoorAmbient ~= FB_AMBIENT then Lighting.OutdoorAmbient = FB_AMBIENT end
-			if Lighting.EnvironmentDiffuseScale ~= 0 then Lighting.EnvironmentDiffuseScale = 0 end
-			if Lighting.EnvironmentSpecularScale ~= 0 then Lighting.EnvironmentSpecularScale = 0 end
-		else
-			Lighting.Brightness = origLighting.Brightness
-			Lighting.ClockTime = origLighting.ClockTime
-			Lighting.Ambient = origLighting.Ambient
-			Lighting.OutdoorAmbient = origLighting.OutdoorAmbient
-			Lighting.EnvironmentDiffuseScale = origLighting.EnvironmentDiffuseScale
-			Lighting.EnvironmentSpecularScale = origLighting.EnvironmentSpecularScale
-			Lighting.GlobalShadows = Config.fpsBooster and false or origLighting.GlobalShadows
+			if Lighting.ExposureCompensation ~= 0.35 then Lighting.ExposureCompensation = 0.35 end
 		end
-
 		if Config.noFog then
-			if Lighting.FogStart < 900000 then Lighting.FogStart = 999999 end
-			if Lighting.FogEnd < 900000 then Lighting.FogEnd = 1000000 end
-			for _, ch in ipairs(Lighting:GetChildren()) do
-				if ch:IsA("Atmosphere") then clearAtmosphere(ch) end
-			end
-		else
-			Lighting.FogStart = origLighting.FogStart
-			Lighting.FogEnd = origLighting.FogEnd
-			for atm, data in pairs(origAtmospheres) do
+			if Lighting.FogStart ~= 2000 then Lighting.FogStart = 2000 end
+			if Lighting.FogEnd ~= 2600 then Lighting.FogEnd = 2600 end
+			for atm in pairs(cachedAtmospheres) do
 				if atm and atm.Parent then
-					atm.Density = data.Density
-					atm.Haze = data.Haze
-					atm.Glare = data.Glare
+					if atm.Density > 0.005 then atm.Density = 0 end
+					if atm.Haze > 0.005 then atm.Haze = 0 end
+					if atm.Glare > 0.005 then atm.Glare = 0 end
+				else
+					cachedAtmospheres[atm] = nil
 				end
 			end
 		end
 	end)
-
-	lightingGuard = false
 end
 
-local lastLightSync = 0
-local function scheduleLightingSync()
-	if lightingGuard or State.unloaded then return end
-	if not (Config.fullbright or Config.noFog) then return end
-	local now = os.clock()
-	if (now - lastLightSync) < 0.45 then return end
-	lastLightSync = now
-	task.defer(applyLightingState)
-end
-
-for _, prop in ipairs({ "Brightness", "Ambient", "OutdoorAmbient", "FogEnd", "GlobalShadows" }) do
-	addConn(Lighting:GetPropertyChangedSignal(prop):Connect(scheduleLightingSync))
-end
-addConn(Lighting.ChildAdded:Connect(function(ch)
-	if Config.noFog and ch:IsA("Atmosphere") then
-		task.defer(function() clearAtmosphere(ch) end)
-	end
-end))
-
--- === FPS BOOSTER (ТОЛЬКО СТАТИКА КАРТЫ — НЕ ТРОГАЕТ КАМЕРУ, СКИН, ШЛЕМ И ПЕРСОНАЖЕЙ) ===
-local FpsBoost = {
-	savedFX = {},
-	savedParts = {},
-	savedDecals = {},
-	savedParticles = {},
-	savedWater = nil,
-	descConn = nil,
-}
-
-local function isProtectedFromFps(obj)
-	if not obj or not obj.Parent then return true end
-	local curCam = Workspace.CurrentCamera
-	if curCam and (obj == curCam or obj:IsDescendantOf(curCam)) then return true end
-	if localPlayer and localPlayer.Character and (obj == localPlayer.Character or obj:IsDescendantOf(localPlayer.Character)) then
-		return true
-	end
-	local chars = Workspace:FindFirstChild("Characters")
-	if chars and (obj == chars or obj:IsDescendantOf(chars)) then return true end
-
-	local map = Workspace:FindFirstChild("Map")
-	if map then
-		local drops = map:FindFirstChild("Drops")
-		if drops and obj:IsDescendantOf(drops) then return true end
-		local inter = map:FindFirstChild("Interactable")
-		if inter and obj:IsDescendantOf(inter) then return true end
-	end
-
-	-- Никогда не трогаем инструменты, аксессуары, волосы, броню и любые модели с Humanoid
-	if obj:FindFirstAncestorOfClass("Tool") or obj:FindFirstAncestorOfClass("Accessory") then
-		return true
-	end
-	local ancModel = obj:FindFirstAncestorOfClass("Model")
-	if ancModel and ancModel:FindFirstChildOfClass("Humanoid") then
-		return true
-	end
-	return false
-end
-
-local function stripObjectForFps(obj)
-	if isProtectedFromFps(obj) then return end
-
-	if obj:IsA("BasePart") then
-		if not FpsBoost.savedParts[obj] then
-			FpsBoost.savedParts[obj] = { Material = obj.Material, CastShadow = obj.CastShadow }
-		end
-		if obj.Material ~= Enum.Material.SmoothPlastic then
-			obj.Material = Enum.Material.SmoothPlastic
-		end
-		if obj.CastShadow then
-			obj.CastShadow = false
-		end
-	elseif obj:IsA("Decal") or obj:IsA("Texture") then
-		if not FpsBoost.savedDecals[obj] then FpsBoost.savedDecals[obj] = obj.Transparency end
-		obj.Transparency = 1
-	elseif obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Fire") or obj:IsA("Smoke") or obj:IsA("Sparkles") or obj:IsA("Beam") then
-		if FpsBoost.savedParticles[obj] == nil then FpsBoost.savedParticles[obj] = obj.Enabled end
-		obj.Enabled = false
-	end
-end
-
-local function setFpsBooster(enabled)
-	Config.fpsBooster = enabled == true
-	if FpsBoost.descConn then
-		FpsBoost.descConn:Disconnect()
-		FpsBoost.descConn = nil
-	end
-	applyLightingState()
-
-	if Config.fpsBooster then
-		for _, ch in ipairs(Lighting:GetChildren()) do
-			if ch:IsA("BloomEffect") or ch:IsA("BlurEffect") or ch:IsA("SunRaysEffect")
-				or ch:IsA("DepthOfFieldEffect") or ch:IsA("ColorCorrectionEffect") then
-				if FpsBoost.savedFX[ch] == nil then FpsBoost.savedFX[ch] = ch.Enabled end
-				ch.Enabled = false
-			end
-		end
-
-		local terrain = Workspace:FindFirstChildOfClass("Terrain")
-		if terrain and not FpsBoost.savedWater then
-			FpsBoost.savedWater = {
-				WaveSize = terrain.WaterWaveSize,
-				WaveSpeed = terrain.WaterWaveSpeed,
-				Reflectance = terrain.WaterReflectance,
-				Transparency = terrain.WaterTransparency,
+local function setFullbright(enabled)
+	Config.fullbright = enabled == true
+	if Config.fullbright then
+		if not origFB then
+			origFB = {
+				Brightness = Lighting.Brightness,
+				Ambient = Lighting.Ambient,
+				OutdoorAmbient = Lighting.OutdoorAmbient,
+				ExposureCompensation = Lighting.ExposureCompensation,
 			}
-			terrain.WaterWaveSize = 0
-			terrain.WaterWaveSpeed = 0
-			terrain.WaterReflectance = 0
-			terrain.WaterTransparency = 0
 		end
-
-		local targetRoot = Workspace:FindFirstChild("Map") or Workspace
-		task.spawn(function()
-			local descs = targetRoot:GetDescendants()
-			for i, obj in ipairs(descs) do
-				if not Config.fpsBooster or State.unloaded then break end
-				stripObjectForFps(obj)
-				if i % 500 == 0 then task.wait() end
-			end
-		end)
-
-		FpsBoost.descConn = targetRoot.DescendantAdded:Connect(function(obj)
-			if Config.fpsBooster then
-				task.defer(function()
-					if Config.fpsBooster and obj and obj.Parent then
-						stripObjectForFps(obj)
-					end
-				end)
-			end
-		end)
+		ensureLightingLoop()
 	else
-		for fx, wasEnabled in pairs(FpsBoost.savedFX) do
-			if fx and fx.Parent then pcall(function() fx.Enabled = wasEnabled end) end
+		stopLightingLoopIfIdle()
+		if origFB then
+			pcall(function()
+				Lighting.Brightness = origFB.Brightness
+				Lighting.Ambient = origFB.Ambient
+				Lighting.OutdoorAmbient = origFB.OutdoorAmbient
+				Lighting.ExposureCompensation = origFB.ExposureCompensation
+			end)
+			origFB = nil
 		end
-		table.clear(FpsBoost.savedFX)
+	end
+end
 
-		local terrain = Workspace:FindFirstChildOfClass("Terrain")
-		if terrain and FpsBoost.savedWater then
-			terrain.WaterWaveSize = FpsBoost.savedWater.WaveSize
-			terrain.WaterWaveSpeed = FpsBoost.savedWater.WaveSpeed
-			terrain.WaterReflectance = FpsBoost.savedWater.Reflectance
-			terrain.WaterTransparency = FpsBoost.savedWater.Transparency
-			FpsBoost.savedWater = nil
+local function setNoFog(enabled)
+	Config.noFog = enabled == true
+	if Config.noFog then
+		if not origFog then
+			origFog = {
+				FogStart = Lighting.FogStart,
+				FogEnd = Lighting.FogEnd,
+			}
 		end
-
-		for part, data in pairs(FpsBoost.savedParts) do
-			if part and part.Parent then
+		for atm in pairs(cachedAtmospheres) do
+			if atm and atm.Parent and not origAtmospheres[atm] then
+				origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
+			end
+		end
+		ensureLightingLoop()
+	else
+		stopLightingLoopIfIdle()
+		if origFog then
+			pcall(function()
+				Lighting.FogStart = origFog.FogStart
+				Lighting.FogEnd = origFog.FogEnd
+			end)
+			origFog = nil
+		end
+		for atm, data in pairs(origAtmospheres) do
+			if atm and atm.Parent then
 				pcall(function()
-					part.Material = data.Material
-					part.CastShadow = data.CastShadow
+					atm.Density = data.Density
+					atm.Haze = data.Haze
+					atm.Glare = data.Glare
 				end)
 			end
 		end
-		table.clear(FpsBoost.savedParts)
-
-		for dec, tr in pairs(FpsBoost.savedDecals) do
-			if dec and dec.Parent then pcall(function() dec.Transparency = tr end) end
-		end
-		table.clear(FpsBoost.savedDecals)
-
-		for pt, wasEnabled in pairs(FpsBoost.savedParticles) do
-			if pt and pt.Parent then pcall(function() pt.Enabled = wasEnabled end) end
-		end
-		table.clear(FpsBoost.savedParticles)
+		table.clear(origAtmospheres)
 	end
 end
 
@@ -3368,7 +3296,7 @@ do
 	end)
 end
 
--- === STAMINA & NO JUMP COOLDOWN ===
+-- === INFINITE STAMINA ===
 local origSprintDrain = localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier")
 local staminaTables = {}
 
@@ -3426,51 +3354,9 @@ if localPlayer then
 	end))
 end
 
-local savedJumpPower = 42
-local savedJumpHeight = 7.2
-local lastForcedJump = 0
-
-addConn(UIS.JumpRequest:Connect(function()
-	if not Config.noJumpCd then return end
-	local _, hrp, hum = getPlayerRoot()
-	if not hrp or not hum or hum.Health <= 0 then return end
-
-	pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end)
-	if hum.UseJumpPower and hum.JumpPower < 1 then
-		hum.JumpPower = savedJumpPower
-	elseif (not hum.UseJumpPower) and hum.JumpHeight < 0.5 then
-		hum.JumpHeight = savedJumpHeight
-	end
-
-	-- Только мягкий hum.Jump = true строго на земле при нулевой вертикальной скорости (без ChangeState и подброса)
-	local now = os.clock()
-	local st = hum:GetState()
-	local onGround = (hum.FloorMaterial ~= Enum.Material.Air) and (st == Enum.HumanoidStateType.Running or st == Enum.HumanoidStateType.RunningNoPhysics)
-	if onGround and math.abs(hrp.AssemblyLinearVelocity.Y) < 1.5 and (now - lastForcedJump) > 0.28 then
-		lastForcedJump = now
-		hum.Jump = true
-	end
-end))
-
 task.spawn(function()
 	while not State.unloaded do
-		task.wait(0.1)
-		local _, _, hum = getPlayerRoot()
-		if hum then
-			if hum.UseJumpPower and hum.JumpPower > 1 then
-				savedJumpPower = hum.JumpPower
-			elseif (not hum.UseJumpPower) and hum.JumpHeight > 0.5 then
-				savedJumpHeight = hum.JumpHeight
-			end
-			if Config.noJumpCd then
-				pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end)
-				if hum.UseJumpPower and hum.JumpPower < 1 then
-					hum.JumpPower = savedJumpPower
-				elseif (not hum.UseJumpPower) and hum.JumpHeight < 0.5 then
-					hum.JumpHeight = savedJumpHeight
-				end
-			end
-		end
+		task.wait(0.15)
 		if Config.infStamina then
 			if localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
 				pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
@@ -3576,8 +3462,8 @@ do
 		Config.killerAlertDist = v
 	end))
 
-	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) Config.fullbright = v applyLightingState() end))
-	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) Config.noFog = v applyLightingState() end))
+	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) setFullbright(v) end))
+	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) setNoFog(v) end))
 end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ COMBAT ===
@@ -3617,10 +3503,6 @@ do
 	bindControl("farmAimCam", UI.MakeCheck(autoFarmSet, "sub_aimcam", Config.farmAimCam, function(v) Config.farmAimCam = v end))
 
 	bindControl("infStamina", UI.MakeCheck(gGame, "opt_infstam", false, function(v) setInfStamina(v) end))
-	bindControl("noJumpCd", UI.MakeCheck(gGame, "opt_nojumpcd", false, function(v) Config.noJumpCd = v end))
-
-	local gPerf = UI.MakeGroupbox(miscR, "grp_perf")
-	bindControl("fpsBooster", UI.MakeCheck(gPerf, "opt_fps", false, function(v) setFpsBooster(v) end))
 
 	-- === ВСТРОЕННЫЙ СКАНЕР (РАБОТАЕТ ВНУТРИ ОСНОВНОГО ХАБА, ОТДЕЛЬНЫЙ ФАЙЛ НЕ НУЖЕН) ===
 	local scanWin = Instance.new("Frame")
@@ -4324,7 +4206,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v7] Auto-loaded config:", auto)
+					print("[CS GUI v8] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -4520,7 +4402,7 @@ do
 	sep.LayoutOrder = 3
 	sep.Parent = card
 
-	for i, key in ipairs({ "cred_l1", "cred_l2", "cred_l3", "cred_l4" }) do
+	for i, key in ipairs({ "cred_l1", "cred_l2", "cred_l3", "cred_l4", "cred_l5" }) do
 		local lbl = Instance.new("TextLabel")
 		lbl.Size = UDim2.new(1, 0, 0, 0)
 		lbl.AutomaticSize = Enum.AutomaticSize.Y
@@ -4661,10 +4543,8 @@ _G.__CsGuiCleanup = function()
 	ESP.mimics.clear()
 	ESP.rare.clear()
 
-	Config.fullbright = false
-	Config.noFog = false
-	setFpsBooster(false)
-	applyLightingState()
+	setFullbright(false)
+	setNoFog(false)
 	setInfStamina(false)
 
 	if CollectionHoldTime and origGetHoldTime then
@@ -4679,4 +4559,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v7] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v8] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
