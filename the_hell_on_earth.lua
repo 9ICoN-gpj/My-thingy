@@ -13,6 +13,11 @@ local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
 
+local _getupvalues = (debug and debug.getupvalues) or getupvalues
+local _getconstants = (debug and debug.getconstants) or getconstants
+local _islclosure = islclosure or (function(f) return type(f) == "function" end)
+local _getfenv = getfenv
+
 local VIM = nil
 pcall(function()
 	VIM = game:GetService("VirtualInputManager")
@@ -1164,6 +1169,7 @@ screenGui.DisplayOrder = 999999
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 local attachedParent = attachGuiSafely(screenGui)
 
+local showRareAlert = (function()
 -- Баннер уведомления о редком существе (25%)
 local alertBanner = Instance.new("Frame")
 alertBanner.Name = "RareAlertBanner"
@@ -1233,6 +1239,8 @@ local function showRareAlert(entityName, isDelusion)
 	end)
 end
 
+	return showRareAlert
+end)()
 -- Мобильная кнопка CS
 local toggleButton = Instance.new("TextButton")
 toggleButton.Name = "ToggleSquare"
@@ -1321,6 +1329,7 @@ local function setMenuOpen(open)
 	end
 end
 
+local Nav, content = (function()
 -- === ЛЕВАЯ ПАНЕЛЬ (ВКЛАДКИ + ПЕРЕКЛЮЧАТЕЛЬ ЯЗЫКОВ) ===
 local leftPanel = Instance.new("Frame")
 leftPanel.Name = "Left"
@@ -1462,6 +1471,12 @@ content.Position = UDim2.new(0, 142, 0, 10)
 content.BackgroundTransparency = 1
 content.Parent = main
 
+	return {
+		visualsBtn = visualsBtn, combatBtn = combatBtn, miscBtn = miscBtn,
+		guideBtn = guideBtn, creditsBtn = creditsBtn, activeBar = activeBar,
+		tabOrder = tabOrder, BarTarget = BarTarget,
+	}, content
+end)()
 -- === UI-КОНСТРУКТОРЫ С АВТОПЕРЕВОДОМ ===
 local UI = {}
 
@@ -2808,6 +2823,7 @@ local function refreshAllEsp()
 	ESP.rare.update(Config.espEnabled and Config.rareEnabled)
 end
 
+local tabletFrame = (function()
 -- === TABLET HUD (ТАЙМЕР + КИЛЛЕР + РЕДКИЙ 25%) ===
 local tabletFrame = Instance.new("Frame")
 tabletFrame.Name = "TabletHud"
@@ -3021,6 +3037,9 @@ do
 	end)
 end
 
+	return tabletFrame
+end)()
+local limbFrame = (function()
 -- === LIMB HEALTH ALERT HUD (ПРЯМОЕ ЧТЕНИЕ Character.LimbStats: HD/TR/LA/RA/LL/RL — БЕЗ БИНТА И БЕЗ ЛАГОВ) ===
 local limbFrame = Instance.new("Frame")
 limbFrame.Name = "LimbAlertHud"
@@ -3180,6 +3199,9 @@ do
 	end)
 end
 
+	return limbFrame
+end)()
+local pressMiddleMouseBurst = (function()
 -- === COMBAT: AUTO PARRY & AUTO SUPER (MMB BURST) ===
 local function pressMiddleMouseBurst()
 	local now = os.clock()
@@ -3648,6 +3670,9 @@ if localPlayer then
 	end)
 end
 
+	return pressMiddleMouseBurst
+end)()
+local setFullbright, setNoFog = (function()
 -- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG — ЛЁГКИЙ РЕЖИМ БЕЗ ЛАГОВ ПРОГРУЗКИ) ===
 local origFB = nil
 local origFog = nil
@@ -3779,6 +3804,9 @@ local function setNoFog(enabled)
 	end
 end
 
+	return setFullbright, setNoFog
+end)()
+local Zoom = (function()
 -- === NO KILLER CAM ZOOM v20 (0% FPS: FOV + ANTI-YANK 3-STAGE + NO SHAKE + MUTE SCARE SOUND) ===
 local cameraConfigTables = {}
 local cameraTablesScanned = false
@@ -4580,6 +4608,39 @@ local function setNoKillerZoom(enabled)
 	end
 end
 
+	return {
+		set = setNoKillerZoom,
+		setAlign = setCameraAlignDisabled,
+		updateLoop = updateFovLockLoop,
+		toggleRemotes = toggleSeenRemoteConns,
+		applyNoShake = applyNoShakeState,
+		applyMuteSound = applyMuteSoundState,
+		hookFov = hookFovControllerOnce,
+		ensureSoundHooks = ensureSoundHooksInstalled,
+		setLiveLog = function(fn) LiveFovLogFn = fn end,
+		onRespawn = function()
+			if not Config.noKillerZoom then return end
+			cameraTablesScanned = false
+			applyFearlessState(true)
+			setCameraAlignDisabled(Config.noZoomDisableAlign)
+			applyNoShakeState()
+			applyMuteSoundState()
+			toggleSeenRemoteConns(true)
+			scanCameraDebTablesOnce()
+			for _, t in ipairs(cameraConfigTables) do
+				pcall(function() t.CameraDeb = true end)
+			end
+		end,
+		cleanup = function()
+			LiveFovLogFn = nil
+			setNoKillerZoom(false)
+			restoreFovController()
+			restoreShakerModules()
+			restoreSoundHooks()
+		end,
+	}
+end)()
+local restoreHoldTime = (function()
 -- === GAMEPLAY: INSTANT PICKUP, AUTO COLLECT & AFK AUTO FARM ===
 local CollectionHoldTime = nil
 local origGetHoldTime = nil
@@ -4871,6 +4932,13 @@ do
 	end)
 end
 
+	return function()
+		if CollectionHoldTime and origGetHoldTime then
+			pcall(function() CollectionHoldTime.GetHoldTime = origGetHoldTime end)
+		end
+	end
+end)()
+local setInfStamina, applySprintDrainState = (function()
 -- === REAL CONFIGURABLE INFINITE STAMINA (ПРЯМАЯ РАБОТА С RS.Statistics.<Player>.Stamina) ===
 local origSprintDrain = localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier")
 local staminaConn = nil
@@ -4884,10 +4952,6 @@ local lastJumpTime = 0
 local lastSwingTime = 0
 local lastParrySpendTime = 0
 
-local _getupvalues = (debug and debug.getupvalues) or getupvalues
-local _getconstants = (debug and debug.getconstants) or getconstants
-local _islclosure = islclosure or (function(f) return type(f) == "function" end)
-local _getfenv = getfenv
 
 local function applySprintDrainState()
 	if not localPlayer then return end
@@ -5064,18 +5128,7 @@ if localPlayer then
 			if Config.infStamina then
 				applySprintDrainState()
 			end
-			if Config.noKillerZoom then
-				cameraTablesScanned = false
-				applyFearlessState(true)
-				setCameraAlignDisabled(Config.noZoomDisableAlign)
-				applyNoShakeState()
-				applyMuteSoundState()
-				toggleSeenRemoteConns(true)
-				scanCameraDebTablesOnce()
-				for _, t in ipairs(cameraConfigTables) do
-					pcall(function() t.CameraDeb = true end)
-				end
-			end
+			Zoom.onRespawn()
 		end)
 	end))
 end
@@ -5100,8 +5153,10 @@ addConn(RunService.Heartbeat:Connect(function()
 	end
 end))
 
+	return setInfStamina, applySprintDrainState
+end)()
 -- === НАПОЛНЕНИЕ ВКЛАДКИ VISUALS ===
-do
+(function()
 	local gEsp = UI.MakeGroupbox(visL, "grp_esp")
 
 	bindControl("espEnabled", UI.MakeCheck(gEsp, "opt_enabled", false, function(v)
@@ -5196,38 +5251,38 @@ do
 
 	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) setFullbright(v) end))
 	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) setNoFog(v) end))
-	local zoomCheck = bindControl("noKillerZoom", UI.MakeCheck(gWorld, "opt_nokillerzoom", false, function(v) setNoKillerZoom(v) end))
+	local zoomCheck = bindControl("noKillerZoom", UI.MakeCheck(gWorld, "opt_nokillerzoom", false, function(v) Zoom.set(v) end))
 	local zoomSet = UI.MakeBooleanSettings(zoomCheck.Frame)
 	bindControl("noZoomDisableAlign", UI.MakeCheck(zoomSet, "sub_zoom_align", Config.noZoomDisableAlign, function(v)
 		Config.noZoomDisableAlign = v
-		setCameraAlignDisabled(Config.noKillerZoom and v)
+		Zoom.setAlign(Config.noKillerZoom and v)
 	end))
 	bindControl("noZoomLockFov", UI.MakeCheck(zoomSet, "sub_zoom_fov", Config.noZoomLockFov, function(v)
 		Config.noZoomLockFov = v
-		updateFovLockLoop()
+		Zoom.updateLoop()
 	end))
 	bindControl("noZoomBaseFov", UI.MakeSlider(zoomSet, "sub_zoom_basefov", 65, 100, Config.noZoomBaseFov, "", function(v)
 		Config.noZoomBaseFov = v
 	end))
 	bindControl("noZoomAntiYank", UI.MakeCheck(zoomSet, "sub_zoom_antiyank", Config.noZoomAntiYank, function(v)
 		Config.noZoomAntiYank = v
-		updateFovLockLoop()
+		Zoom.updateLoop()
 	end))
 	bindControl("noZoomMuteEffects", UI.MakeCheck(zoomSet, "sub_zoom_effects", Config.noZoomMuteEffects, function(v)
 		Config.noZoomMuteEffects = v
 		if Config.noKillerZoom then
-			toggleSeenRemoteConns(false)
-			toggleSeenRemoteConns(true)
+			Zoom.toggleRemotes(false)
+			Zoom.toggleRemotes(true)
 		end
 	end))
 	bindControl("noZoomNoShake", UI.MakeCheck(zoomSet, "sub_zoom_noshake", Config.noZoomNoShake, function(v)
 		Config.noZoomNoShake = v
-		applyNoShakeState()
-		updateFovLockLoop()
+		Zoom.applyNoShake()
+		Zoom.updateLoop()
 	end))
 	bindControl("noZoomMuteSound", UI.MakeCheck(zoomSet, "sub_zoom_mutesnd", Config.noZoomMuteSound, function(v)
 		Config.noZoomMuteSound = v
-		applyMuteSoundState()
+		Zoom.applyMuteSound()
 	end))
 
 	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
@@ -5237,10 +5292,10 @@ do
 	local limbSet = UI.MakeBooleanSettings(limbCheck.Frame)
 	bindControl("limbAlertPct", UI.MakeSlider(limbSet, "sub_limbpct", 10, 80, Config.limbAlertPct, "%", function(v) Config.limbAlertPct = v end))
 	bindControl("limbAlwaysShow", UI.MakeCheck(limbSet, "sub_limbalways", Config.limbAlwaysShow, function(v) Config.limbAlwaysShow = v end))
-end
+end)()
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ COMBAT ===
-do
+(function()
 	local gParry = UI.MakeGroupbox(combL, "grp_combat_parry")
 	bindControl("autoParry", UI.MakeCheck(gParry, "opt_autoparry", false, function(v) Config.autoParry = v end))
 	local autoEquipCheck = bindControl("autoEquipWeapon", UI.MakeCheck(gParry, "opt_autoequip", Config.autoEquipWeapon, function(v) Config.autoEquipWeapon = v end))
@@ -5258,10 +5313,10 @@ do
 	bindControl("superClicks", UI.MakeSlider(gSuper, "sub_superclicks", 2, 5, Config.superClicks, "x", function(v) Config.superClicks = v end))
 	bindControl("superIntervalMs", UI.MakeSlider(gSuper, "sub_superint", 30, 120, Config.superIntervalMs, "ms", function(v) Config.superIntervalMs = v end))
 	bindControl("superManualKey", UI.MakeKeybind(gSuper, "sub_superkey", Config.superManualKey, function(key) Config.superManualKey = key end))
-end
+end)()
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ MISC ===
-do
+(function()
 	local gGame = UI.MakeGroupbox(miscL, "grp_gameplay")
 
 	bindControl("instantPickup", UI.MakeCheck(gGame, "opt_instpickup", false, function(v) Config.instantPickup = v end))
@@ -5289,6 +5344,7 @@ do
 	bindControl("staminaParry", UI.MakeCheck(stamSet, "sub_stam_parry", Config.staminaParry, function(v) Config.staminaParry = v end))
 	bindControl("staminaLock", UI.MakeCheck(stamSet, "sub_stam_lock", Config.staminaLock, function(v) Config.staminaLock = v end))
 
+	local scanWin, scanSetCompact, stopScanner = (function()
 	-- === ВСТРОЕННЫЙ СКАНЕР (РАБОТАЕТ ВНУТРИ ОСНОВНОГО ХАБА, ОТДЕЛЬНЫЙ ФАЙЛ НЕ НУЖЕН) ===
 	local scanWin = Instance.new("Frame")
 	scanWin.Name = "EmbeddedScanner"
@@ -5744,13 +5800,13 @@ do
 		scanSetCompact(true)
 		setMenuOpen(false)
 		swStatus.Text = "LIVE ON! Catch 1 zoom/sound, then press COPY LOG."
-		hookFovControllerOnce()
-		ensureSoundHooksInstalled()
-		LiveFovLogFn = function(action, val)
+		Zoom.hookFov()
+		Zoom.ensureSoundHooks()
+		Zoom.setLiveLog(function(action, val)
 			if scanLive then
 				scanLog(string.format("[%.1f] FOV_CTRL %s = %s", os.clock() % 1000, tostring(action), tostring(val)))
 			end
-		end
+		end)
 		task.spawn(runEmbeddedScan)
 
 		local curC = Workspace.CurrentCamera
@@ -5850,7 +5906,7 @@ do
 
 	addConn(swBtnCopy.MouseButton1Click:Connect(function()
 		scanLive = false
-		LiveFovLogFn = nil
+		Zoom.setLiveLog(nil)
 				scanClearConns()
 		scanSetCompact(false)
 		scanRefreshBox()
@@ -5866,11 +5922,16 @@ do
 
 	addConn(swBtnClose.MouseButton1Click:Connect(function()
 		scanLive = false
-		LiveFovLogFn = nil
+		Zoom.setLiveLog(nil)
 				scanClearConns()
 		scanWin.Visible = false
 	end))
 
+		local function stopScanner() scanLive = false Zoom.setLiveLog(nil) scanClearConns() end
+		return scanWin, scanSetCompact, stopScanner
+	end)()
+
+	local cfgWin, refreshConfigList = (function()
 	-- === ОТДЕЛЬНОЕ ОКНО СЕТАПОВ (ДИНАМИЧНЫЕ КОНФИГИ ДЛЯ КАЖДОГО ПОЛЬЗОВАТЕЛЯ) ===
 	local CFG_DIR = "CsGuiConfigs"
 	local AUTOLOAD_FILE = CFG_DIR .. "/_autoload.txt"
@@ -6248,11 +6309,14 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v20] Auto-loaded config:", auto)
+					print("[CS GUI v20.1] Auto-loaded config:", auto)
 				end
 			end
 		end
 	end)
+
+		return cfgWin, refreshConfigList
+	end)()
 
 	local gUi = UI.MakeGroupbox(miscR, "grp_interface")
 	bindControl("menuKey", UI.MakeKeybind(gUi, "opt_menukey", Config.menuKey, function(key) Config.menuKey = key end))
@@ -6269,14 +6333,13 @@ do
 		if scanWin.Visible then scanSetCompact(false) end
 	end)
 	UI.MakeActionButton(gUi, "opt_unload", Color3.fromRGB(115, 35, 35), function()
-		scanLive = false
-		scanClearConns()
+		stopScanner()
 		if _G.__CsGuiCleanup then pcall(_G.__CsGuiCleanup) end
 	end)
-end
+end)()
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ GUIDE (ИНСТРУКЦИИ) ===
-do
+(function()
 	local selectedTopicIdx = 1
 	local topicBtns = {}
 
@@ -6377,10 +6440,10 @@ do
 	end
 
 	onLangChange(refreshGuideView)
-end
+end)()
 
 -- === ВКЛАДКА CREDITS ===
-do
+(function()
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, 0, 0, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
@@ -6526,12 +6589,12 @@ do
 			end
 		end)
 	end))
-end
+end)()
 
 -- === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
-do
+(function()
 	local current = "Visuals"
-	local allBtns = { Visuals = visualsBtn, Combat = combatBtn, Misc = miscBtn, Guide = guideBtn, Credits = creditsBtn }
+	local allBtns = { Visuals = Nav.visualsBtn, Combat = Nav.combatBtn, Misc = Nav.miscBtn, Guide = Nav.guideBtn, Credits = Nav.creditsBtn }
 	local allPages = { Visuals = visualsPage, Combat = combatPage, Misc = miscPage, Guide = guidePage, Credits = creditsPage }
 
 	local function SetTab(name, instant)
@@ -6542,11 +6605,11 @@ do
 			b:FindFirstChild("Label").TextColor3 = (n == name) and Theme.White or Theme.Dim
 		end
 
-		local target = BarTarget(tabOrder[name] or 1)
+		local target = Nav.BarTarget(Nav.tabOrder[name] or 1)
 		if instant then
-			activeBar.Position = target
+			Nav.activeBar.Position = target
 		else
-			Tween:Create(activeBar, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target }):Play()
+			Tween:Create(Nav.activeBar, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), { Position = target }):Play()
 		end
 
 		for n, p in pairs(allPages) do
@@ -6565,7 +6628,7 @@ do
 	end
 
 	SetTab("Visuals", true)
-end
+end)()
 
 -- === ГОРЯЧИЕ КЛАВИШИ И ПЕРЕТАСКИВАНИЕ ===
 addConn(UIS.InputBegan:Connect(function(input, gameProcessed)
@@ -6660,17 +6723,11 @@ _G.__CsGuiCleanup = function()
 
 	setFullbright(false)
 	setNoFog(false)
-	LiveFovLogFn = nil
-	setNoKillerZoom(false)
-	restoreFovController()
-	restoreShakerModules()
-	restoreSoundHooks()
+	Zoom.cleanup()
 	_G.__CsNamecallActive = nil
 	setInfStamina(false)
 
-	if CollectionHoldTime and origGetHoldTime then
-		pcall(function() CollectionHoldTime.GetHoldTime = origGetHoldTime end)
-	end
+	restoreHoldTime()
 
 	for _, conn in ipairs(State.connections) do
 		pcall(function() conn:Disconnect() end)
@@ -6680,4 +6737,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v20] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v20.1] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
