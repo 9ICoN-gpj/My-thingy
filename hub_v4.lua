@@ -527,7 +527,7 @@ local Config = {
 
 	instantPickup = false,
 	autoCollectScrap = false,
-	autoCollectRange = 10,
+	autoCollectRange = 7,
 	autoCollectOnScreen = true,
 
 	autoFarmScrap = false,
@@ -2515,30 +2515,65 @@ task.spawn(function()
 	end
 end)
 
--- Слежение за появлением окна супер-анимации в PlayerGui (режим Auto)
+-- Слежение за появлением окна супер-анимации / иконки КМ в PlayerGui (режим Auto)
 if localPlayer then
 	task.spawn(function()
 		local pg = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui", 5)
 		if not pg then return end
-		addConn(pg.DescendantAdded:Connect(function(desc)
-			if not Config.autoSuper or SuperTriggerModes[Config.superModeIdx] ~= "Auto" then return end
+
+		local function isSuperGuiCue(desc)
+			local nm = string.lower(desc.Name or "")
+			local pnm = desc.Parent and string.lower(desc.Parent.Name or "") or ""
 			if desc:IsA("TextLabel") or desc:IsA("TextButton") then
-				task.defer(function()
-					if not desc.Parent then return end
-					local txt = string.lower(desc.Text or "")
-					local nm = string.lower(desc.Name or "")
-					if txt:find("middle", 1, true) or txt:find("mmb", 1, true) or txt:find("parry", 1, true)
-						or txt:find("finisher", 1, true) or txt:find("super", 1, true) or txt:find("counter", 1, true)
-						or nm:find("finisher", 1, true) or nm:find("parry", 1, true) or nm:find("counter", 1, true) then
+				local txt = string.lower(desc.Text or "")
+				if txt:find("middle", 1, true) or txt:find("mmb", 1, true) or txt:find("parried", 1, true)
+					or txt:find("finisher", 1, true) or txt:find("super", 1, true) or txt:find("counter", 1, true)
+					or txt:find("glory", 1, true)
+					or nm:find("finisher", 1, true) or nm:find("parry", 1, true) or nm:find("counter", 1, true) then
+					return true
+				end
+			elseif desc:IsA("ImageLabel") or desc:IsA("ImageButton") then
+				if nm:find("mmb", 1, true) or nm:find("middle", 1, true) or nm:find("mouse", 1, true)
+					or nm:find("wheel", 1, true) or nm:find("scroll", 1, true) or nm:find("qte", 1, true)
+					or nm:find("struggle", 1, true) or nm:find("counter", 1, true) or nm:find("finisher", 1, true)
+					or pnm:find("qte", 1, true) or pnm:find("struggle", 1, true) or pnm:find("parry", 1, true) then
+					return true
+				end
+			end
+			return false
+		end
+
+		local function watchGuiObj(desc)
+			if not (desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("ImageLabel") or desc:IsA("ImageButton")) then
+				return
+			end
+			if isSuperGuiCue(desc) then
+				if desc.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
+					pressMiddleMouseBurst()
+				end
+				addConn(desc:GetPropertyChangedSignal("Visible"):Connect(function()
+					if desc.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
 						pressMiddleMouseBurst()
 					end
-				end)
+				end))
 			end
+		end
+
+		for _, d in ipairs(pg:GetDescendants()) do
+			watchGuiObj(d)
+		end
+
+		addConn(pg.DescendantAdded:Connect(function(desc)
+			task.defer(function()
+				if desc and desc.Parent then
+					watchGuiObj(desc)
+				end
+			end)
 		end))
 	end)
 end
 
--- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG) ===
+-- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG — БЕЗ ЛАГОВ ПРОГРУЗКИ) ===
 local origLighting = {
 	Brightness = Lighting.Brightness,
 	ClockTime = Lighting.ClockTime,
@@ -2551,81 +2586,83 @@ local origLighting = {
 	EnvironmentSpecularScale = Lighting.EnvironmentSpecularScale,
 }
 local origAtmospheres = {}
+local FB_AMBIENT = Color3.fromRGB(175, 175, 175)
+local lightingGuard = false
 
-local function applyLightingState()
-	if Config.fullbright then
-		Lighting.Brightness = 2.2
-		Lighting.ClockTime = 14
-		Lighting.GlobalShadows = false
-		Lighting.Ambient = Color3.fromRGB(185, 185, 185)
-		Lighting.OutdoorAmbient = Color3.fromRGB(185, 185, 185)
-		Lighting.EnvironmentDiffuseScale = 1
-		Lighting.EnvironmentSpecularScale = 0
-	else
-		Lighting.Brightness = origLighting.Brightness
-		Lighting.ClockTime = origLighting.ClockTime
-		Lighting.Ambient = origLighting.Ambient
-		Lighting.OutdoorAmbient = origLighting.OutdoorAmbient
-		Lighting.EnvironmentDiffuseScale = origLighting.EnvironmentDiffuseScale
-		Lighting.EnvironmentSpecularScale = origLighting.EnvironmentSpecularScale
-		Lighting.GlobalShadows = Config.fpsBooster and false or origLighting.GlobalShadows
+local function clearAtmosphere(atm)
+	if not (atm and atm:IsA("Atmosphere")) then return end
+	if not origAtmospheres[atm] then
+		origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
 	end
-
-	if Config.noFog then
-		Lighting.FogStart = 999999
-		Lighting.FogEnd = 1000000
-		for _, ch in ipairs(Lighting:GetChildren()) do
-			if ch:IsA("Atmosphere") then
-				if not origAtmospheres[ch] then
-					origAtmospheres[ch] = { Density = ch.Density, Haze = ch.Haze, Glare = ch.Glare }
-				end
-				ch.Density = 0
-				ch.Haze = 0
-				ch.Glare = 0
-			end
-		end
-	else
-		Lighting.FogStart = origLighting.FogStart
-		Lighting.FogEnd = origLighting.FogEnd
-		for atm, data in pairs(origAtmospheres) do
-			if atm and atm.Parent then
-				atm.Density = data.Density
-				atm.Haze = data.Haze
-				atm.Glare = data.Glare
-			end
-		end
-	end
+	if atm.Density > 0.01 then atm.Density = 0 end
+	if atm.Haze > 0.01 then atm.Haze = 0 end
+	if atm.Glare > 0.01 then atm.Glare = 0 end
 end
 
-task.spawn(function()
-	while not State.unloaded do
-		task.wait(0.35)
+local function applyLightingState()
+	if lightingGuard then return end
+	lightingGuard = true
+
+	pcall(function()
 		if Config.fullbright then
-			if Lighting.Brightness < 2 then Lighting.Brightness = 2.2 end
+			if Lighting.Brightness < 2 then Lighting.Brightness = 2.1 end
 			if Lighting.GlobalShadows then Lighting.GlobalShadows = false end
-			Lighting.Ambient = Color3.fromRGB(185, 185, 185)
-			Lighting.OutdoorAmbient = Color3.fromRGB(185, 185, 185)
+			if Lighting.Ambient ~= FB_AMBIENT then Lighting.Ambient = FB_AMBIENT end
+			if Lighting.OutdoorAmbient ~= FB_AMBIENT then Lighting.OutdoorAmbient = FB_AMBIENT end
+			if Lighting.EnvironmentDiffuseScale ~= 0 then Lighting.EnvironmentDiffuseScale = 0 end
+			if Lighting.EnvironmentSpecularScale ~= 0 then Lighting.EnvironmentSpecularScale = 0 end
+		else
+			Lighting.Brightness = origLighting.Brightness
+			Lighting.ClockTime = origLighting.ClockTime
+			Lighting.Ambient = origLighting.Ambient
+			Lighting.OutdoorAmbient = origLighting.OutdoorAmbient
+			Lighting.EnvironmentDiffuseScale = origLighting.EnvironmentDiffuseScale
+			Lighting.EnvironmentSpecularScale = origLighting.EnvironmentSpecularScale
+			Lighting.GlobalShadows = Config.fpsBooster and false or origLighting.GlobalShadows
 		end
+
 		if Config.noFog then
-			if Lighting.FogEnd < 500000 then
-				Lighting.FogStart = 999999
-				Lighting.FogEnd = 1000000
-			end
+			if Lighting.FogStart < 900000 then Lighting.FogStart = 999999 end
+			if Lighting.FogEnd < 900000 then Lighting.FogEnd = 1000000 end
 			for _, ch in ipairs(Lighting:GetChildren()) do
-				if ch:IsA("Atmosphere") and ch.Density > 0 then
-					if not origAtmospheres[ch] then
-						origAtmospheres[ch] = { Density = ch.Density, Haze = ch.Haze, Glare = ch.Glare }
-					end
-					ch.Density = 0
-					ch.Haze = 0
-					ch.Glare = 0
+				if ch:IsA("Atmosphere") then clearAtmosphere(ch) end
+			end
+		else
+			Lighting.FogStart = origLighting.FogStart
+			Lighting.FogEnd = origLighting.FogEnd
+			for atm, data in pairs(origAtmospheres) do
+				if atm and atm.Parent then
+					atm.Density = data.Density
+					atm.Haze = data.Haze
+					atm.Glare = data.Glare
 				end
 			end
 		end
-	end
-end)
+	end)
 
--- === FPS BOOSTER ===
+	lightingGuard = false
+end
+
+local lastLightSync = 0
+local function scheduleLightingSync()
+	if lightingGuard or State.unloaded then return end
+	if not (Config.fullbright or Config.noFog) then return end
+	local now = os.clock()
+	if (now - lastLightSync) < 0.45 then return end
+	lastLightSync = now
+	task.defer(applyLightingState)
+end
+
+for _, prop in ipairs({ "Brightness", "Ambient", "OutdoorAmbient", "FogEnd", "GlobalShadows" }) do
+	addConn(Lighting:GetPropertyChangedSignal(prop):Connect(scheduleLightingSync))
+end
+addConn(Lighting.ChildAdded:Connect(function(ch)
+	if Config.noFog and ch:IsA("Atmosphere") then
+		task.defer(function() clearAtmosphere(ch) end)
+	end
+end))
+
+-- === FPS BOOSTER (ТОЛЬКО СТАТИКА КАРТЫ — НЕ ТРОГАЕТ КАМЕРУ, СКИН, ШЛЕМ И ПЕРСОНАЖЕЙ) ===
 local FpsBoost = {
 	savedFX = {},
 	savedParts = {},
@@ -2635,13 +2672,48 @@ local FpsBoost = {
 	descConn = nil,
 }
 
+local function isProtectedFromFps(obj)
+	if not obj or not obj.Parent then return true end
+	local curCam = Workspace.CurrentCamera
+	if curCam and (obj == curCam or obj:IsDescendantOf(curCam)) then return true end
+	if localPlayer and localPlayer.Character and (obj == localPlayer.Character or obj:IsDescendantOf(localPlayer.Character)) then
+		return true
+	end
+	local chars = Workspace:FindFirstChild("Characters")
+	if chars and (obj == chars or obj:IsDescendantOf(chars)) then return true end
+
+	local map = Workspace:FindFirstChild("Map")
+	if map then
+		local drops = map:FindFirstChild("Drops")
+		if drops and obj:IsDescendantOf(drops) then return true end
+		local inter = map:FindFirstChild("Interactable")
+		if inter and obj:IsDescendantOf(inter) then return true end
+	end
+
+	-- Никогда не трогаем инструменты, аксессуары, волосы, броню и любые модели с Humanoid
+	if obj:FindFirstAncestorOfClass("Tool") or obj:FindFirstAncestorOfClass("Accessory") then
+		return true
+	end
+	local ancModel = obj:FindFirstAncestorOfClass("Model")
+	if ancModel and ancModel:FindFirstChildOfClass("Humanoid") then
+		return true
+	end
+	return false
+end
+
 local function stripObjectForFps(obj)
+	if isProtectedFromFps(obj) then return end
+
 	if obj:IsA("BasePart") then
 		if not FpsBoost.savedParts[obj] then
 			FpsBoost.savedParts[obj] = { Material = obj.Material, CastShadow = obj.CastShadow }
 		end
-		obj.Material = Enum.Material.SmoothPlastic
-		obj.CastShadow = false
+		if obj.Material ~= Enum.Material.SmoothPlastic then
+			obj.Material = Enum.Material.SmoothPlastic
+		end
+		if obj.CastShadow then
+			obj.CastShadow = false
+		end
 	elseif obj:IsA("Decal") or obj:IsA("Texture") then
 		if not FpsBoost.savedDecals[obj] then FpsBoost.savedDecals[obj] = obj.Transparency end
 		obj.Transparency = 1
@@ -2682,17 +2754,24 @@ local function setFpsBooster(enabled)
 			terrain.WaterTransparency = 0
 		end
 
+		local targetRoot = Workspace:FindFirstChild("Map") or Workspace
 		task.spawn(function()
-			local descs = Workspace:GetDescendants()
+			local descs = targetRoot:GetDescendants()
 			for i, obj in ipairs(descs) do
 				if not Config.fpsBooster or State.unloaded then break end
 				stripObjectForFps(obj)
-				if i % 600 == 0 then task.wait() end
+				if i % 500 == 0 then task.wait() end
 			end
 		end)
 
-		FpsBoost.descConn = Workspace.DescendantAdded:Connect(function(obj)
-			if Config.fpsBooster then stripObjectForFps(obj) end
+		FpsBoost.descConn = targetRoot.DescendantAdded:Connect(function(obj)
+			if Config.fpsBooster then
+				task.defer(function()
+					if Config.fpsBooster and obj and obj.Parent then
+						stripObjectForFps(obj)
+					end
+				end)
+			end
 		end)
 	else
 		for fx, wasEnabled in pairs(FpsBoost.savedFX) do
@@ -2752,7 +2831,7 @@ pcall(function()
 	end
 end)
 
-local function triggerScrapInteraction(scrap)
+local function triggerScrapInteraction(scrap, fastMode)
 	if not scrap or not scrap.Parent then return false end
 	local fired = false
 	for _, d in ipairs(scrap:GetDescendants()) do
@@ -2766,14 +2845,15 @@ local function triggerScrapInteraction(scrap)
 	end
 	if fired then return true end
 
+	local hold = fastMode and 0.03 or 0.055
 	if VIM then
 		pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game) end)
-		task.wait(0.06)
+		task.wait(hold)
 		pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.E, false, game) end)
 		return true
 	elseif keypress and keyrelease then
 		pcall(keypress, 0x45)
-		task.wait(0.06)
+		task.wait(hold)
 		pcall(keyrelease, 0x45)
 		return true
 	end
@@ -2781,20 +2861,20 @@ local function triggerScrapInteraction(scrap)
 end
 
 do
-	local lastAttempt = {}
+	local lastPressTime = 0
 	task.spawn(function()
 		while not State.unloaded do
-			task.wait(0.1)
+			task.wait(0.04)
 			if Config.autoCollectScrap and not Config.autoFarmScrap then
 				local pPos = getPlayerPos()
 				local scrapFolder = getScrapFolder()
 				local curCam = Workspace.CurrentCamera
 				if pPos and scrapFolder then
 					local now = os.clock()
-					local bestScrap, bestDist = nil, Config.autoCollectRange
+					if (now - lastPressTime) >= 0.085 then
+						local bestScrap, bestDist = nil, Config.autoCollectRange
 
-					for _, item in ipairs(scrapFolder:GetChildren()) do
-						if (not lastAttempt[item] or (now - lastAttempt[item]) > 0.28) then
+						for _, item in ipairs(scrapFolder:GetChildren()) do
 							local part = getVisiblePart(item)
 							if part then
 								local dist = (part.Position - pPos).Magnitude
@@ -2811,11 +2891,11 @@ do
 								end
 							end
 						end
-					end
 
-					if bestScrap then
-						lastAttempt[bestScrap] = now
-						triggerScrapInteraction(bestScrap)
+						if bestScrap then
+							lastPressTime = now
+							triggerScrapInteraction(bestScrap, true)
+						end
 					end
 				end
 			end
@@ -3043,24 +3123,29 @@ local lastForcedJump = 0
 
 addConn(UIS.JumpRequest:Connect(function()
 	if not Config.noJumpCd then return end
-	local _, _, hum = getPlayerRoot()
-	if not hum or hum.Health <= 0 then return end
+	local _, hrp, hum = getPlayerRoot()
+	if not hrp or not hum or hum.Health <= 0 then return end
+
 	pcall(function() hum:SetStateEnabled(Enum.HumanoidStateType.Jumping, true) end)
 	if hum.UseJumpPower and hum.JumpPower < 1 then
 		hum.JumpPower = savedJumpPower
 	elseif (not hum.UseJumpPower) and hum.JumpHeight < 0.5 then
 		hum.JumpHeight = savedJumpHeight
 	end
+
+	-- Только мягкий hum.Jump = true строго на земле при нулевой вертикальной скорости (без ChangeState и подброса)
 	local now = os.clock()
-	if hum.FloorMaterial ~= Enum.Material.Air and (now - lastForcedJump) > 0.08 then
+	local st = hum:GetState()
+	local onGround = (hum.FloorMaterial ~= Enum.Material.Air) and (st == Enum.HumanoidStateType.Running or st == Enum.HumanoidStateType.RunningNoPhysics)
+	if onGround and math.abs(hrp.AssemblyLinearVelocity.Y) < 1.5 and (now - lastForcedJump) > 0.28 then
 		lastForcedJump = now
-		hum:ChangeState(Enum.HumanoidStateType.Jumping)
+		hum.Jump = true
 	end
 end))
 
 task.spawn(function()
 	while not State.unloaded do
-		task.wait(0.15)
+		task.wait(0.1)
 		local _, _, hum = getPlayerRoot()
 		if hum then
 			if hum.UseJumpPower and hum.JumpPower > 1 then
@@ -3210,7 +3295,7 @@ do
 
 	local autoColCheck = UI.MakeCheck(gGame, "opt_autocollect", false, function(v) Config.autoCollectScrap = v end)
 	local autoColSet = UI.MakeBooleanSettings(autoColCheck.Frame)
-	UI.MakeSlider(autoColSet, "sub_range", 4, 25, Config.autoCollectRange, "m", function(v) Config.autoCollectRange = v end)
+	UI.MakeSlider(autoColSet, "sub_range", 4, 16, Config.autoCollectRange, "m", function(v) Config.autoCollectRange = v end)
 	UI.MakeCheck(autoColSet, "sub_onscreen", Config.autoCollectOnScreen, function(v) Config.autoCollectOnScreen = v end)
 
 	local autoFarmCheck = UI.MakeCheck(gGame, "opt_autofarm", false, function(v) Config.autoFarmScrap = v end)
@@ -3561,4 +3646,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v4] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v5] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
