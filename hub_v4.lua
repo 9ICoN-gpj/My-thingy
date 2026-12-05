@@ -18,6 +18,9 @@ pcall(function()
 end)
 
 local GUI_NAME = "CsGuiEmpty"
+local CONTACT_PLATFORM = "Telegram"
+local CONTACT_HANDLE = "@mi_sonik"
+local CONTACT_URL = "https://t.me/mi_sonik"
 local localPlayer = Players.LocalPlayer
 
 local Theme = {
@@ -201,7 +204,9 @@ local LangData = {
 		cred_by = "Разработали",
 		cred_l1 = "Данный скрипт разработан мощной командой из двух человек — @buaag и 9icon.",
 		cred_l2 = "В проект вложены время, старания и немного нервных клеток.",
-		cred_l3 = "А в качестве оплаты мы получили бесценные комплименты о том, какие же мы молодцы.",
+		cred_l3 = "А в качестве оплаты мы всегда рады вашим комплиментам и отзывам о том, какие же мы молодцы!",
+		cred_contact_hint = "Оставить комплимент / связь",
+		cred_copied = "✓ Скопировано: ",
 		cred_l4 = "❤️ Отдельная благодарность семпайчику (9icon) за доверие!",
 		cred_l5 = "❤️ Отдельная благодарность оппайчику (@buaag) за время и старания!",
 
@@ -359,7 +364,9 @@ local LangData = {
 		cred_by = "Developed by",
 		cred_l1 = "This script was built by a mighty team of two — @buaag and 9icon.",
 		cred_l2 = "Time, effort, and a few brain cells went into this project.",
-		cred_l3 = "As payment, we received priceless compliments for doing a great job.",
+		cred_l3 = "As payment, we are always happy to receive your compliments and feedback on how great we did!",
+		cred_contact_hint = "Leave a compliment / contact",
+		cred_copied = "✓ Copied: ",
 		cred_l4 = "❤️ Special thanks to senpai (9icon) for the trust!",
 		cred_l5 = "❤️ Special thanks to oppai-chik (@buaag) for the time and effort!",
 
@@ -517,7 +524,9 @@ local LangData = {
 		cred_by = "Розробили",
 		cred_l1 = "Цей скрипт розроблено потужною командою з двох людей — @buaag та 9icon.",
 		cred_l2 = "У проєкт вкладені час, старання та трохи нервових клітин.",
-		cred_l3 = "А як оплату ми отримали безцінні компліменти про те, які ж ми молодці.",
+		cred_l3 = "А як оплату ми завжди раді вашим компліментам та відгукам про те, які ж ми молодці!",
+		cred_contact_hint = "Залишити комплімент / зв'язок",
+		cred_copied = "✓ Скопійовано: ",
 		cred_l4 = "❤️ Окрема подяка семпайчику (9icon) за довіру!",
 		cred_l5 = "❤️ Окрема подяка оппайчику (@buaag) за час і старання!",
 
@@ -3761,7 +3770,7 @@ local function setNoFog(enabled)
 	end
 end
 
--- === NO KILLER CAM ZOOM (0% FPS: FOVCONTROLLER WRAP + ANTI-YANK + EFFECTS MUTE + FEARLESS) ===
+-- === NO KILLER CAM ZOOM (0% FPS: FOVCONTROLLER + TRIGGERED ANTI-YANK + SUBJECT/POS GUARD + EFFECTS MUTE) ===
 local cameraConfigTables = {}
 local cameraTablesScanned = false
 local disabledZoomConns = {}
@@ -3773,6 +3782,25 @@ local disabledAlignScript = nil
 local FovCtrlMod = nil
 local FovCtrlOrig = {}
 local LiveFovLogFn = nil
+local zoomSuppressUntil = 0
+
+local function getCallerSummary()
+	local parts = {}
+	if debug and debug.info then
+		local ok2, s2, l2 = pcall(debug.info, 3, "sl")
+		if ok2 and s2 then table.insert(parts, tostring(s2) .. ":" .. tostring(l2 or "?")) end
+		local ok3, s3, l3 = pcall(debug.info, 4, "sl")
+		if ok3 and s3 then table.insert(parts, tostring(s3) .. ":" .. tostring(l3 or "?")) end
+	end
+	if #parts == 0 and getfenv then
+		local okE, env = pcall(getfenv, 3)
+		local scr = okE and type(env) == "table" and rawget(env, "script") or nil
+		if scr and typeof(scr) == "Instance" then
+			table.insert(parts, scr:GetFullName())
+		end
+	end
+	return #parts > 0 and table.concat(parts, " <- ") or "?"
+end
 
 local function hookFovControllerOnce()
 	if FovCtrlMod then return end
@@ -3786,18 +3814,43 @@ local function hookFovControllerOnce()
 
 		if type(fc.setOverride) == "function" then
 			FovCtrlOrig.setOverride = fc.setOverride
-			fc.setOverride = function(a, b, ...)
-				local val = (a == fc) and b or a
+			fc.setOverride = function(...)
+				local args = { ... }
+				local off = (args[1] == fc) and 1 or 0
+				local val = args[1 + off]
 				if LiveFovLogFn then
-					pcall(LiveFovLogFn, "setOverride", val)
+					local argStrs = {}
+					for idx = 1 + off, #args do table.insert(argStrs, tostring(args[idx])) end
+					pcall(LiveFovLogFn, "setOverride(" .. table.concat(argStrs, ",") .. ")", "from=" .. getCallerSummary())
 				end
-				if Config.noKillerZoom and Config.noZoomLockFov and not isPlayerInFinisher() then
+				if Config.noKillerZoom and not isPlayerInFinisher() then
 					local minFov = Config.noZoomBaseFov or 70
 					if type(val) == "number" and val < (minFov - 1) then
+						-- Пойман точный момент старта зума на киллера (FOV=35)!
+						zoomSuppressUntil = os.clock() + 3.2
+						if Config.noZoomLockFov then
+							if type(FovCtrlOrig.clearOverride) == "function" then
+								pcall(FovCtrlOrig.clearOverride)
+							elseif type(fc.clearOverride) == "function" then
+								pcall(fc.clearOverride)
+							end
+							return
+						end
+					elseif os.clock() < zoomSuppressUntil and Config.noZoomLockFov then
 						return
 					end
 				end
-				return FovCtrlOrig.setOverride(a, b, ...)
+				return FovCtrlOrig.setOverride(...)
+			end
+		end
+
+		if type(fc.clearOverride) == "function" then
+			FovCtrlOrig.clearOverride = fc.clearOverride
+			fc.clearOverride = function(...)
+				if LiveFovLogFn then
+					pcall(LiveFovLogFn, "clearOverride", "from=" .. getCallerSummary())
+				end
+				return FovCtrlOrig.clearOverride(...)
 			end
 		end
 
@@ -3808,7 +3861,7 @@ local function hookFovControllerOnce()
 				local off = (args[1] == fc) and 1 or 0
 				local layerName = args[1 + off]
 				local layerVal = args[2 + off]
-				if LiveFovLogFn then
+				if LiveFovLogFn and not (layerName == "Run" and layerVal == 0) then
 					pcall(LiveFovLogFn, "setLayer:" .. tostring(layerName), layerVal)
 				end
 				if Config.noKillerZoom and Config.noZoomLockFov and not isPlayerInFinisher() then
@@ -3818,6 +3871,7 @@ local function hookFovControllerOnce()
 						or ln:find("monster", 1, true) or ln:find("spot", 1, true)
 						or ln:find("scream", 1, true) or ln:find("zoom", 1, true) or ln:find("cutscene", 1, true)
 					if isNegZoom or isScareLayer then
+						zoomSuppressUntil = math.max(zoomSuppressUntil, os.clock() + 2.5)
 						args[2 + off] = 0
 						return FovCtrlOrig.setLayer(table.unpack(args))
 					end
@@ -3832,13 +3886,16 @@ local function hookFovControllerOnce()
 				local args = { ... }
 				local off = (args[1] == fc) and 1 or 0
 				if LiveFovLogFn then
-					pcall(LiveFovLogFn, "acquire:" .. tostring(args[1 + off]), args[2 + off])
+					local argStrs = {}
+					for idx = 1 + off, #args do table.insert(argStrs, tostring(args[idx])) end
+					pcall(LiveFovLogFn, "acquire(" .. table.concat(argStrs, ",") .. ")", "from=" .. getCallerSummary())
 				end
 				if Config.noKillerZoom and Config.noZoomLockFov and not isPlayerInFinisher() then
 					local minFov = Config.noZoomBaseFov or 70
 					for idx = 1 + off, #args do
 						local v = args[idx]
 						if type(v) == "number" and v < (minFov - 1) and v ~= 0 then
+							zoomSuppressUntil = os.clock() + 3.2
 							return
 						end
 					end
@@ -3892,10 +3949,7 @@ local function setCameraAlignDisabled(disable)
 	end
 end
 
--- Двухэтапный Anti-Yank + FOV Lock:
--- 1) Camera+5 (205): запоминаем угол камеры ПОСЛЕ ввода мыши игрока (PlayerModule = 200), ДО игровых скриптов зума
--- 2) Last+50 (2050): отменяем принудительный рывок камеры к киллеру и возвращаем FOV >= BaseFOV
-local CAM_SNAP_BIND = "CsNoZoomPreSnap"
+-- Anti-Yank + Subject/Position/FOV Guard (работает даже против TweenService и Heartbeat!)
 local FOV_BIND_NAME = "CsNoZoomPostGuard"
 local camGuardsBound = false
 
@@ -3905,24 +3959,20 @@ local function updateFovLockLoop()
 		hookFovControllerOnce()
 		if not camGuardsBound then
 			camGuardsBound = true
-			local preLook = nil
+			local lastLegitLook = nil
+			local lastLegitPos = nil
 			local cachedMonsterPart = nil
 			local lastMonRefresh = 0
-
-			pcall(function()
-				RunService:BindToRenderStep(CAM_SNAP_BIND, Enum.RenderPriority.Camera.Value + 5, function()
-					local c = Workspace.CurrentCamera
-					if c then
-						preLook = c.CFrame.LookVector
-					end
-				end)
-			end)
 
 			pcall(function()
 				RunService:BindToRenderStep(FOV_BIND_NAME, Enum.RenderPriority.Last.Value + 50, function()
 					if State.unloaded or not Config.noKillerZoom then return end
 					local c = Workspace.CurrentCamera
-					if not c or isPlayerInFinisher() then return end
+					if not c or isPlayerInFinisher() then
+						lastLegitLook = c and c.CFrame.LookVector or nil
+						lastLegitPos = c and c.CFrame.Position or nil
+						return
+					end
 
 					if Config.noZoomLockFov then
 						local minFov = Config.noZoomBaseFov or 70
@@ -3931,31 +3981,82 @@ local function updateFovLockLoop()
 						end
 					end
 
-					if Config.noZoomAntiYank and preLook then
+					if Config.noZoomAntiYank then
 						local now = os.clock()
+						local inZoomWindow = now < zoomSuppressUntil
+						local char, _, hum = getPlayerRoot()
+						local head = char and char:FindFirstChild("Head")
+						local delta = UIS:GetMouseDelta()
+
 						if (now - lastMonRefresh) > 0.25 then
 							lastMonRefresh = now
 							local m = getNearestMonster(c.CFrame.Position)
 							cachedMonsterPart = m and getAnyPart(m) or nil
 						end
-						if cachedMonsterPart and cachedMonsterPart.Parent then
-							local toMon = cachedMonsterPart.Position - c.CFrame.Position
-							local dist = toMon.Magnitude
-							if dist > 2 and dist < 300 then
-								local dir = toMon / dist
-								local curLook = c.CFrame.LookVector
-								local oldDot = preLook:Dot(dir)
-								local newDot = curLook:Dot(dir)
-								local movedTowardMonster = (newDot - oldDot) > 0.012 and (preLook:Dot(curLook) < 0.9994)
 
-								-- Если между PlayerModule (200) и рендером (2050) какой-то скрипт дёрнул камеру на киллера -> возвращаем угол игрока
-								if movedTowardMonster or (c.CameraType == Enum.CameraType.Scriptable and newDot > 0.9) then
-									if c.CameraType == Enum.CameraType.Scriptable then
-										c.CameraType = Enum.CameraType.Custom
+						-- 1. Защита CameraSubject (если игра перекинула камеру на Monster или временный Part)
+						if inZoomWindow and hum and c.CameraSubject ~= hum then
+							c.CameraSubject = hum
+						end
+
+						-- 2. Защита CameraType (если переключили на Scriptable во время зума)
+						if inZoomWindow and c.CameraType == Enum.CameraType.Scriptable then
+							c.CameraType = Enum.CameraType.Custom
+						end
+
+						-- 3. Защита от улёта позиции камеры к киллеру и принудительного поворота на киллера
+						local curPos = c.CFrame.Position
+						local curLook = c.CFrame.LookVector
+						local restorePos = curPos
+						local needRestore = false
+
+						if inZoomWindow and head and lastLegitPos then
+							local curHeadDist = (curPos - head.Position).Magnitude
+							local oldHeadDist = (lastLegitPos - head.Position).Magnitude
+							if curHeadDist > 22 and oldHeadDist < 18 then
+								restorePos = head.Position
+								needRestore = true
+							end
+						end
+
+						if lastLegitLook then
+							local dotPrev = math.clamp(lastLegitLook:Dot(curLook), -1, 1)
+							local angleDeg = math.deg(math.acos(dotPrev))
+							local maxUserDeg = 1.4 + delta.Magnitude * 0.65
+
+							local pulledToMonster = false
+							if cachedMonsterPart and cachedMonsterPart.Parent then
+								local toMon = cachedMonsterPart.Position - curPos
+								local mDist = toMon.Magnitude
+								if mDist > 2 and mDist < 300 then
+									local dir = toMon / mDist
+									local oldDot = lastLegitLook:Dot(dir)
+									local newDot = curLook:Dot(dir)
+									if (newDot - oldDot) > 0.002 then
+										pulledToMonster = true
 									end
-									c.CFrame = CFrame.lookAt(c.CFrame.Position, c.CFrame.Position + preLook)
+									if c.CameraType == Enum.CameraType.Scriptable and newDot > 0.9 then
+										c.CameraType = Enum.CameraType.Custom
+										needRestore = true
+									end
 								end
 							end
+
+							if inZoomWindow then
+								if (delta.Magnitude < 0.8 and angleDeg > 0.2 and pulledToMonster)
+									or (angleDeg > maxUserDeg and pulledToMonster) then
+									needRestore = true
+								end
+							elseif pulledToMonster and delta.Magnitude < 1.0 and angleDeg > 5.0 then
+								needRestore = true
+							end
+						end
+
+						if needRestore and lastLegitLook then
+							c.CFrame = CFrame.lookAt(restorePos, restorePos + lastLegitLook)
+						else
+							lastLegitLook = c.CFrame.LookVector
+							lastLegitPos = c.CFrame.Position
 						end
 					end
 				end)
@@ -3964,7 +4065,6 @@ local function updateFovLockLoop()
 	else
 		if camGuardsBound then
 			camGuardsBound = false
-			pcall(function() RunService:UnbindFromRenderStep(CAM_SNAP_BIND) end)
 			pcall(function() RunService:UnbindFromRenderStep(FOV_BIND_NAME) end)
 		end
 	end
@@ -5213,15 +5313,34 @@ do
 		local curC = Workspace.CurrentCamera
 		if curC then
 			local lastFovLog = 0
+			local lastYankLog = 0
+			local prevCamLook = curC.CFrame.LookVector
 			table.insert(scanConns, curC:GetPropertyChangedSignal("CameraType"):Connect(function()
 				if scanLive then
 					scanLog(string.format("[%.1f] CAM_TYPE=%s", os.clock() % 1000, tostring(curC.CameraType)))
+				end
+			end))
+			table.insert(scanConns, curC:GetPropertyChangedSignal("CameraSubject"):Connect(function()
+				if scanLive then
+					local subj = curC.CameraSubject
+					scanLog(string.format("[%.1f] CAM_SUBJ=%s", os.clock() % 1000, subj and subj:GetFullName() or "nil"))
 				end
 			end))
 			table.insert(scanConns, curC:GetPropertyChangedSignal("FieldOfView"):Connect(function()
 				if scanLive and curC.FieldOfView < 66 and (os.clock() - lastFovLog) > 0.35 then
 					lastFovLog = os.clock()
 					scanLog(string.format("[%.1f] CAM_FOV=%.1f Type=%s", os.clock() % 1000, curC.FieldOfView, tostring(curC.CameraType)))
+				end
+			end))
+			table.insert(scanConns, RunService.RenderStepped:Connect(function()
+				if not scanLive then return end
+				local lk = curC.CFrame.LookVector
+				local ang = math.deg(math.acos(math.clamp(prevCamLook:Dot(lk), -1, 1)))
+				local md = UIS:GetMouseDelta().Magnitude
+				prevCamLook = lk
+				if ang > 6 and md < 1.5 and (os.clock() - lastYankLog) > 0.35 then
+					lastYankLog = os.clock()
+					scanLog(string.format("[%.1f] CAM_YANK deg=%.1f fov=%.1f type=%s", os.clock() % 1000, ang, curC.FieldOfView, tostring(curC.CameraType)))
 				end
 			end))
 		end
@@ -5687,7 +5806,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v18] Auto-loaded config:", auto)
+					print("[CS GUI v19] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -5898,6 +6017,73 @@ do
 		lbl.Parent = card
 		onLangChange(function() lbl.Text = T(key) end)
 	end
+
+	local sep2 = Instance.new("Frame")
+	sep2.Size = UDim2.new(1, 0, 0, 1)
+	sep2.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+	sep2.BorderSizePixel = 0
+	sep2.LayoutOrder = 9
+	sep2.Parent = card
+
+	local contactBtn = Instance.new("TextButton")
+	contactBtn.Size = UDim2.new(1, 0, 0, 38)
+	contactBtn.BackgroundColor3 = Color3.fromRGB(24, 34, 48)
+	contactBtn.BorderSizePixel = 0
+	contactBtn.AutoButtonColor = false
+	contactBtn.Text = ""
+	contactBtn.LayoutOrder = 10
+	contactBtn.Parent = card
+	Instance.new("UICorner", contactBtn).CornerRadius = UDim.new(0, 7)
+	local contactStroke = Instance.new("UIStroke", contactBtn)
+	contactStroke.Color = Color3.fromRGB(58, 125, 200)
+	contactStroke.Thickness = 1
+
+	local contactLeft = Instance.new("TextLabel")
+	contactLeft.Size = UDim2.new(0.62, -12, 1, 0)
+	contactLeft.Position = UDim2.fromOffset(12, 0)
+	contactLeft.BackgroundTransparency = 1
+	contactLeft.Font = Enum.Font.GothamMedium
+	contactLeft.TextSize = 11
+	contactLeft.TextColor3 = Color3.fromRGB(185, 215, 250)
+	contactLeft.TextXAlignment = Enum.TextXAlignment.Left
+	contactLeft.TextTruncate = Enum.TextTruncate.AtEnd
+	contactLeft.Parent = contactBtn
+
+	local contactRight = Instance.new("TextLabel")
+	contactRight.Size = UDim2.new(0.38, -12, 1, 0)
+	contactRight.Position = UDim2.new(0.62, 0, 0, 0)
+	contactRight.BackgroundTransparency = 1
+	contactRight.Font = Enum.Font.GothamBold
+	contactRight.TextSize = 12
+	contactRight.TextColor3 = Theme.White
+	contactRight.TextXAlignment = Enum.TextXAlignment.Right
+	contactRight.Text = "✈ " .. CONTACT_HANDLE
+	contactRight.Parent = contactBtn
+
+	local contactCopiedTick = 0
+	local function refreshContactBtn()
+		contactLeft.Text = T("cred_contact_hint") .. " (" .. CONTACT_PLATFORM .. ")"
+		contactRight.Text = "✈ " .. CONTACT_HANDLE
+		contactBtn.BackgroundColor3 = Color3.fromRGB(24, 34, 48)
+		contactStroke.Color = Color3.fromRGB(58, 125, 200)
+	end
+	onLangChange(refreshContactBtn)
+
+	addConn(contactBtn.MouseButton1Click:Connect(function()
+		local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+		if clip then pcall(clip, CONTACT_URL) end
+		contactCopiedTick = contactCopiedTick + 1
+		local myTick = contactCopiedTick
+		contactBtn.BackgroundColor3 = Color3.fromRGB(26, 62, 42)
+		contactStroke.Color = Theme.Green
+		contactLeft.Text = T("cred_copied") .. CONTACT_URL
+		contactRight.Text = "✓"
+		task.delay(2.2, function()
+			if contactCopiedTick == myTick and contactBtn.Parent then
+				refreshContactBtn()
+			end
+		end)
+	end))
 end
 
 -- === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
@@ -6050,4 +6236,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v18] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v19] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
