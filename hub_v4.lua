@@ -90,6 +90,7 @@ local LangData = {
 		sub_alertdist = "Тревога (метры)",
 		opt_fullbright = "Полная яркость",
 		opt_nofog = "Убрать туман",
+		opt_nokillerzoom = "Убрать зум на киллера",
 
 		opt_autoparry = "Авто-парирование",
 		sub_parryrange = "Дальность удара",
@@ -228,6 +229,7 @@ local LangData = {
 		sub_alertdist = "Danger Distance",
 		opt_fullbright = "Fullbright",
 		opt_nofog = "No Fog",
+		opt_nokillerzoom = "No Killer Cam Zoom",
 
 		opt_autoparry = "Auto Parry",
 		sub_parryrange = "Trigger Range",
@@ -366,6 +368,7 @@ local LangData = {
 		sub_alertdist = "Тривога (метри)",
 		opt_fullbright = "Повна яскравість",
 		opt_nofog = "Прибрати туман",
+		opt_nokillerzoom = "Прибрати зум на кілера",
 
 		opt_autoparry = "Авто-парирування",
 		sub_parryrange = "Дальність удару",
@@ -627,6 +630,7 @@ local Config = {
 	killerAlertDist = 150,
 	fullbright = false,
 	noFog = false,
+	noKillerZoom = false,
 
 	autoParry = false,
 	autoEquipWeapon = true,
@@ -679,6 +683,7 @@ local State = {
 	lastParryTime = 0,
 	lastSuperTime = 0,
 	delusionUntil = 0,
+	lastRareAlertTime = 0,
 	cachedShopPos = nil,
 	shopAnchorPart = nil,
 }
@@ -937,7 +942,7 @@ local function getRareTargets()
 	local out = {}
 	local seen = {}
 	local function check(m)
-		if m and not seen[m] and isRareEntityModel(m) then
+		if m and not seen[m] and isRareEntityModel(m) and getVisiblePart(m) ~= nil then
 			seen[m] = true
 			table.insert(out, m)
 		end
@@ -1062,8 +1067,13 @@ alertSub.Text = ""
 alertSub.Parent = alertBanner
 
 local alertToken = 0
-local function showRareAlert(entityName)
+local function showRareAlert(entityName, isDelusion)
 	if not Config.rareAlert then return end
+	if isDelusion then
+		local now = os.clock()
+		if (now - State.lastRareAlertTime) < 25 then return end
+		State.lastRareAlertTime = now
+	end
 	alertToken = alertToken + 1
 	local myToken = alertToken
 	alertTitle.Text = "⚠ " .. T("alert_rare_title")
@@ -2605,11 +2615,8 @@ local function checkRareGuiText(txt)
 	local low = string.lower(txt)
 	if low:find("close your eyes", 1, true) or low:find("do not look", 1, true)
 		or low:find("turn away", 1, true) or low:find("don't stare", 1, true) or low:find("dont stare", 1, true) then
-		local now = os.clock()
-		if (now - lastRareGuiAlert) > 12 then
-			lastRareGuiAlert = now
-			showRareAlert(txt)
-		end
+		State.delusionUntil = os.clock() + 12
+		showRareAlert("Delusion (25%)", true)
 	end
 end
 
@@ -2648,7 +2655,7 @@ ESP.rare = createEntityEsp({
 	onNewTarget = function(target)
 		if not alertedRare[target] then
 			alertedRare[target] = true
-			showRareAlert(target.Name)
+			showRareAlert(target.Name, true)
 		end
 	end,
 })
@@ -2668,8 +2675,8 @@ end
 -- === TABLET HUD (ТАЙМЕР + КИЛЛЕР + РЕДКИЙ 25%) ===
 local tabletFrame = Instance.new("Frame")
 tabletFrame.Name = "TabletHud"
-tabletFrame.Size = UDim2.fromOffset(192, 82)
-tabletFrame.Position = UDim2.new(1, -204, 0, 56)
+tabletFrame.Size = UDim2.fromOffset(216, 82)
+tabletFrame.Position = UDim2.new(1, -228, 0, 56)
 tabletFrame.BackgroundColor3 = Color3.fromRGB(14, 15, 19)
 tabletFrame.BackgroundTransparency = 0.12
 tabletFrame.BorderSizePixel = 0
@@ -2730,6 +2737,7 @@ rareHudLbl.BackgroundTransparency = 1
 rareHudLbl.Font = Enum.Font.GothamBold
 rareHudLbl.TextSize = 11
 rareHudLbl.TextXAlignment = Enum.TextXAlignment.Left
+rareHudLbl.TextTruncate = Enum.TextTruncate.AtEnd
 rareHudLbl.TextColor3 = Theme.Dim
 rareHudLbl.Parent = tabletFrame
 
@@ -2739,9 +2747,9 @@ do
 	local delRem = remotes and remotes:FindFirstChild("DelusionEncounter")
 	if delRem and delRem:IsA("RemoteEvent") then
 		addConn(delRem.OnClientEvent:Connect(function()
-			State.delusionUntil = os.clock() + 18
+			State.delusionUntil = os.clock() + 12
 			if Config.espEnabled and Config.rareEnabled and Config.rareAlert then
-				showRareAlert("Delusion (25%)")
+				showRareAlert("Delusion (25%)", true)
 			end
 		end))
 	end
@@ -2764,6 +2772,12 @@ do
 end
 
 local function detectRareStatus()
+	local cfgCheck = ReplicatedStorage:FindFirstChild("Configuration")
+	local cycleVal = cfgCheck and cfgCheck:FindFirstChild("Cycle")
+	-- Днём (Cycle == true) Делюзион не активен — сбрасываем таймер сразу
+	if cycleVal and cycleVal:IsA("BoolValue") and cycleVal.Value == true then
+		State.delusionUntil = 0
+	end
 	if os.clock() < State.delusionUntil then
 		return "live", "Delusion"
 	end
@@ -2895,10 +2909,14 @@ local function triggerParryInput()
 
 	if keyName == "RMB" then
 		if VIM then
+			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, false, game, 1) end)
+			task.wait()
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, true, game, 1) end)
 			task.wait(holdSec)
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, false, game, 1) end)
 		elseif mouse2press and mouse2release then
+			pcall(mouse2release)
+			task.wait()
 			pcall(mouse2press)
 			task.wait(holdSec)
 			pcall(mouse2release)
@@ -2906,6 +2924,9 @@ local function triggerParryInput()
 	else
 		local kc = Enum.KeyCode[keyName]
 		if kc and VIM then
+			-- Чистый сброс перед нажатием, чтобы блок не проглатывался во время собственного удара ЛКМ
+			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
+			task.wait()
 			pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
 			task.wait(holdSec)
 			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
@@ -2913,14 +2934,36 @@ local function triggerParryInput()
 	end
 end
 
+-- Точные AnimationId атак киллера из live-лога
+local KnownMonsterAttackIds = {
+	["88527200624767"] = true,
+	["99648074841807"] = true,
+	["135558160381817"] = true,
+	["123494839557987"] = true,
+}
+
+local function extractAssetNum(idStr)
+	if type(idStr) ~= "string" then return "" end
+	return idStr:match("(%d+)") or ""
+end
+
 local function isAttackSwingTrack(track)
 	if not track then return false end
-	-- Зацикленные анимации — это почти всегда бег/ходьба/стойка, их игнорируем
 	if track.Looped then return false end
 
 	local animObj = track.Animation
-	local name = string.lower((track.Name or "") .. " " .. (animObj and animObj.Name or ""))
+	local numId = extractAssetNum(animObj and animObj.AnimationId or "")
+	if numId ~= "" and KnownMonsterAttackIds[numId] then
+		return true
+	end
 
+	-- Игнорируем анимации движения и базовые приоритеты
+	local pr = track.Priority
+	if pr == Enum.AnimationPriority.Core or pr == Enum.AnimationPriority.Idle or pr == Enum.AnimationPriority.Movement then
+		return false
+	end
+
+	local name = string.lower((track.Name or "") .. " " .. (animObj and animObj.Name or ""))
 	if name:find("walk", 1, true) or name:find("run", 1, true) or name:find("idle", 1, true)
 		or name:find("chase", 1, true) or name:find("sprint", 1, true) or name:find("move", 1, true)
 		or name:find("step", 1, true) or name:find("stun", 1, true) or name:find("parr", 1, true)
@@ -2929,14 +2972,6 @@ local function isAttackSwingTrack(track)
 		return false
 	end
 
-	if name:find("attack", 1, true) or name:find("swing", 1, true) or name:find("slash", 1, true)
-		or name:find("hit", 1, true) or name:find("bite", 1, true) or name:find("claw", 1, true)
-		or name:find("lunge", 1, true) or name:find("strike", 1, true) or name:find("punch", 1, true)
-		or name:find("swipe", 1, true) then
-		return true
-	end
-
-	local pr = track.Priority
 	if pr == Enum.AnimationPriority.Action or pr == Enum.AnimationPriority.Action2
 		or pr == Enum.AnimationPriority.Action3 or pr == Enum.AnimationPriority.Action4 then
 		return true
@@ -3112,9 +3147,34 @@ do
 	end)
 end
 
--- Событийное авто-парирование: реагирует только в момент начала нового замаха киллера
+-- Событийное авто-парирование с трекингом замаха на бегу (работает даже во время твоего удара!)
 do
 	local hookedAnimators = setmetatable({}, { __mode = "k" })
+	local parryInProgress = false
+
+	local function executeParryFor(monster)
+		local now = os.clock()
+		if parryInProgress or (now - State.lastParryTime) < (Config.parryCooldownMs / 1000) then
+			return false
+		end
+		State.lastParryTime = now
+		parryInProgress = true
+
+		task.spawn(function()
+			-- Меняем оружие только если в руках вообще ничего нет (чтобы не прерывать собственный удар/блок)
+			local char = localPlayer and localPlayer.Character
+			if char and not char:FindFirstChildOfClass("Tool") then
+				ensureCombatWeaponEquipped(true)
+			end
+			triggerParryInput()
+			parryInProgress = false
+			if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "AfterParry" then
+				task.wait(0.06)
+				pressMiddleMouseBurst()
+			end
+		end)
+		return true
+	end
 
 	local function hookMonsterParry(monster)
 		local hum = monster and monster:FindFirstChildOfClass("Humanoid")
@@ -3130,28 +3190,31 @@ do
 			local mPart = getAnyPart(monster)
 			if not pPos or not mPart then return end
 
-			local dist = (mPart.Position - pPos).Magnitude
-			if dist > Config.parryRange then return end
-
-			local now = os.clock()
-			if (now - State.lastParryTime) < (Config.parryCooldownMs / 1000) then return end
-			State.lastParryTime = now
+			-- Ловим замах заранее (даже если киллер начал атаку на бегу с +14м), чтобы успеть заблокировать при сближении
+			local startDist = (mPart.Position - pPos).Magnitude
+			if startDist > (Config.parryRange + 14) then return end
 
 			task.spawn(function()
-				local reactDelay = math.max(0, (Config.parryDelayMs or 35) / 1000)
-				if reactDelay > 0 then task.wait(reactDelay) end
-				if not Config.autoParry or State.unloaded then return end
+				local startedAt = os.clock()
+				local reactDelay = math.max(0, (Config.parryDelayMs or 120) / 1000)
+				local maxTrackWindow = math.max(0.45, reactDelay + 0.35)
 
-				-- Повторная проверка дистанции перед самым нажатием блока
-				local pNow = getPlayerPos()
-				local mNow = getAnyPart(monster)
-				if pNow and mNow and (mNow.Position - pNow).Magnitude <= (Config.parryRange + 6) then
-					ensureCombatWeaponEquipped(true)
-					triggerParryInput()
-					if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "AfterParry" then
-						task.wait(0.08)
-						pressMiddleMouseBurst()
+				while Config.autoParry and not State.unloaded do
+					local elapsed = os.clock() - startedAt
+					if elapsed > maxTrackWindow or not track.IsPlaying then
+						break
 					end
+					local pNow = getPlayerPos()
+					local mNow = getAnyPart(monster)
+					if not pNow or not mNow then break end
+
+					local dNow = (mNow.Position - pNow).Magnitude
+					-- Если киллер уже вплотную (<= 7м) — парируем без ожидания, иначе ждём reactDelay и дистанцию parryRange
+					if dNow <= Config.parryRange and (elapsed >= reactDelay or dNow <= 7.5) then
+						executeParryFor(monster)
+						break
+					end
+					RunService.Heartbeat:Wait()
 				end
 			end)
 		end))
@@ -3162,7 +3225,7 @@ do
 			for _, m in ipairs(getCharacterTargets("Monster")) do
 				hookMonsterParry(m)
 			end
-			task.wait(0.8)
+			task.wait(0.6)
 		end
 	end)
 end
@@ -3342,6 +3405,51 @@ local function setNoFog(enabled)
 	end
 end
 
+-- === NO KILLER CAM ZOOM (БЛОКИРОВКА ДЁРГАНИЯ КАМЕРЫ И ЗУМА НА КИЛЛЕРА) ===
+local cameraConfigTables = {}
+local function scanCameraDebTables()
+	table.clear(cameraConfigTables)
+	if not getgc then return end
+	pcall(function()
+		for _, v in ipairs(getgc(true)) do
+			if type(v) == "table" and rawget(v, "CameraDeb") ~= nil and rawget(v, "RunSpeed") ~= nil then
+				table.insert(cameraConfigTables, v)
+			end
+		end
+	end)
+end
+
+local function setNoKillerZoom(enabled)
+	Config.noKillerZoom = enabled == true
+	if Config.noKillerZoom then
+		task.spawn(function()
+			scanCameraDebTables()
+			for _, t in ipairs(cameraConfigTables) do
+				pcall(function() t.CameraDeb = true end)
+			end
+		end)
+	else
+		for _, t in ipairs(cameraConfigTables) do
+			pcall(function() t.CameraDeb = false end)
+		end
+		table.clear(cameraConfigTables)
+	end
+end
+
+task.spawn(function()
+	while not State.unloaded do
+		task.wait(0.15)
+		if Config.noKillerZoom then
+			if #cameraConfigTables == 0 then scanCameraDebTables() end
+			for _, t in ipairs(cameraConfigTables) do
+				if rawget(t, "CameraDeb") == false then
+					pcall(function() t.CameraDeb = true end)
+				end
+			end
+		end
+	end
+end)
+
 -- === GAMEPLAY: INSTANT PICKUP, AUTO COLLECT & AFK AUTO FARM ===
 local CollectionHoldTime = nil
 local origGetHoldTime = nil
@@ -3363,8 +3471,19 @@ pcall(function()
 	end
 end)
 
+local function zeroScrapHoldTime(scrap)
+	if not scrap or not scrap.Parent then return end
+	local mainPart = scrap:IsA("BasePart") and scrap or scrap:FindFirstChild("Main")
+	local settings = mainPart and mainPart:FindFirstChild("Settings")
+	local ht = settings and settings:FindFirstChild("HoldTime")
+	if ht and ht:IsA("NumberValue") and ht.Value > 0 then
+		pcall(function() ht.Value = 0 end)
+	end
+end
+
 local function triggerScrapInteraction(scrap, customHoldSec)
 	if not scrap or not scrap.Parent then return false end
+	zeroScrapHoldTime(scrap)
 	local fired = false
 	for _, d in ipairs(scrap:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and fireproximityprompt then
@@ -3622,17 +3741,12 @@ do
 	end)
 end
 
--- === CONFIGURABLE INFINITE STAMINA (БЕГ / ПРЫЖКИ / УДАРЫ / ЗАМОК 100%) ===
+-- === SAFE INFINITE STAMINA (БЕЗ ПОРЧИ КАМЕРЫ И FOV) ===
 local origSprintDrain = localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier")
 local staminaTables = {}
 local staminaValueObjs = {}
-local staminaCandidates = {} -- { fn = closure, idx = upvalIdx, lastVal = num, maxVal = num, confirmed = bool }
-local confirmedStaminaUpval = nil
-local lastJumpEventTime = 0
-local lastSwingEventTime = 0
 
 local _getupvalues = (debug and debug.getupvalues) or getupvalues
-local _setupvalue = (debug and debug.setupvalue) or setupvalue
 local _getconstants = (debug and debug.getconstants) or getconstants
 local _islclosure = islclosure or (function(f) return type(f) == "function" end)
 local _getfenv = getfenv
@@ -3650,18 +3764,10 @@ local function applySprintDrainState()
 	end
 end
 
-local function isStaminaExcludedNumber(n)
-	-- Исключаем известные константы скорости/FOV из таблицы движения
-	return n == 13 or n == 23 or n == 28 or n == 15 or n == 20 or n == 30 or n == 42 or n <= 0 or n > 500
-end
-
 local function scanStaminaSources()
 	table.clear(staminaTables)
 	table.clear(staminaValueObjs)
-	table.clear(staminaCandidates)
-	confirmedStaminaUpval = nil
 
-	-- 1. Ищем ValueBase в персонаже, игроке и HUD.Bars.Stamina
 	local roots = {}
 	if localPlayer then
 		table.insert(roots, localPlayer)
@@ -3675,15 +3781,12 @@ local function scanStaminaSources()
 	for _, r in ipairs(roots) do
 		for _, d in ipairs(r:GetDescendants()) do
 			if (d:IsA("NumberValue") or d:IsA("IntValue")) and string.lower(d.Name):find("stam", 1, true) then
-				table.insert(staminaValueObjs, { obj = d, maxVal = math.max(100, d.Value), lastVal = d.Value })
+				table.insert(staminaValueObjs, { obj = d, maxVal = math.max(100, d.Value) })
 			end
 		end
 	end
 
 	if not getgc then return end
-	local char = localPlayer and localPlayer.Character
-
-	-- 2. Таблицы с явными ключами стамины
 	pcall(function()
 		for _, v in ipairs(getgc(true)) do
 			if type(v) == "table" then
@@ -3695,89 +3798,6 @@ local function scanStaminaSources()
 			end
 		end
 	end)
-
-	-- 3. Upvalues внутри замыканий Character.Client (и локальных скриптов оружия), упоминающих Stamina / SprintDrainMultiplier
-	if _getupvalues and _setupvalue and _getconstants and char then
-		pcall(function()
-			local seenFn = {}
-			for _, fn in ipairs(getgc(false)) do
-				if type(fn) == "function" and not seenFn[fn] and _islclosure(fn) then
-					local okEnv, env = pcall(_getfenv, fn)
-					local scr = okEnv and type(env) == "table" and rawget(env, "script") or nil
-					if scr and typeof(scr) == "Instance" and (scr:IsDescendantOf(char) or (localPlayer and scr:IsDescendantOf(localPlayer))) then
-						local okC, consts = pcall(_getconstants, fn)
-						if okC and type(consts) == "table" then
-							local hasStamRef = false
-							for _, c in pairs(consts) do
-								if type(c) == "string" then
-									local lc = string.lower(c)
-									if lc == "sprintdrainmultiplier" or lc == "stamina" or lc:find("stamina", 1, true) then
-										hasStamRef = true
-										break
-									end
-								end
-							end
-							if hasStamRef then
-								seenFn[fn] = true
-								local okU, upvals = pcall(_getupvalues, fn)
-								if okU and type(upvals) == "table" then
-									for idx, uv in pairs(upvals) do
-										if type(uv) == "number" and uv >= 0 and uv <= 500 and not isStaminaExcludedNumber(uv) then
-											table.insert(staminaCandidates, {
-												fn = fn,
-												idx = idx,
-												lastVal = uv,
-												maxVal = math.max(100, uv),
-											})
-										elseif type(uv) == "table" then
-											local s = rawget(uv, "Stamina") or rawget(uv, "stamina") or rawget(uv, "CurrentStamina")
-											if type(s) == "number" then
-												table.insert(staminaTables, uv)
-											end
-										end
-									end
-								end
-							end
-						end
-					end
-				end
-			end
-		end)
-	end
-end
-
-local function restoreStaminaValues(mode)
-	-- mode: "jump", "swing", "lock"
-	for _, t in ipairs(staminaTables) do
-		pcall(function()
-			if rawget(t, "Stamina") and rawget(t, "MaxStamina") then
-				t.Stamina = t.MaxStamina
-			elseif rawget(t, "stamina") and rawget(t, "maxStamina") then
-				t.stamina = t.maxStamina
-			elseif rawget(t, "CurrentStamina") and rawget(t, "MaxStamina") then
-				t.CurrentStamina = t.MaxStamina
-			end
-		end)
-	end
-
-	for _, entry in ipairs(staminaValueObjs) do
-		if entry.obj and entry.obj.Parent then
-			pcall(function()
-				if mode == "lock" then
-					entry.obj.Value = entry.maxVal
-				elseif entry.obj.Value < entry.lastVal then
-					entry.obj.Value = entry.lastVal
-				end
-			end)
-		end
-	end
-
-	if confirmedStaminaUpval and _setupvalue then
-		local c = confirmedStaminaUpval
-		local targetVal = (mode == "lock") and c.maxVal or math.max(c.lastVal, c.maxVal)
-		pcall(_setupvalue, c.fn, c.idx, targetVal)
-		c.lastVal = targetVal
-	end
 end
 
 local function setInfStamina(enabled)
@@ -3788,48 +3808,6 @@ local function setInfStamina(enabled)
 	else
 		table.clear(staminaTables)
 		table.clear(staminaValueObjs)
-		table.clear(staminaCandidates)
-		confirmedStaminaUpval = nil
-	end
-end
-
--- Отслеживаем прыжки (оба вида) и взмахи оружием для точечного возврата стамины
-addConn(UIS.JumpRequest:Connect(function()
-	if Config.infStamina and Config.staminaJump then
-		lastJumpEventTime = os.clock()
-		task.delay(0.06, function()
-			if Config.infStamina and Config.staminaJump then
-				restoreStaminaValues("jump")
-			end
-		end)
-	end
-end))
-
-addConn(UIS.InputBegan:Connect(function(input, gp)
-	if gp or not Config.infStamina or not Config.staminaSwing then return end
-	if input.UserInputType == Enum.UserInputType.MouseButton1 then
-		local char = localPlayer and localPlayer.Character
-		if char and char:FindFirstChildOfClass("Tool") then
-			lastSwingEventTime = os.clock()
-			task.delay(0.08, function()
-				if Config.infStamina and Config.staminaSwing then
-					restoreStaminaValues("swing")
-				end
-			end)
-		end
-	end
-end))
-
-do
-	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-	local swingRem = remotes and remotes:FindFirstChild("SwingFeedback")
-	if swingRem and swingRem:IsA("RemoteEvent") then
-		addConn(swingRem.OnClientEvent:Connect(function()
-			if Config.infStamina and Config.staminaSwing then
-				lastSwingEventTime = os.clock()
-				restoreStaminaValues("swing")
-			end
-		end))
 	end
 end
 
@@ -3852,54 +3830,40 @@ if localPlayer then
 				end
 			end)
 		end
+		if Config.noKillerZoom then
+			task.delay(1.2, function()
+				if Config.noKillerZoom then scanCameraDebTables() end
+			end)
+		end
 	end))
 end
 
--- Умный дельта-трекер upvalue стамины (подтверждает точную переменную по реальному падению после прыжка/удара)
-addConn(RunService.Heartbeat:Connect(function()
-	if State.unloaded or not Config.infStamina then return end
-
-	if Config.staminaRun and localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
-		pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
-	end
-
-	local now = os.clock()
-	local recentJump = Config.staminaJump and ((now - lastJumpEventTime) <= 0.45)
-	local recentSwing = Config.staminaSwing and ((now - lastSwingEventTime) <= 0.45)
-
-	if _getupvalues and _setupvalue and #staminaCandidates > 0 then
-		for _, cand in ipairs(staminaCandidates) do
-			local okU, upvals = pcall(_getupvalues, cand.fn)
-			if okU and type(upvals) == "table" then
-				local cur = upvals[cand.idx]
-				if type(cur) == "number" then
-					if cur > cand.maxVal and cur <= 500 then
-						cand.maxVal = cur
+task.spawn(function()
+	while not State.unloaded do
+		task.wait(0.15)
+		if Config.infStamina then
+			if Config.staminaRun and localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
+				pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
+			end
+			for _, t in ipairs(staminaTables) do
+				pcall(function()
+					if rawget(t, "Stamina") and rawget(t, "MaxStamina") then
+						t.Stamina = t.MaxStamina
+					elseif rawget(t, "stamina") and rawget(t, "maxStamina") then
+						t.stamina = t.maxStamina
+					elseif rawget(t, "CurrentStamina") and rawget(t, "MaxStamina") then
+						t.CurrentStamina = t.MaxStamina
 					end
-					local drop = cand.lastVal - cur
-					-- Падение на 3..45 ед. сразу после прыжка или удара -> это точно переменная стамины!
-					if drop >= 3 and drop <= 45 and (recentJump or recentSwing) then
-						confirmedStaminaUpval = cand
-						pcall(_setupvalue, cand.fn, cand.idx, cand.lastVal)
-						cur = cand.lastVal
-					elseif confirmedStaminaUpval == cand and Config.staminaLock and cur < cand.maxVal then
-						pcall(_setupvalue, cand.fn, cand.idx, cand.maxVal)
-						cur = cand.maxVal
-					end
-					cand.lastVal = cur
+				end)
+			end
+			for _, entry in ipairs(staminaValueObjs) do
+				if entry.obj and entry.obj.Parent then
+					pcall(function() entry.obj.Value = entry.maxVal end)
 				end
 			end
 		end
 	end
-
-	if Config.staminaLock then
-		restoreStaminaValues("lock")
-	elseif recentJump then
-		restoreStaminaValues("jump")
-	elseif recentSwing then
-		restoreStaminaValues("swing")
-	end
-end))
+end)
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ VISUALS ===
 do
@@ -3997,6 +3961,7 @@ do
 
 	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) setFullbright(v) end))
 	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) setNoFog(v) end))
+	bindControl("noKillerZoom", UI.MakeCheck(gWorld, "opt_nokillerzoom", false, function(v) setNoKillerZoom(v) end))
 end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ COMBAT ===
@@ -4826,7 +4791,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v11] Auto-loaded config:", auto)
+					print("[CS GUI v12] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -5170,6 +5135,7 @@ _G.__CsGuiCleanup = function()
 
 	setFullbright(false)
 	setNoFog(false)
+	setNoKillerZoom(false)
 	setInfStamina(false)
 
 	if CollectionHoldTime and origGetHoldTime then
@@ -5184,4 +5150,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v11] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v12] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
