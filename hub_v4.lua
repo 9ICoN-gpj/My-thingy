@@ -39,6 +39,7 @@ local TraderColors = {
 	{ Key = "col_cyan", Fill = Color3.fromRGB(60, 235, 255), Outline = Color3.fromRGB(175, 245, 255) },
 	{ Key = "col_yellow", Fill = Color3.fromRGB(255, 230, 80), Outline = Color3.fromRGB(255, 245, 180) },
 	{ Key = "col_white", Fill = Color3.fromRGB(245, 245, 245), Outline = Color3.fromRGB(255, 255, 255) },
+	{ Key = "col_green", Fill = Color3.fromRGB(85, 245, 150), Outline = Color3.fromRGB(185, 255, 210) },
 }
 
 local FarmModes = { "Teleport", "Tween", "Walk" }
@@ -69,6 +70,7 @@ local LangData = {
 		opt_skilltower = "Башня скиллов",
 		opt_killer = "Киллер",
 		opt_trader = "Торговец",
+		opt_shop = "Магазин (Спавн)",
 		opt_bandits = "Бандиты",
 		opt_mimics = "Мимики",
 		opt_rare = "Редкий моб (25%)",
@@ -95,6 +97,7 @@ local LangData = {
 		sub_parrydelay = "Задержка реакции",
 		sub_parryhold = "Удержание блока",
 		sub_parrycd = "КД между блоками",
+		opt_autoequip = "Автовыбор оружия",
 
 		opt_autosuper = "Авто супер-анимация",
 		sub_supermode = "Способ запуска",
@@ -115,6 +118,10 @@ local LangData = {
 		sub_safekiller = "Бояться киллера",
 		sub_aimcam = "Поворот камеры",
 		opt_infstam = "Беск. стамина",
+		sub_stam_run = "Бег (Sprint)",
+		sub_stam_jump = "Прыжки (2 вида)",
+		sub_stam_swing = "Удары оружием",
+		sub_stam_lock = "Держать 100% всегда",
 
 		opt_menukey = "Клавиша меню",
 		opt_mobilebtn = "Кнопка CS на экране",
@@ -125,6 +132,8 @@ local LangData = {
 		cfg_title = "СЕТАПЫ (КОНФИГИ)",
 		cfg_placeholder = "Имя сетапа...",
 		cfg_save = "Сохранить",
+		cfg_copy = "Копир.",
+		cfg_copied = "Конфиг скопирован в буфер!",
 		cfg_load = "Загрузить",
 		cfg_del = "Удал.",
 		cfg_empty = "Пока нет сохранённых сетапов",
@@ -145,6 +154,7 @@ local LangData = {
 		col_cyan = "Голубой",
 		col_yellow = "Жёлтый",
 		col_white = "Белый",
+		col_green = "Изумрудный",
 
 		hud_time = "ВРЕМЯ",
 		hud_calm = "СПОКОЙНО",
@@ -159,6 +169,7 @@ local LangData = {
 		esp_skilltower = "Башня скиллов",
 		esp_killer = "Киллер",
 		esp_trader = "Торговец",
+		esp_shop = "Магазин (Спавн)",
 		esp_bandit = "Бандит",
 		esp_mimic = "Мимик",
 		esp_rare = "РЕДКИЙ",
@@ -197,6 +208,7 @@ local LangData = {
 		opt_skilltower = "Skill Tower",
 		opt_killer = "Killer",
 		opt_trader = "Trader",
+		opt_shop = "Shop (Spawn)",
 		opt_bandits = "Bandits",
 		opt_mimics = "Mimics",
 		opt_rare = "Rare Entity (25%)",
@@ -223,6 +235,7 @@ local LangData = {
 		sub_parrydelay = "Reaction Delay",
 		sub_parryhold = "Block Hold",
 		sub_parrycd = "Parry Cooldown",
+		opt_autoequip = "Auto-Equip Weapon",
 
 		opt_autosuper = "Auto Super Finisher",
 		sub_supermode = "Trigger Mode",
@@ -243,6 +256,10 @@ local LangData = {
 		sub_safekiller = "Avoid Killer",
 		sub_aimcam = "Aim Camera",
 		opt_infstam = "Infinite Stamina",
+		sub_stam_run = "Sprint / Run",
+		sub_stam_jump = "Jumps (Both)",
+		sub_stam_swing = "Weapon Swings",
+		sub_stam_lock = "Lock Full 100%",
 
 		opt_menukey = "Menu Hotkey",
 		opt_mobilebtn = "On-Screen CS Button",
@@ -253,6 +270,8 @@ local LangData = {
 		cfg_title = "CONFIGS (SETUPS)",
 		cfg_placeholder = "Setup name...",
 		cfg_save = "Save",
+		cfg_copy = "Copy",
+		cfg_copied = "Config copied to clipboard!",
 		cfg_load = "Load",
 		cfg_del = "Del",
 		cfg_empty = "No saved setups yet",
@@ -273,6 +292,7 @@ local LangData = {
 		col_cyan = "Cyan",
 		col_yellow = "Yellow",
 		col_white = "White",
+		col_green = "Emerald",
 
 		hud_time = "TIME",
 		hud_calm = "CALM",
@@ -287,6 +307,7 @@ local LangData = {
 		esp_skilltower = "Skill Tower",
 		esp_killer = "Killer",
 		esp_trader = "Trader",
+		esp_shop = "Shop (Spawn)",
 		esp_bandit = "Bandit",
 		esp_mimic = "Mimic",
 		esp_rare = "RARE",
@@ -325,6 +346,7 @@ local LangData = {
 		opt_skilltower = "Вежа скілів",
 		opt_killer = "Кілер",
 		opt_trader = "Торговець",
+		opt_shop = "Магазин (Спавн)",
 		opt_bandits = "Бандити",
 		opt_mimics = "Міміки",
 		opt_rare = "Рідкісний моб (25%)",
@@ -351,6 +373,7 @@ local LangData = {
 		sub_parrydelay = "Затримка реакції",
 		sub_parryhold = "Утримання блоку",
 		sub_parrycd = "КД між блоками",
+		opt_autoequip = "Автовибір зброї",
 
 		opt_autosuper = "Авто супер-анімація",
 		sub_supermode = "Спосіб запуску",
@@ -371,6 +394,10 @@ local LangData = {
 		sub_safekiller = "Уникати кілера",
 		sub_aimcam = "Поворот камери",
 		opt_infstam = "Нескінч. стаміна",
+		sub_stam_run = "Біг (Sprint)",
+		sub_stam_jump = "Стрибки (2 види)",
+		sub_stam_swing = "Удари зброєю",
+		sub_stam_lock = "Тримати 100% завжди",
 
 		opt_menukey = "Клавіша меню",
 		opt_mobilebtn = "Кнопка CS на екрані",
@@ -381,6 +408,8 @@ local LangData = {
 		cfg_title = "СЕТАПИ (КОНФІГИ)",
 		cfg_placeholder = "Назва сетапу...",
 		cfg_save = "Зберегти",
+		cfg_copy = "Копія",
+		cfg_copied = "Конфіг скопійовано в буфер!",
 		cfg_load = "Завантаж.",
 		cfg_del = "Видал.",
 		cfg_empty = "Поки немає збережених сетапів",
@@ -401,6 +430,7 @@ local LangData = {
 		col_cyan = "Блакитний",
 		col_yellow = "Жовтий",
 		col_white = "Білий",
+		col_green = "Смарагдовий",
 
 		hud_time = "ЧАС",
 		hud_calm = "СПОКІЙНО",
@@ -415,6 +445,7 @@ local LangData = {
 		esp_skilltower = "Вежа скілів",
 		esp_killer = "Кілер",
 		esp_trader = "Торговець",
+		esp_shop = "Магазин (Спавн)",
 		esp_bandit = "Бандит",
 		esp_mimic = "Мімік",
 		esp_rare = "РІДКІСНИЙ",
@@ -484,9 +515,9 @@ local GuideTopics = {
 		id = "combat",
 		title = { ru = "Бой: Авто-пари и Супер (КМ)", en = "Combat: Auto Parry & Super", uk = "Бій: Авто-парі та Супер (СКМ)" },
 		body = {
-			ru = "• Авто-парирование — срабатывает ТОЛЬКО когда киллер запускает новую разовую анимацию удара (игнорирует бег и ходьбу) рядом с тобой.\n  - Дальность удара: дистанция до киллера, при которой ловится удар (обычно 14–20м).\n  - Кнопка блока: клавиша блока в игре (по умолчанию F).\n  - Задержка реакции: сколько миллисекунд подождать после начала замаха, чтобы блок попал точно в удар (0–300ms).\n  - Удержание блока: сколько держать кнопку F нажатой (по умолчанию 90ms).\n  - КД между блоками: пауза, чтобы не спамить.\n\n• Авто супер-анимация — делает мгновенную серию нажатий колёсиком мыши (КМ) при окне идеального парирования.\n  - Auto: ловит появление иконки мыши / надписи Parried!.\n  - AfterParry: прожимает серию КМ сразу после авто-пари.\n  - ManualKey: нажми одну клавишу (по умолчанию Z, не мешает Glory Kill [G]), и скрипт выдаст серию кликов КМ.",
-			en = "• Auto Parry — triggers ONLY when the Killer starts a new non-looped attack swing (ignores running/walking) within range.\n  - Trigger Range: max distance to react to a swing (14–20m recommended).\n  - Parry Key: game block key (F by default).\n  - Reaction Delay: milliseconds to wait after the swing begins so the block lands right on impact (0–300ms).\n  - Block Hold: how long to hold the block key (90ms default).\n  - Parry Cooldown: pause between parries.\n\n• Auto Super Finisher — fires a rapid MMB click burst during the perfect parry window.\n  - Auto: detects the on-screen MMB icon / 'Parried!' text.\n  - AfterParry: fires right after Auto Parry.\n  - ManualKey: press one hotkey (Z by default, avoiding [G] Glory Kill) for instant MMB clicks.",
-			uk = "• Авто-парирування — спрацьовує ЛИШЕ коли кілер починає нову разову анімацію удару (ігнорує біг і ходьбу) поруч із тобою.\n  - Дальність удару: дистанція для реакції на замах (зазвичай 14–20м).\n  - Кнопка блоку: клавіша блоку в грі (F за замовчуванням).\n  - Затримка реакції: скільки мілісекунд почекати після початку замаху, щоб блок влучив точно в удар (0–300ms).\n  - Утримання блоку: як довго тримати клавішу F (90ms).\n  - КД між блоками: пауза між спробами.\n\n• Авто супер-анімація — робить миттєву серію кліків коліщатком (СКМ) під час вікна ідеального парирування.\n  - Auto: ловить появу іконки миші / тексту Parried!.\n  - AfterParry: тисне серію СКМ одразу після авто-парі.\n  - ManualKey: натисни одну клавішу (Z за замовчуванням, не заважає [G] Glory Kill) для серії кліків СКМ.",
+			ru = "• Авто-парирование — срабатывает ТОЛЬКО когда киллер запускает новую разовую анимацию удара (игнорирует бег и ходьбу) рядом с тобой.\n  - Дальность удара: дистанция до киллера, при которой ловится удар (обычно 14–20м).\n  - Кнопка блока: клавиша блока в игре (по умолчанию F).\n  - Задержка реакции: пауза после начала замаха, чтобы блок попал ровно в момент удара (не ставь 0ms — иначе блок кончится до удара; обычно 100–180ms).\n  - Удержание блока: сколько держать F (обычно 150–250ms).\n  - КД между блоками: пауза между попытками.\n  - Автовыбор оружия: когда включён автоблок или супер-удар и оружие ломается/пропадает, скрипт сам берёт следующее оружие из инвентаря (или кулаки, если оружия нет).\n\n• Авто супер-анимация — делает мгновенную серию нажатий колёсиком мыши (КМ) при окне идеального парирования.\n  - Auto: ловит появление иконки мыши / надписи Parried!.\n  - AfterParry: прожимает серию КМ сразу после авто-пари.\n  - ManualKey: нажми одну клавишу (по умолчанию Z, не мешает Glory Kill [G]), и скрипт выдаст серию кликов КМ.",
+			en = "• Auto Parry — triggers ONLY when the Killer starts a new non-looped attack swing (ignores running/walking) within range.\n  - Trigger Range: max distance to react to a swing (14–20m recommended).\n  - Parry Key: game block key (F by default).\n  - Reaction Delay: wait time after swing start so block lands on impact (avoid 0ms or block ends too early; try 100–180ms).\n  - Block Hold: how long to hold block key (150–250ms recommended).\n  - Parry Cooldown: pause between parries.\n  - Auto-Equip Weapon: while Auto Parry or Auto Super is active, automatically equips the next weapon if yours breaks (or Fists if none left).\n\n• Auto Super Finisher — fires a rapid MMB click burst during the perfect parry window.\n  - Auto: detects the on-screen MMB icon / 'Parried!' text.\n  - AfterParry: fires right after Auto Parry.\n  - ManualKey: press one hotkey (Z by default, avoiding [G] Glory Kill) for instant MMB clicks.",
+			uk = "• Авто-парирування — спрацьовує ЛИШЕ коли кілер починає нову разову анімацію удару (ігнорує біг і ходьбу) поруч із тобою.\n  - Дальність удару: дистанція для реакції на замах (зазвичай 14–20м).\n  - Кнопка блоку: клавіша блоку в грі (F за замовчуванням).\n  - Затримка реакції: пауза після початку замаху, щоб блок влучив у момент удару (не став 0ms — інакше блок закінчиться зарано; зазвичай 100–180ms).\n  - Утримання блоку: як довго тримати F (зазвичай 150–250ms).\n  - КД між блоками: пауза між спробами.\n  - Автовибір зброї: коли активний автоблок або супер-удар і зброя ламається, скрипт сам бере наступну зброю (або кулаки, якщо зброї немає).\n\n• Авто супер-анімація — робить миттєву серію кліків коліщатком (СКМ) під час вікна ідеального парирування.\n  - Auto: ловить появу іконки миші / тексту Parried!.\n  - AfterParry: тисне серію СКМ одразу після авто-парі.\n  - ManualKey: натисни одну клавішу (Z за замовчуванням, не заважає [G] Glory Kill) для серії кліків СКМ.",
 		},
 	},
 	{
@@ -500,11 +531,11 @@ local GuideTopics = {
 	},
 	{
 		id = "stamina_menu",
-		title = { ru = "Стамина, Сканер и Меню", en = "Stamina, Scanner & Menu", uk = "Стаміна, Сканер і Меню" },
+		title = { ru = "Стамина, Магазин и Меню", en = "Stamina, Shop & Menu", uk = "Стаміна, Магазин і Меню" },
 		body = {
-			ru = "• Беск. стамина — обнуляет расход выносливости при обычном беге.\n• Клавиша меню — нажми на кнопку и выбери любую клавишу на клавиатуре для открытия/закрытия окна (Escape — отмена, Backspace — убрать бинд).\n• Кнопка CS на экране — скрыть или вернуть плавающий квадрат для телефона.\n• Встроенный сканер — собирает названия объектов, анимаций и событий в игре для точной настройки новых функций.\n• Выгрузить скрипт — полностью закрывает чит и возвращает игре стандартные настройки.",
-			en = "• Infinite Stamina — sets sprint drain to zero during running.\n• Menu Hotkey — click and press any keyboard key to toggle the menu (Escape cancels, Backspace clears).\n• On-Screen CS Button — show or hide the floating mobile button.\n• Built-in Scanner — inspects game objects, animations, and events to fine-tune features.\n• Unload Script — cleanly removes the UI and restores all game settings.",
-			uk = "• Нескінч. стаміна — прибирає витрату витривалості під час бігу.\n• Клавіша меню — натисни й обери будь-яку клавішу для відкриття/закриття вікна (Escape — скасувати, Backspace — очистити).\n• Кнопка CS на екрані — сховати або показати квадратну кнопку.\n• Вбудований сканер — збирає назви об'єктів, анімацій і подій у грі для точного налаштування функцій.\n• Вивантажити скрипт — повністю закриває скрипт і повертає стандартні налаштування гри.",
+			ru = "• Беск. стамина (открой «•••» для выбора):\n  - Бег (Sprint): убирает расход при беге.\n  - Прыжки (2 вида): возвращает стамину после обычного прыжка и прыжка с разбега.\n  - Удары оружием: возвращает стамину после взмахов.\n  - Держать 100% всегда: постоянно удерживает шкалу на максимуме.\n• Магазин (Спавн) в Визуале — подсвечивает лавку на спавне (помнит координаты, даже если убежать далеко).\n• Клавиша меню — бинд открытия/закрытия (Escape — отмена, Backspace — очистить).\n• Выгрузить скрипт — полностью убирает чит и возвращает стандартные настройки.",
+			en = "• Infinite Stamina (open '•••' to customize):\n  - Sprint / Run: disables running drain.\n  - Jumps (Both): restores stamina after standing and running jumps.\n  - Weapon Swings: restores stamina after melee swings.\n  - Lock Full 100%: keeps the bar maxed at all times.\n• Shop (Spawn) in Visuals — highlights the spawn shop and remembers its position even when far away.\n• Menu Hotkey — toggle keybind (Escape cancels, Backspace clears).\n• Unload Script — cleanly removes the UI and restores all game settings.",
+			uk = "• Нескінч. стаміна (відкрий «•••» для вибору):\n  - Біг (Sprint): прибирає витрату під час бігу.\n  - Стрибки (2 види): повертає стаміну після звичайного стрибка і стрибка з розбігу.\n  - Удари зброєю: повертає стаміну після замахів.\n  - Тримати 100% завжди: постійно тримає шкалу на максимумі.\n• Магазин (Спавн) у Візуалі — підсвічує магазин на спавні й пам'ятає координати навіть на великій відстані.\n• Клавіша меню — бінд відкриття/закриття (Escape — скасувати, Backspace — очистити).\n• Вивантажити скрипт — повністю закриває скрипт і повертає стандартні налаштування.",
 		},
 	},
 }
@@ -566,6 +597,13 @@ local Config = {
 	traderChams = false,
 	traderColorIdx = 1,
 
+	shopEnabled = false,
+	shopDot = true,
+	shopNames = true,
+	shopDist = true,
+	shopChams = false,
+	shopColorIdx = 6,
+
 	banditsEnabled = false,
 	banditsDot = true,
 	banditsNames = true,
@@ -591,11 +629,12 @@ local Config = {
 	noFog = false,
 
 	autoParry = false,
+	autoEquipWeapon = true,
 	parryRange = 16,
 	parryKeyIdx = 1, -- F
-	parryDelayMs = 35,
-	parryHoldMs = 90,
-	parryCooldownMs = 500,
+	parryDelayMs = 120,
+	parryHoldMs = 180,
+	parryCooldownMs = 400,
 
 	autoSuper = false,
 	superModeIdx = 1, -- Auto
@@ -618,6 +657,10 @@ local Config = {
 	farmAimCam = true,
 
 	infStamina = false,
+	staminaRun = true,
+	staminaJump = true,
+	staminaSwing = true,
+	staminaLock = false,
 
 	menuKey = Enum.KeyCode.RightShift,
 	showMobileBtn = true,
@@ -636,6 +679,8 @@ local State = {
 	lastParryTime = 0,
 	lastSuperTime = 0,
 	delusionUntil = 0,
+	cachedShopPos = nil,
+	shopAnchorPart = nil,
 }
 
 local ControlRegistry = {}
@@ -925,6 +970,43 @@ local function getNearestMonster(fromPos)
 		end
 	end
 	return nearestModel, nearestDist
+end
+
+local function getShopTargets()
+	for _, name in ipairs({ "Shopkeeper", "Shop", "ShopTrigger", "ShopTP", "SHOP_Sign" }) do
+		local obj = Workspace:FindFirstChild(name)
+		if obj then
+			local part = getAnyPart(obj)
+			if part then
+				State.cachedShopPos = part.Position
+				if State.shopAnchorPart and State.shopAnchorPart.Parent then
+					pcall(function() State.shopAnchorPart:Destroy() end)
+					State.shopAnchorPart = nil
+				end
+				return { obj }
+			end
+		end
+	end
+	-- Если игрок убежал далеко и магазин выгрузился из памяти (StreamingEnabled), держим метку по запомненным координатам
+	if State.cachedShopPos then
+		if not (State.shopAnchorPart and State.shopAnchorPart.Parent) then
+			local p = Instance.new("Part")
+			p.Name = "CsShopAnchor"
+			p.Size = Vector3.new(1, 1, 1)
+			p.Transparency = 1
+			p.Anchored = true
+			p.CanCollide = false
+			p.CanQuery = false
+			p.CanTouch = false
+			p.CFrame = CFrame.new(State.cachedShopPos)
+			p.Parent = Workspace.CurrentCamera or Workspace
+			State.shopAnchorPart = p
+		else
+			State.shopAnchorPart.CFrame = CFrame.new(State.cachedShopPos)
+		end
+		return { State.shopAnchorPart }
+	end
+	return {}
 end
 
 local function getScrapFolder()
@@ -2481,6 +2563,19 @@ ESP.trader = createEntityEsp({
 	showChams = function() return Config.traderChams end,
 })
 
+ESP.shop = createEntityEsp({
+	getLabel = function() return T("esp_shop") end,
+	getColors = function()
+		local c = TraderColors[Config.shopColorIdx] or TraderColors[6]
+		return c.Fill, c.Outline
+	end,
+	getTargets = getShopTargets,
+	showDot = function() return Config.shopDot end,
+	showName = function() return Config.shopNames end,
+	showDist = function() return Config.shopDist end,
+	showChams = function() return Config.shopChams end,
+})
+
 ESP.bandits = createEntityEsp({
 	getLabel = function() return T("esp_bandit") end,
 	getColors = function() return Color3.fromRGB(255, 165, 55), Color3.fromRGB(255, 220, 145) end,
@@ -2564,6 +2659,7 @@ local function refreshAllEsp()
 	ESP.skillTower.update(Config.espEnabled and Config.skillTowerEnabled)
 	ESP.killer.update(Config.espEnabled and Config.killerEnabled)
 	ESP.trader.update(Config.espEnabled and Config.traderEnabled)
+	ESP.shop.update(Config.espEnabled and Config.shopEnabled)
 	ESP.bandits.update(Config.espEnabled and Config.banditsEnabled)
 	ESP.mimics.update(Config.espEnabled and Config.mimicsEnabled)
 	ESP.rare.update(Config.espEnabled and Config.rareEnabled)
@@ -2792,7 +2888,7 @@ end
 
 local function triggerParryInput()
 	local keyName = ParryKeys[Config.parryKeyIdx] or "F"
-	local holdSec = math.clamp((Config.parryHoldMs or 90) / 1000, 0.03, 0.35)
+	local holdSec = math.clamp((Config.parryHoldMs or 180) / 1000, 0.03, 0.55)
 	local curCam = Workspace.CurrentCamera
 	local cx = curCam and math.floor(curCam.ViewportSize.X * 0.5) or 500
 	local cy = curCam and math.floor(curCam.ViewportSize.Y * 0.5) or 300
@@ -2848,6 +2944,174 @@ local function isAttackSwingTrack(track)
 	return false
 end
 
+-- === АВТОВЫБОР ОРУЖИЯ (КОГДА АКТИВЕН АВТОБЛОК ИЛИ АВТО-СУПЕР) ===
+local UtilityToolNames = {
+	bandage = true, soda = true, flashlight = true, tablet = true,
+	bag = true, medkit = true, adrenaline = true, pills = true, key = true, map = true,
+}
+
+local WeaponPriority = {
+	katana = 100,
+	dualaxe = 95,
+	sword = 90,
+	spear = 85,
+	shovel = 75,
+	bat = 70,
+}
+
+local function isFistsTool(tool)
+	if not tool or not tool:IsA("Tool") then return false end
+	local low = string.lower(tool.Name)
+	return low:find("fist", 1, true) ~= nil or low:find("hand", 1, true) ~= nil or low:find("punch", 1, true) ~= nil
+end
+
+local function isUtilityTool(tool)
+	if not tool or not tool:IsA("Tool") then return false end
+	local low = string.lower(tool.Name)
+	if UtilityToolNames[low] then return true end
+	for uName in pairs(UtilityToolNames) do
+		if low:find(uName, 1, true) then return true end
+	end
+	return false
+end
+
+local function getToolDurability(tool)
+	for _, d in ipairs(tool:GetDescendants()) do
+		if d:IsA("NumberValue") or d:IsA("IntValue") then
+			if string.lower(d.Name) == "durability" then
+				return d.Value
+			end
+		end
+	end
+	local attrDur = tool:GetAttribute("Durability")
+	if type(attrDur) == "number" then return attrDur end
+	return nil
+end
+
+local function getWeaponScore(tool)
+	if not tool or not tool:IsA("Tool") then return 0 end
+	if isFistsTool(tool) or isUtilityTool(tool) then return 0 end
+	local dur = getToolDurability(tool)
+	if dur ~= nil and dur <= 0.05 then return 0 end
+
+	local low = string.lower(tool.Name)
+	local base = 0
+	for k, sc in pairs(WeaponPriority) do
+		if low:find(k, 1, true) then
+			base = math.max(base, sc)
+		end
+	end
+	if base == 0 then
+		for _, d in ipairs(tool:GetDescendants()) do
+			if (d:IsA("NumberValue") or d:IsA("IntValue")) and string.lower(d.Name) == "strength" then
+				base = 60
+				break
+			end
+		end
+	end
+	if base == 0 then return 0 end
+	-- Предпочитаем более целое оружие при равном типе
+	return base + (dur and math.clamp(dur, 0, 100) * 0.05 or 2)
+end
+
+local lastAutoEquipTime = 0
+local function ensureCombatWeaponEquipped(forceNow)
+	if not Config.autoEquipWeapon then return end
+	if not (Config.autoParry or Config.autoSuper) then return end
+	local now = os.clock()
+	if (not forceNow) and (now - lastAutoEquipTime) < 0.25 then return end
+
+	local char, _, hum = getPlayerRoot()
+	if not char or not hum or hum.Health <= 0 then return end
+	local backpack = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+	if not backpack then return end
+
+	local equipped = char:FindFirstChildOfClass("Tool")
+	if equipped and getWeaponScore(equipped) > 0 then
+		return -- Уже держим нормальное целое оружие
+	end
+
+	-- Если игрок держит бинт/соду/фонарик — не вырываем их из рук, если нас не заставляют (forceNow)
+	if equipped and isUtilityTool(equipped) and not forceNow then
+		return
+	end
+
+	-- Ищем лучшее целое оружие в инвентаре
+	local bestWeapon, bestScore = nil, 0
+	local fistsTool = nil
+	for _, item in ipairs(backpack:GetChildren()) do
+		if item:IsA("Tool") then
+			if isFistsTool(item) then
+				fistsTool = item
+			else
+				local sc = getWeaponScore(item)
+				if sc > bestScore then
+					bestScore = sc
+					bestWeapon = item
+				end
+			end
+		end
+	end
+
+	if bestWeapon then
+		lastAutoEquipTime = now
+		pcall(function() hum:EquipTool(bestWeapon) end)
+		return
+	end
+
+	-- Оружия нет — берём кулаки (если уже не в руках)
+	if equipped and isFistsTool(equipped) then return end
+	if fistsTool then
+		lastAutoEquipTime = now
+		pcall(function() hum:EquipTool(fistsTool) end)
+	elseif not equipped then
+		-- Если кулаки в игре привязаны к слоту 1 без Tool в Backpack
+		lastAutoEquipTime = now
+		if VIM then
+			pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.One, false, game) end)
+			task.delay(0.03, function()
+				pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.One, false, game) end)
+			end)
+		end
+	end
+end
+
+do
+	local hadWeaponBefore = false
+	task.spawn(function()
+		while not State.unloaded do
+			task.wait(0.18)
+			if Config.autoEquipWeapon and (Config.autoParry or Config.autoSuper) then
+				local char = localPlayer and localPlayer.Character
+				local eq = char and char:FindFirstChildOfClass("Tool")
+				local holdingWeapon = eq ~= nil and getWeaponScore(eq) > 0
+
+				if holdingWeapon then
+					hadWeaponBefore = true
+				else
+					-- 1. Оружие только что сломалось/пропало из рук -> сразу берем следующее или кулаки
+					if hadWeaponBefore and (not eq or not isUtilityTool(eq)) then
+						hadWeaponBefore = false
+						ensureCombatWeaponEquipped(true)
+					else
+						-- 2. Если киллер рядом (в зоне боя), убеждаемся что в руках оружие или кулаки
+						local pPos = getPlayerPos()
+						local _, mDist = getNearestMonster(pPos)
+						if mDist and mDist <= (Config.parryRange + 16) then
+							local urgent = mDist <= (Config.parryRange + 4)
+							if not eq or isFistsTool(eq) or urgent then
+								ensureCombatWeaponEquipped(urgent)
+							end
+						end
+					end
+				end
+			else
+				hadWeaponBefore = false
+			end
+		end
+	end)
+end
+
 -- Событийное авто-парирование: реагирует только в момент начала нового замаха киллера
 do
 	local hookedAnimators = setmetatable({}, { __mode = "k" })
@@ -2882,6 +3146,7 @@ do
 				local pNow = getPlayerPos()
 				local mNow = getAnyPart(monster)
 				if pNow and mNow and (mNow.Position - pNow).Magnitude <= (Config.parryRange + 6) then
+					ensureCombatWeaponEquipped(true)
 					triggerParryInput()
 					if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "AfterParry" then
 						task.wait(0.08)
@@ -3357,17 +3622,72 @@ do
 	end)
 end
 
--- === INFINITE STAMINA ===
+-- === CONFIGURABLE INFINITE STAMINA (БЕГ / ПРЫЖКИ / УДАРЫ / ЗАМОК 100%) ===
 local origSprintDrain = localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier")
 local staminaTables = {}
+local staminaValueObjs = {}
+local staminaCandidates = {} -- { fn = closure, idx = upvalIdx, lastVal = num, maxVal = num, confirmed = bool }
+local confirmedStaminaUpval = nil
+local lastJumpEventTime = 0
+local lastSwingEventTime = 0
 
-local function scanStaminaTables()
+local _getupvalues = (debug and debug.getupvalues) or getupvalues
+local _setupvalue = (debug and debug.setupvalue) or setupvalue
+local _getconstants = (debug and debug.getconstants) or getconstants
+local _islclosure = islclosure or (function(f) return type(f) == "function" end)
+local _getfenv = getfenv
+
+local function applySprintDrainState()
+	if not localPlayer then return end
+	if Config.infStamina and Config.staminaRun then
+		local cur = localPlayer:GetAttribute("SprintDrainMultiplier")
+		if cur ~= nil and cur ~= 0 then origSprintDrain = cur end
+		pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
+	else
+		if origSprintDrain ~= nil then
+			pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", origSprintDrain) end)
+		end
+	end
+end
+
+local function isStaminaExcludedNumber(n)
+	-- Исключаем известные константы скорости/FOV из таблицы движения
+	return n == 13 or n == 23 or n == 28 or n == 15 or n == 20 or n == 30 or n == 42 or n <= 0 or n > 500
+end
+
+local function scanStaminaSources()
 	table.clear(staminaTables)
+	table.clear(staminaValueObjs)
+	table.clear(staminaCandidates)
+	confirmedStaminaUpval = nil
+
+	-- 1. Ищем ValueBase в персонаже, игроке и HUD.Bars.Stamina
+	local roots = {}
+	if localPlayer then
+		table.insert(roots, localPlayer)
+		if localPlayer.Character then table.insert(roots, localPlayer.Character) end
+		local pg = localPlayer:FindFirstChildOfClass("PlayerGui")
+		local hud = pg and pg:FindFirstChild("HUD")
+		local bars = hud and hud:FindFirstChild("Bars")
+		local sBar = bars and bars:FindFirstChild("Stamina")
+		if sBar then table.insert(roots, sBar) end
+	end
+	for _, r in ipairs(roots) do
+		for _, d in ipairs(r:GetDescendants()) do
+			if (d:IsA("NumberValue") or d:IsA("IntValue")) and string.lower(d.Name):find("stam", 1, true) then
+				table.insert(staminaValueObjs, { obj = d, maxVal = math.max(100, d.Value), lastVal = d.Value })
+			end
+		end
+	end
+
 	if not getgc then return end
+	local char = localPlayer and localPlayer.Character
+
+	-- 2. Таблицы с явными ключами стамины
 	pcall(function()
 		for _, v in ipairs(getgc(true)) do
 			if type(v) == "table" then
-				local s = rawget(v, "Stamina") or rawget(v, "stamina")
+				local s = rawget(v, "Stamina") or rawget(v, "stamina") or rawget(v, "CurrentStamina")
 				local m = rawget(v, "MaxStamina") or rawget(v, "maxStamina")
 				if type(s) == "number" and type(m) == "number" and m > 0 then
 					table.insert(staminaTables, v)
@@ -3375,27 +3695,147 @@ local function scanStaminaTables()
 			end
 		end
 	end)
+
+	-- 3. Upvalues внутри замыканий Character.Client (и локальных скриптов оружия), упоминающих Stamina / SprintDrainMultiplier
+	if _getupvalues and _setupvalue and _getconstants and char then
+		pcall(function()
+			local seenFn = {}
+			for _, fn in ipairs(getgc(false)) do
+				if type(fn) == "function" and not seenFn[fn] and _islclosure(fn) then
+					local okEnv, env = pcall(_getfenv, fn)
+					local scr = okEnv and type(env) == "table" and rawget(env, "script") or nil
+					if scr and typeof(scr) == "Instance" and (scr:IsDescendantOf(char) or (localPlayer and scr:IsDescendantOf(localPlayer))) then
+						local okC, consts = pcall(_getconstants, fn)
+						if okC and type(consts) == "table" then
+							local hasStamRef = false
+							for _, c in pairs(consts) do
+								if type(c) == "string" then
+									local lc = string.lower(c)
+									if lc == "sprintdrainmultiplier" or lc == "stamina" or lc:find("stamina", 1, true) then
+										hasStamRef = true
+										break
+									end
+								end
+							end
+							if hasStamRef then
+								seenFn[fn] = true
+								local okU, upvals = pcall(_getupvalues, fn)
+								if okU and type(upvals) == "table" then
+									for idx, uv in pairs(upvals) do
+										if type(uv) == "number" and uv >= 0 and uv <= 500 and not isStaminaExcludedNumber(uv) then
+											table.insert(staminaCandidates, {
+												fn = fn,
+												idx = idx,
+												lastVal = uv,
+												maxVal = math.max(100, uv),
+											})
+										elseif type(uv) == "table" then
+											local s = rawget(uv, "Stamina") or rawget(uv, "stamina") or rawget(uv, "CurrentStamina")
+											if type(s) == "number" then
+												table.insert(staminaTables, uv)
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+		end)
+	end
+end
+
+local function restoreStaminaValues(mode)
+	-- mode: "jump", "swing", "lock"
+	for _, t in ipairs(staminaTables) do
+		pcall(function()
+			if rawget(t, "Stamina") and rawget(t, "MaxStamina") then
+				t.Stamina = t.MaxStamina
+			elseif rawget(t, "stamina") and rawget(t, "maxStamina") then
+				t.stamina = t.maxStamina
+			elseif rawget(t, "CurrentStamina") and rawget(t, "MaxStamina") then
+				t.CurrentStamina = t.MaxStamina
+			end
+		end)
+	end
+
+	for _, entry in ipairs(staminaValueObjs) do
+		if entry.obj and entry.obj.Parent then
+			pcall(function()
+				if mode == "lock" then
+					entry.obj.Value = entry.maxVal
+				elseif entry.obj.Value < entry.lastVal then
+					entry.obj.Value = entry.lastVal
+				end
+			end)
+		end
+	end
+
+	if confirmedStaminaUpval and _setupvalue then
+		local c = confirmedStaminaUpval
+		local targetVal = (mode == "lock") and c.maxVal or math.max(c.lastVal, c.maxVal)
+		pcall(_setupvalue, c.fn, c.idx, targetVal)
+		c.lastVal = targetVal
+	end
 end
 
 local function setInfStamina(enabled)
 	Config.infStamina = enabled == true
-	if not localPlayer then return end
+	applySprintDrainState()
 	if Config.infStamina then
-		local cur = localPlayer:GetAttribute("SprintDrainMultiplier")
-		if cur ~= nil and cur ~= 0 then origSprintDrain = cur end
-		pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
-		scanStaminaTables()
+		task.spawn(scanStaminaSources)
 	else
-		if origSprintDrain ~= nil then
-			pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", origSprintDrain) end)
-		end
 		table.clear(staminaTables)
+		table.clear(staminaValueObjs)
+		table.clear(staminaCandidates)
+		confirmedStaminaUpval = nil
+	end
+end
+
+-- Отслеживаем прыжки (оба вида) и взмахи оружием для точечного возврата стамины
+addConn(UIS.JumpRequest:Connect(function()
+	if Config.infStamina and Config.staminaJump then
+		lastJumpEventTime = os.clock()
+		task.delay(0.06, function()
+			if Config.infStamina and Config.staminaJump then
+				restoreStaminaValues("jump")
+			end
+		end)
+	end
+end))
+
+addConn(UIS.InputBegan:Connect(function(input, gp)
+	if gp or not Config.infStamina or not Config.staminaSwing then return end
+	if input.UserInputType == Enum.UserInputType.MouseButton1 then
+		local char = localPlayer and localPlayer.Character
+		if char and char:FindFirstChildOfClass("Tool") then
+			lastSwingEventTime = os.clock()
+			task.delay(0.08, function()
+				if Config.infStamina and Config.staminaSwing then
+					restoreStaminaValues("swing")
+				end
+			end)
+		end
+	end
+end))
+
+do
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local swingRem = remotes and remotes:FindFirstChild("SwingFeedback")
+	if swingRem and swingRem:IsA("RemoteEvent") then
+		addConn(swingRem.OnClientEvent:Connect(function()
+			if Config.infStamina and Config.staminaSwing then
+				lastSwingEventTime = os.clock()
+				restoreStaminaValues("swing")
+			end
+		end))
 	end
 end
 
 if localPlayer then
 	addConn(localPlayer:GetAttributeChangedSignal("SprintDrainMultiplier"):Connect(function()
-		if Config.infStamina then
+		if Config.infStamina and Config.staminaRun then
 			local cur = localPlayer:GetAttribute("SprintDrainMultiplier")
 			if cur ~= nil and cur ~= 0 then
 				origSprintDrain = cur
@@ -3405,35 +3845,61 @@ if localPlayer then
 	end))
 	addConn(localPlayer.CharacterAdded:Connect(function()
 		if Config.infStamina then
-			task.delay(1, function()
+			task.delay(1.2, function()
 				if Config.infStamina then
-					pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
-					scanStaminaTables()
+					applySprintDrainState()
+					scanStaminaSources()
 				end
 			end)
 		end
 	end))
 end
 
-task.spawn(function()
-	while not State.unloaded do
-		task.wait(0.15)
-		if Config.infStamina then
-			if localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
-				pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
-			end
-			for _, t in ipairs(staminaTables) do
-				pcall(function()
-					if rawget(t, "Stamina") and rawget(t, "MaxStamina") then
-						t.Stamina = t.MaxStamina
-					elseif rawget(t, "stamina") and rawget(t, "maxStamina") then
-						t.stamina = t.maxStamina
+-- Умный дельта-трекер upvalue стамины (подтверждает точную переменную по реальному падению после прыжка/удара)
+addConn(RunService.Heartbeat:Connect(function()
+	if State.unloaded or not Config.infStamina then return end
+
+	if Config.staminaRun and localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
+		pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
+	end
+
+	local now = os.clock()
+	local recentJump = Config.staminaJump and ((now - lastJumpEventTime) <= 0.45)
+	local recentSwing = Config.staminaSwing and ((now - lastSwingEventTime) <= 0.45)
+
+	if _getupvalues and _setupvalue and #staminaCandidates > 0 then
+		for _, cand in ipairs(staminaCandidates) do
+			local okU, upvals = pcall(_getupvalues, cand.fn)
+			if okU and type(upvals) == "table" then
+				local cur = upvals[cand.idx]
+				if type(cur) == "number" then
+					if cur > cand.maxVal and cur <= 500 then
+						cand.maxVal = cur
 					end
-				end)
+					local drop = cand.lastVal - cur
+					-- Падение на 3..45 ед. сразу после прыжка или удара -> это точно переменная стамины!
+					if drop >= 3 and drop <= 45 and (recentJump or recentSwing) then
+						confirmedStaminaUpval = cand
+						pcall(_setupvalue, cand.fn, cand.idx, cand.lastVal)
+						cur = cand.lastVal
+					elseif confirmedStaminaUpval == cand and Config.staminaLock and cur < cand.maxVal then
+						pcall(_setupvalue, cand.fn, cand.idx, cand.maxVal)
+						cur = cand.maxVal
+					end
+					cand.lastVal = cur
+				end
 			end
 		end
 	end
-end)
+
+	if Config.staminaLock then
+		restoreStaminaValues("lock")
+	elseif recentJump then
+		restoreStaminaValues("jump")
+	elseif recentSwing then
+		restoreStaminaValues("swing")
+	end
+end))
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ VISUALS ===
 do
@@ -3506,6 +3972,12 @@ do
 			ESP.trader.sync()
 		end))
 	end)
+	bindEntityRow("opt_shop", "shop", ESP.shop, function(set)
+		bindControl("shopColorIdx", UI.MakeColorCycle(set, "sub_color", TraderColors, Config.shopColorIdx, function(idx)
+			Config.shopColorIdx = idx
+			ESP.shop.sync()
+		end))
+	end)
 	bindEntityRow("opt_bandits", "bandits", ESP.bandits)
 	bindEntityRow("opt_mimics", "mimics", ESP.mimics)
 	bindEntityRow("opt_rare", "rare", ESP.rare, function(set)
@@ -3531,11 +4003,12 @@ end
 do
 	local gParry = UI.MakeGroupbox(combL, "grp_combat_parry")
 	bindControl("autoParry", UI.MakeCheck(gParry, "opt_autoparry", false, function(v) Config.autoParry = v end))
+	bindControl("autoEquipWeapon", UI.MakeCheck(gParry, "opt_autoequip", Config.autoEquipWeapon, function(v) Config.autoEquipWeapon = v end))
 	bindControl("parryRange", UI.MakeSlider(gParry, "sub_parryrange", 6, 30, Config.parryRange, "m", function(v) Config.parryRange = v end))
 	bindControl("parryKeyIdx", UI.MakeModeCycle(gParry, "sub_parrykey", ParryKeys, Config.parryKeyIdx, function(idx) Config.parryKeyIdx = idx end))
-	bindControl("parryDelayMs", UI.MakeSlider(gParry, "sub_parrydelay", 0, 300, Config.parryDelayMs, "ms", function(v) Config.parryDelayMs = v end))
-	bindControl("parryHoldMs", UI.MakeSlider(gParry, "sub_parryhold", 40, 250, Config.parryHoldMs, "ms", function(v) Config.parryHoldMs = v end))
-	bindControl("parryCooldownMs", UI.MakeSlider(gParry, "sub_parrycd", 200, 1500, Config.parryCooldownMs, "ms", function(v) Config.parryCooldownMs = v end))
+	bindControl("parryDelayMs", UI.MakeSlider(gParry, "sub_parrydelay", 0, 500, Config.parryDelayMs, "ms", function(v) Config.parryDelayMs = v end))
+	bindControl("parryHoldMs", UI.MakeSlider(gParry, "sub_parryhold", 50, 500, Config.parryHoldMs, "ms", function(v) Config.parryHoldMs = v end))
+	bindControl("parryCooldownMs", UI.MakeSlider(gParry, "sub_parrycd", 150, 1500, Config.parryCooldownMs, "ms", function(v) Config.parryCooldownMs = v end))
 
 	local gSuper = UI.MakeGroupbox(combR, "grp_combat_super")
 	bindControl("autoSuper", UI.MakeCheck(gSuper, "opt_autosuper", false, function(v) Config.autoSuper = v end))
@@ -3566,7 +4039,12 @@ do
 	bindControl("farmSafeKiller", UI.MakeCheck(autoFarmSet, "sub_safekiller", Config.farmSafeKiller, function(v) Config.farmSafeKiller = v end))
 	bindControl("farmAimCam", UI.MakeCheck(autoFarmSet, "sub_aimcam", Config.farmAimCam, function(v) Config.farmAimCam = v end))
 
-	bindControl("infStamina", UI.MakeCheck(gGame, "opt_infstam", false, function(v) setInfStamina(v) end))
+	local stamCheck = bindControl("infStamina", UI.MakeCheck(gGame, "opt_infstam", false, function(v) setInfStamina(v) end))
+	local stamSet = UI.MakeBooleanSettings(stamCheck.Frame)
+	bindControl("staminaRun", UI.MakeCheck(stamSet, "sub_stam_run", Config.staminaRun, function(v) Config.staminaRun = v applySprintDrainState() end))
+	bindControl("staminaJump", UI.MakeCheck(stamSet, "sub_stam_jump", Config.staminaJump, function(v) Config.staminaJump = v end))
+	bindControl("staminaSwing", UI.MakeCheck(stamSet, "sub_stam_swing", Config.staminaSwing, function(v) Config.staminaSwing = v end))
+	bindControl("staminaLock", UI.MakeCheck(stamSet, "sub_stam_lock", Config.staminaLock, function(v) Config.staminaLock = v end))
 
 	-- === ВСТРОЕННЫЙ СКАНЕР (РАБОТАЕТ ВНУТРИ ОСНОВНОГО ХАБА, ОТДЕЛЬНЫЙ ФАЙЛ НЕ НУЖЕН) ===
 	local scanWin = Instance.new("Frame")
@@ -3815,6 +4293,60 @@ do
 						end
 					end
 				end
+				scanLog("\n=== 6. STAMINA BAR & CLIENT CLOSURES ===")
+				pcall(function()
+					local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+					local sBar = pg and pg:FindFirstChild("HUD") and pg.HUD:FindFirstChild("Bars") and pg.HUD.Bars:FindFirstChild("Stamina")
+					if sBar then
+						scanLog("  HUD.Stamina" .. scanFmtAttrs(sBar))
+						for _, ch in ipairs(sBar:GetDescendants()) do
+							scanLog("    - " .. ch.Name .. " [" .. ch.ClassName .. "]" .. scanFmtAttrs(ch))
+						end
+					end
+				end)
+				if _getconstants and _getupvalues then
+					local char = localPlayer and localPlayer.Character
+					local cHits = 0
+					pcall(function()
+						for _, fn in ipairs(getgc(false)) do
+							if type(fn) == "function" and _islclosure(fn) then
+								local okE, env = pcall(_getfenv, fn)
+								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
+								if scr and typeof(scr) == "Instance" and char and scr:IsDescendantOf(char) then
+									local okC, cs = pcall(_getconstants, fn)
+									if okC and type(cs) == "table" then
+										local hitStrs = {}
+										for _, c in pairs(cs) do
+											if type(c) == "string" then
+												local lc = string.lower(c)
+												if lc:find("stam") or lc:find("sprint") or lc:find("parry") or lc:find("swing") then
+													table.insert(hitStrs, c)
+												end
+											end
+										end
+										if #hitStrs > 0 then
+											cHits = cHits + 1
+											if cHits <= 15 then
+												local uvs = {}
+												local okU, us = pcall(_getupvalues, fn)
+												if okU and type(us) == "table" then
+													for ui, uv in pairs(us) do
+														local tv = type(uv)
+														if tv == "number" or tv == "boolean" or tv == "string" then
+															table.insert(uvs, tostring(ui) .. ":" .. tostring(uv))
+														end
+														if #uvs >= 8 then break end
+													end
+												end
+												scanLog("  FN[" .. scr.Name .. "] C={" .. table.concat(hitStrs, ",") .. "} U={" .. table.concat(uvs, ",") .. "}")
+											end
+										end
+									end
+								end
+							end
+						end
+					end)
+				end
 				scanRefreshBox()
 				swStatus.Text = "Scan done! Lines: " .. tostring(#scanLogs) .. " (press COPY LOG)"
 			end)
@@ -4047,7 +4579,7 @@ do
 	cfgInputRow.Parent = cfgWin
 
 	local cfgNameBox = Instance.new("TextBox")
-	cfgNameBox.Size = UDim2.new(0.64, -4, 1, 0)
+	cfgNameBox.Size = UDim2.new(0.48, -4, 1, 0)
 	cfgNameBox.BackgroundColor3 = Theme.Control
 	cfgNameBox.BorderSizePixel = 0
 	cfgNameBox.Font = Enum.Font.Gotham
@@ -4066,8 +4598,8 @@ do
 	onLangChange(function() cfgNameBox.PlaceholderText = T("cfg_placeholder") end)
 
 	local cfgSaveBtn = Instance.new("TextButton")
-	cfgSaveBtn.Size = UDim2.new(0.36, 0, 1, 0)
-	cfgSaveBtn.Position = UDim2.new(0.64, 0, 0, 0)
+	cfgSaveBtn.Size = UDim2.new(0.28, -4, 1, 0)
+	cfgSaveBtn.Position = UDim2.new(0.48, 0, 0, 0)
 	cfgSaveBtn.BackgroundColor3 = Color3.fromRGB(40, 130, 75)
 	cfgSaveBtn.BorderSizePixel = 0
 	cfgSaveBtn.Font = Enum.Font.GothamBold
@@ -4077,6 +4609,19 @@ do
 	cfgSaveBtn.Parent = cfgInputRow
 	Instance.new("UICorner", cfgSaveBtn).CornerRadius = UDim.new(0, 5)
 	onLangChange(function() cfgSaveBtn.Text = T("cfg_save") end)
+
+	local cfgCopyCurBtn = Instance.new("TextButton")
+	cfgCopyCurBtn.Size = UDim2.new(0.24, 0, 1, 0)
+	cfgCopyCurBtn.Position = UDim2.new(0.76, 0, 0, 0)
+	cfgCopyCurBtn.BackgroundColor3 = Color3.fromRGB(55, 95, 165)
+	cfgCopyCurBtn.BorderSizePixel = 0
+	cfgCopyCurBtn.Font = Enum.Font.GothamBold
+	cfgCopyCurBtn.TextSize = 11
+	cfgCopyCurBtn.TextColor3 = Theme.White
+	cfgCopyCurBtn.ZIndex = 127
+	cfgCopyCurBtn.Parent = cfgInputRow
+	Instance.new("UICorner", cfgCopyCurBtn).CornerRadius = UDim.new(0, 5)
+	onLangChange(function() cfgCopyCurBtn.Text = T("cfg_copy") end)
 
 	local cfgStatusLbl = Instance.new("TextLabel")
 	cfgStatusLbl.Size = UDim2.new(1, -16, 0, 16)
@@ -4255,6 +4800,14 @@ do
 		end
 	end))
 
+	addConn(cfgCopyCurBtn.MouseButton1Click:Connect(function()
+		local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+		if clip then
+			pcall(clip, serializeCurrentConfig())
+			cfgStatusLbl.Text = T("cfg_copied")
+		end
+	end))
+
 	addConn(cfgCloseBtn.MouseButton1Click:Connect(function()
 		cfgWin.Visible = false
 	end))
@@ -4273,7 +4826,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v9] Auto-loaded config:", auto)
+					print("[CS GUI v11] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -4606,6 +5159,11 @@ _G.__CsGuiCleanup = function()
 	ESP.skillTower.clear()
 	ESP.killer.clear()
 	ESP.trader.clear()
+	ESP.shop.clear()
+	if State.shopAnchorPart and State.shopAnchorPart.Parent then
+		pcall(function() State.shopAnchorPart:Destroy() end)
+		State.shopAnchorPart = nil
+	end
 	ESP.bandits.clear()
 	ESP.mimics.clear()
 	ESP.rare.clear()
@@ -4626,4 +5184,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v9] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v11] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
