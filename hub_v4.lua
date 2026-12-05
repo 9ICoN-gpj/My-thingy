@@ -91,6 +91,9 @@ local LangData = {
 		opt_fullbright = "Полная яркость",
 		opt_nofog = "Убрать туман",
 		opt_nokillerzoom = "Убрать зум на киллера",
+		opt_limbalert = "Тревога конечностей",
+		sub_limbpct = "Порог тревоги",
+		sub_limbalways = "Показывать всегда",
 
 		opt_autoparry = "Авто-парирование",
 		sub_parryrange = "Дальность удара",
@@ -99,6 +102,8 @@ local LangData = {
 		sub_parryhold = "Удержание блока",
 		sub_parrycd = "КД между блоками",
 		opt_autoequip = "Автовыбор оружия",
+		sub_equipdist = "Дистанция киллера",
+		opt_autofacemonster = "Автоповорот к киллеру",
 
 		opt_autosuper = "Авто супер-анимация",
 		sub_supermode = "Способ запуска",
@@ -166,6 +171,15 @@ local LangData = {
 		hud_rare_soon = "АКТИВНО:",
 		hud_rare_live = "DELUSION!",
 		hud_none = "Нет",
+		limb_warn = "БЛОК / БИНТ!",
+		limb_ok = "КОНЕЧНОСТИ: OK",
+		limb_nodata = "КОНЕЧНОСТИ: скан с бинтом",
+		limb_head = "Голова",
+		limb_torso = "Торс",
+		limb_larm = "Л.Рука",
+		limb_rarm = "П.Рука",
+		limb_lleg = "Л.Нога",
+		limb_rleg = "П.Нога",
 
 		esp_skilltower = "Башня скиллов",
 		esp_killer = "Киллер",
@@ -230,6 +244,9 @@ local LangData = {
 		opt_fullbright = "Fullbright",
 		opt_nofog = "No Fog",
 		opt_nokillerzoom = "No Killer Cam Zoom",
+		opt_limbalert = "Limb Health Alert",
+		sub_limbpct = "Alert Threshold",
+		sub_limbalways = "Always Show",
 
 		opt_autoparry = "Auto Parry",
 		sub_parryrange = "Trigger Range",
@@ -238,6 +255,8 @@ local LangData = {
 		sub_parryhold = "Block Hold",
 		sub_parrycd = "Parry Cooldown",
 		opt_autoequip = "Auto-Equip Weapon",
+		sub_equipdist = "Killer Distance",
+		opt_autofacemonster = "Auto-Face Killer",
 
 		opt_autosuper = "Auto Super Finisher",
 		sub_supermode = "Trigger Mode",
@@ -305,6 +324,15 @@ local LangData = {
 		hud_rare_soon = "ACTIVE:",
 		hud_rare_live = "DELUSION!",
 		hud_none = "None",
+		limb_warn = "BLOCK / BANDAGE!",
+		limb_ok = "LIMBS: OK",
+		limb_nodata = "LIMBS: scan w/ bandage",
+		limb_head = "Head",
+		limb_torso = "Torso",
+		limb_larm = "L.Arm",
+		limb_rarm = "R.Arm",
+		limb_lleg = "L.Leg",
+		limb_rleg = "R.Leg",
 
 		esp_skilltower = "Skill Tower",
 		esp_killer = "Killer",
@@ -369,6 +397,9 @@ local LangData = {
 		opt_fullbright = "Повна яскравість",
 		opt_nofog = "Прибрати туман",
 		opt_nokillerzoom = "Прибрати зум на кілера",
+		opt_limbalert = "Тривога кінцівок",
+		sub_limbpct = "Поріг тривоги",
+		sub_limbalways = "Показувати завжди",
 
 		opt_autoparry = "Авто-парирування",
 		sub_parryrange = "Дальність удару",
@@ -377,6 +408,8 @@ local LangData = {
 		sub_parryhold = "Утримання блоку",
 		sub_parrycd = "КД між блоками",
 		opt_autoequip = "Автовибір зброї",
+		sub_equipdist = "Дистанція кілера",
+		opt_autofacemonster = "Автоповорот до кілера",
 
 		opt_autosuper = "Авто супер-анімація",
 		sub_supermode = "Спосіб запуску",
@@ -444,6 +477,15 @@ local LangData = {
 		hud_rare_soon = "АКТИВНО:",
 		hud_rare_live = "DELUSION!",
 		hud_none = "Немає",
+		limb_warn = "БЛОК / БИНТ!",
+		limb_ok = "КІНЦІВКИ: OK",
+		limb_nodata = "КІНЦІВКИ: скан з бинтом",
+		limb_head = "Голова",
+		limb_torso = "Торс",
+		limb_larm = "Л.Рука",
+		limb_rarm = "П.Рука",
+		limb_lleg = "Л.Нога",
+		limb_rleg = "П.Нога",
 
 		esp_skilltower = "Вежа скілів",
 		esp_killer = "Кілер",
@@ -631,14 +673,19 @@ local Config = {
 	fullbright = false,
 	noFog = false,
 	noKillerZoom = false,
+	limbAlert = false,
+	limbAlertPct = 30,
+	limbAlwaysShow = false,
 
 	autoParry = false,
 	autoEquipWeapon = true,
+	autoEquipRange = 100,
+	autoFaceMonster = true,
 	parryRange = 16,
 	parryKeyIdx = 1, -- F
-	parryDelayMs = 120,
-	parryHoldMs = 180,
-	parryCooldownMs = 400,
+	parryDelayMs = 100,
+	parryHoldMs = 220,
+	parryCooldownMs = 300,
 
 	autoSuper = false,
 	superModeIdx = 1, -- Auto
@@ -687,6 +734,65 @@ local State = {
 	cachedShopPos = nil,
 	shopAnchorPart = nil,
 }
+
+-- Единый безопасный __namecall хук (не наслаивается при перезапуске скрипта)
+local LiveRemoteLogFn = nil
+
+local function ensureNamecallHook()
+	if not (hookmetamethod and getnamecallmethod) then return false end
+	if _G.__CsNamecallInstalled then return true end
+	local ok = pcall(function()
+		local oldNamecall
+		oldNamecall = hookmetamethod(game, "__namecall", function(self, ...)
+			local cb = _G.__CsNamecallActive
+			if cb then
+				local method = getnamecallmethod()
+				local blocked = cb(self, method, ...)
+				if blocked then
+					return nil
+				end
+			end
+			return oldNamecall(self, ...)
+		end)
+		_G.__CsNamecallInstalled = true
+	end)
+	return ok
+end
+
+local function updateNamecallDispatcher()
+	if State.unloaded then
+		_G.__CsNamecallActive = nil
+		return
+	end
+	local wantBlock = Config.noKillerZoom == true
+	local wantLog = LiveRemoteLogFn ~= nil
+	if not wantBlock and not wantLog then
+		_G.__CsNamecallActive = nil
+		return
+	end
+	ensureNamecallHook()
+	_G.__CsNamecallActive = function(self, method, ...)
+		if method == "FireServer" and typeof(self) == "Instance" and self:IsA("RemoteEvent") then
+			local nm = self.Name
+			if LiveRemoteLogFn then
+				if nm == "Parry" or nm == "Parried" or nm == "PerfectParry" or nm == "Seen"
+					or nm == "UnSeen" or nm == "PreChase" or nm == "EndChase" or nm == "MeleeHit"
+					or nm == "Hit" or nm == "SwingFeedback" or nm == "Push" or nm == "PromptEvent" then
+					local args = { ... }
+					task.defer(function()
+						if LiveRemoteLogFn then
+							LiveRemoteLogFn(nm, args)
+						end
+					end)
+				end
+			end
+			if Config.noKillerZoom and (nm == "Seen" or nm == "UnSeen" or nm == "PreChase") then
+				return true -- блокируем отправку спам-зума
+			end
+		end
+		return false
+	end
+end
 
 local ControlRegistry = {}
 local function bindControl(cfgKey, handle)
@@ -2876,6 +2982,294 @@ do
 	end)
 end
 
+-- === LIMB HEALTH ALERT HUD (МИГАЮЩАЯ ТРЕВОГА ПРИ < 30% ЗДОРОВЬЯ КОНЕЧНОСТЕЙ) ===
+local limbFrame = Instance.new("Frame")
+limbFrame.Name = "LimbAlertHud"
+limbFrame.Size = UDim2.fromOffset(230, 54)
+limbFrame.AnchorPoint = Vector2.new(0.5, 0)
+limbFrame.Position = UDim2.new(0.5, 0, 0, 62)
+limbFrame.BackgroundColor3 = Color3.fromRGB(22, 12, 15)
+limbFrame.BackgroundTransparency = 0.12
+limbFrame.BorderSizePixel = 0
+limbFrame.Active = true
+limbFrame.Visible = false
+limbFrame.ZIndex = 55
+limbFrame.Parent = screenGui
+
+Instance.new("UICorner", limbFrame).CornerRadius = UDim.new(0, 7)
+local limbStroke = Instance.new("UIStroke", limbFrame)
+limbStroke.Color = Theme.Red
+limbStroke.Thickness = 1.6
+
+local limbPad = Instance.new("UIPadding", limbFrame)
+limbPad.PaddingTop = UDim.new(0, 6)
+limbPad.PaddingBottom = UDim.new(0, 6)
+limbPad.PaddingLeft = UDim.new(0, 10)
+limbPad.PaddingRight = UDim.new(0, 10)
+
+local limbTitleLbl = Instance.new("TextLabel")
+limbTitleLbl.Size = UDim2.new(1, 0, 0, 18)
+limbTitleLbl.BackgroundTransparency = 1
+limbTitleLbl.Font = Enum.Font.GothamBold
+limbTitleLbl.TextSize = 12
+limbTitleLbl.TextXAlignment = Enum.TextXAlignment.Center
+limbTitleLbl.TextColor3 = Theme.Red
+limbTitleLbl.Text = ""
+limbTitleLbl.Parent = limbFrame
+
+local limbDetailLbl = Instance.new("TextLabel")
+limbDetailLbl.Size = UDim2.new(1, 0, 0, 20)
+limbDetailLbl.Position = UDim2.new(0, 0, 0, 21)
+limbDetailLbl.BackgroundTransparency = 1
+limbDetailLbl.Font = Enum.Font.GothamBold
+limbDetailLbl.TextSize = 11
+limbDetailLbl.TextXAlignment = Enum.TextXAlignment.Center
+limbDetailLbl.TextTruncate = Enum.TextTruncate.AtEnd
+limbDetailLbl.TextColor3 = Theme.White
+limbDetailLbl.Text = ""
+limbDetailLbl.Parent = limbFrame
+
+local LimbDefs = {
+	{ id = "Head", lang = "limb_head", parts = { "Head" }, keys = { "head", "headhealth", "headhp" } },
+	{ id = "Torso", lang = "limb_torso", parts = { "Torso", "UpperTorso" }, keys = { "torso", "torsohealth", "chest" } },
+	{ id = "LeftArm", lang = "limb_larm", parts = { "Left Arm", "LeftUpperArm" }, keys = { "left arm", "leftarm", "larm", "leftarmhealth" } },
+	{ id = "RightArm", lang = "limb_rarm", parts = { "Right Arm", "RightUpperArm" }, keys = { "right arm", "rightarm", "rarm", "rightarmhealth" } },
+	{ id = "LeftLeg", lang = "limb_lleg", parts = { "Left Leg", "LeftUpperLeg" }, keys = { "left leg", "leftleg", "lleg", "leftleghealth" } },
+	{ id = "RightLeg", lang = "limb_rleg", parts = { "Right Leg", "RightUpperLeg" }, keys = { "right leg", "rightleg", "rleg", "rightleghealth" } },
+}
+
+local cachedLimbTables = {}
+local lastLimbGcScan = 0
+
+local function scanLimbGcTables()
+	table.clear(cachedLimbTables)
+	if not getgc then return end
+	pcall(function()
+		for _, v in ipairs(getgc(true)) do
+			if type(v) == "table" then
+				local hits = 0
+				for k, val in pairs(v) do
+					if type(k) == "string" and (type(val) == "number" or type(val) == "table") then
+						local lk = string.lower(k)
+						if lk == "head" or lk == "left arm" or lk == "leftarm" or lk == "right arm" or lk == "rightarm"
+							or lk == "left leg" or lk == "leftleg" or lk == "right leg" or lk == "rightleg" or lk == "torso" then
+							hits = hits + 1
+						end
+					end
+				end
+				if hits >= 3 then
+					table.insert(cachedLimbTables, v)
+				end
+			end
+		end
+	end)
+end
+
+local function extractPctFromNum(cur, maxV)
+	if type(cur) ~= "number" then return nil end
+	local mult = (localPlayer and localPlayer:GetAttribute("LimbHealthMultiplier")) or 1
+	local m = (type(maxV) == "number" and maxV > 0) and maxV or (100 * (type(mult) == "number" and mult > 0 and mult or 1))
+	if cur <= 1 and cur >= 0 and (not maxV or maxV <= 1) then
+		return math.clamp(math.floor(cur * 100 + 0.5), 0, 100)
+	end
+	if m < cur then m = math.max(100, cur) end
+	return math.clamp(math.floor((cur / m) * 100 + 0.5), 0, 100)
+end
+
+local function readPartLimbPct(part)
+	if not part then return nil end
+	-- 1. Атрибуты на самой детали конечности
+	local attrs = part:GetAttributes()
+	local cur = attrs.Health or attrs.HP or attrs.LimbHealth or attrs.CurrentHealth or attrs.Durability
+	local maxV = attrs.MaxHealth or attrs.MaxHP or attrs.MaxLimbHealth
+	if type(cur) == "number" then
+		return extractPctFromNum(cur, maxV)
+	end
+	-- 2. NumberValue / IntValue внутри детали
+	local valObj = part:FindFirstChild("Health") or part:FindFirstChild("HP") or part:FindFirstChild("LimbHealth")
+	if valObj and (valObj:IsA("NumberValue") or valObj:IsA("IntValue")) then
+		local maxObj = part:FindFirstChild("MaxHealth") or part:FindFirstChild("MaxHP")
+		return extractPctFromNum(valObj.Value, maxObj and maxObj:IsA("ValueBase") and maxObj.Value or nil)
+	end
+	-- 3. Процент в BillboardGui / TextLabel на конечности (когда активен бинт)
+	for _, d in ipairs(part:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Text ~= "" then
+			local num = tonumber(d.Text:match("(%d+)%%"))
+			if num then return math.clamp(num, 0, 100) end
+		end
+	end
+	return nil
+end
+
+local function readAllLimbsHealth()
+	local char, _, hum = getPlayerRoot()
+	if not char or not hum or hum.Health <= 0 then return nil, false end
+
+	local results = {}
+	local foundAnyData = false
+	local charAttrs = char:GetAttributes()
+
+	-- Подпапки со статами конечностей в персонаже
+	local limbFolders = {}
+	for _, fn in ipairs({ "Limbs", "LimbHealth", "LimbStats", "BodyParts", "Stats" }) do
+		local f = char:FindFirstChild(fn)
+		if f then table.insert(limbFolders, f) end
+	end
+
+	for _, def in ipairs(LimbDefs) do
+		local pct = nil
+		local foundPart = nil
+
+		for _, pn in ipairs(def.parts) do
+			local p = char:FindFirstChild(pn)
+			if p and p:IsA("BasePart") then
+				foundPart = p
+				pct = readPartLimbPct(p)
+				if pct ~= nil then break end
+			end
+		end
+
+		-- Проверяем атрибуты на самом Character
+		if pct == nil then
+			for k, v in pairs(charAttrs) do
+				if type(v) == "number" then
+					local lk = string.lower(k)
+					for _, keyMatch in ipairs(def.keys) do
+						if lk == keyMatch or lk == (keyMatch .. "health") or lk == (keyMatch .. "_health") then
+							local maxK = charAttrs["Max" .. k] or charAttrs[k .. "Max"]
+							pct = extractPctFromNum(v, maxK)
+							break
+						end
+					end
+					if pct ~= nil then break end
+				end
+			end
+		end
+
+		-- Проверяем NumberValue в папках Character
+		if pct == nil then
+			for _, folder in ipairs(limbFolders) do
+				for _, ch in ipairs(folder:GetChildren()) do
+					if ch:IsA("NumberValue") or ch:IsA("IntValue") then
+						local ln = string.lower(ch.Name)
+						for _, keyMatch in ipairs(def.keys) do
+							if ln == keyMatch or ln:find(keyMatch, 1, true) then
+								pct = extractPctFromNum(ch.Value, ch:GetAttribute("Max") or ch:GetAttribute("MaxHealth"))
+								break
+							end
+						end
+					end
+					if pct ~= nil then break end
+				end
+				if pct ~= nil then break end
+			end
+		end
+
+		-- Проверяем таблицы getgc
+		if pct == nil and #cachedLimbTables > 0 then
+			for _, tbl in ipairs(cachedLimbTables) do
+				for k, v in pairs(tbl) do
+					if type(k) == "string" then
+						local lk = string.lower(k)
+						for _, keyMatch in ipairs(def.keys) do
+							if lk == keyMatch then
+								if type(v) == "number" then
+									pct = extractPctFromNum(v, nil)
+								elseif type(v) == "table" then
+									local cVal = rawget(v, "Health") or rawget(v, "HP") or rawget(v, "Current") or rawget(v, "Value")
+									local mVal = rawget(v, "MaxHealth") or rawget(v, "MaxHP") or rawget(v, "Max")
+									if type(cVal) == "number" then
+										pct = extractPctFromNum(cVal, mVal)
+									end
+								end
+								break
+							end
+						end
+					end
+					if pct ~= nil then break end
+				end
+				if pct ~= nil then break end
+			end
+		end
+
+		-- Если конечность оторвана (деталь исчезла или стала невидимой при живом персонаже)
+		if pct == nil and def.id ~= "Torso" and (not foundPart) then
+			pct = 0
+			foundAnyData = true
+		elseif pct ~= nil then
+			foundAnyData = true
+		end
+
+		table.insert(results, { def = def, pct = pct })
+	end
+
+	return results, foundAnyData
+end
+
+do
+	local blinkTick = false
+	task.spawn(function()
+		while not State.unloaded do
+			task.wait(0.28)
+			if not Config.limbAlert then
+				limbFrame.Visible = false
+			else
+				local now = os.clock()
+				if #cachedLimbTables == 0 and (now - lastLimbGcScan) > 8 then
+					lastLimbGcScan = now
+					task.spawn(scanLimbGcTables)
+				end
+
+				local results, hasData = readAllLimbsHealth()
+				if not results then
+					limbFrame.Visible = false
+				else
+					local lowList = {}
+					local allList = {}
+					for _, item in ipairs(results) do
+						if item.pct ~= nil then
+							local nameStr = T(item.def.lang)
+							local tag = string.format("%s %d%%", nameStr, item.pct)
+							table.insert(allList, tag)
+							if item.pct <= Config.limbAlertPct then
+								table.insert(lowList, tag)
+							end
+						end
+					end
+
+					if #lowList > 0 then
+						blinkTick = not blinkTick
+						limbFrame.Visible = true
+						limbFrame.BackgroundColor3 = blinkTick and Color3.fromRGB(70, 14, 18) or Color3.fromRGB(22, 12, 15)
+						limbStroke.Color = blinkTick and Color3.fromRGB(255, 65, 65) or Color3.fromRGB(255, 195, 75)
+						limbTitleLbl.Text = "⚠ " .. T("limb_warn")
+						limbTitleLbl.TextColor3 = blinkTick and Theme.White or Theme.Red
+						limbDetailLbl.Text = table.concat(lowList, "  |  ")
+						limbDetailLbl.TextColor3 = Theme.Amber
+					elseif Config.limbAlwaysShow then
+						limbFrame.Visible = true
+						limbFrame.BackgroundColor3 = Color3.fromRGB(14, 15, 19)
+						limbStroke.Color = Color3.fromRGB(50, 54, 65)
+						if hasData and #allList > 0 then
+							limbTitleLbl.Text = T("limb_ok")
+							limbTitleLbl.TextColor3 = Theme.Green
+							limbDetailLbl.Text = table.concat(allList, " • ")
+							limbDetailLbl.TextColor3 = Theme.Dim
+						else
+							limbTitleLbl.Text = T("limb_nodata")
+							limbTitleLbl.TextColor3 = Theme.Amber
+							limbDetailLbl.Text = "<= " .. tostring(Config.limbAlertPct) .. "%"
+							limbDetailLbl.TextColor3 = Theme.Dim
+						end
+					else
+						limbFrame.Visible = false
+					end
+				end
+			end
+		end
+	end)
+end
+
 -- === COMBAT: AUTO PARRY & AUTO SUPER (MMB BURST) ===
 local function pressMiddleMouseBurst()
 	local now = os.clock()
@@ -2900,17 +3294,39 @@ local function pressMiddleMouseBurst()
 	end)
 end
 
-local function triggerParryInput()
+local function faceMonsterHorizontally(monster)
+	if not Config.autoFaceMonster or not monster then return end
+	local _, hrp, hum = getPlayerRoot()
+	local mPart = getAnyPart(monster)
+	if not hrp or not mPart or not hum or hum.Health <= 0 then return end
+	local myPos = hrp.Position
+	local lookTarget = Vector3.new(mPart.Position.X, myPos.Y, mPart.Position.Z)
+	if (lookTarget - myPos).Magnitude > 0.2 then
+		pcall(function()
+			hrp.CFrame = CFrame.lookAt(myPos, lookTarget)
+		end)
+	end
+end
+
+local function triggerParryInput(monster)
 	local keyName = ParryKeys[Config.parryKeyIdx] or "F"
-	local holdSec = math.clamp((Config.parryHoldMs or 180) / 1000, 0.03, 0.55)
+	local holdSec = math.clamp((Config.parryHoldMs or 220) / 1000, 0.04, 0.55)
 	local curCam = Workspace.CurrentCamera
 	local cx = curCam and math.floor(curCam.ViewportSize.X * 0.5) or 500
 	local cy = curCam and math.floor(curCam.ViewportSize.Y * 0.5) or 300
+
+	faceMonsterHorizontally(monster)
+
+	-- Прерываем зажатую ЛКМ на 1 кадр, чтобы собственный удар не блокировал вход в парирование
+	if VIM then
+		pcall(function() VIM:SendMouseButtonEvent(cx, cy, 0, false, game, 1) end)
+	end
 
 	if keyName == "RMB" then
 		if VIM then
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, false, game, 1) end)
 			task.wait()
+			faceMonsterHorizontally(monster)
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, true, game, 1) end)
 			task.wait(holdSec)
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, false, game, 1) end)
@@ -2924,11 +3340,18 @@ local function triggerParryInput()
 	else
 		local kc = Enum.KeyCode[keyName]
 		if kc and VIM then
-			-- Чистый сброс перед нажатием, чтобы блок не проглатывался во время собственного удара ЛКМ
 			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
 			task.wait()
+			faceMonsterHorizontally(monster)
 			pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
-			task.wait(holdSec)
+			-- Поддерживаем разворот лицом к киллеру в первые 70мс блока
+			local t0 = os.clock()
+			while (os.clock() - t0) < holdSec and not State.unloaded do
+				if (os.clock() - t0) < 0.08 then
+					faceMonsterHorizontally(monster)
+				end
+				task.wait(0.025)
+			end
 			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
 		end
 	end
@@ -3050,11 +3473,14 @@ local function getWeaponScore(tool)
 end
 
 local lastAutoEquipTime = 0
-local function ensureCombatWeaponEquipped(forceNow)
+local function ensureCombatWeaponEquipped(reason)
+	-- reason: "broken" | "killer_near" | "parry_empty"
 	if not Config.autoEquipWeapon then return end
 	if not (Config.autoParry or Config.autoSuper) then return end
 	local now = os.clock()
-	if (not forceNow) and (now - lastAutoEquipTime) < 0.25 then return end
+	if reason ~= "broken" and reason ~= "parry_empty" and (now - lastAutoEquipTime) < 0.35 then
+		return
+	end
 
 	local char, _, hum = getPlayerRoot()
 	if not char or not hum or hum.Health <= 0 then return end
@@ -3062,13 +3488,11 @@ local function ensureCombatWeaponEquipped(forceNow)
 	if not backpack then return end
 
 	local equipped = char:FindFirstChildOfClass("Tool")
-	if equipped and getWeaponScore(equipped) > 0 then
-		return -- Уже держим нормальное целое оружие
-	end
-
-	-- Если игрок держит бинт/соду/фонарик — не вырываем их из рук, если нас не заставляют (forceNow)
-	if equipped and isUtilityTool(equipped) and not forceNow then
-		return
+	if equipped then
+		-- Если уже в руках целое оружие, кулаки или бинт/сода — НИКОГДА не отменяем выбор игрока!
+		if getWeaponScore(equipped) > 0 or isFistsTool(equipped) or isUtilityTool(equipped) then
+			return
+		end
 	end
 
 	-- Ищем лучшее целое оружие в инвентаре
@@ -3094,54 +3518,58 @@ local function ensureCombatWeaponEquipped(forceNow)
 		return
 	end
 
-	-- Оружия нет — берём кулаки (если уже не в руках)
-	if equipped and isFistsTool(equipped) then return end
-	if fistsTool then
-		lastAutoEquipTime = now
-		pcall(function() hum:EquipTool(fistsTool) end)
-	elseif not equipped then
-		-- Если кулаки в игре привязаны к слоту 1 без Tool в Backpack
-		lastAutoEquipTime = now
-		if VIM then
-			pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.One, false, game) end)
-			task.delay(0.03, function()
-				pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.One, false, game) end)
-			end)
+	-- Оружия нет — берём кулаки (только если руки пусты)
+	if not equipped then
+		if fistsTool then
+			lastAutoEquipTime = now
+			pcall(function() hum:EquipTool(fistsTool) end)
+		else
+			lastAutoEquipTime = now
+			if VIM then
+				pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.One, false, game) end)
+				task.delay(0.03, function()
+					pcall(function() VIM:SendKeyEvent(false, Enum.KeyCode.One, false, game) end)
+				end)
+			end
 		end
 	end
 end
 
 do
-	local hadWeaponBefore = false
+	local lastHeldWeapon = nil
 	task.spawn(function()
 		while not State.unloaded do
 			task.wait(0.18)
 			if Config.autoEquipWeapon and (Config.autoParry or Config.autoSuper) then
 				local char = localPlayer and localPlayer.Character
+				local backpack = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
 				local eq = char and char:FindFirstChildOfClass("Tool")
-				local holdingWeapon = eq ~= nil and getWeaponScore(eq) > 0
 
-				if holdingWeapon then
-					hadWeaponBefore = true
+				if eq and getWeaponScore(eq) > 0 then
+					lastHeldWeapon = eq
 				else
-					-- 1. Оружие только что сломалось/пропало из рук -> сразу берем следующее или кулаки
-					if hadWeaponBefore and (not eq or not isUtilityTool(eq)) then
-						hadWeaponBefore = false
-						ensureCombatWeaponEquipped(true)
-					else
-						-- 2. Если киллер рядом (в зоне боя), убеждаемся что в руках оружие или кулаки
+					-- 1. Проверяем, СЛОМАЛОСЬ ли прошлое оружие (удалено из игры или прочность 0), а не просто убрано в рюкзак
+					if lastHeldWeapon then
+						local dur = getToolDurability(lastHeldWeapon)
+						local inBackpack = backpack and (lastHeldWeapon.Parent == backpack)
+						local broke = (not lastHeldWeapon.Parent) or (dur ~= nil and dur <= 0.05)
+						lastHeldWeapon = nil
+						if broke and not inBackpack and not eq then
+							ensureCombatWeaponEquipped("broken")
+						end
+					end
+
+					-- 2. Если руки полностью пустые (ни кулаков, ни бинта, ни оружия), достаём ТОЛЬКО когда киллер ближе autoEquipRange (по умолчанию 100м)
+					if not eq then
 						local pPos = getPlayerPos()
 						local _, mDist = getNearestMonster(pPos)
-						if mDist and mDist <= (Config.parryRange + 16) then
-							local urgent = mDist <= (Config.parryRange + 4)
-							if not eq or isFistsTool(eq) or urgent then
-								ensureCombatWeaponEquipped(urgent)
-							end
+						if mDist and mDist <= (Config.autoEquipRange or 100) then
+							ensureCombatWeaponEquipped("killer_near")
 						end
 					end
 				end
 			else
-				hadWeaponBefore = false
+				lastHeldWeapon = nil
 			end
 		end
 	end)
@@ -3164,9 +3592,9 @@ do
 			-- Меняем оружие только если в руках вообще ничего нет (чтобы не прерывать собственный удар/блок)
 			local char = localPlayer and localPlayer.Character
 			if char and not char:FindFirstChildOfClass("Tool") then
-				ensureCombatWeaponEquipped(true)
+				ensureCombatWeaponEquipped("parry_empty")
 			end
-			triggerParryInput()
+			triggerParryInput(monster)
 			parryInProgress = false
 			if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "AfterParry" then
 				task.wait(0.06)
@@ -3220,12 +3648,42 @@ do
 		end))
 	end
 
+	-- Резервный трекер: подхватывает уже идущую атаку киллера, если она началась во время отката прошлого блока
+	local handledTracks = setmetatable({}, { __mode = "k" })
 	task.spawn(function()
+		local lastHookScan = 0
 		while not State.unloaded do
-			for _, m in ipairs(getCharacterTargets("Monster")) do
-				hookMonsterParry(m)
+			local now = os.clock()
+			if (now - lastHookScan) >= 0.5 then
+				lastHookScan = now
+				for _, m in ipairs(getCharacterTargets("Monster")) do
+					hookMonsterParry(m)
+				end
 			end
-			task.wait(0.6)
+
+			if Config.autoParry and not parryInProgress and (now - State.lastParryTime) >= (Config.parryCooldownMs / 1000) then
+				local pPos = getPlayerPos()
+				if pPos then
+					local monster, dist = getNearestMonster(pPos)
+					if monster and dist and dist <= Config.parryRange then
+						local hum = monster:FindFirstChildOfClass("Humanoid")
+						local anim = hum and hum:FindFirstChildOfClass("Animator")
+						if anim then
+							local okT, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
+							if okT and tracks then
+								for _, tr in ipairs(tracks) do
+									if not handledTracks[tr] and isAttackSwingTrack(tr) and tr.TimePosition < 0.45 then
+										handledTracks[tr] = true
+										executeParryFor(monster)
+										break
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+			task.wait(0.04)
 		end
 	end)
 end
@@ -3405,8 +3863,10 @@ local function setNoFog(enabled)
 	end
 end
 
--- === NO KILLER CAM ZOOM (БЛОКИРОВКА ДЁРГАНИЯ КАМЕРЫ И ЗУМА НА КИЛЛЕРА) ===
+-- === NO KILLER CAM ZOOM (РЕАЛЬНАЯ БЛОКИРОВКА SEEN / PRECHASE + CAMERADEB) ===
 local cameraConfigTables = {}
+local disabledZoomConns = {}
+
 local function scanCameraDebTables()
 	table.clear(cameraConfigTables)
 	if not getgc then return end
@@ -3419,8 +3879,39 @@ local function scanCameraDebTables()
 	end)
 end
 
+local function toggleSeenRemoteConns(disable)
+	if not getconnections then return end
+	if disable then
+		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+		if not remotes then return end
+		for _, rName in ipairs({ "Seen", "UnSeen", "PreChase" }) do
+			local rem = remotes:FindFirstChild(rName)
+			if rem and rem:IsA("RemoteEvent") then
+				pcall(function()
+					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
+						if conn and conn.Enabled and conn.Disable then
+							pcall(function() conn:Disable() end)
+							table.insert(disabledZoomConns, conn)
+						end
+					end
+				end)
+			end
+		end
+	else
+		for _, conn in ipairs(disabledZoomConns) do
+			pcall(function()
+				if conn and conn.Enable then conn:Enable() end
+			end)
+		end
+		table.clear(disabledZoomConns)
+	end
+end
+
 local function setNoKillerZoom(enabled)
 	Config.noKillerZoom = enabled == true
+	updateNamecallDispatcher()
+	toggleSeenRemoteConns(Config.noKillerZoom)
+
 	if Config.noKillerZoom then
 		task.spawn(function()
 			scanCameraDebTables()
@@ -3438,7 +3929,7 @@ end
 
 task.spawn(function()
 	while not State.unloaded do
-		task.wait(0.15)
+		task.wait(0.25)
 		if Config.noKillerZoom then
 			if #cameraConfigTables == 0 then scanCameraDebTables() end
 			for _, t in ipairs(cameraConfigTables) do
@@ -3446,6 +3937,7 @@ task.spawn(function()
 					pcall(function() t.CameraDeb = true end)
 				end
 			end
+			toggleSeenRemoteConns(true)
 		end
 	end
 end)
@@ -3962,13 +4454,24 @@ do
 	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) setFullbright(v) end))
 	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) setNoFog(v) end))
 	bindControl("noKillerZoom", UI.MakeCheck(gWorld, "opt_nokillerzoom", false, function(v) setNoKillerZoom(v) end))
+
+	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
+		Config.limbAlert = v
+		if v then task.spawn(scanLimbGcTables) else limbFrame.Visible = false end
+	end))
+	local limbSet = UI.MakeBooleanSettings(limbCheck.Frame)
+	bindControl("limbAlertPct", UI.MakeSlider(limbSet, "sub_limbpct", 10, 80, Config.limbAlertPct, "%", function(v) Config.limbAlertPct = v end))
+	bindControl("limbAlwaysShow", UI.MakeCheck(limbSet, "sub_limbalways", Config.limbAlwaysShow, function(v) Config.limbAlwaysShow = v end))
 end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ COMBAT ===
 do
 	local gParry = UI.MakeGroupbox(combL, "grp_combat_parry")
 	bindControl("autoParry", UI.MakeCheck(gParry, "opt_autoparry", false, function(v) Config.autoParry = v end))
-	bindControl("autoEquipWeapon", UI.MakeCheck(gParry, "opt_autoequip", Config.autoEquipWeapon, function(v) Config.autoEquipWeapon = v end))
+	local autoEquipCheck = bindControl("autoEquipWeapon", UI.MakeCheck(gParry, "opt_autoequip", Config.autoEquipWeapon, function(v) Config.autoEquipWeapon = v end))
+	local autoEquipSet = UI.MakeBooleanSettings(autoEquipCheck.Frame)
+	bindControl("autoEquipRange", UI.MakeSlider(autoEquipSet, "sub_equipdist", 20, 200, Config.autoEquipRange, "m", function(v) Config.autoEquipRange = v end))
+	bindControl("autoFaceMonster", UI.MakeCheck(gParry, "opt_autofacemonster", Config.autoFaceMonster, function(v) Config.autoFaceMonster = v end))
 	bindControl("parryRange", UI.MakeSlider(gParry, "sub_parryrange", 6, 30, Config.parryRange, "m", function(v) Config.parryRange = v end))
 	bindControl("parryKeyIdx", UI.MakeModeCycle(gParry, "sub_parrykey", ParryKeys, Config.parryKeyIdx, function(idx) Config.parryKeyIdx = idx end))
 	bindControl("parryDelayMs", UI.MakeSlider(gParry, "sub_parrydelay", 0, 500, Config.parryDelayMs, "ms", function(v) Config.parryDelayMs = v end))
@@ -4258,52 +4761,101 @@ do
 						end
 					end
 				end
-				scanLog("\n=== 6. STAMINA BAR & CLIENT CLOSURES ===")
+				scanLog("\n=== 6. DEEP STAMINA / WEAPON / CHARACTER AUDIT ===")
 				pcall(function()
 					local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 					local sBar = pg and pg:FindFirstChild("HUD") and pg.HUD:FindFirstChild("Bars") and pg.HUD.Bars:FindFirstChild("Stamina")
 					if sBar then
-						scanLog("  HUD.Stamina" .. scanFmtAttrs(sBar))
-						for _, ch in ipairs(sBar:GetDescendants()) do
-							scanLog("    - " .. ch.Name .. " [" .. ch.ClassName .. "]" .. scanFmtAttrs(ch))
+						local valLbl = sBar:FindFirstChild("Value", true)
+						local barF = sBar:FindFirstChild("Bar", true)
+						local enF = sBar:FindFirstChild("Energy", true)
+						scanLog(string.format("  HUD.Stamina: Value=%s | Bar=%s | Energy=%s",
+							valLbl and valLbl:IsA("TextLabel") and valLbl.Text or "?",
+							barF and barF:IsA("GuiObject") and tostring(barF.Size) or "?",
+							enF and enF:IsA("GuiObject") and tostring(enF.Size) or "?"))
+					end
+
+					local char = localPlayer and localPlayer.Character
+					if char then
+						scanLog("  -- Character Values/Bindables/Scripts --")
+						local vCnt = 0
+						for _, d in ipairs(char:GetDescendants()) do
+							if d:IsA("ValueBase") or d:IsA("BindableEvent") or d:IsA("BindableFunction") or d:IsA("LocalScript") or d:IsA("ModuleScript") then
+								vCnt = vCnt + 1
+								if vCnt <= 35 then
+									local extra = d:IsA("ValueBase") and ("=" .. tostring(d.Value)) or ""
+									scanLog("    " .. d:GetFullName() .. " [" .. d.ClassName .. "]" .. extra .. scanFmtAttrs(d))
+								end
+							end
+						end
+					end
+
+					local statsRoot = ReplicatedStorage:FindFirstChild("Statistics")
+					local myStats = statsRoot and localPlayer and statsRoot:FindFirstChild(localPlayer.Name)
+					if myStats then
+						scanLog("  -- RS.Statistics." .. localPlayer.Name .. " --")
+						for _, d in ipairs(myStats:GetDescendants()) do
+							if d:IsA("ValueBase") then
+								scanLog("    " .. d.Name .. " [" .. d.ClassName .. "] = " .. tostring(d.Value))
+							end
 						end
 					end
 				end)
+
 				if _getconstants and _getupvalues then
 					local char = localPlayer and localPlayer.Character
+					local function fmtUpval(uv)
+						local tv = typeof(uv)
+						if tv == "Instance" then
+							local ex = uv:IsA("ValueBase") and ("=" .. tostring(uv.Value)) or ""
+							return uv.Name .. "[" .. uv.ClassName .. "]" .. ex
+						elseif tv == "table" then
+							local ks = {}
+							for k, val in pairs(uv) do
+								table.insert(ks, tostring(k) .. "=" .. ((type(val) == "number" or type(val) == "boolean") and tostring(val) or type(val)))
+								if #ks >= 4 then break end
+							end
+							return "{" .. table.concat(ks, ",") .. "}"
+						elseif tv == "number" then
+							return string.format("%.2f", uv)
+						elseif tv == "boolean" or tv == "string" then
+							return tostring(uv)
+						end
+						return tv
+					end
+
 					local cHits = 0
 					pcall(function()
 						for _, fn in ipairs(getgc(false)) do
 							if type(fn) == "function" and _islclosure(fn) then
 								local okE, env = pcall(_getfenv, fn)
 								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
-								if scr and typeof(scr) == "Instance" and char and scr:IsDescendantOf(char) then
+								local inChar = scr and typeof(scr) == "Instance" and char and scr:IsDescendantOf(char)
+								if inChar then
 									local okC, cs = pcall(_getconstants, fn)
 									if okC and type(cs) == "table" then
 										local hitStrs = {}
 										for _, c in pairs(cs) do
 											if type(c) == "string" then
 												local lc = string.lower(c)
-												if lc:find("stam") or lc:find("sprint") or lc:find("parry") or lc:find("swing") then
+												if lc:find("stam") or lc:find("sprint") or lc:find("energy") or lc:find("parry")
+													or lc:find("seen") or lc:find("prechase") or lc:find("cameradeb") or lc:find("swing") then
 													table.insert(hitStrs, c)
 												end
 											end
 										end
 										if #hitStrs > 0 then
 											cHits = cHits + 1
-											if cHits <= 15 then
+											if cHits <= 20 then
 												local uvs = {}
 												local okU, us = pcall(_getupvalues, fn)
 												if okU and type(us) == "table" then
 													for ui, uv in pairs(us) do
-														local tv = type(uv)
-														if tv == "number" or tv == "boolean" or tv == "string" then
-															table.insert(uvs, tostring(ui) .. ":" .. tostring(uv))
-														end
-														if #uvs >= 8 then break end
+														table.insert(uvs, tostring(ui) .. ":" .. fmtUpval(uv))
+														if #uvs >= 14 then break end
 													end
 												end
-												scanLog("  FN[" .. scr.Name .. "] C={" .. table.concat(hitStrs, ",") .. "} U={" .. table.concat(uvs, ",") .. "}")
+												scanLog("  FN[" .. scr.Name .. "] C={" .. table.concat(hitStrs, ",") .. "} U={" .. table.concat(uvs, "; ") .. "}")
 											end
 										end
 									end
@@ -4312,6 +4864,82 @@ do
 						end
 					end)
 				end
+				scanLog("\n=== 7. LIMB HEALTH & BANDAGE AUDIT ===")
+				pcall(function()
+					local char = localPlayer and localPlayer.Character
+					if char then
+						scanLog("  CharAttrs:" .. scanFmtAttrs(char))
+						for _, pn in ipairs({ "Head", "Torso", "Left Arm", "Right Arm", "Left Leg", "Right Leg" }) do
+							local p = char:FindFirstChild(pn)
+							if p then
+								local kids = {}
+								for _, k in ipairs(p:GetChildren()) do
+									if k:IsA("ValueBase") then
+										table.insert(kids, k.Name .. "=" .. tostring(k.Value))
+									elseif k:IsA("BillboardGui") or k:IsA("SurfaceGui") then
+										table.insert(kids, k.Name .. "[" .. k.ClassName .. "]")
+									end
+								end
+								scanLog("  LIMB " .. pn .. scanFmtAttrs(p) .. (#kids > 0 and (" kids={" .. table.concat(kids, ", ") .. "}") or ""))
+							end
+						end
+						local eqTool = char:FindFirstChildOfClass("Tool")
+						if eqTool then
+							scanLog("  EQUIPPED TOOL: " .. eqTool.Name .. scanFmtAttrs(eqTool))
+							for _, d in ipairs(eqTool:GetDescendants()) do
+								if d:IsA("ValueBase") or d:IsA("LocalScript") or d:IsA("ModuleScript") then
+									local ex = d:IsA("ValueBase") and ("=" .. tostring(d.Value)) or ""
+									scanLog("    - " .. d.Name .. " [" .. d.ClassName .. "]" .. ex .. scanFmtAttrs(d))
+								end
+							end
+						end
+					end
+					local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+					if pg then
+						local lCnt = 0
+						for _, d in ipairs(pg:GetDescendants()) do
+							local ln = string.lower(d.Name)
+							if ln:find("limb") or ln:find("bandage") or ln:find("body") or (d:IsA("TextLabel") and d.Text:find("%%")) then
+								lCnt = lCnt + 1
+								if lCnt <= 25 then
+									local tx = d:IsA("TextLabel") and (" txt=" .. string.sub(d.Text, 1, 30)) or ""
+									scanLog("  PG_LIMB: " .. d:GetFullName() .. " [" .. d.ClassName .. "]" .. tx)
+								end
+							end
+						end
+					end
+					local gcLimbs = 0
+					for _, v in ipairs(gc) do
+						if type(v) == "table" then
+							local lh = 0
+							pcall(function()
+								for k in pairs(v) do
+									if type(k) == "string" then
+										local lk = string.lower(k)
+										if lk == "head" or lk == "left arm" or lk == "leftarm" or lk == "right arm" or lk == "rightarm" or lk == "left leg" or lk == "leftleg" then
+											lh = lh + 1
+										end
+									end
+								end
+							end)
+							if lh >= 3 then
+								gcLimbs = gcLimbs + 1
+								if gcLimbs <= 8 then
+									local ks = {}
+									pcall(function()
+										for kk, vv in pairs(v) do
+											local tv = type(vv)
+											local s = (tv == "number" or tv == "boolean" or tv == "string") and tostring(vv) or tv
+											table.insert(ks, tostring(kk) .. "=" .. s)
+											if #ks >= 8 then break end
+										end
+									end)
+									scanLog("  GC_LIMB: {" .. table.concat(ks, ", ") .. "}")
+								end
+							end
+						end
+					end
+				end)
 				scanRefreshBox()
 				swStatus.Text = "Scan done! Lines: " .. tostring(#scanLogs) .. " (press COPY LOG)"
 			end)
@@ -4352,7 +4980,22 @@ do
 		scanLive = true
 		scanSetCompact(true)
 		setMenuOpen(false)
-		swStatus.Text = "LIVE ON! Fight/Parry/Open Map, then press COPY LOG."
+		swStatus.Text = "LIVE ON! Parry/Swing/Jump, then press COPY LOG."
+		LiveRemoteLogFn = function(remName, args)
+			if not scanLive then return end
+			local parts = {}
+			for i, a in ipairs(args) do
+				local t = typeof(a)
+				if t == "Instance" then
+					table.insert(parts, a.Name .. "[" .. a.ClassName .. "]")
+				else
+					table.insert(parts, tostring(a) .. "(" .. t .. ")")
+				end
+				if i >= 6 then break end
+			end
+			scanLog(string.format("[%.1f] FIRE %s(%s)", os.clock() % 1000, remName, table.concat(parts, ", ")))
+		end
+		updateNamecallDispatcher()
 		task.spawn(runEmbeddedScan)
 
 		local chars = Workspace:FindFirstChild("Characters")
@@ -4395,6 +5038,8 @@ do
 
 	addConn(swBtnCopy.MouseButton1Click:Connect(function()
 		scanLive = false
+		LiveRemoteLogFn = nil
+		updateNamecallDispatcher()
 		scanClearConns()
 		scanSetCompact(false)
 		scanRefreshBox()
@@ -4410,6 +5055,8 @@ do
 
 	addConn(swBtnClose.MouseButton1Click:Connect(function()
 		scanLive = false
+		LiveRemoteLogFn = nil
+		updateNamecallDispatcher()
 		scanClearConns()
 		scanWin.Visible = false
 	end))
@@ -4791,7 +5438,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v12] Auto-loaded config:", auto)
+					print("[CS GUI v14] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -5105,6 +5752,7 @@ end
 makeDraggable(toggleButton, function() setMenuOpen(not State.isOpen) end)
 makeDraggable(main, nil)
 makeDraggable(tabletFrame, nil)
+makeDraggable(limbFrame, nil)
 local embeddedScanWin = screenGui:FindFirstChild("EmbeddedScanner")
 if embeddedScanWin then makeDraggable(embeddedScanWin, nil) end
 local cfgWinObj = screenGui:FindFirstChild("ConfigWindow")
@@ -5135,7 +5783,9 @@ _G.__CsGuiCleanup = function()
 
 	setFullbright(false)
 	setNoFog(false)
+	LiveRemoteLogFn = nil
 	setNoKillerZoom(false)
+	_G.__CsNamecallActive = nil
 	setInfStamina(false)
 
 	if CollectionHoldTime and origGetHoldTime then
@@ -5150,4 +5800,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v12] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v14] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
