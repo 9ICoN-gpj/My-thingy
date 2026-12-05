@@ -107,6 +107,7 @@ local LangData = {
 		sub_zoom_effects = "Глушить Effects (Scream)",
 		sub_zoom_noshake = "Убрать тряску камеры",
 		sub_zoom_mutesnd = "Убрать звук скримера",
+		opt_antidelusion = "Анти-Delusion (25%)",
 		opt_limbalert = "Тревога конечностей",
 		sub_limbpct = "Порог тревоги",
 		sub_limbalways = "Показывать всегда",
@@ -127,6 +128,11 @@ local LangData = {
 		sub_superkey = "Кнопка серии КМ",
 
 		opt_instpickup = "Мгновенный сбор",
+		opt_instbandage = "Мгновенный бинт",
+		sub_bdg_anim = "Ускорение анимации",
+		sub_bdg_remote = "Прямой хил (Used)",
+		sub_bdg_revive = "Быстрый подъём",
+		opt_infinv = "Беск. инвентарь (Bypass)",
 		opt_autocollect = "Автоподбор скрапа",
 		sub_range = "Радиус подбора",
 		sub_col_delay = "Интервал E",
@@ -149,6 +155,7 @@ local LangData = {
 		opt_mobilebtn = "Кнопка CS на экране",
 		opt_configs = "Сетапы (Конфиги)",
 		opt_scanner = "Встроенный сканер",
+		opt_resetui = "Сбросить позиции окон",
 		opt_unload = "Выгрузить скрипт",
 
 		cfg_title = "СЕТАПЫ (КОНФИГИ)",
@@ -269,6 +276,7 @@ local LangData = {
 		sub_zoom_effects = "Mute Effects (Scream)",
 		sub_zoom_noshake = "Remove Camera Shake",
 		sub_zoom_mutesnd = "Mute Scare Sound",
+		opt_antidelusion = "Anti-Delusion (25%)",
 		opt_limbalert = "Limb Health Alert",
 		sub_limbpct = "Alert Threshold",
 		sub_limbalways = "Always Show",
@@ -289,6 +297,11 @@ local LangData = {
 		sub_superkey = "Manual Burst Key",
 
 		opt_instpickup = "Instant Pickup",
+		opt_instbandage = "Instant Bandage",
+		sub_bdg_anim = "Fast Animation",
+		sub_bdg_remote = "Direct Heal (Used)",
+		sub_bdg_revive = "Fast Revive Speed",
+		opt_infinv = "Unlimited Inv (Bypass)",
 		opt_autocollect = "Auto Collect Scrap",
 		sub_range = "Pickup Range",
 		sub_col_delay = "E Interval",
@@ -311,6 +324,7 @@ local LangData = {
 		opt_mobilebtn = "On-Screen CS Button",
 		opt_configs = "Configs (Setups)",
 		opt_scanner = "Built-in Scanner",
+		opt_resetui = "Reset Window Positions",
 		opt_unload = "Unload Script",
 
 		cfg_title = "CONFIGS (SETUPS)",
@@ -431,6 +445,7 @@ local LangData = {
 		sub_zoom_effects = "Глушити Effects (Scream)",
 		sub_zoom_noshake = "Прибрати тряску камери",
 		sub_zoom_mutesnd = "Прибрати звук скрімера",
+		opt_antidelusion = "Анти-Delusion (25%)",
 		opt_limbalert = "Тривога кінцівок",
 		sub_limbpct = "Поріг тривоги",
 		sub_limbalways = "Показувати завжди",
@@ -451,6 +466,11 @@ local LangData = {
 		sub_superkey = "Кнопка серії СКМ",
 
 		opt_instpickup = "Миттєвий збір",
+		opt_instbandage = "Миттєвий бинт",
+		sub_bdg_anim = "Прискорення анімації",
+		sub_bdg_remote = "Прямий хіл (Used)",
+		sub_bdg_revive = "Швидкий підйом",
+		opt_infinv = "Нескінч. інвентар (Bypass)",
 		opt_autocollect = "Автопідбір скрапу",
 		sub_range = "Радіус підбору",
 		sub_col_delay = "Інтервал E",
@@ -473,6 +493,7 @@ local LangData = {
 		opt_mobilebtn = "Кнопка CS на екрані",
 		opt_configs = "Сетапи (Конфіги)",
 		opt_scanner = "Вбудований сканер",
+		opt_resetui = "Скинути позиції вікон",
 		opt_unload = "Вивантажити скрипт",
 
 		cfg_title = "СЕТАПИ (КОНФІГИ)",
@@ -578,7 +599,7 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Яркость, Зум, Конечности", en = "Radar, Bright, Zoom, Limbs", uk = "Радар, Яскравість, Зум, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит звук обнаружения киллера в ReliableSoundPlayback, PartForSounds и SoundService.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит звуки обнаружения/крика киллера в Effects (Focus/SFX/Sound), Monster, PartForSounds и ReliableSoundPlayback (включая респавн).\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter и убирает красного чёрта (25%) вместе с его эффектами.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
 			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: hooks FovController to prevent forced zoom-in (without breaking Glory Kill).\n  - Block Camera Yank: stops forced camera snap/lerp onto the Killer while keeping normal mouse control.\n  - Remove Camera Shake: disables CameraShaker, Shaker, and CameraModule.Shaking.\n  - Mute Scare Sound: silences the killer-spot jumpscare sound.\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
 			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: перехоплює FovController і блокує наближення (не ламаючи Glory Kill).\n  - Блок повороту камери: прибирає примусове наведення камери на кілера.\n  - Прибрати тряску камери: вимикає CameraShaker, Shaker та CameraModule.Shaking.\n  - Прибрати звук скрімера: глушить звук виявлення кілера.\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
 		},
@@ -587,7 +608,7 @@ local GuideTopics = {
 		id = "autofarm",
 		title = { ru = "Автоподбор и АФК Фарм скрапа", en = "Auto Collect & AFK Scrap Farm", uk = "Автопідбір та АФК Фарм скрапу" },
 		body = {
-			ru = "• Мгновенный сбор — убирает 3-секундное удержание на металлоломе.\n\n• Автоподбор скрапа — сам жмёт E, когда ты пробегаешь мимо скрапа. Настройки в «•••»:\n  - Радиус подбора (3–15m): на каком расстоянии от скрапа начинать жать E.\n  - Интервал E (25–250ms): пауза между попытками нажатия E. Меньше (25–50ms) — быстрее ловит на бегу, больше — спокойнее.\n  - Зажатие E (10–100ms): сколько миллисекунд удерживать E за одно нажатие (обычно 15–30ms).\n  - По промпту игры: сначала ориентируется на реальный значок E игры (ActivePrompts), чтобы жать ровно тогда, когда игра разрешает сбор.\n  - Только на экране: подбирать только то, на что смотрит камера, или скрап вокруг тебя тоже.\n\n• АФК фарм скрапа — сам собирает скрап по всей карте. Настройки в «•••»:\n  - Режим движения: Teleport (мгновенный перенос), Tween (быстрый полёт), Walk (бег ногами).\n  - Пауза (Delay, ms): задержка между кусками скрапа (300ms = 0.3 сек).\n  - Бояться киллера: пропускает скрап в радиусе «Тревоги» от киллера.\n  - Поворот камеры: автоматически наводит взгляд на кусок скрапа для надёжного подбора.",
+			ru = "• Мгновенный сбор — убирает 3-секундное удержание на металлоломе.\n• Мгновенный бинт — ускоряет анимацию перевязки (ToolAnimationCompletion + 25x скорость), повышает BandageReviveSpeed и сразу отправляет сигнал хила (Used).\n• Беск. инвентарь (Bypass) — обходит клиентские проверки InventoryCapacity (лимит слотов и дубликаты) и глушит InventoryFull. (Примечание: если сервер игры проверяет слоты/дубликаты на своей стороне, клиентский байпас не сможет обойти серверную проверку.)\n\n• Автоподбор скрапа — сам жмёт E, когда ты пробегаешь мимо скрапа. Настройки в «•••»:\n  - Радиус подбора (3–15m): на каком расстоянии от скрапа начинать жать E.\n  - Интервал E (25–250ms): пауза между попытками нажатия E. Меньше (25–50ms) — быстрее ловит на бегу, больше — спокойнее.\n  - Зажатие E (10–100ms): сколько миллисекунд удерживать E за одно нажатие (обычно 15–30ms).\n  - По промпту игры: сначала ориентируется на реальный значок E игры (ActivePrompts), чтобы жать ровно тогда, когда игра разрешает сбор.\n  - Только на экране: подбирать только то, на что смотрит камера, или скрап вокруг тебя тоже.\n\n• АФК фарм скрапа — сам собирает скрап по всей карте. Настройки в «•••»:\n  - Режим движения: Teleport (мгновенный перенос), Tween (быстрый полёт), Walk (бег ногами).\n  - Пауза (Delay, ms): задержка между кусками скрапа (300ms = 0.3 сек).\n  - Бояться киллера: пропускает скрап в радиусе «Тревоги» от киллера.\n  - Поворот камеры: автоматически наводит взгляд на кусок скрапа для надёжного подбора.",
 			en = "• Instant Pickup — removes the 3-second hold timer on scrap.\n\n• Auto Collect Scrap — automatically presses E as you run past scrap. Inside '•••':\n  - Pickup Range (3–15m): max distance from scrap to trigger E.\n  - E Interval (25–250ms): pause between E attempts. Lower (25–50ms) catches scrap faster while sprinting.\n  - E Hold Time (10–100ms): how long E is held down per tap (15–30ms recommended).\n  - Use Game Prompt: prioritizes the game's own ActivePrompts indicator so E fires only when pickable.\n  - Only On Screen: collect only scrap in front of camera, or all around you.\n\n• AFK Farm Scrap — gathers scrap across the map automatically. Inside '•••':\n  - Move Mode: Teleport (instant), Tween (fast glide), Walk (normal running).\n  - Pause (Delay, ms): wait time between scrap pieces (300ms = 0.3s).\n  - Avoid Killer: skips scrap inside your Radar Danger Distance.\n  - Aim Camera: points camera at each scrap piece for reliable pickup.",
 			uk = "• Миттєвий збір — прибирає 3-секундне утримання на металобрухті.\n\n• Автопідбір скрапу — сам тисне E, коли ти пробігаєш повз скрап. Налаштування в «•••»:\n  - Радіус підбору (3–15m): на якій відстані починати тиснути E.\n  - Інтервал E (25–250ms): пауза між спробами натискання E. Менше (25–50ms) — швидше ловить на бігу.\n  - Затиск E (10–100ms): скільки мілісекунд утримувати E за одне натискання (зазвичай 15–30ms).\n  - За промптом гри: спочатку шукає реальний значок E гри (ActivePrompts), щоб тиснути рівно тоді, коли гра дозволяє підбір.\n  - Тільки на екрані: збирати лише те, що перед камерою, або все навколо.\n\n• АФК фарм скрапу — сам збирає скрап по всій мапі. Налаштування в «•••»:\n  - Режим руху: Teleport (миттєво), Tween (швидкий політ), Walk (біг пішки).\n  - Пауза (Delay, ms): затримка між шматками (300ms = 0.3 сек).\n  - Уникати кілера: пропускає скрап у радіусі «Тривоги» від кілера.\n  - Поворот камери: автоматично дивиться на скрап для надійного підбору.",
 		},
@@ -614,7 +635,7 @@ local GuideTopics = {
 		id = "stamina_menu",
 		title = { ru = "Стамина, Сканер и Меню", en = "Stamina, Scanner & Menu", uk = "Стаміна, Сканер і Меню" },
 		body = {
-			ru = "• Беск. стамина — напрямую управляет параметром RS.Statistics.<Игрок>.Stamina. Открой «•••», чтобы выбрать, на что трата отключается:\n  - Бег (Sprint): убирает трату при обычном беге.\n  - Прыжки (2 вида): мгновенно возвращает стамину после прыжка с места и прыжка с разбега.\n  - Удары оружием: возвращает стамину после взмахов любым оружием (лопата, катана, бита и т.д.).\n  - Блок / Парирование: возвращает стамину, потраченную на блок.\n  - Держать 100% всегда: постоянно фиксирует шкалу на максимуме (перекрывает все траты сразу).\n\n• Клавиша меню — кликни и нажми любую клавишу для открытия/закрытия окна (Escape — отмена, Backspace — убрать бинд).\n• Кнопка CS на экране — скрыть или вернуть плавающую кнопку (удобно на телефоне).\n• Встроенный сканер — инструмент диагностики: SCAN NOW делает снимок объектов и статов игры, START LIVE записывает события и анимации в реальном времени, COPY LOG копирует отчёт в буфер.\n• Выгрузить скрипт — полностью закрывает скрипт и возвращает игре исходные настройки.",
+			ru = "• Беск. стамина — напрямую управляет параметром RS.Statistics.<Игрок>.Stamina. Открой «•••», чтобы выбрать, на что трата отключается:\n  - Бег (Sprint): убирает трату при обычном беге.\n  - Прыжки (2 вида): мгновенно возвращает стамину после прыжка с места и прыжка с разбега.\n  - Удары оружием: возвращает стамину после взмахов любым оружием (лопата, катана, бита и т.д.).\n  - Блок / Парирование: возвращает стамину, потраченную на блок.\n  - Держать 100% всегда: постоянно фиксирует шкалу на максимуме (перекрывает все траты сразу).\n\n• Клавиша меню — кликни и нажми любую клавишу для открытия/закрытия окна (Escape — отмена, Backspace — убрать бинд).\n• Кнопка CS на экране — скрыть или вернуть плавающую кнопку (удобно на телефоне).\n• Автосохранение позиций окон — все перетаскиваемые плашки (Меню, кнопка CS, Радар, Конечности, Сканер, Сетапы) автоматически запоминают свои координаты в CsGuiConfigs/_layout.json и внутри конфигов. Кнопка «Сбросить позиции окон» возвращает их на место.\n• Встроенный сканер — инструмент диагностики: SCAN NOW делает снимок объектов и статов игры, START LIVE записывает события и анимации в реальном времени, COPY LOG копирует отчёт в буфер.\n• Выгрузить скрипт — полностью закрывает скрипт и возвращает игре исходные настройки.",
 			en = "• Infinite Stamina — hooks RS.Statistics.<Player>.Stamina directly. Open '•••' to pick which actions cost zero stamina:\n  - Sprint / Run: disables running drain.\n  - Jumps (Both): instantly refunds stamina after standing and running jumps.\n  - Weapon Swings: refunds stamina spent on melee swings (Shovel, Katana, Bat, etc.).\n  - Block / Parry: refunds stamina spent on blocking.\n  - Lock Full 100%: keeps the bar locked at max at all times.\n\n• Menu Hotkey — click and press any key to toggle menu (Escape cancels, Backspace clears).\n• On-Screen CS Button — show or hide the floating button.\n• Built-in Scanner — diagnostics tool: SCAN NOW snapshots objects/stats, START LIVE records real-time events/animations, COPY LOG copies the report.\n• Unload Script — cleanly removes the UI and restores all game settings.",
 			uk = "• Нескінч. стаміна — напряму керує RS.Statistics.<Гравець>.Stamina. Відкрий «•••», щоб обрати, на що вимкнути витрату:\n  - Біг (Sprint): прибирає витрату під час бігу.\n  - Стрибки (2 види): миттєво повертає стаміну після звичайного стрибка і стрибка з розбігу.\n  - Удари зброєю: повертає стаміну після замахів будь-якою зброєю (лопата, катана, бита тощо).\n  - Блок / Парирування: повертає стаміну, витрачену на блок.\n  - Тримати 100% завжди: постійно фіксує шкалу на максимумі.\n\n• Клавіша меню — натисни й обери будь-яку клавішу для відкриття/закриття вікна (Escape — скасувати, Backspace — очистити).\n• Кнопка CS на екрані — сховати або показати квадратну кнопку.\n• Вбудований сканер — інструмент діагностики: SCAN NOW робить знімок об'єктів і статів, START LIVE записує події та анімації в реальному часі, COPY LOG копіює лог.\n• Вивантажити скрипт — повністю закриває скрипт і повертає стандартні налаштування гри.",
 		},
@@ -716,6 +737,7 @@ local Config = {
 	noZoomMuteEffects = true,
 	noZoomNoShake = true,
 	noZoomMuteSound = true,
+	antiDelusion = false,
 	limbAlert = false,
 	limbAlertPct = 30,
 	limbAlwaysShow = false,
@@ -736,6 +758,11 @@ local Config = {
 	superManualKey = Enum.KeyCode.Z,
 
 	instantPickup = false,
+	instantBandage = false,
+	bandageFastAnim = true,
+	bandageDirectRemote = true,
+	bandageFastRevive = true,
+	infInventory = false,
 	autoCollectScrap = false,
 	autoCollectRange = 6,
 	autoCollectDelayMs = 50,
@@ -3853,13 +3880,15 @@ local function isScareSoundName(name)
 	if low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("rain", 1, true)
 		or low:find("step", 1, true) or low:find("walk", 1, true) or low:find("run", 1, true)
 		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("scrap", 1, true)
-		or low:find("click", 1, true) or low:find("button", 1, true) or low:find("door", 1, true) then
+		or low:find("click", 1, true) or low:find("button", 1, true) or low:find("door", 1, true)
+		or low:find("hit_heavy", 1, true) or low == "ui" or low:find("deathsound", 1, true) then
 		return false
 	end
 	return low:find("seen", 1, true) ~= nil
 		or low:find("spot", 1, true) ~= nil
 		or low:find("scare", 1, true) ~= nil
 		or low:find("scream", 1, true) ~= nil
+		or low:find("focus", 1, true) ~= nil
 		or low:find("sting", 1, true) ~= nil
 		or low:find("boom", 1, true) ~= nil
 		or low:find("shock", 1, true) ~= nil
@@ -3878,12 +3907,37 @@ local function isScareSoundName(name)
 		or low:find("horror", 1, true) ~= nil
 		or low:find("alert", 1, true) ~= nil
 		or low:find("dramatic", 1, true) ~= nil
+		or low:find("roar", 1, true) ~= nil
+		or low:find("growl", 1, true) ~= nil
+		or low:find("screech", 1, true) ~= nil
+end
+
+-- Конкретные звуки скримера/обнаружения внутри PlayerGui.Effects из сканера (не трогаем ui, click, Music, hit_heavy, DeathSound!)
+local EffectsScareNames = {
+	focus = true, sfx = true, play = true, sound = true,
+	cut = true, c = true, up = true, blind = true,
+}
+local EffectsScareIds = {
+	["13211485703"] = true, -- Focus
+	["137261052408321"] = true, -- SFX
+	["836142578"] = true, -- sfx / Play
+	["72731841621270"] = true, -- Cut
+	["71159461717880"] = true, -- C
+	["7776060264"] = true, -- up
+	["176554627"] = true, -- Sound
+	["176651233"] = true, -- Sound
+}
+
+local function extractSoundNum(idStr)
+	if type(idStr) ~= "string" then return "" end
+	return idStr:match("(%d+)") or ""
 end
 
 local function isProtectedGameplaySound(snd)
 	if not (snd and snd:IsA("Sound")) then return true end
 	local low = string.lower(snd.Name)
-	if low:find("step", 1, true) or low:find("foot", 1, true) or low:find("walk", 1, true)
+	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound"
+		or low:find("step", 1, true) or low:find("foot", 1, true) or low:find("walk", 1, true)
 		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("hit", 1, true)
 		or low:find("scrap", 1, true) or low:find("rain", 1, true) or low:find("wind", 1, true)
 		or low:find("bg", 1, true) or low:find("music", 1, true) or low:find("theme", 1, true) then
@@ -3894,19 +3948,31 @@ local function isProtectedGameplaySound(snd)
 	return false
 end
 
+local function isEffectsScareSound(snd)
+	if not (snd and snd:IsA("Sound")) then return false end
+	if isProtectedGameplaySound(snd) then return false end
+	local low = string.lower(snd.Name)
+	if EffectsScareNames[low] or isScareSoundName(snd.Name) then return true end
+	local num = extractSoundNum(snd.SoundId)
+	if num ~= "" and EffectsScareIds[num] then return true end
+	return false
+end
+
 local mutedSoundOrigVol = setmetatable({}, { __mode = "k" })
 local watchedSounds = setmetatable({}, { __mode = "k" })
+local watchedContainers = setmetatable({}, { __mode = "k" })
 local soundWatchConns = {}
 local soundHooksInstalled = false
+local refreshRemotesFn = nil
 
 local function silenceSoundInstance(snd)
 	if not (snd and snd:IsA("Sound")) then return end
-	if mutedSoundOrigVol[snd] == nil then
+	if mutedSoundOrigVol[snd] == nil and snd.Volume > 0 then
 		mutedSoundOrigVol[snd] = snd.Volume
 	end
 	pcall(function()
-		snd:Stop()
-		snd.Volume = 0
+		if snd.IsPlaying then snd:Stop() end
+		if snd.Volume ~= 0 then snd.Volume = 0 end
 	end)
 end
 
@@ -3919,22 +3985,65 @@ local function restoreMutedSounds()
 	table.clear(mutedSoundOrigVol)
 end
 
+local function shouldMuteSoundNow(snd)
+	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return false end
+	if isProtectedGameplaySound(snd) then return false end
+
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local eff = pg and pg:FindFirstChild("Effects")
+	if eff and snd:IsDescendantOf(eff) and isEffectsScareSound(snd) then
+		return true
+	end
+
+	local num = extractSoundNum(snd.SoundId)
+	if num ~= "" and EffectsScareIds[num] then
+		return true
+	end
+
+	if isScareSoundName(snd.Name) then
+		return true
+	end
+
+	local inWindow = os.clock() < (zoomSuppressUntil + 0.8)
+	if inWindow then
+		local pfs = Workspace:FindFirstChild("PartForSounds")
+		if (pfs and snd:IsDescendantOf(pfs))
+			or snd:IsDescendantOf(SoundService)
+			or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera))
+			or (eff and snd:IsDescendantOf(eff)) then
+			return true
+		end
+	end
+
+	-- Звуки скримера/крика на самой модели Monster
+	local chars = Workspace:FindFirstChild("Characters")
+	local mon = chars and chars:FindFirstChild("Monster")
+	if mon and snd:IsDescendantOf(mon) then
+		local low = string.lower(snd.Name)
+		if isScareSoundName(low) or low:find("spot", 1, true) or low:find("alert", 1, true)
+			or low:find("laugh", 1, true) or low:find("yell", 1, true) or inWindow then
+			return true
+		end
+	end
+	return false
+end
+
 local function stopActiveSpotSoundsBurst()
 	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local chars = Workspace:FindFirstChild("Characters")
 	local pools = {
 		Workspace:FindFirstChild("PartForSounds"),
 		SoundService,
 		Workspace.CurrentCamera,
 		pg and pg:FindFirstChild("Effects") or nil,
+		chars and chars:FindFirstChild("Monster") or nil,
 	}
 	for _, root in ipairs(pools) do
 		if root then
 			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("Sound") and d.IsPlaying and not isProtectedGameplaySound(d) then
-					if isScareSoundName(d.Name) or d.TimePosition < 0.65 then
-						silenceSoundInstance(d)
-					end
+				if d:IsA("Sound") and shouldMuteSoundNow(d) then
+					silenceSoundInstance(d)
 				end
 			end
 		end
@@ -3945,53 +4054,79 @@ local function watchSingleSound(snd)
 	if not (snd and snd:IsA("Sound")) or watchedSounds[snd] then return end
 	watchedSounds[snd] = true
 
-	local function onSoundStarted()
+	local function onSoundCheck(isStart)
 		if State.unloaded then return end
-		if LiveFovLogFn then
+		if isStart and LiveFovLogFn then
 			pcall(LiveFovLogFn, "PLAY_SND:" .. snd:GetFullName(), "id=" .. tostring(snd.SoundId) .. " vol=" .. string.format("%.2f", snd.Volume))
 		end
-		if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return end
-		if isProtectedGameplaySound(snd) then return end
-
-		local inWindow = os.clock() < (zoomSuppressUntil + 0.5)
-		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-		local eff = pg and pg:FindFirstChild("Effects")
-		local inEffects = eff and snd:IsDescendantOf(eff)
-		local pfs = Workspace:FindFirstChild("PartForSounds")
-		local inPfs = pfs and snd:IsDescendantOf(pfs)
-
-		if isScareSoundName(snd.Name) or inEffects or (inWindow and (inPfs or snd:IsDescendantOf(SoundService) or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera)))) then
+		if shouldMuteSoundNow(snd) then
 			silenceSoundInstance(snd)
 		end
 	end
 
-	table.insert(soundWatchConns, snd.Played:Connect(onSoundStarted))
+	table.insert(soundWatchConns, snd.Played:Connect(function() onSoundCheck(true) end))
 	table.insert(soundWatchConns, snd:GetPropertyChangedSignal("IsPlaying"):Connect(function()
-		if snd.IsPlaying then onSoundStarted() end
+		if snd.IsPlaying then onSoundCheck(true) end
 	end))
-	if snd.IsPlaying then onSoundStarted() end
+	table.insert(soundWatchConns, snd:GetPropertyChangedSignal("Volume"):Connect(function()
+		if snd.Volume > 0 and shouldMuteSoundNow(snd) then
+			silenceSoundInstance(snd)
+		end
+	end))
+	if shouldMuteSoundNow(snd) then
+		silenceSoundInstance(snd)
+	end
+end
+
+local function watchSoundContainer(root)
+	if not root or watchedContainers[root] then return end
+	watchedContainers[root] = true
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("Sound") then watchSingleSound(d) end
+	end
+	table.insert(soundWatchConns, root.DescendantAdded:Connect(function(d)
+		if d:IsA("Sound") then watchSingleSound(d) end
+	end))
 end
 
 local function ensureSoundHooksInstalled()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local chars = Workspace:FindFirstChild("Characters")
+
+	watchSoundContainer(Workspace:FindFirstChild("PartForSounds"))
+	watchSoundContainer(SoundService)
+	watchSoundContainer(Workspace.CurrentCamera)
+	if pg then
+		local eff = pg:FindFirstChild("Effects")
+		if eff then watchSoundContainer(eff) end
+	end
+	if chars then
+		for _, ch in ipairs(chars:GetChildren()) do
+			if ch.Name == "Monster" then watchSoundContainer(ch) end
+		end
+	end
+
 	if soundHooksInstalled then return end
 	soundHooksInstalled = true
 
-	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local containers = {
-		Workspace:FindFirstChild("PartForSounds"),
-		SoundService,
-		Workspace.CurrentCamera,
-		pg and pg:FindFirstChild("Effects") or nil,
-	}
-	for _, root in ipairs(containers) do
-		if root then
-			for _, d in ipairs(root:GetDescendants()) do
-				if d:IsA("Sound") then watchSingleSound(d) end
+	-- Критично: PlayerGui.Effects пересоздаётся после смерти/респавна — подхватываем его мгновенно!
+	if pg then
+		table.insert(soundWatchConns, pg.ChildAdded:Connect(function(ch)
+			if ch.Name == "Effects" then
+				watchSoundContainer(ch)
+				if Config.noKillerZoom and refreshRemotesFn then
+					task.delay(0.25, refreshRemotesFn)
+					task.delay(1.2, refreshRemotesFn)
+				end
 			end
-			table.insert(soundWatchConns, root.DescendantAdded:Connect(function(d)
-				if d:IsA("Sound") then watchSingleSound(d) end
-			end))
-		end
+		end))
+	end
+	if chars then
+		table.insert(soundWatchConns, chars.ChildAdded:Connect(function(ch)
+			if ch.Name == "Monster" then
+				watchSoundContainer(ch)
+			end
+		end))
 	end
 
 	-- Оборачиваем модули ReliableSoundPlayback и StaticAudioPlayback (0% нагрузки на FPS)
@@ -4015,13 +4150,13 @@ local function ensureSoundHooksInstalled()
 									pcall(LiveFovLogFn, modName .. "." .. tostring(k), a1Str .. " from=" .. getCallerSummary())
 								end
 								if Config.noKillerZoom and Config.noZoomMuteSound and not isPlayerInFinisher() then
-									local inWindow = os.clock() < (zoomSuppressUntil + 0.5)
 									for _, a in ipairs(args) do
 										if typeof(a) == "Instance" and a:IsA("Sound") then
-											if not isProtectedGameplaySound(a) and (isScareSoundName(a.Name) or inWindow) then
+											if shouldMuteSoundNow(a) then
+												silenceSoundInstance(a)
 												return
 											end
-										elseif type(a) == "string" and isScareSoundName(a) then
+										elseif type(a) == "string" and (isScareSoundName(a) or EffectsScareNames[string.lower(a)] or EffectsScareIds[extractSoundNum(a)]) then
 											return
 										end
 									end
@@ -4045,6 +4180,7 @@ local function restoreSoundHooks()
 	table.clear(SoundModOrig)
 	for _, c in ipairs(soundWatchConns) do pcall(function() c:Disconnect() end) end
 	table.clear(soundWatchConns)
+	table.clear(watchedContainers)
 	restoreMutedSounds()
 	soundHooksInstalled = false
 end
@@ -4202,6 +4338,10 @@ local function hookFovControllerOnce()
 				local layerVal = args[2 + off]
 				if LiveFovLogFn and not (layerName == "Run" and layerVal == 0) then
 					pcall(LiveFovLogFn, "setLayer:" .. tostring(layerName), layerVal)
+				end
+				if Config.antiDelusion and type(layerName) == "string" and string.lower(layerName):find("delusion", 1, true) then
+					args[2 + off] = 0
+					return FovCtrlOrig.setLayer(table.unpack(args))
 				end
 				if Config.noKillerZoom and Config.noZoomLockFov and not isPlayerInFinisher() then
 					local ln = type(layerName) == "string" and string.lower(layerName) or ""
@@ -4573,10 +4713,18 @@ local function applyNoShakeState()
 	end
 end
 
+refreshRemotesFn = function()
+	if not (Config.noKillerZoom and not State.unloaded) then return end
+	toggleSeenRemoteConns(false)
+	toggleSeenRemoteConns(true)
+	stopActiveSpotSoundsBurst()
+end
+
 local function applyMuteSoundState()
 	local active = Config.noKillerZoom and Config.noZoomMuteSound and not State.unloaded
 	if active then
 		ensureSoundHooksInstalled()
+		stopActiveSpotSoundsBurst()
 	else
 		restoreMutedSounds()
 	end
@@ -4625,7 +4773,16 @@ end
 			setCameraAlignDisabled(Config.noZoomDisableAlign)
 			applyNoShakeState()
 			applyMuteSoundState()
+			toggleSeenRemoteConns(false)
 			toggleSeenRemoteConns(true)
+			task.delay(1.5, function()
+				if Config.noKillerZoom and not State.unloaded then
+					ensureSoundHooksInstalled()
+					stopActiveSpotSoundsBurst()
+					toggleSeenRemoteConns(false)
+					toggleSeenRemoteConns(true)
+				end
+			end)
 			scanCameraDebTablesOnce()
 			for _, t in ipairs(cameraConfigTables) do
 				pcall(function() t.CameraDeb = true end)
@@ -4640,6 +4797,481 @@ end
 		end,
 	}
 end)()
+local Extras = (function()
+	-- === 1) ANTI-DELUSION (25% RED DEMON PROTECTION) ===
+	local disabledDelusionScript = nil
+	local disabledDelusionConns = {}
+	local delusionWatchConns = {}
+
+	local function isOurScriptFn(fn)
+		if type(fn) ~= "function" then return false end
+		local okE, env = pcall(_getfenv, fn)
+		local scr = okE and type(env) == "table" and rawget(env, "script") or nil
+		-- Игровые скрипты всегда имеют Instance в env.script (DelusionClient и т.д.); наш скрипт — нет
+		return scr == nil
+	end
+
+	local function purgeDelusionVisuals()
+		if not Config.antiDelusion then return end
+		State.delusionUntil = 0
+		local curCam = Workspace.CurrentCamera
+		for _, pool in ipairs(curCam and { Workspace, curCam } or { Workspace }) do
+			for _, ch in ipairs(pool:GetChildren()) do
+				if ch:IsA("Model") and not isRealPlayerCharacter(ch) then
+					local low = string.lower(ch.Name)
+					if low:find("delusion", 1, true) then
+						pcall(function() ch:Destroy() end)
+					end
+				end
+			end
+		end
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			for _, ch in ipairs(pg:GetChildren()) do
+				if string.lower(ch.Name):find("delusion", 1, true) then
+					if ch:IsA("ScreenGui") then pcall(function() ch.Enabled = false end) end
+				end
+			end
+		end
+	end
+
+	local function toggleDelusionRemoteConns(disable)
+		if not getconnections then return end
+		if disable then
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local delRem = remotes and remotes:FindFirstChild("DelusionEncounter")
+			if delRem and delRem:IsA("RemoteEvent") then
+				pcall(function()
+					for _, conn in ipairs(getconnections(delRem.OnClientEvent)) do
+						if conn and conn.Enabled and conn.Disable and not isOurScriptFn(conn.Function) then
+							pcall(function() conn:Disable() end)
+							table.insert(disabledDelusionConns, conn)
+						end
+					end
+				end)
+			end
+		else
+			for _, conn in ipairs(disabledDelusionConns) do
+				pcall(function() if conn and conn.Enable then conn:Enable() end end)
+			end
+			table.clear(disabledDelusionConns)
+		end
+	end
+
+	local function setAntiDelusion(enabled)
+		Config.antiDelusion = enabled == true
+		toggleDelusionRemoteConns(false)
+		for _, c in ipairs(delusionWatchConns) do pcall(function() c:Disconnect() end) end
+		table.clear(delusionWatchConns)
+
+		local ps = localPlayer and localPlayer:FindFirstChild("PlayerScripts")
+		local dc = ps and ps:FindFirstChild("DelusionClient")
+
+		if Config.antiDelusion then
+			Zoom.hookFov()
+			if dc and dc:IsA("LocalScript") and not dc.Disabled then
+				pcall(function() dc.Disabled = true end)
+				disabledDelusionScript = dc
+			end
+			toggleDelusionRemoteConns(true)
+			purgeDelusionVisuals()
+
+			if ps then
+				table.insert(delusionWatchConns, ps.ChildAdded:Connect(function(ch)
+					if Config.antiDelusion and ch.Name == "DelusionClient" and ch:IsA("LocalScript") then
+						pcall(function() ch.Disabled = true end)
+						disabledDelusionScript = ch
+						task.delay(0.2, function() toggleDelusionRemoteConns(true) end)
+					end
+				end))
+			end
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then
+				table.insert(delusionWatchConns, pg.ChildAdded:Connect(function(ch)
+					if Config.antiDelusion and string.lower(ch.Name):find("delusion", 1, true) then
+						if ch:IsA("ScreenGui") then pcall(function() ch.Enabled = false end) end
+					end
+				end))
+			end
+			table.insert(delusionWatchConns, Workspace.ChildAdded:Connect(function(ch)
+				if Config.antiDelusion and ch:IsA("Model") and string.lower(ch.Name):find("delusion", 1, true) then
+					task.defer(function() pcall(function() ch:Destroy() end) end)
+				end
+			end))
+		else
+			if disabledDelusionScript and disabledDelusionScript.Parent then
+				pcall(function() disabledDelusionScript.Disabled = false end)
+			elseif dc and dc:IsA("LocalScript") and dc.Disabled then
+				pcall(function() dc.Disabled = false end)
+			end
+			disabledDelusionScript = nil
+		end
+	end
+
+	-- === 2) INSTANT BANDAGE (МГНОВЕННЫЙ БИНТ) ===
+	local origBandageRevive = localPlayer and localPlayer:GetAttribute("BandageReviveSpeed")
+	local tacModOrig = {}
+	local tacHooked = false
+	local bandageToolConns = setmetatable({}, { __mode = "k" })
+	local bandageAnimatorHooked = setmetatable({}, { __mode = "k" })
+	local bandageLastFire = 0
+
+	local function isBandageTool(t)
+		return t and t:IsA("Tool") and string.lower(t.Name):find("bandage", 1, true) ~= nil
+	end
+
+	local function isHoldingBandage()
+		local char = localPlayer and localPlayer.Character
+		local eq = char and char:FindFirstChildOfClass("Tool")
+		return isBandageTool(eq), eq
+	end
+
+	local function hookToolAnimCompletionOnce()
+		if tacHooked then return end
+		tacHooked = true
+		pcall(function()
+			local mods = ReplicatedStorage:FindFirstChild("Modules")
+			local ms = mods and mods:FindFirstChild("ToolAnimationCompletion")
+			if not (ms and ms:IsA("ModuleScript")) then return end
+			local okR, tbl = pcall(require, ms)
+			if not (okR and type(tbl) == "table") then return end
+			tacModOrig[tbl] = {}
+			for k, fn in pairs(tbl) do
+				if type(fn) == "function" then
+					tacModOrig[tbl][k] = fn
+					tbl[k] = function(...)
+						if Config.instantBandage and Config.bandageFastAnim and isHoldingBandage() then
+							local lk = string.lower(tostring(k))
+							if lk:find("wait", 1, true) or lk:find("complete", 1, true) or lk:find("finish", 1, true) or lk:find("yield", 1, true) then
+								return true
+							end
+						end
+						return fn(...)
+					end
+				end
+			end
+		end)
+	end
+
+	local function restoreToolAnimCompletion()
+		for tbl, origs in pairs(tacModOrig) do
+			for k, fn in pairs(origs) do
+				pcall(function() tbl[k] = fn end)
+			end
+		end
+		table.clear(tacModOrig)
+		tacHooked = false
+	end
+
+	local function applyBandageReviveAttr()
+		if not localPlayer then return end
+		if Config.instantBandage and Config.bandageFastRevive then
+			local cur = localPlayer:GetAttribute("BandageReviveSpeed")
+			if type(cur) == "number" and cur < 8 then origBandageRevive = cur end
+			pcall(function() localPlayer:SetAttribute("BandageReviveSpeed", 15) end)
+		else
+			if origBandageRevive ~= nil then
+				pcall(function() localPlayer:SetAttribute("BandageReviveSpeed", origBandageRevive) end)
+			end
+		end
+	end
+
+	local function boostBandageTool(tool)
+		if not isBandageTool(tool) then return end
+		local ht = tool:FindFirstChild("HoldTime", true)
+		if ht and ht:IsA("NumberValue") and Config.instantBandage and ht.Value > 0 then
+			pcall(function() ht.Value = 0 end)
+		end
+		if bandageToolConns[tool] then return end
+		bandageToolConns[tool] = true
+		addConn(tool.Activated:Connect(function()
+			if State.unloaded or not Config.instantBandage then return end
+			local now = os.clock()
+			if (now - bandageLastFire) < 0.25 then return end
+			bandageLastFire = now
+
+			-- Ускоряем текущие анимации перевязки
+			if Config.bandageFastAnim then
+				local _, _, hum = getPlayerRoot()
+				local anim = hum and hum:FindFirstChildOfClass("Animator")
+				if anim then
+					task.defer(function()
+						local okT, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
+						if okT and tracks then
+							for _, tr in ipairs(tracks) do
+								if not tr.Looped and tr.Priority ~= Enum.AnimationPriority.Core and tr.Priority ~= Enum.AnimationPriority.Idle then
+									pcall(function() tr:AdjustSpeed(25) end)
+								end
+							end
+						end
+					end)
+				end
+			end
+
+			-- Мгновенный вызов серверного Used + End, если включено
+			if Config.bandageDirectRemote then
+				task.delay(0.04, function()
+					if State.unloaded or not (Config.instantBandage and Config.bandageDirectRemote) then return end
+					if not tool or not tool.Parent then return end
+					local usedRem = tool:FindFirstChild("Used")
+					local endRem = tool:FindFirstChild("End")
+					if usedRem and usedRem:IsA("RemoteEvent") then
+						pcall(function() usedRem:FireServer() end)
+					end
+					if endRem and endRem:IsA("RemoteEvent") then
+						task.delay(0.03, function()
+							if endRem and endRem.Parent then
+								pcall(function() endRem:FireServer() end)
+							end
+						end)
+					end
+					local st = getPlayerStatsFolder()
+					local usingVal = st and st:FindFirstChild("Using")
+					if usingVal and usingVal:IsA("BoolValue") and usingVal.Value == true then
+						task.delay(0.06, function()
+							if usingVal and usingVal.Parent then pcall(function() usingVal.Value = false end) end
+						end)
+					end
+				end)
+			end
+		end))
+	end
+
+	local function hookCharacterBandageSpeed(char)
+		if not char then return end
+		local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 4)
+		local anim = hum and (hum:FindFirstChildOfClass("Animator") or hum:WaitForChild("Animator", 4))
+		if anim and not bandageAnimatorHooked[anim] then
+			bandageAnimatorHooked[anim] = true
+			addConn(anim.AnimationPlayed:Connect(function(tr)
+				if State.unloaded or not (Config.instantBandage and Config.bandageFastAnim) then return end
+				if isHoldingBandage() and not tr.Looped and tr.Priority ~= Enum.AnimationPriority.Core and tr.Priority ~= Enum.AnimationPriority.Idle and tr.Priority ~= Enum.AnimationPriority.Movement then
+					pcall(function() tr:AdjustSpeed(25) end)
+				end
+			end))
+		end
+		for _, ch in ipairs(char:GetChildren()) do
+			if isBandageTool(ch) then boostBandageTool(ch) end
+		end
+		addConn(char.ChildAdded:Connect(function(ch)
+			if isBandageTool(ch) then boostBandageTool(ch) end
+		end))
+		local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+		if bp then
+			for _, ch in ipairs(bp:GetChildren()) do
+				if isBandageTool(ch) then boostBandageTool(ch) end
+			end
+		end
+	end
+
+	local function setInstantBandage(enabled)
+		Config.instantBandage = enabled == true
+		applyBandageReviveAttr()
+		if Config.instantBandage then
+			hookToolAnimCompletionOnce()
+			if localPlayer and localPlayer.Character then
+				hookCharacterBandageSpeed(localPlayer.Character)
+			end
+		end
+	end
+
+	if localPlayer then
+		addConn(localPlayer:GetAttributeChangedSignal("BandageReviveSpeed"):Connect(function()
+			if Config.instantBandage and Config.bandageFastRevive then
+				local cur = localPlayer:GetAttribute("BandageReviveSpeed")
+				if type(cur) == "number" and cur < 8 then
+					origBandageRevive = cur
+					pcall(function() localPlayer:SetAttribute("BandageReviveSpeed", 15) end)
+				end
+			end
+		end))
+		local bp = localPlayer:FindFirstChildOfClass("Backpack")
+		if bp then
+			addConn(bp.ChildAdded:Connect(function(ch)
+				if isBandageTool(ch) then boostBandageTool(ch) end
+			end))
+		end
+		if localPlayer.Character then
+			task.spawn(hookCharacterBandageSpeed, localPlayer.Character)
+		end
+	end
+
+	-- === 3) INFINITE INVENTORY / DUPLICATE ITEM BYPASS (CLIENT-SIDE) ===
+	local invModOrig = {}
+	local invHooked = false
+	local disabledInvFullConns = {}
+	local origHasSack = nil
+	local origPocketSlot = nil
+
+	local function hookInventoryModulesOnce()
+		if invHooked then return end
+		invHooked = true
+		pcall(function()
+			local mods = ReplicatedStorage:FindFirstChild("Modules")
+			if not mods then return end
+
+			local capMs = mods:FindFirstChild("InventoryCapacity")
+			if capMs and capMs:IsA("ModuleScript") then
+				local okR, tbl = pcall(require, capMs)
+				if okR and type(tbl) == "table" then
+					invModOrig[tbl] = {}
+					for k, v in pairs(tbl) do
+						local lk = string.lower(tostring(k))
+						if type(v) == "number" then
+							invModOrig[tbl][k] = v
+							if Config.infInventory and (lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("slot", 1, true) or lk:find("limit", 1, true)) then
+								tbl[k] = 99
+							end
+						elseif type(v) == "function" then
+							invModOrig[tbl][k] = v
+							tbl[k] = function(...)
+								if Config.infInventory and not State.unloaded then
+									if lk:find("isfull", 1, true) or lk:find("atcap", 1, true) or lk:find("atlimit", 1, true)
+										or lk:find("dup", 1, true) or lk:find("already", 1, true) or lk:find("hasitem", 1, true)
+										or lk:find("hastool", 1, true) or lk:find("blocked", 1, true) then
+										return false
+									elseif lk:find("can", 1, true) or lk:find("hasspace", 1, true) or lk:find("allow", 1, true) or lk:find("hasroom", 1, true) then
+										return true
+									elseif lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("limit", 1, true) or lk:find("slot", 1, true) then
+										return 99
+									elseif lk:find("remaining", 1, true) or lk:find("free", 1, true) or lk:find("available", 1, true) then
+										return 99
+									elseif lk:find("count", 1, true) or lk:find("used", 1, true) then
+										return 0
+									end
+								end
+								return v(...)
+							end
+						end
+					end
+				end
+			end
+
+			local notMs = mods:FindFirstChild("InventoryNotice")
+			if notMs and notMs:IsA("ModuleScript") then
+				local okR, tbl = pcall(require, notMs)
+				if okR and type(tbl) == "table" then
+					invModOrig[tbl] = {}
+					for k, fn in pairs(tbl) do
+						if type(fn) == "function" then
+							invModOrig[tbl][k] = fn
+							tbl[k] = function(...)
+								if Config.infInventory and not State.unloaded then return end
+								return fn(...)
+							end
+						end
+					end
+				end
+			end
+		end)
+	end
+
+	local function applyInvNumbers(active)
+		for tbl, origs in pairs(invModOrig) do
+			for k, origV in pairs(origs) do
+				if type(origV) == "number" then
+					local lk = string.lower(tostring(k))
+					if lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("slot", 1, true) or lk:find("limit", 1, true) then
+						pcall(function() tbl[k] = active and 99 or origV end)
+					end
+				end
+			end
+		end
+	end
+
+	local function restoreInventoryModules()
+		for tbl, origs in pairs(invModOrig) do
+			for k, origV in pairs(origs) do
+				pcall(function() tbl[k] = origV end)
+			end
+		end
+		table.clear(invModOrig)
+		invHooked = false
+	end
+
+	local function toggleInvFullRemotes(disable)
+		if not getconnections then return end
+		if disable then
+			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+			local rem = remotes and remotes:FindFirstChild("InventoryFull")
+			if rem and rem:IsA("RemoteEvent") then
+				pcall(function()
+					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
+						if conn and conn.Enabled and conn.Disable then
+							pcall(function() conn:Disable() end)
+							table.insert(disabledInvFullConns, conn)
+						end
+					end
+				end)
+			end
+		else
+			for _, conn in ipairs(disabledInvFullConns) do
+				pcall(function() if conn and conn.Enable then conn:Enable() end end)
+			end
+			table.clear(disabledInvFullConns)
+		end
+	end
+
+	local function setInfInventory(enabled)
+		Config.infInventory = enabled == true
+		toggleInvFullRemotes(false)
+		local st = getPlayerStatsFolder()
+		local sack = st and st:FindFirstChild("HasSack")
+
+		if Config.infInventory then
+			hookInventoryModulesOnce()
+			applyInvNumbers(true)
+			toggleInvFullRemotes(true)
+			if sack and sack:IsA("BoolValue") then
+				if origHasSack == nil then origHasSack = sack.Value end
+				pcall(function() sack.Value = true end)
+			end
+			if st then
+				if origPocketSlot == nil then origPocketSlot = st:GetAttribute("PocketSlot") end
+				pcall(function() st:SetAttribute("PocketSlot", true) end)
+			end
+		else
+			applyInvNumbers(false)
+			if sack and sack:IsA("BoolValue") and origHasSack ~= nil then
+				pcall(function() sack.Value = origHasSack end)
+				origHasSack = nil
+			end
+			if st and origPocketSlot ~= nil then
+				pcall(function() st:SetAttribute("PocketSlot", origPocketSlot) end)
+				origPocketSlot = nil
+			end
+		end
+	end
+
+	return {
+		setAntiDelusion = setAntiDelusion,
+		setInstantBandage = setInstantBandage,
+		applyBandageRevive = applyBandageReviveAttr,
+		setInfInventory = setInfInventory,
+		onRespawn = function(char)
+			if Config.instantBandage then
+				applyBandageReviveAttr()
+				hookCharacterBandageSpeed(char)
+			end
+			if Config.antiDelusion then
+				toggleDelusionRemoteConns(false)
+				toggleDelusionRemoteConns(true)
+				purgeDelusionVisuals()
+			end
+			if Config.infInventory then
+				setInfInventory(true)
+			end
+		end,
+		cleanup = function()
+			setAntiDelusion(false)
+			setInstantBandage(false)
+			restoreToolAnimCompletion()
+			setInfInventory(false)
+			restoreInventoryModules()
+		end,
+	}
+end)()
+
 local restoreHoldTime = (function()
 -- === GAMEPLAY: INSTANT PICKUP, AUTO COLLECT & AFK AUTO FARM ===
 local CollectionHoldTime = nil
@@ -5129,6 +5761,7 @@ if localPlayer then
 				applySprintDrainState()
 			end
 			Zoom.onRespawn()
+			Extras.onRespawn(localPlayer and localPlayer.Character)
 		end)
 	end))
 end
@@ -5286,6 +5919,8 @@ do
 		Zoom.applyMuteSound()
 	end))
 
+	bindControl("antiDelusion", UI.MakeCheck(gWorld, "opt_antidelusion", false, function(v) Extras.setAntiDelusion(v) end))
+
 	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
 		Config.limbAlert = v
 		if not v then limbFrame.Visible = false end
@@ -5327,6 +5962,14 @@ do
 	local gGame = UI.MakeGroupbox(miscL, "grp_gameplay")
 
 	bindControl("instantPickup", UI.MakeCheck(gGame, "opt_instpickup", false, function(v) Config.instantPickup = v end))
+
+	local bdgCheck = bindControl("instantBandage", UI.MakeCheck(gGame, "opt_instbandage", false, function(v) Extras.setInstantBandage(v) end))
+	local bdgSet = UI.MakeBooleanSettings(bdgCheck.Frame)
+	bindControl("bandageFastAnim", UI.MakeCheck(bdgSet, "sub_bdg_anim", Config.bandageFastAnim, function(v) Config.bandageFastAnim = v end))
+	bindControl("bandageDirectRemote", UI.MakeCheck(bdgSet, "sub_bdg_remote", Config.bandageDirectRemote, function(v) Config.bandageDirectRemote = v end))
+	bindControl("bandageFastRevive", UI.MakeCheck(bdgSet, "sub_bdg_revive", Config.bandageFastRevive, function(v) Config.bandageFastRevive = v Extras.applyBandageRevive() end))
+
+	bindControl("infInventory", UI.MakeCheck(gGame, "opt_infinv", false, function(v) Extras.setInfInventory(v) end))
 
 	local autoColCheck = bindControl("autoCollectScrap", UI.MakeCheck(gGame, "opt_autocollect", false, function(v) Config.autoCollectScrap = v end))
 	local autoColSet = UI.MakeBooleanSettings(autoColCheck.Frame)
@@ -5686,7 +6329,7 @@ do
 				pcall(function()
 					local mods = ReplicatedStorage:FindFirstChild("Modules")
 					if mods then
-						for _, mName in ipairs({ "FovController", "CameraShaker", "Shaker", "ReliableSoundPlayback", "StaticAudioPlayback" }) do
+						for _, mName in ipairs({ "FovController", "CameraShaker", "Shaker", "ReliableSoundPlayback", "StaticAudioPlayback", "InventoryCapacity", "InventoryNotice", "ToolAnimationCompletion", "ToolHandler", "CooldownValues" }) do
 							local mObj = mods:FindFirstChild(mName)
 							if mObj and mObj:IsA("ModuleScript") then
 								local okR, mt = pcall(require, mObj)
@@ -5719,6 +6362,17 @@ do
 						end
 						if #items > 0 then scanLog("  EffectsSounds: " .. table.concat(items, ", ")) end
 					end
+					local chars = Workspace:FindFirstChild("Characters")
+					local mon = chars and chars:FindFirstChild("Monster")
+					if mon then
+						local mSnd = {}
+						for _, ch in ipairs(mon:GetDescendants()) do
+							if ch:IsA("Sound") then
+								table.insert(mSnd, ch.Name .. "(" .. ch.SoundId .. ")")
+							end
+						end
+						if #mSnd > 0 then scanLog("  MonsterSounds: " .. table.concat(mSnd, ", ")) end
+					end
 					local char = localPlayer and localPlayer.Character
 					local cmMod = char and char:FindFirstChild("CameraModule")
 					if cmMod and cmMod:IsA("ModuleScript") then
@@ -5739,7 +6393,7 @@ do
 						end
 						local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 						if remotes then
-							for _, rn in ipairs({ "Seen", "UnSeen", "PreChase", "EndChase", "Peak", "Cutscene", "Scream", "Blind" }) do
+							for _, rn in ipairs({ "Seen", "UnSeen", "PreChase", "EndChase", "Peak", "Cutscene", "Scream", "Blind", "DelusionEncounter", "InventoryFull" }) do
 								local r = remotes:FindFirstChild(rn)
 								if r and r:IsA("RemoteEvent") then
 									local okG, cs = pcall(getconnections, r.OnClientEvent)
@@ -5973,7 +6627,11 @@ do
 	end
 
 	local function serializeCurrentConfig()
-		local payload = { __lang = CurrentLang, data = {} }
+		local payload = {
+			__lang = CurrentLang,
+			uiPositions = State.layoutCapture and State.layoutCapture() or nil,
+			data = {},
+		}
 		for k, v in pairs(Config) do
 			if typeof(v) == "EnumItem" then
 				payload.data[k] = { __key = v.Name }
@@ -6010,6 +6668,9 @@ do
 		end
 		if espVal ~= nil and ControlRegistry.espEnabled then
 			pcall(ControlRegistry.espEnabled.Set, espVal)
+		end
+		if type(decoded.uiPositions) == "table" and State.layoutApply then
+			pcall(State.layoutApply, decoded.uiPositions, true)
 		end
 		return true
 	end
@@ -6316,7 +6977,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v20.2] Auto-loaded config:", auto)
+					print("[CS GUI v21] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -6338,6 +6999,9 @@ do
 	UI.MakeActionButton(gUi, "opt_scanner", Color3.fromRGB(45, 95, 165), function()
 		scanWin.Visible = not scanWin.Visible
 		if scanWin.Visible then scanSetCompact(false) end
+	end)
+	UI.MakeActionButton(gUi, "opt_resetui", Color3.fromRGB(60, 62, 74), function()
+		if State.layoutReset then pcall(State.layoutReset) end
 	end)
 	UI.MakeActionButton(gUi, "opt_unload", Color3.fromRGB(115, 35, 35), function()
 		stopScanner()
@@ -6664,57 +7328,161 @@ addConn(UIS.InputBegan:Connect(function(input, gameProcessed)
 	end
 end))
 
-local function makeDraggable(guiObj, onClickIfNotDragged)
-	local dragging = false
-	local activeInput = nil
-	local dragStart = nil
-	local startPos = nil
-	local moved = false
+do
+	local function _initDragAndLayout()
+		local LAYOUT_DIR = "CsGuiConfigs"
+		local LAYOUT_FILE = LAYOUT_DIR .. "/_layout.json"
+		local canFS = (writefile ~= nil and readfile ~= nil and isfile ~= nil)
 
-	addConn(guiObj.InputBegan:Connect(function(input)
-		if State.sliderDragging then return end
-		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
-			dragging = true
-			activeInput = input
-			dragStart = input.Position
-			startPos = guiObj.Position
-			moved = false
+		local embeddedScanWin = screenGui:FindFirstChild("EmbeddedScanner")
+		local cfgWinObj = screenGui:FindFirstChild("ConfigWindow")
+
+		local managedFrames = {
+			toggleButton = toggleButton,
+			main = main,
+			tabletFrame = tabletFrame,
+			limbFrame = limbFrame,
+			scanner = embeddedScanWin,
+			configs = cfgWinObj,
+		}
+
+		local defaultPositions = {}
+		for key, obj in pairs(managedFrames) do
+			if obj then defaultPositions[key] = obj.Position end
 		end
-	end))
 
-	addConn(UIS.InputChanged:Connect(function(input)
-		if not dragging or State.sliderDragging then return end
-		local isSameTouch = (activeInput and activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
-		local isMouseMove = (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
-		if isSameTouch or isMouseMove then
-			local delta = input.Position - dragStart
-			if delta.Magnitude > 8 then moved = true end
-			if moved then
-				guiObj.Position = UDim2.new(
-					startPos.X.Scale, startPos.X.Offset + delta.X,
-					startPos.Y.Scale, startPos.Y.Offset + delta.Y
-				)
+		local function clampPosToViewport(obj, p)
+			local curCam = Workspace.CurrentCamera
+			local vs = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
+			local px = p.X.Scale * vs.X + p.X.Offset
+			local py = p.Y.Scale * vs.Y + p.Y.Offset
+			local margin = 24
+			local cpx = math.clamp(px, margin, math.max(margin, vs.X - margin))
+			local cpy = math.clamp(py, margin, math.max(margin, vs.Y - margin))
+			return UDim2.new(p.X.Scale, math.floor(cpx - p.X.Scale * vs.X + 0.5), p.Y.Scale, math.floor(cpy - p.Y.Scale * vs.Y + 0.5))
+		end
+
+		local function captureLayout()
+			local out = {}
+			for key, obj in pairs(managedFrames) do
+				if obj and obj.Parent then
+					local p = obj.Position
+					out[key] = { xs = p.X.Scale, xo = p.X.Offset, ys = p.Y.Scale, yo = p.Y.Offset }
+				end
+			end
+			return out
+		end
+
+		local function saveLayout()
+			if not canFS then return end
+			if isfolder and makefolder then
+				local okF, ex = pcall(isfolder, LAYOUT_DIR)
+				if okF and not ex then pcall(makefolder, LAYOUT_DIR) end
+			elseif makefolder then
+				pcall(makefolder, LAYOUT_DIR)
+			end
+			local okE, encoded = pcall(function() return HttpService:JSONEncode(captureLayout()) end)
+			if okE and encoded then
+				pcall(writefile, LAYOUT_FILE, encoded)
 			end
 		end
-	end))
 
-	addConn(UIS.InputEnded:Connect(function(input)
-		if dragging and input == activeInput then
-			dragging = false
-			activeInput = nil
-			if not moved and onClickIfNotDragged then onClickIfNotDragged() end
+		local function applyLayout(tbl, alsoPersist)
+			if type(tbl) ~= "table" then return end
+			for key, obj in pairs(managedFrames) do
+				local d = tbl[key]
+				if obj and obj.Parent and type(d) == "table"
+					and type(d.xs) == "number" and type(d.xo) == "number"
+					and type(d.ys) == "number" and type(d.yo) == "number" then
+					obj.Position = clampPosToViewport(obj, UDim2.new(d.xs, d.xo, d.ys, d.yo))
+				end
+			end
+			if alsoPersist then saveLayout() end
 		end
-	end))
-end
 
-makeDraggable(toggleButton, function() setMenuOpen(not State.isOpen) end)
-makeDraggable(main, nil)
-makeDraggable(tabletFrame, nil)
-makeDraggable(limbFrame, nil)
-local embeddedScanWin = screenGui:FindFirstChild("EmbeddedScanner")
-if embeddedScanWin then makeDraggable(embeddedScanWin, nil) end
-local cfgWinObj = screenGui:FindFirstChild("ConfigWindow")
-if cfgWinObj then makeDraggable(cfgWinObj, nil) end
+		local function loadLayout()
+			if not canFS then return end
+			local okE, ex = pcall(isfile, LAYOUT_FILE)
+			if not (okE and ex) then return end
+			local okR, raw = pcall(readfile, LAYOUT_FILE)
+			if not (okR and type(raw) == "string" and raw ~= "") then return end
+			local okD, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+			if okD and type(decoded) == "table" then
+				applyLayout(decoded, false)
+			end
+		end
+
+		local function resetLayout()
+			for key, pos in pairs(defaultPositions) do
+				local obj = managedFrames[key]
+				if obj and obj.Parent then obj.Position = pos end
+			end
+			saveLayout()
+		end
+
+		State.layoutCapture = captureLayout
+		State.layoutApply = applyLayout
+		State.layoutSave = saveLayout
+		State.layoutReset = resetLayout
+
+		local function makeDraggable(guiObj, onClickIfNotDragged)
+			local dragging = false
+			local activeInput = nil
+			local dragStart = nil
+			local startPos = nil
+			local moved = false
+
+			addConn(guiObj.InputBegan:Connect(function(input)
+				if State.sliderDragging then return end
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					dragging = true
+					activeInput = input
+					dragStart = input.Position
+					startPos = guiObj.Position
+					moved = false
+				end
+			end))
+
+			addConn(UIS.InputChanged:Connect(function(input)
+				if not dragging or State.sliderDragging then return end
+				local isSameTouch = (activeInput and activeInput.UserInputType == Enum.UserInputType.Touch and input == activeInput)
+				local isMouseMove = (activeInput and activeInput.UserInputType == Enum.UserInputType.MouseButton1 and input.UserInputType == Enum.UserInputType.MouseMovement)
+				if isSameTouch or isMouseMove then
+					local delta = input.Position - dragStart
+					if delta.Magnitude > 8 then moved = true end
+					if moved then
+						guiObj.Position = UDim2.new(
+							startPos.X.Scale, startPos.X.Offset + delta.X,
+							startPos.Y.Scale, startPos.Y.Offset + delta.Y
+						)
+					end
+				end
+			end))
+
+			addConn(UIS.InputEnded:Connect(function(input)
+				if dragging and input == activeInput then
+					dragging = false
+					activeInput = nil
+					if moved then
+						saveLayout()
+					elseif onClickIfNotDragged then
+						onClickIfNotDragged()
+					end
+				end
+			end))
+		end
+
+		makeDraggable(toggleButton, function() setMenuOpen(not State.isOpen) end)
+		makeDraggable(main, nil)
+		makeDraggable(tabletFrame, nil)
+		makeDraggable(limbFrame, nil)
+		if embeddedScanWin then makeDraggable(embeddedScanWin, nil) end
+		if cfgWinObj then makeDraggable(cfgWinObj, nil) end
+
+		loadLayout()
+	end
+	_initDragAndLayout()
+end
 
 -- === ПОЛНАЯ ОЧИСТКА ===
 _G.__CsGuiCleanup = function()
@@ -6741,7 +7509,9 @@ _G.__CsGuiCleanup = function()
 
 	setFullbright(false)
 	setNoFog(false)
+	if State.layoutSave then pcall(State.layoutSave) end
 	Zoom.cleanup()
+	Extras.cleanup()
 	_G.__CsNamecallActive = nil
 	setInfStamina(false)
 
@@ -6755,4 +7525,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v20.2] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v21] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
