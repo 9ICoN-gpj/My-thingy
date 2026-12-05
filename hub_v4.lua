@@ -105,6 +105,9 @@ local LangData = {
 		opt_instpickup = "Мгновенный сбор",
 		opt_autocollect = "Автоподбор скрапа",
 		sub_range = "Радиус подбора",
+		sub_col_delay = "Интервал E",
+		sub_col_hold = "Зажатие E",
+		sub_col_prompts = "По промпту игры",
 		sub_onscreen = "Только на экране",
 		opt_autofarm = "АФК фарм скрапа",
 		sub_mode = "Режим движения",
@@ -147,10 +150,10 @@ local LangData = {
 		hud_calm = "СПОКОЙНО",
 		hud_hunt = "ОХОТА",
 		hud_killer = "КИЛЛЕР",
-		hud_rare = "РЕДКИЙ",
-		hud_rare_wait = "Ожидание",
-		hud_rare_soon = "СКОРО!",
-		hud_rare_live = "НА КАРТЕ!",
+		hud_rare = "ИВЕНТ",
+		hud_rare_wait = "Обычная ночь",
+		hud_rare_soon = "АКТИВНО:",
+		hud_rare_live = "DELUSION!",
 		hud_none = "Нет",
 
 		esp_skilltower = "Башня скиллов",
@@ -230,6 +233,9 @@ local LangData = {
 		opt_instpickup = "Instant Pickup",
 		opt_autocollect = "Auto Collect Scrap",
 		sub_range = "Pickup Range",
+		sub_col_delay = "E Interval",
+		sub_col_hold = "E Hold Time",
+		sub_col_prompts = "Use Game Prompt",
 		sub_onscreen = "Only On Screen",
 		opt_autofarm = "AFK Farm Scrap",
 		sub_mode = "Move Mode",
@@ -272,10 +278,10 @@ local LangData = {
 		hud_calm = "CALM",
 		hud_hunt = "HUNT",
 		hud_killer = "KILLER",
-		hud_rare = "RARE",
-		hud_rare_wait = "Standby",
-		hud_rare_soon = "INCOMING!",
-		hud_rare_live = "ACTIVE!",
+		hud_rare = "EVENT",
+		hud_rare_wait = "Normal",
+		hud_rare_soon = "ACTIVE:",
+		hud_rare_live = "DELUSION!",
 		hud_none = "None",
 
 		esp_skilltower = "Skill Tower",
@@ -355,6 +361,9 @@ local LangData = {
 		opt_instpickup = "Миттєвий збір",
 		opt_autocollect = "Автопідбір скрапу",
 		sub_range = "Радіус підбору",
+		sub_col_delay = "Інтервал E",
+		sub_col_hold = "Затиск E",
+		sub_col_prompts = "За промптом гри",
 		sub_onscreen = "Тільки на екрані",
 		opt_autofarm = "АФК фарм скрапу",
 		sub_mode = "Режим руху",
@@ -397,10 +406,10 @@ local LangData = {
 		hud_calm = "СПОКІЙНО",
 		hud_hunt = "ПОЛЮВАННЯ",
 		hud_killer = "КІЛЕР",
-		hud_rare = "РІДКІСНИЙ",
-		hud_rare_wait = "Очікування",
-		hud_rare_soon = "СКОРО!",
-		hud_rare_live = "НА МАПІ!",
+		hud_rare = "ІВЕНТ",
+		hud_rare_wait = "Звичайна ніч",
+		hud_rare_soon = "АКТИВНО:",
+		hud_rare_live = "DELUSION!",
 		hud_none = "Немає",
 
 		esp_skilltower = "Вежа скілів",
@@ -596,8 +605,11 @@ local Config = {
 
 	instantPickup = false,
 	autoCollectScrap = false,
-	autoCollectRange = 7,
-	autoCollectOnScreen = true,
+	autoCollectRange = 6,
+	autoCollectDelayMs = 50,
+	autoCollectHoldMs = 25,
+	autoCollectUsePrompts = true,
+	autoCollectOnScreen = false,
 
 	autoFarmScrap = false,
 	farmModeIdx = 1,
@@ -623,6 +635,7 @@ local State = {
 	cursorConn = nil,
 	lastParryTime = 0,
 	lastSuperTime = 0,
+	delusionUntil = 0,
 }
 
 local ControlRegistry = {}
@@ -719,28 +732,61 @@ local function isRealPlayerCharacter(model)
 	return false
 end
 
-local function isBanditModel(model)
-	if not model or not model:IsA("Model") or isRealPlayerCharacter(model) then return false end
-	local low = string.lower(model.Name)
-	if low:find("bandit", 1, true) or low:find("raider", 1, true) or low:find("thug", 1, true) then
+local function isFriendlyNpc(model)
+	if not model then return true end
+	if model:GetAttribute("ProtectedKeeper") == true or model:GetAttribute("BanditQuestGiver") == true then
 		return true
 	end
-	local hum = model:FindFirstChildOfClass("Humanoid")
-	if hum and hum.DisplayName then
-		local dlow = string.lower(hum.DisplayName)
-		if dlow:find("bandit", 1, true) or dlow:find("raider", 1, true) then
+	local nm = model.Name
+	if nm == "Dealer" or nm == "SeasonKeeper" or nm == "Shopkeeper" or nm == "DistressedQuestNPC" then
+		return true
+	end
+	local low = string.lower(nm)
+	if low:find("dealer", 1, true) or low:find("trader", 1, true) or low:find("shop", 1, true)
+		or low:find("merchant", 1, true) or low:find("vendor", 1, true) or low:find("pass", 1, true)
+		or low:find("season", 1, true) or low:find("quest", 1, true) or low:find("keeper", 1, true)
+		or low:find("guide", 1, true) or low:find("reward", 1, true) or low:find("lobby", 1, true) then
+		return true
+	end
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("Dialog") then
 			return true
 		end
 	end
-	if model:GetAttribute("IsBandit") == true or model:GetAttribute("Bandit") == true then
+	local map = Workspace:FindFirstChild("Map")
+	if map and model:IsDescendantOf(map) then
 		return true
 	end
 	return false
 end
 
+local function isBanditModel(model)
+	if not model or not model:IsA("Model") or isRealPlayerCharacter(model) or isFriendlyNpc(model) then
+		return false
+	end
+	if model:GetAttribute("BanditQuestId") ~= nil or model:GetAttribute("BanditState") ~= nil
+		or model:GetAttribute("BanditAvatar") ~= nil or model:GetAttribute("IsBandit") == true then
+		return true
+	end
+	local low = string.lower(model.Name)
+	if low:find("bandit", 1, true) or low:find("raider", 1, true) then
+		return true
+	end
+	return false
+end
+
+local function isMimicEventActive()
+	local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+	local events = cfg and cfg:FindFirstChild("Events")
+	local mimicVal = events and events:FindFirstChild("Mimic")
+	return mimicVal and mimicVal:IsA("BoolValue") and mimicVal.Value == true
+end
+
 local function isMimicModel(model)
 	if not model or not model:IsA("Model") then return false end
-	if isRealPlayerCharacter(model) then return false end
+	if isRealPlayerCharacter(model) or isFriendlyNpc(model) or isBanditModel(model) then return false end
+	if model.Name == "Monster" or model.Name == "Dealer" then return false end
+
 	local low = string.lower(model.Name)
 	if low:find("mimic", 1, true) or low:find("doppel", 1, true) or low:find("clone", 1, true)
 		or low:find("skinwalker", 1, true) or low:find("fake", 1, true) or low:find("impostor", 1, true) then
@@ -749,12 +795,16 @@ local function isMimicModel(model)
 	if model:GetAttribute("IsMimic") == true or model:GetAttribute("Mimic") == true then
 		return true
 	end
+	-- Если в Characters появился NPC под именем игрока или с AI=true во время ивента Mimic
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local disp = hum and hum.DisplayName or ""
 	for _, p in ipairs(Players:GetPlayers()) do
 		if model.Name == p.Name or model.Name == p.DisplayName or (disp ~= "" and (disp == p.Name or disp == p.DisplayName)) then
 			return true
 		end
+	end
+	if isMimicEventActive() and model:GetAttribute("AI") == true then
+		return true
 	end
 	return false
 end
@@ -775,33 +825,24 @@ local function collectNpcModels()
 		end
 	end
 
-	scanContainer(Workspace:FindFirstChild("Characters"), true)
+	scanContainer(Workspace:FindFirstChild("Characters"), false)
 	scanContainer(Workspace:FindFirstChild("NPCs"), true)
 	scanContainer(Workspace:FindFirstChild("Enemies"), true)
 	scanContainer(Workspace:FindFirstChild("Entities"), true)
-	scanContainer(Workspace, false)
 	return models
 end
 
+-- Строгий поиск реального Monster / Dealer ТОЛЬКО в Workspace.Characters (игнорирует служебную папку Workspace.Monster!)
 local function getCharacterTargets(name)
 	local chars = Workspace:FindFirstChild("Characters")
+	if not chars then return {} end
 	local out = {}
-	local seen = {}
-	local pools = chars and { chars, Workspace } or { Workspace }
-	for _, pool in ipairs(pools) do
-		for _, ch in ipairs(pool:GetChildren()) do
-			if ch.Name == name and not seen[ch] then
-				if ch:IsA("Model") or ch:IsA("BasePart") then
-					seen[ch] = true
-					table.insert(out, ch)
-				else
-					for _, sub in ipairs(ch:GetChildren()) do
-						if (sub:IsA("Model") or sub:IsA("BasePart")) and not seen[sub] then
-							seen[sub] = true
-							table.insert(out, sub)
-						end
-					end
-				end
+	for _, ch in ipairs(chars:GetChildren()) do
+		if ch:IsA("Model") and ch.Name == name and not isRealPlayerCharacter(ch) then
+			local hum = ch:FindFirstChildOfClass("Humanoid")
+			local hrp = ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart or ch:FindFirstChildWhichIsA("BasePart")
+			if hrp and (not hum or hum.Health > 0) then
+				table.insert(out, ch)
 			end
 		end
 	end
@@ -828,33 +869,6 @@ local function getMimicTargets()
 	return out
 end
 
-local function isFriendlyNpc(model)
-	if not model then return true end
-	local low = string.lower(model.Name)
-	if low:find("dealer", 1, true) or low:find("trader", 1, true) or low:find("shop", 1, true)
-		or low:find("merchant", 1, true) or low:find("vendor", 1, true) or low:find("pass", 1, true)
-		or low:find("season", 1, true) or low:find("quest", 1, true) or low:find("mission", 1, true)
-		or low:find("guide", 1, true) or low:find("reward", 1, true) or low:find("skin", 1, true)
-		or low:find("event", 1, true) or low:find("login", 1, true) or low:find("lobby", 1, true)
-		or low:find("basecamp", 1, true) or low:find("camp", 1, true) or low:find("survivor", 1, true) then
-		return true
-	end
-	-- Мирные NPC (торговец, квесты, батлпасс) имеют промпты взаимодействия или диалоги
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("Dialog") then
-			return true
-		end
-		if d:IsA("StringValue") and (string.lower(d.Name):find("quest", 1, true) or string.lower(d.Name):find("dialog", 1, true)) then
-			return true
-		end
-	end
-	local map = Workspace:FindFirstChild("Map")
-	if map and model:IsDescendantOf(map) then
-		return true
-	end
-	return false
-end
-
 local function isRareEntityModel(model)
 	if not model or not model:IsA("Model") then return false end
 	if isRealPlayerCharacter(model) or isBanditModel(model) or isMimicModel(model) or isFriendlyNpc(model) then
@@ -865,11 +879,10 @@ local function isRareEntityModel(model)
 		return true
 	end
 	local low = string.lower(model.Name)
-	if low:find("eye", 1, true) or low:find("stare", 1, true) or low:find("watch", 1, true)
-		or low:find("stalk", 1, true) or low:find("phantom", 1, true) or low:find("entity", 1, true)
-		or low:find("shadow", 1, true) or low:find("halluc", 1, true) or low:find("rare", 1, true)
-		or low:find("nightmare", 1, true) or low:find("gaze", 1, true) or low:find("apparition", 1, true)
-		or low:find("wendigo", 1, true) or low:find("screamer", 1, true) then
+	if low:find("delusion", 1, true) or low:find("eye", 1, true) or low:find("stare", 1, true)
+		or low:find("watch", 1, true) or low:find("stalk", 1, true) or low:find("phantom", 1, true)
+		or low:find("entity", 1, true) or low:find("shadow", 1, true) or low:find("halluc", 1, true)
+		or low:find("rare", 1, true) or low:find("nightmare", 1, true) or low:find("gaze", 1, true) then
 		return true
 	end
 	return false
@@ -2624,31 +2637,62 @@ rareHudLbl.TextXAlignment = Enum.TextXAlignment.Left
 rareHudLbl.TextColor3 = Theme.Dim
 rareHudLbl.Parent = tabletFrame
 
+-- Прямой хук на DelusionEncounter (25% редкий моб) и ночные ивенты
+do
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local delRem = remotes and remotes:FindFirstChild("DelusionEncounter")
+	if delRem and delRem:IsA("RemoteEvent") then
+		addConn(delRem.OnClientEvent:Connect(function()
+			State.delusionUntil = os.clock() + 18
+			if Config.espEnabled and Config.rareEnabled and Config.rareAlert then
+				showRareAlert("Delusion (25%)")
+			end
+		end))
+	end
+
+	local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+	local events = cfg and cfg:FindFirstChild("Events")
+	if events then
+		for _, ev in ipairs(events:GetChildren()) do
+			if ev:IsA("BoolValue") then
+				addConn(ev:GetPropertyChangedSignal("Value"):Connect(function()
+					if ev.Value == true and Config.espEnabled and Config.rareEnabled and Config.rareAlert then
+						if ev.Name == "Mimic" or ev.Name == "RageHour" or ev.Name == "Blackout" then
+							showRareAlert("Event: " .. ev.Name)
+						end
+					end
+				end))
+			end
+		end
+	end
+end
+
 local function detectRareStatus()
+	if os.clock() < State.delusionUntil then
+		return "live", "Delusion"
+	end
 	local rareList = getRareTargets()
 	if #rareList > 0 then
 		return "live", rareList[1].Name
 	end
+	local activeEvents = {}
 	local cfg = ReplicatedStorage:FindFirstChild("Configuration")
 	if cfg then
-		for _, ch in ipairs(cfg:GetChildren()) do
-			local ln = string.lower(ch.Name)
-			if ln:find("rare") or ln:find("eye") or ln:find("stare") or ln:find("event") or ln:find("special") or ln:find("entity") then
-				if ch:IsA("BoolValue") and ch.Value == true then
-					return "soon", ch.Name
-				elseif (ch:IsA("NumberValue") or ch:IsA("IntValue")) and ch.Value > 0 then
-					return "soon", tostring(math.floor(ch.Value)) .. "s"
-				elseif ch:IsA("StringValue") and ch.Value ~= "" and string.lower(ch.Value) ~= "none" then
-					return "soon", ch.Value
+		local enraged = cfg:FindFirstChild("Enraged")
+		if enraged and enraged:IsA("BoolValue") and enraged.Value == true then
+			table.insert(activeEvents, "ENRAGED")
+		end
+		local events = cfg:FindFirstChild("Events")
+		if events then
+			for _, ev in ipairs(events:GetChildren()) do
+				if ev:IsA("BoolValue") and ev.Value == true then
+					table.insert(activeEvents, ev.Name)
 				end
 			end
 		end
 	end
-	for k, v in pairs(Workspace:GetAttributes()) do
-		local lk = string.lower(k)
-		if (lk:find("rare") or lk:find("eye") or lk:find("stare") or lk:find("event") or lk:find("entity")) and v == true then
-			return "soon", k
-		end
+	if #activeEvents > 0 then
+		return "soon", table.concat(activeEvents, ", ")
 	end
 	return "wait", nil
 end
@@ -2858,60 +2902,46 @@ do
 	end)
 end
 
--- Слежение за появлением окна супер-анимации / иконки КМ в PlayerGui (режим Auto)
+-- Точный перехват PerfectParry (RemoteEvent + PlayerGui.HUD.PerfectParry) для авто супер-анимации (КМ)
+do
+	local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+	local ppRemote = remotes and remotes:FindFirstChild("PerfectParry")
+	if ppRemote and ppRemote:IsA("RemoteEvent") then
+		addConn(ppRemote.OnClientEvent:Connect(function()
+			if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
+				pressMiddleMouseBurst()
+			end
+		end))
+	end
+end
+
 if localPlayer then
 	task.spawn(function()
 		local pg = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui", 5)
 		if not pg then return end
 
-		local function isSuperGuiCue(desc)
-			local nm = string.lower(desc.Name or "")
-			local pnm = desc.Parent and string.lower(desc.Parent.Name or "") or ""
-			if desc:IsA("TextLabel") or desc:IsA("TextButton") then
-				local txt = string.lower(desc.Text or "")
-				if txt:find("middle", 1, true) or txt:find("mmb", 1, true) or txt:find("parried", 1, true)
-					or txt:find("finisher", 1, true) or txt:find("super", 1, true) or txt:find("counter", 1, true)
-					or txt:find("glory", 1, true)
-					or nm:find("finisher", 1, true) or nm:find("parry", 1, true) or nm:find("counter", 1, true) then
-					return true
-				end
-			elseif desc:IsA("ImageLabel") or desc:IsA("ImageButton") then
-				if nm:find("mmb", 1, true) or nm:find("middle", 1, true) or nm:find("mouse", 1, true)
-					or nm:find("wheel", 1, true) or nm:find("scroll", 1, true) or nm:find("qte", 1, true)
-					or nm:find("struggle", 1, true) or nm:find("counter", 1, true) or nm:find("finisher", 1, true)
-					or pnm:find("qte", 1, true) or pnm:find("struggle", 1, true) or pnm:find("parry", 1, true) then
-					return true
-				end
+		local function hookPerfectParryFrame(frame)
+			if not (frame and frame:IsA("GuiObject")) then return end
+			if frame.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
+				pressMiddleMouseBurst()
 			end
-			return false
-		end
-
-		local function watchGuiObj(desc)
-			if not (desc:IsA("TextLabel") or desc:IsA("TextButton") or desc:IsA("ImageLabel") or desc:IsA("ImageButton")) then
-				return
-			end
-			if isSuperGuiCue(desc) then
-				if desc.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
+			addConn(frame:GetPropertyChangedSignal("Visible"):Connect(function()
+				if frame.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
 					pressMiddleMouseBurst()
 				end
-				addConn(desc:GetPropertyChangedSignal("Visible"):Connect(function()
-					if desc.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
-						pressMiddleMouseBurst()
-					end
-				end))
-			end
+			end))
 		end
 
-		for _, d in ipairs(pg:GetDescendants()) do
-			watchGuiObj(d)
+		local hud = pg:FindFirstChild("HUD")
+		local ppFrame = hud and hud:FindFirstChild("PerfectParry")
+		if ppFrame then
+			hookPerfectParryFrame(ppFrame)
 		end
 
 		addConn(pg.DescendantAdded:Connect(function(desc)
-			task.defer(function()
-				if desc and desc.Parent then
-					watchGuiObj(desc)
-				end
-			end)
+			if desc.Name == "PerfectParry" and desc:IsA("GuiObject") then
+				hookPerfectParryFrame(desc)
+			end
 		end))
 	end)
 end
@@ -3068,7 +3098,7 @@ pcall(function()
 	end
 end)
 
-local function triggerScrapInteraction(scrap, fastMode)
+local function triggerScrapInteraction(scrap, customHoldSec)
 	if not scrap or not scrap.Parent then return false end
 	local fired = false
 	for _, d in ipairs(scrap:GetDescendants()) do
@@ -3082,7 +3112,7 @@ local function triggerScrapInteraction(scrap, fastMode)
 	end
 	if fired then return true end
 
-	local hold = fastMode and 0.03 or 0.055
+	local hold = customHoldSec or 0.05
 	if VIM then
 		pcall(function() VIM:SendKeyEvent(true, Enum.KeyCode.E, false, game) end)
 		task.wait(hold)
@@ -3097,47 +3127,78 @@ local function triggerScrapInteraction(scrap, fastMode)
 	return false
 end
 
+local function findActiveScrapPromptTarget(pPos, scrapFolder, maxRange)
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local prompts = pg and pg:FindFirstChild("ActivePrompts")
+	if not prompts then return nil end
+
+	local bestScrap, bestDist = nil, maxRange
+	for _, bb in ipairs(prompts:GetChildren()) do
+		if bb:IsA("BillboardGui") and bb.Enabled and bb.Adornee and bb.Adornee:IsDescendantOf(scrapFolder) then
+			local ad = bb.Adornee
+			local part = ad:IsA("BasePart") and ad or getVisiblePart(ad)
+			if part then
+				local dist = (part.Position - pPos).Magnitude
+				if dist <= bestDist then
+					bestDist = dist
+					bestScrap = part
+				end
+			end
+		end
+	end
+	return bestScrap
+end
+
 do
 	local lastPressTime = 0
-	task.spawn(function()
-		while not State.unloaded do
-			task.wait(0.04)
-			if Config.autoCollectScrap and not Config.autoFarmScrap then
-				local pPos = getPlayerPos()
-				local scrapFolder = getScrapFolder()
-				local curCam = Workspace.CurrentCamera
-				if pPos and scrapFolder then
-					local now = os.clock()
-					if (now - lastPressTime) >= 0.085 then
-						local bestScrap, bestDist = nil, Config.autoCollectRange
+	local busy = false
+	addConn(RunService.Heartbeat:Connect(function()
+		if State.unloaded or busy or not Config.autoCollectScrap or Config.autoFarmScrap then return end
+		local now = os.clock()
+		local delaySec = math.max(0.02, (Config.autoCollectDelayMs or 50) / 1000)
+		if (now - lastPressTime) < delaySec then return end
 
-						for _, item in ipairs(scrapFolder:GetChildren()) do
-							local part = getVisiblePart(item)
-							if part then
-								local dist = (part.Position - pPos).Magnitude
-								if dist <= bestDist then
-									local okScreen = true
-									if Config.autoCollectOnScreen and curCam then
-										local _, onScreen = curCam:WorldToViewportPoint(part.Position)
-										okScreen = onScreen
-									end
-									if okScreen then
-										bestScrap = item
-										bestDist = dist
-									end
-								end
-							end
+		local pPos = getPlayerPos()
+		local scrapFolder = getScrapFolder()
+		if not pPos or not scrapFolder then return end
+
+		local target = nil
+		if Config.autoCollectUsePrompts then
+			target = findActiveScrapPromptTarget(pPos, scrapFolder, Config.autoCollectRange)
+		end
+
+		if not target then
+			local curCam = Workspace.CurrentCamera
+			local bestDist = Config.autoCollectRange
+			for _, item in ipairs(scrapFolder:GetChildren()) do
+				local part = getVisiblePart(item)
+				if part then
+					local dist = (part.Position - pPos).Magnitude
+					if dist <= bestDist then
+						local okScreen = true
+						if Config.autoCollectOnScreen and curCam then
+							local _, onScreen = curCam:WorldToViewportPoint(part.Position)
+							okScreen = onScreen
 						end
-
-						if bestScrap then
-							lastPressTime = now
-							triggerScrapInteraction(bestScrap, true)
+						if okScreen then
+							target = item
+							bestDist = dist
 						end
 					end
 				end
 			end
 		end
-	end)
+
+		if target then
+			lastPressTime = now
+			busy = true
+			local holdSec = math.clamp((Config.autoCollectHoldMs or 25) / 1000, 0.01, 0.12)
+			task.spawn(function()
+				triggerScrapInteraction(target, holdSec)
+				busy = false
+			end)
+		end
+	end))
 end
 
 do
@@ -3492,7 +3553,10 @@ do
 
 	local autoColCheck = bindControl("autoCollectScrap", UI.MakeCheck(gGame, "opt_autocollect", false, function(v) Config.autoCollectScrap = v end))
 	local autoColSet = UI.MakeBooleanSettings(autoColCheck.Frame)
-	bindControl("autoCollectRange", UI.MakeSlider(autoColSet, "sub_range", 4, 16, Config.autoCollectRange, "m", function(v) Config.autoCollectRange = v end))
+	bindControl("autoCollectRange", UI.MakeSlider(autoColSet, "sub_range", 3, 15, Config.autoCollectRange, "m", function(v) Config.autoCollectRange = v end))
+	bindControl("autoCollectDelayMs", UI.MakeSlider(autoColSet, "sub_col_delay", 25, 250, Config.autoCollectDelayMs, "ms", function(v) Config.autoCollectDelayMs = v end))
+	bindControl("autoCollectHoldMs", UI.MakeSlider(autoColSet, "sub_col_hold", 10, 100, Config.autoCollectHoldMs, "ms", function(v) Config.autoCollectHoldMs = v end))
+	bindControl("autoCollectUsePrompts", UI.MakeCheck(autoColSet, "sub_col_prompts", Config.autoCollectUsePrompts, function(v) Config.autoCollectUsePrompts = v end))
 	bindControl("autoCollectOnScreen", UI.MakeCheck(autoColSet, "sub_onscreen", Config.autoCollectOnScreen, function(v) Config.autoCollectOnScreen = v end))
 
 	local autoFarmCheck = bindControl("autoFarmScrap", UI.MakeCheck(gGame, "opt_autofarm", false, function(v) Config.autoFarmScrap = v end))
@@ -3766,9 +3830,12 @@ do
 				local pPos = getPlayerPos()
 				local mp = getAnyPart(m)
 				local dist = (pPos and mp) and math.floor((pPos - mp.Position).Magnitude) or -1
+				-- Не спамим лог далёкими бандитами и торговцем
+				if m.Name ~= "Monster" and dist > 45 then return end
 				local aid = tr.Animation and tr.Animation.AnimationId or "?"
 				local anm = tr.Animation and tr.Animation.Name or tr.Name
-				scanLog(string.format("[%.1f] ANIM %s d=%dm id=%s name=%s p=%s", os.clock() % 1000, m.Name, dist, aid, anm, tostring(tr.Priority)))
+				scanLog(string.format("[%.1f] ANIM %s d=%dm loop=%s id=%s name=%s p=%s",
+					os.clock() % 1000, m.Name, dist, tostring(tr.Looped), aid, anm, tostring(tr.Priority)))
 			end))
 		end
 	end
@@ -4206,7 +4273,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v8] Auto-loaded config:", auto)
+					print("[CS GUI v9] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -4559,4 +4626,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v8] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v9] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
