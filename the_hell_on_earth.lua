@@ -11,6 +11,7 @@ local CoreGui = game:GetService("CoreGui")
 local Tween = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
+local SoundService = game:GetService("SoundService")
 
 local VIM = nil
 pcall(function()
@@ -99,6 +100,8 @@ local LangData = {
 		sub_zoom_basefov = "Базовый FOV",
 		sub_zoom_antiyank = "Блок поворота камеры",
 		sub_zoom_effects = "Глушить Effects (Scream)",
+		sub_zoom_noshake = "Убрать тряску камеры",
+		sub_zoom_mutesnd = "Убрать звук скримера",
 		opt_limbalert = "Тревога конечностей",
 		sub_limbpct = "Порог тревоги",
 		sub_limbalways = "Показывать всегда",
@@ -259,6 +262,8 @@ local LangData = {
 		sub_zoom_basefov = "Base FOV",
 		sub_zoom_antiyank = "Block Camera Yank",
 		sub_zoom_effects = "Mute Effects (Scream)",
+		sub_zoom_noshake = "Remove Camera Shake",
+		sub_zoom_mutesnd = "Mute Scare Sound",
 		opt_limbalert = "Limb Health Alert",
 		sub_limbpct = "Alert Threshold",
 		sub_limbalways = "Always Show",
@@ -419,6 +424,8 @@ local LangData = {
 		sub_zoom_basefov = "Базовий FOV",
 		sub_zoom_antiyank = "Блок повороту камери",
 		sub_zoom_effects = "Глушити Effects (Scream)",
+		sub_zoom_noshake = "Прибрати тряску камери",
+		sub_zoom_mutesnd = "Прибрати звук скрімера",
 		opt_limbalert = "Тривога кінцівок",
 		sub_limbpct = "Поріг тривоги",
 		sub_limbalways = "Показувати завжди",
@@ -566,9 +573,9 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Яркость, Зум, Конечности", en = "Radar, Bright, Zoom, Limbs", uk = "Радар, Яскравість, Зум, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
-			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: prevents forced zoom-in when spotting the Killer (without breaking Glory Kill).\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
-			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: не дає камері різко наближатися при погляді на кілера (не ламаючи Glory Kill).\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит звук обнаружения киллера в ReliableSoundPlayback, PartForSounds и SoundService.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
+			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: hooks FovController to prevent forced zoom-in (without breaking Glory Kill).\n  - Block Camera Yank: stops forced camera snap/lerp onto the Killer while keeping normal mouse control.\n  - Remove Camera Shake: disables CameraShaker, Shaker, and CameraModule.Shaking.\n  - Mute Scare Sound: silences the killer-spot jumpscare sound.\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
+			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: перехоплює FovController і блокує наближення (не ламаючи Glory Kill).\n  - Блок повороту камери: прибирає примусове наведення камери на кілера.\n  - Прибрати тряску камери: вимикає CameraShaker, Shaker та CameraModule.Shaking.\n  - Прибрати звук скрімера: глушить звук виявлення кілера.\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
 		},
 	},
 	{
@@ -702,6 +709,8 @@ local Config = {
 	noZoomBaseFov = 70,
 	noZoomAntiYank = true,
 	noZoomMuteEffects = true,
+	noZoomNoShake = true,
+	noZoomMuteSound = true,
 	limbAlert = false,
 	limbAlertPct = 30,
 	limbAlwaysShow = false,
@@ -3770,19 +3779,27 @@ local function setNoFog(enabled)
 	end
 end
 
--- === NO KILLER CAM ZOOM (0% FPS: FOVCONTROLLER + TRIGGERED ANTI-YANK + SUBJECT/POS GUARD + EFFECTS MUTE) ===
+-- === NO KILLER CAM ZOOM v20 (0% FPS: FOV + ANTI-YANK 3-STAGE + NO SHAKE + MUTE SCARE SOUND) ===
 local cameraConfigTables = {}
 local cameraTablesScanned = false
 local disabledZoomConns = {}
+local disabledShakeConns = {}
 local origFearless = nil
 local fearlessConn = nil
 local disabledAlignScript = nil
+local disabledShakingScript = nil
 
--- Прямой перехват модуля ReplicatedStorage.Modules.FovController (без hookmetamethod, 0% нагрузки на FPS)
 local FovCtrlMod = nil
 local FovCtrlOrig = {}
+local ShakerOrig = {}
+local SoundModOrig = {}
 local LiveFovLogFn = nil
 local zoomSuppressUntil = 0
+
+local function isMapModeCamera(c)
+	if not c then return false end
+	return c.CFrame.Position.Y > 75 and c.CFrame.LookVector.Y < -0.72
+end
 
 local function getCallerSummary()
 	local parts = {}
@@ -3802,6 +3819,304 @@ local function getCallerSummary()
 	return #parts > 0 and table.concat(parts, " <- ") or "?"
 end
 
+local function isScareSoundName(name)
+	if type(name) ~= "string" or name == "" then return false end
+	local low = string.lower(name)
+	if low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("rain", 1, true)
+		or low:find("step", 1, true) or low:find("walk", 1, true) or low:find("run", 1, true)
+		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("scrap", 1, true)
+		or low:find("click", 1, true) or low:find("button", 1, true) or low:find("door", 1, true) then
+		return false
+	end
+	return low:find("seen", 1, true) ~= nil
+		or low:find("spot", 1, true) ~= nil
+		or low:find("scare", 1, true) ~= nil
+		or low:find("scream", 1, true) ~= nil
+		or low:find("sting", 1, true) ~= nil
+		or low:find("boom", 1, true) ~= nil
+		or low:find("shock", 1, true) ~= nil
+		or low:find("prechase", 1, true) ~= nil
+		or low:find("chase", 1, true) ~= nil
+		or low:find("zoom", 1, true) ~= nil
+		or low:find("fear", 1, true) ~= nil
+		or low:find("panic", 1, true) ~= nil
+		or low:find("peak", 1, true) ~= nil
+		or low:find("encounter", 1, true) ~= nil
+		or low:find("terror", 1, true) ~= nil
+		or low:find("violin", 1, true) ~= nil
+		or low:find("vine", 1, true) ~= nil
+		or low:find("shriek", 1, true) ~= nil
+		or low:find("jumpsc", 1, true) ~= nil
+		or low:find("horror", 1, true) ~= nil
+		or low:find("alert", 1, true) ~= nil
+		or low:find("dramatic", 1, true) ~= nil
+end
+
+local function isProtectedGameplaySound(snd)
+	if not (snd and snd:IsA("Sound")) then return true end
+	local low = string.lower(snd.Name)
+	if low:find("step", 1, true) or low:find("foot", 1, true) or low:find("walk", 1, true)
+		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("hit", 1, true)
+		or low:find("scrap", 1, true) or low:find("rain", 1, true) or low:find("wind", 1, true)
+		or low:find("bg", 1, true) or low:find("music", 1, true) or low:find("theme", 1, true) then
+		return true
+	end
+	local bg = Workspace:FindFirstChild("BackgroundMusic")
+	if bg and snd:IsDescendantOf(bg) then return true end
+	return false
+end
+
+local mutedSoundOrigVol = setmetatable({}, { __mode = "k" })
+local watchedSounds = setmetatable({}, { __mode = "k" })
+local soundWatchConns = {}
+local soundHooksInstalled = false
+
+local function silenceSoundInstance(snd)
+	if not (snd and snd:IsA("Sound")) then return end
+	if mutedSoundOrigVol[snd] == nil then
+		mutedSoundOrigVol[snd] = snd.Volume
+	end
+	pcall(function()
+		snd:Stop()
+		snd.Volume = 0
+	end)
+end
+
+local function restoreMutedSounds()
+	for snd, vol in pairs(mutedSoundOrigVol) do
+		if snd and snd.Parent then
+			pcall(function() snd.Volume = vol end)
+		end
+	end
+	table.clear(mutedSoundOrigVol)
+end
+
+local function stopActiveSpotSoundsBurst()
+	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return end
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local pools = {
+		Workspace:FindFirstChild("PartForSounds"),
+		SoundService,
+		Workspace.CurrentCamera,
+		pg and pg:FindFirstChild("Effects") or nil,
+	}
+	for _, root in ipairs(pools) do
+		if root then
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("Sound") and d.IsPlaying and not isProtectedGameplaySound(d) then
+					if isScareSoundName(d.Name) or d.TimePosition < 0.65 then
+						silenceSoundInstance(d)
+					end
+				end
+			end
+		end
+	end
+end
+
+local function watchSingleSound(snd)
+	if not (snd and snd:IsA("Sound")) or watchedSounds[snd] then return end
+	watchedSounds[snd] = true
+
+	local function onSoundStarted()
+		if State.unloaded then return end
+		if LiveFovLogFn then
+			pcall(LiveFovLogFn, "PLAY_SND:" .. snd:GetFullName(), "id=" .. tostring(snd.SoundId) .. " vol=" .. string.format("%.2f", snd.Volume))
+		end
+		if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return end
+		if isProtectedGameplaySound(snd) then return end
+
+		local inWindow = os.clock() < (zoomSuppressUntil + 0.5)
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local eff = pg and pg:FindFirstChild("Effects")
+		local inEffects = eff and snd:IsDescendantOf(eff)
+		local pfs = Workspace:FindFirstChild("PartForSounds")
+		local inPfs = pfs and snd:IsDescendantOf(pfs)
+
+		if isScareSoundName(snd.Name) or inEffects or (inWindow and (inPfs or snd:IsDescendantOf(SoundService) or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera)))) then
+			silenceSoundInstance(snd)
+		end
+	end
+
+	table.insert(soundWatchConns, snd.Played:Connect(onSoundStarted))
+	table.insert(soundWatchConns, snd:GetPropertyChangedSignal("IsPlaying"):Connect(function()
+		if snd.IsPlaying then onSoundStarted() end
+	end))
+	if snd.IsPlaying then onSoundStarted() end
+end
+
+local function ensureSoundHooksInstalled()
+	if soundHooksInstalled then return end
+	soundHooksInstalled = true
+
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local containers = {
+		Workspace:FindFirstChild("PartForSounds"),
+		SoundService,
+		Workspace.CurrentCamera,
+		pg and pg:FindFirstChild("Effects") or nil,
+	}
+	for _, root in ipairs(containers) do
+		if root then
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("Sound") then watchSingleSound(d) end
+			end
+			table.insert(soundWatchConns, root.DescendantAdded:Connect(function(d)
+				if d:IsA("Sound") then watchSingleSound(d) end
+			end))
+		end
+	end
+
+	-- Оборачиваем модули ReliableSoundPlayback и StaticAudioPlayback (0% нагрузки на FPS)
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		if not mods then return end
+		for _, modName in ipairs({ "ReliableSoundPlayback", "StaticAudioPlayback" }) do
+			local ms = mods:FindFirstChild(modName)
+			if ms and ms:IsA("ModuleScript") then
+				local okR, tbl = pcall(require, ms)
+				if okR and type(tbl) == "table" then
+					SoundModOrig[tbl] = {}
+					for k, fn in pairs(tbl) do
+						if type(fn) == "function" then
+							SoundModOrig[tbl][k] = fn
+							tbl[k] = function(...)
+								local args = { ... }
+								if LiveFovLogFn then
+									local a1 = args[1] == tbl and args[2] or args[1]
+									local a1Str = typeof(a1) == "Instance" and a1:GetFullName() or tostring(a1)
+									pcall(LiveFovLogFn, modName .. "." .. tostring(k), a1Str .. " from=" .. getCallerSummary())
+								end
+								if Config.noKillerZoom and Config.noZoomMuteSound and not isPlayerInFinisher() then
+									local inWindow = os.clock() < (zoomSuppressUntil + 0.5)
+									for _, a in ipairs(args) do
+										if typeof(a) == "Instance" and a:IsA("Sound") then
+											if not isProtectedGameplaySound(a) and (isScareSoundName(a.Name) or inWindow) then
+												return
+											end
+										elseif type(a) == "string" and isScareSoundName(a) then
+											return
+										end
+									end
+								end
+								return fn(...)
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+local function restoreSoundHooks()
+	for tbl, origs in pairs(SoundModOrig) do
+		for k, fn in pairs(origs) do
+			pcall(function() tbl[k] = fn end)
+		end
+	end
+	table.clear(SoundModOrig)
+	for _, c in ipairs(soundWatchConns) do pcall(function() c:Disconnect() end) end
+	table.clear(soundWatchConns)
+	restoreMutedSounds()
+	soundHooksInstalled = false
+end
+
+-- Прямой перехват Shaker и CameraShaker (убивает тряску камеры у источника с 0% нагрузки на FPS)
+local shakerHooked = false
+
+local function hookShakerModulesOnce()
+	if shakerHooked then return end
+	shakerHooked = true
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		if not mods then return end
+		for _, modName in ipairs({ "CameraShaker", "Shaker" }) do
+			local ms = mods:FindFirstChild(modName)
+			if ms and ms:IsA("ModuleScript") then
+				local okR, tbl = pcall(require, ms)
+				if okR and type(tbl) == "table" then
+					ShakerOrig[tbl] = {}
+					for k, fn in pairs(tbl) do
+						if type(fn) == "function" then
+							local lk = string.lower(tostring(k))
+							if lk:find("shake", 1, true) or lk == "trigger" or lk == "emit" or lk == "add" or lk == "update" then
+								ShakerOrig[tbl][k] = fn
+								tbl[k] = function(...)
+									if Config.noKillerZoom and Config.noZoomNoShake and not isPlayerInFinisher() then
+										if lk == "update" then
+											return CFrame.new()
+										end
+										return nil
+									end
+									return fn(...)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+end
+
+local function restoreShakerModules()
+	for tbl, origs in pairs(ShakerOrig) do
+		for k, fn in pairs(origs) do
+			pcall(function() tbl[k] = fn end)
+		end
+	end
+	table.clear(ShakerOrig)
+	shakerHooked = false
+end
+
+local function toggleCameraShakerConns(disable)
+	if not getconnections then return end
+	if disable then
+		pcall(function()
+			for _, conn in ipairs(getconnections(RunService.RenderStepped)) do
+				if conn and conn.Enabled and conn.Disable and type(conn.Function) == "function" then
+					local okE, env = pcall(_getfenv, conn.Function)
+					local scr = okE and type(env) == "table" and rawget(env, "script") or nil
+					if scr and typeof(scr) == "Instance" then
+						local sn = scr.Name
+						if sn == "CameraShaker" or sn == "Shaker" or sn == "Shaking" then
+							pcall(function() conn:Disable() end)
+							table.insert(disabledShakeConns, conn)
+						end
+					end
+				end
+			end
+		end)
+	else
+		for _, conn in ipairs(disabledShakeConns) do
+			pcall(function()
+				if conn and conn.Enable then conn:Enable() end
+			end)
+		end
+		table.clear(disabledShakeConns)
+	end
+end
+
+local function setCameraShakingScriptDisabled(disable)
+	local char = localPlayer and localPlayer.Character
+	local cm = char and char:FindFirstChild("CameraModule")
+	local sh = cm and cm:FindFirstChild("Shaking")
+	if disable then
+		if sh and sh:IsA("LocalScript") and not sh.Disabled then
+			pcall(function() sh.Disabled = true end)
+			disabledShakingScript = sh
+		end
+	else
+		if disabledShakingScript and disabledShakingScript.Parent then
+			pcall(function() disabledShakingScript.Disabled = false end)
+		elseif sh and sh:IsA("LocalScript") and sh.Disabled then
+			pcall(function() sh.Disabled = false end)
+		end
+		disabledShakingScript = nil
+	end
+end
+
+-- Прямой перехват модуля ReplicatedStorage.Modules.FovController (без hookmetamethod, 0% нагрузки на FPS)
 local function hookFovControllerOnce()
 	if FovCtrlMod then return end
 	pcall(function()
@@ -3824,19 +4139,15 @@ local function hookFovControllerOnce()
 					pcall(LiveFovLogFn, "setOverride(" .. table.concat(argStrs, ",") .. ")", "from=" .. getCallerSummary())
 				end
 				if Config.noKillerZoom and not isPlayerInFinisher() then
-					local minFov = Config.noZoomBaseFov or 70
-					if type(val) == "number" and val < (minFov - 1) then
-						-- Пойман точный момент старта зума на киллера (FOV=35)!
-						zoomSuppressUntil = os.clock() + 3.2
-						if Config.noZoomLockFov then
-							if type(FovCtrlOrig.clearOverride) == "function" then
-								pcall(FovCtrlOrig.clearOverride)
-							elseif type(fc.clearOverride) == "function" then
-								pcall(fc.clearOverride)
-							end
-							return
+					-- ЛЮБОЙ setOverride вне Glory Kill (и 76.25, и 35) — это старт сцены обнаружения киллера!
+					zoomSuppressUntil = os.clock() + 3.8
+					task.defer(stopActiveSpotSoundsBurst)
+					if Config.noZoomLockFov then
+						if type(FovCtrlOrig.clearOverride) == "function" then
+							pcall(FovCtrlOrig.clearOverride)
+						elseif type(fc.clearOverride) == "function" then
+							pcall(fc.clearOverride)
 						end
-					elseif os.clock() < zoomSuppressUntil and Config.noZoomLockFov then
 						return
 					end
 				end
@@ -3871,7 +4182,8 @@ local function hookFovControllerOnce()
 						or ln:find("monster", 1, true) or ln:find("spot", 1, true)
 						or ln:find("scream", 1, true) or ln:find("zoom", 1, true) or ln:find("cutscene", 1, true)
 					if isNegZoom or isScareLayer then
-						zoomSuppressUntil = math.max(zoomSuppressUntil, os.clock() + 2.5)
+						zoomSuppressUntil = math.max(zoomSuppressUntil, os.clock() + 3.0)
+						task.defer(stopActiveSpotSoundsBurst)
 						args[2 + off] = 0
 						return FovCtrlOrig.setLayer(table.unpack(args))
 					end
@@ -3895,7 +4207,8 @@ local function hookFovControllerOnce()
 					for idx = 1 + off, #args do
 						local v = args[idx]
 						if type(v) == "number" and v < (minFov - 1) and v ~= 0 then
-							zoomSuppressUntil = os.clock() + 3.2
+							zoomSuppressUntil = os.clock() + 3.8
+							task.defer(stopActiveSpotSoundsBurst)
 							return
 						end
 					end
@@ -3949,28 +4262,127 @@ local function setCameraAlignDisabled(disable)
 	end
 end
 
--- Anti-Yank + Subject/Position/FOV Guard (работает даже против TweenService и Heartbeat!)
+-- Трёхступенчатый Anti-Yank + Anti-Shake + FOV Guard (ловит и TweenService/Heartbeat, и RenderStepped с 1-го кадра!):
+-- 1) 195 (Camera - 5): ДО PlayerModule — отменяет любой поворот камеры к монстру от TweenService/Heartbeat!
+-- 2) 201 (Camera + 1): СРАЗУ ПОСЛЕ PlayerModule — фиксирует чистый угол взгляда игрока с учётом мышки/клавиатуры!
+-- 3) 2050 (Last + 50): ПОСЛЕ всех RenderStepped-скриптов — убирает рывок к монстру, тряску (roll/jitter) и зум FOV!
+local CAM_PRE_BIND = "CsNoZoomPreMouse"
+local CAM_MID_BIND = "CsNoZoomPostMouse"
 local FOV_BIND_NAME = "CsNoZoomPostGuard"
 local camGuardsBound = false
 
 local function updateFovLockLoop()
-	local wantGuard = Config.noKillerZoom and (Config.noZoomLockFov or Config.noZoomAntiYank) and not State.unloaded
+	local wantGuard = Config.noKillerZoom and (Config.noZoomLockFov or Config.noZoomAntiYank or Config.noZoomNoShake) and not State.unloaded
 	if wantGuard then
 		hookFovControllerOnce()
 		if not camGuardsBound then
 			camGuardsBound = true
-			local lastLegitLook = nil
-			local lastLegitPos = nil
+			local endOfPrevLook = nil
+			local endOfPrevPos = nil
+			local afterMouseLook = nil
+			local afterMousePos = nil
 			local cachedMonsterPart = nil
 			local lastMonRefresh = 0
 
+			local function refreshMonsterPart(fromPos)
+				local now = os.clock()
+				if (now - lastMonRefresh) > 0.2 then
+					lastMonRefresh = now
+					local m = getNearestMonster(fromPos)
+					cachedMonsterPart = m and getAnyPart(m) or nil
+				end
+				return (cachedMonsterPart and cachedMonsterPart.Parent) and cachedMonsterPart or nil
+			end
+
+			local function isPulledTowardMonster(oldLook, newLook, camPos)
+				local mp = refreshMonsterPart(camPos)
+				if not mp then return false, 0 end
+				local toMon = mp.Position - camPos
+				local dist = toMon.Magnitude
+				if dist < 2 or dist > 320 then return false, 0 end
+				local dir = toMon / dist
+				local oldDot = oldLook:Dot(dir)
+				local newDot = newLook:Dot(dir)
+				return (newDot - oldDot) > 0.0008, newDot
+			end
+
+			-- Этап 1 (195): ДО PlayerModule (200) — блокируем любые TweenService / Heartbeat рывки камеры!
+			pcall(function()
+				RunService:BindToRenderStep(CAM_PRE_BIND, Enum.RenderPriority.Camera.Value - 5, function()
+					if State.unloaded or not (Config.noKillerZoom and Config.noZoomAntiYank) then return end
+					local c = Workspace.CurrentCamera
+					if not c or isPlayerInFinisher() or isMapModeCamera(c) then
+						endOfPrevLook = nil
+						endOfPrevPos = nil
+						return
+					end
+					local char, _, hum = getPlayerRoot()
+					if not hum or hum.Health <= 0 then
+						endOfPrevLook = nil
+						return
+					end
+
+					local inZoom = os.clock() < zoomSuppressUntil
+					if inZoom then
+						if c.CameraSubject ~= hum then c.CameraSubject = hum end
+						if c.CameraType == Enum.CameraType.Scriptable then c.CameraType = Enum.CameraType.Custom end
+					end
+
+					if endOfPrevLook then
+						local curLook = c.CFrame.LookVector
+						local curPos = c.CFrame.Position
+						local dotPrev = math.clamp(endOfPrevLook:Dot(curLook), -1, 1)
+						local ang = math.deg(math.acos(dotPrev))
+						if ang > 0.08 then
+							local pulled, newDot = isPulledTowardMonster(endOfPrevLook, curLook, curPos)
+							if pulled or inZoom or (c.CameraType == Enum.CameraType.Scriptable and newDot > 0.88) then
+								if c.CameraType == Enum.CameraType.Scriptable then c.CameraType = Enum.CameraType.Custom end
+								local rPos = curPos
+								local head = char and char:FindFirstChild("Head")
+								if head and endOfPrevPos and (curPos - head.Position).Magnitude > 22 and (endOfPrevPos - head.Position).Magnitude < 18 then
+									rPos = head.Position
+								end
+								c.CFrame = CFrame.lookAt(rPos, rPos + endOfPrevLook)
+							end
+						end
+					end
+				end)
+			end)
+
+			-- Этап 2 (201): СРАЗУ ПОСЛЕ PlayerModule (200) — запоминаем чистый угол игрока (с его мышкой)
+			pcall(function()
+				RunService:BindToRenderStep(CAM_MID_BIND, Enum.RenderPriority.Camera.Value + 1, function()
+					local c = Workspace.CurrentCamera
+					if not c or isPlayerInFinisher() or isMapModeCamera(c) then
+						afterMouseLook = nil
+						afterMousePos = nil
+						return
+					end
+					-- Если игра втиснулась на приоритете 200 (вместе с PlayerModule) без движения мышки
+					if Config.noKillerZoom and Config.noZoomAntiYank and endOfPrevLook then
+						local delta = UIS:GetMouseDelta()
+						local curLook = c.CFrame.LookVector
+						local ang = math.deg(math.acos(math.clamp(endOfPrevLook:Dot(curLook), -1, 1)))
+						if delta.Magnitude < 0.35 and ang > 0.45 then
+							local pulled = isPulledTowardMonster(endOfPrevLook, curLook, c.CFrame.Position)
+							if pulled then
+								c.CFrame = CFrame.lookAt(c.CFrame.Position, c.CFrame.Position + endOfPrevLook)
+							end
+						end
+					end
+					afterMouseLook = c.CFrame.LookVector
+					afterMousePos = c.CFrame.Position
+				end)
+			end)
+
+			-- Этап 3 (2050): ПОСЛЕ всех RenderStepped-скриптов — режем FOV, тряску (CameraShaker) и RenderStepped-наводку на киллера!
 			pcall(function()
 				RunService:BindToRenderStep(FOV_BIND_NAME, Enum.RenderPriority.Last.Value + 50, function()
 					if State.unloaded or not Config.noKillerZoom then return end
 					local c = Workspace.CurrentCamera
-					if not c or isPlayerInFinisher() then
-						lastLegitLook = c and c.CFrame.LookVector or nil
-						lastLegitPos = c and c.CFrame.Position or nil
+					if not c or isPlayerInFinisher() or isMapModeCamera(c) then
+						endOfPrevLook = c and c.CFrame.LookVector or nil
+						endOfPrevPos = c and c.CFrame.Position or nil
 						return
 					end
 
@@ -3981,90 +4393,62 @@ local function updateFovLockLoop()
 						end
 					end
 
-					if Config.noZoomAntiYank then
-						local now = os.clock()
-						local inZoomWindow = now < zoomSuppressUntil
-						local char, _, hum = getPlayerRoot()
-						local head = char and char:FindFirstChild("Head")
-						local delta = UIS:GetMouseDelta()
+					local char, _, hum = getPlayerRoot()
+					local inZoom = os.clock() < zoomSuppressUntil
+					if Config.noZoomAntiYank and inZoom and hum then
+						if c.CameraSubject ~= hum then c.CameraSubject = hum end
+						if c.CameraType == Enum.CameraType.Scriptable then c.CameraType = Enum.CameraType.Custom end
+					end
 
-						if (now - lastMonRefresh) > 0.25 then
-							lastMonRefresh = now
-							local m = getNearestMonster(c.CFrame.Position)
-							cachedMonsterPart = m and getAnyPart(m) or nil
-						end
-
-						-- 1. Защита CameraSubject (если игра перекинула камеру на Monster или временный Part)
-						if inZoomWindow and hum and c.CameraSubject ~= hum then
-							c.CameraSubject = hum
-						end
-
-						-- 2. Защита CameraType (если переключили на Scriptable во время зума)
-						if inZoomWindow and c.CameraType == Enum.CameraType.Scriptable then
-							c.CameraType = Enum.CameraType.Custom
-						end
-
-						-- 3. Защита от улёта позиции камеры к киллеру и принудительного поворота на киллера
+					if afterMouseLook then
 						local curPos = c.CFrame.Position
 						local curLook = c.CFrame.LookVector
-						local restorePos = curPos
-						local needRestore = false
+						local dotMid = math.clamp(afterMouseLook:Dot(curLook), -1, 1)
+						local angMid = math.deg(math.acos(dotMid))
+						local _, _, rz = c.CFrame:ToOrientation()
+						local hasRoll = math.abs(rz) > 0.005
 
-						if inZoomWindow and head and lastLegitPos then
-							local curHeadDist = (curPos - head.Position).Magnitude
-							local oldHeadDist = (lastLegitPos - head.Position).Magnitude
-							if curHeadDist > 22 and oldHeadDist < 18 then
-								restorePos = head.Position
-								needRestore = true
+						local needReset = false
+						local rPos = curPos
+
+						if Config.noZoomAntiYank then
+							local head = char and char:FindFirstChild("Head")
+							if inZoom and head and afterMousePos and (curPos - head.Position).Magnitude > 22 and (afterMousePos - head.Position).Magnitude < 18 then
+								rPos = head.Position
+								needReset = true
+							end
+							if angMid > 0.08 then
+								local pulled, newDot = isPulledTowardMonster(afterMouseLook, curLook, curPos)
+								if pulled or inZoom or (c.CameraType == Enum.CameraType.Scriptable and newDot > 0.88) then
+									if c.CameraType == Enum.CameraType.Scriptable then c.CameraType = Enum.CameraType.Custom end
+									needReset = true
+								end
 							end
 						end
 
-						if lastLegitLook then
-							local dotPrev = math.clamp(lastLegitLook:Dot(curLook), -1, 1)
-							local angleDeg = math.deg(math.acos(dotPrev))
-							local maxUserDeg = 1.4 + delta.Magnitude * 0.65
-
-							local pulledToMonster = false
-							if cachedMonsterPart and cachedMonsterPart.Parent then
-								local toMon = cachedMonsterPart.Position - curPos
-								local mDist = toMon.Magnitude
-								if mDist > 2 and mDist < 300 then
-									local dir = toMon / mDist
-									local oldDot = lastLegitLook:Dot(dir)
-									local newDot = curLook:Dot(dir)
-									if (newDot - oldDot) > 0.002 then
-										pulledToMonster = true
-									end
-									if c.CameraType == Enum.CameraType.Scriptable and newDot > 0.9 then
-										c.CameraType = Enum.CameraType.Custom
-										needRestore = true
-									end
-								end
-							end
-
-							if inZoomWindow then
-								if (delta.Magnitude < 0.8 and angleDeg > 0.2 and pulledToMonster)
-									or (angleDeg > maxUserDeg and pulledToMonster) then
-									needRestore = true
-								end
-							elseif pulledToMonster and delta.Magnitude < 1.0 and angleDeg > 5.0 then
-								needRestore = true
+						-- Убираем любую остаточную тряску (CameraShaker / CameraHandler jitter & roll)
+						if Config.noZoomNoShake and (hasRoll or (angMid > 0.05 and UIS:GetMouseDelta().Magnitude < 0.5)) then
+							needReset = true
+							if afterMousePos and (curPos - afterMousePos).Magnitude > 0.04 and (curPos - afterMousePos).Magnitude < 3.5 then
+								rPos = afterMousePos
 							end
 						end
 
-						if needRestore and lastLegitLook then
-							c.CFrame = CFrame.lookAt(restorePos, restorePos + lastLegitLook)
-						else
-							lastLegitLook = c.CFrame.LookVector
-							lastLegitPos = c.CFrame.Position
+						if needReset then
+							c.CFrame = CFrame.lookAt(rPos, rPos + afterMouseLook)
 						end
 					end
+
+					endOfPrevLook = c.CFrame.LookVector
+					endOfPrevPos = c.CFrame.Position
 				end)
 			end)
 		end
 	else
 		if camGuardsBound then
 			camGuardsBound = false
+			pcall(function() RunService:UnbindFromRenderStep(CAM_PRE_BIND) end)
+			pcall(function() RunService:UnbindFromRenderStep(CAM_MID_BIND) end)
 			pcall(function() RunService:UnbindFromRenderStep(FOV_BIND_NAME) end)
 		end
 	end
@@ -4123,7 +4507,6 @@ local function toggleSeenRemoteConns(disable)
 					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
 						if conn and conn.Enabled and conn.Disable then
 							local skip = false
-							-- Для Scream/Cutscene глушим только PlayerGui.Effects и анонимные обработчики эффектов
 							if (rName == "Scream" or rName == "Cutscene") and type(conn.Function) == "function" then
 								local okE, env = pcall(getfenv, conn.Function)
 								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
@@ -4150,6 +4533,27 @@ local function toggleSeenRemoteConns(disable)
 	end
 end
 
+local function applyNoShakeState()
+	local active = Config.noKillerZoom and Config.noZoomNoShake and not State.unloaded
+	if active then
+		hookShakerModulesOnce()
+		setCameraShakingScriptDisabled(true)
+		toggleCameraShakerConns(true)
+	else
+		setCameraShakingScriptDisabled(false)
+		toggleCameraShakerConns(false)
+	end
+end
+
+local function applyMuteSoundState()
+	local active = Config.noKillerZoom and Config.noZoomMuteSound and not State.unloaded
+	if active then
+		ensureSoundHooksInstalled()
+	else
+		restoreMutedSounds()
+	end
+end
+
 local function setNoKillerZoom(enabled)
 	Config.noKillerZoom = enabled == true
 	toggleSeenRemoteConns(false)
@@ -4158,6 +4562,8 @@ local function setNoKillerZoom(enabled)
 	end
 	applyFearlessState(Config.noKillerZoom)
 	setCameraAlignDisabled(Config.noKillerZoom and Config.noZoomDisableAlign)
+	applyNoShakeState()
+	applyMuteSoundState()
 	updateFovLockLoop()
 
 	if Config.noKillerZoom then
@@ -4662,6 +5068,8 @@ if localPlayer then
 				cameraTablesScanned = false
 				applyFearlessState(true)
 				setCameraAlignDisabled(Config.noZoomDisableAlign)
+				applyNoShakeState()
+				applyMuteSoundState()
 				toggleSeenRemoteConns(true)
 				scanCameraDebTablesOnce()
 				for _, t in ipairs(cameraConfigTables) do
@@ -4811,6 +5219,15 @@ do
 			toggleSeenRemoteConns(false)
 			toggleSeenRemoteConns(true)
 		end
+	end))
+	bindControl("noZoomNoShake", UI.MakeCheck(zoomSet, "sub_zoom_noshake", Config.noZoomNoShake, function(v)
+		Config.noZoomNoShake = v
+		applyNoShakeState()
+		updateFovLockLoop()
+	end))
+	bindControl("noZoomMuteSound", UI.MakeCheck(zoomSet, "sub_zoom_mutesnd", Config.noZoomMuteSound, function(v)
+		Config.noZoomMuteSound = v
+		applyMuteSoundState()
 	end))
 
 	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
@@ -5205,14 +5622,39 @@ do
 				-- Мгновенный аудит FovController, CameraModule и подписок RenderStepped/Remotes (без getgc!)
 				pcall(function()
 					local mods = ReplicatedStorage:FindFirstChild("Modules")
-					local fcMod = mods and mods:FindFirstChild("FovController")
-					if fcMod then
-						local okR, fc = pcall(require, fcMod)
-						if okR and type(fc) == "table" then
-							local ks = {}
-							for k, v in pairs(fc) do table.insert(ks, tostring(k) .. "=" .. type(v)) end
-							scanLog("  FovController: {" .. table.concat(ks, ", ") .. "}")
+					if mods then
+						for _, mName in ipairs({ "FovController", "CameraShaker", "Shaker", "ReliableSoundPlayback", "StaticAudioPlayback" }) do
+							local mObj = mods:FindFirstChild(mName)
+							if mObj and mObj:IsA("ModuleScript") then
+								local okR, mt = pcall(require, mObj)
+								if okR and type(mt) == "table" then
+									local ks = {}
+									for k, v in pairs(mt) do table.insert(ks, tostring(k) .. "=" .. type(v)) end
+									scanLog("  " .. mName .. ": {" .. table.concat(ks, ", ") .. "}")
+								end
+							end
 						end
+					end
+					local pfs = Workspace:FindFirstChild("PartForSounds")
+					if pfs then
+						local items = {}
+						for _, ch in ipairs(pfs:GetDescendants()) do
+							if ch:IsA("Sound") then
+								table.insert(items, ch.Name .. "(" .. ch.SoundId .. ")")
+							end
+						end
+						scanLog("  PartForSounds: " .. table.concat(items, ", "))
+					end
+					local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+					local eff = pg and pg:FindFirstChild("Effects")
+					if eff then
+						local items = {}
+						for _, ch in ipairs(eff:GetDescendants()) do
+							if ch:IsA("Sound") then
+								table.insert(items, ch.Name .. "(" .. ch.SoundId .. ")")
+							end
+						end
+						if #items > 0 then scanLog("  EffectsSounds: " .. table.concat(items, ", ")) end
 					end
 					local char = localPlayer and localPlayer.Character
 					local cmMod = char and char:FindFirstChild("CameraModule")
@@ -5303,6 +5745,7 @@ do
 		setMenuOpen(false)
 		swStatus.Text = "LIVE ON! Catch 1 zoom/sound, then press COPY LOG."
 		hookFovControllerOnce()
+		ensureSoundHooksInstalled()
 		LiveFovLogFn = function(action, val)
 			if scanLive then
 				scanLog(string.format("[%.1f] FOV_CTRL %s = %s", os.clock() % 1000, tostring(action), tostring(val)))
@@ -5357,7 +5800,6 @@ do
 				end
 			end
 		end
-		local SoundService = game:GetService("SoundService")
 		for _, sRoot in ipairs({ Workspace:FindFirstChild("PartForSounds"), SoundService, Workspace.CurrentCamera }) do
 			if sRoot then
 				table.insert(scanConns, sRoot.ChildAdded:Connect(function(ch)
@@ -5806,7 +6248,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v19] Auto-loaded config:", auto)
+					print("[CS GUI v20] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -6221,6 +6663,8 @@ _G.__CsGuiCleanup = function()
 	LiveFovLogFn = nil
 	setNoKillerZoom(false)
 	restoreFovController()
+	restoreShakerModules()
+	restoreSoundHooks()
 	_G.__CsNamecallActive = nil
 	setInfStamina(false)
 
@@ -6236,4 +6680,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v19] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v20] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
