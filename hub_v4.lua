@@ -10,6 +10,7 @@ local RunService = game:GetService("RunService")
 local CoreGui = game:GetService("CoreGui")
 local Tween = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
+local HttpService = game:GetService("HttpService")
 
 local VIM = nil
 pcall(function()
@@ -92,7 +93,9 @@ local LangData = {
 		opt_autoparry = "Авто-парирование",
 		sub_parryrange = "Дальность удара",
 		sub_parrykey = "Кнопка блока",
-		sub_parrycd = "Задержка блока",
+		sub_parrydelay = "Задержка реакции",
+		sub_parryhold = "Удержание блока",
+		sub_parrycd = "КД между блоками",
 
 		opt_autosuper = "Авто супер-анимация",
 		sub_supermode = "Способ запуска",
@@ -115,8 +118,22 @@ local LangData = {
 		opt_fps = "Бустер FPS (Low)",
 		opt_menukey = "Клавиша меню",
 		opt_mobilebtn = "Кнопка CS на экране",
+		opt_configs = "Сетапы (Конфиги)",
 		opt_scanner = "Встроенный сканер",
 		opt_unload = "Выгрузить скрипт",
+
+		cfg_title = "СЕТАПЫ (КОНФИГИ)",
+		cfg_placeholder = "Имя сетапа...",
+		cfg_save = "Сохранить",
+		cfg_load = "Загрузить",
+		cfg_del = "Удал.",
+		cfg_empty = "Пока нет сохранённых сетапов",
+		cfg_nofs = "Экзекутор не поддерживает сохранение файлов",
+		cfg_saved = "Сохранено: ",
+		cfg_loaded = "Загружено: ",
+		cfg_deleted = "Удалено: ",
+		cfg_auto_on = "Автозагрузка: ",
+		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
 		lbl_selected = "выбрано",
@@ -133,6 +150,10 @@ local LangData = {
 		hud_calm = "СПОКОЙНО",
 		hud_hunt = "ОХОТА",
 		hud_killer = "КИЛЛЕР",
+		hud_rare = "РЕДКИЙ",
+		hud_rare_wait = "Ожидание",
+		hud_rare_soon = "СКОРО!",
+		hud_rare_live = "НА КАРТЕ!",
 		hud_none = "Нет",
 
 		esp_skilltower = "Башня скиллов",
@@ -146,11 +167,11 @@ local LangData = {
 		alert_rare_sub = "Обнаружен на карте: ",
 
 		cred_for = "Разработан для",
-		cred_by = "Разработал",
-		cred_l1 = "Данный скрипт был разработан мощной командой из одного человека специально для семпайчика.",
-		cred_l2 = "В проект вложены время, старания и немного нервных клеток.",
-		cred_l3 = "А в качестве оплаты разработчик получил бесценный комплимент о том, какой же он молодец.",
-		cred_l4 = "❤️ Отдельная благодарность семпайчику за доверие!",
+		cred_by = "Разработали",
+		cred_l1 = "Изначально скрипт начал делать @buaag специально для семпайчика, но потом за гайки взялся сам 9icon — и теперь тащит проект в соло.",
+		cred_l2 = "В проект вложены часы тестов, куча нервных клеток, пара сломанных камер и бесконечные правки.",
+		cred_l3 = "Теперь скрипт обновляется и дорабатывается для 9icon и @buaag как полноценный комбайн.",
+		cred_l4 = "❤️ Отдельная благодарность оппайчику (@buaag) за старт, идею и уделённое время!",
 
 		guide_hint = "Выбери любую функцию слева, чтобы прочитать простое объяснение каждого параметра.",
 	},
@@ -199,6 +220,8 @@ local LangData = {
 		opt_autoparry = "Auto Parry",
 		sub_parryrange = "Trigger Range",
 		sub_parrykey = "Parry Key",
+		sub_parrydelay = "Reaction Delay",
+		sub_parryhold = "Block Hold",
 		sub_parrycd = "Parry Cooldown",
 
 		opt_autosuper = "Auto Super Finisher",
@@ -222,8 +245,22 @@ local LangData = {
 		opt_fps = "FPS Booster (Low)",
 		opt_menukey = "Menu Hotkey",
 		opt_mobilebtn = "On-Screen CS Button",
+		opt_configs = "Configs (Setups)",
 		opt_scanner = "Built-in Scanner",
 		opt_unload = "Unload Script",
+
+		cfg_title = "CONFIGS (SETUPS)",
+		cfg_placeholder = "Setup name...",
+		cfg_save = "Save",
+		cfg_load = "Load",
+		cfg_del = "Del",
+		cfg_empty = "No saved setups yet",
+		cfg_nofs = "Executor does not support file saving",
+		cfg_saved = "Saved: ",
+		cfg_loaded = "Loaded: ",
+		cfg_deleted = "Deleted: ",
+		cfg_auto_on = "Auto-load: ",
+		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
 		lbl_selected = "selected",
@@ -240,6 +277,10 @@ local LangData = {
 		hud_calm = "CALM",
 		hud_hunt = "HUNT",
 		hud_killer = "KILLER",
+		hud_rare = "RARE",
+		hud_rare_wait = "Standby",
+		hud_rare_soon = "INCOMING!",
+		hud_rare_live = "ACTIVE!",
 		hud_none = "None",
 
 		esp_skilltower = "Skill Tower",
@@ -254,10 +295,10 @@ local LangData = {
 
 		cred_for = "Developed for",
 		cred_by = "Developed by",
-		cred_l1 = "This script was built by a mighty team of one especially for senpai.",
-		cred_l2 = "Time, effort, and a few brain cells went into this project.",
-		cred_l3 = "As payment, the developer received a priceless compliment for doing a great job.",
-		cred_l4 = "❤️ Special thanks to senpai for the trust!",
+		cred_l1 = "Originally started by @buaag for senpai, before 9icon grabbed the wrench and kept building it solo.",
+		cred_l2 = "Built with hours of testing, lost brain cells, a couple broken cameras, and endless fixes.",
+		cred_l3 = "Now actively maintained and expanded as a full-featured hub for both 9icon and @buaag.",
+		cred_l4 = "❤️ Special thanks to oppai-chik (@buaag) for the start, the idea, and the time!",
 
 		guide_hint = "Pick any feature on the left to read a simple, beginner-friendly explanation.",
 	},
@@ -306,7 +347,9 @@ local LangData = {
 		opt_autoparry = "Авто-парирування",
 		sub_parryrange = "Дальність удару",
 		sub_parrykey = "Кнопка блоку",
-		sub_parrycd = "Затримка блоку",
+		sub_parrydelay = "Затримка реакції",
+		sub_parryhold = "Утримання блоку",
+		sub_parrycd = "КД між блоками",
 
 		opt_autosuper = "Авто супер-анімація",
 		sub_supermode = "Спосіб запуску",
@@ -329,8 +372,22 @@ local LangData = {
 		opt_fps = "Бустер FPS (Low)",
 		opt_menukey = "Клавіша меню",
 		opt_mobilebtn = "Кнопка CS на екрані",
+		opt_configs = "Сетапи (Конфіги)",
 		opt_scanner = "Вбудований сканер",
 		opt_unload = "Вивантажити скрипт",
+
+		cfg_title = "СЕТАПИ (КОНФІГИ)",
+		cfg_placeholder = "Назва сетапу...",
+		cfg_save = "Зберегти",
+		cfg_load = "Завантаж.",
+		cfg_del = "Видал.",
+		cfg_empty = "Поки немає збережених сетапів",
+		cfg_nofs = "Екзекутор не підтримує збереження файлів",
+		cfg_saved = "Збережено: ",
+		cfg_loaded = "Завантажено: ",
+		cfg_deleted = "Видалено: ",
+		cfg_auto_on = "Автозавантаження: ",
+		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
 		lbl_selected = "обрано",
@@ -347,6 +404,10 @@ local LangData = {
 		hud_calm = "СПОКІЙНО",
 		hud_hunt = "ПОЛЮВАННЯ",
 		hud_killer = "КІЛЕР",
+		hud_rare = "РІДКІСНИЙ",
+		hud_rare_wait = "Очікування",
+		hud_rare_soon = "СКОРО!",
+		hud_rare_live = "НА МАПІ!",
 		hud_none = "Немає",
 
 		esp_skilltower = "Вежа скілів",
@@ -360,11 +421,11 @@ local LangData = {
 		alert_rare_sub = "Виявлено на мапі: ",
 
 		cred_for = "Розроблено для",
-		cred_by = "Розробив",
-		cred_l1 = "Цей скрипт був розроблений потужною командою з однієї людини спеціально для семпайчика.",
-		cred_l2 = "У проєкт вкладені час, старання та трохи нервових клітин.",
-		cred_l3 = "А як оплату розробник отримав безцінний комплімент про те, який же він молодець.",
-		cred_l4 = "❤️ Окрема подяка семпайчику за довіру!",
+		cred_by = "Розробили",
+		cred_l1 = "Спочатку скрипт почав робити @buaag спеціально для семпайчика, але згодом за гайки взявся сам 9icon — і тепер тягне проєкт у соло.",
+		cred_l2 = "У проєкт вкладені години тестів, купа нервових клітин, пара зламаних камер і нескінченні правки.",
+		cred_l3 = "Тепер скрипт оновлюється та допрацьовується для 9icon і @buaag як повноцінний комбайн.",
+		cred_l4 = "❤️ Окрема подяка оппайчику (@buaag) за старт, ідею та приділений час!",
 
 		guide_hint = "Обери будь-яку функцію зліва, щоб прочитати просте пояснення кожного параметра.",
 	},
@@ -420,9 +481,18 @@ local GuideTopics = {
 		id = "combat",
 		title = { ru = "Бой: Авто-пари и Супер (КМ)", en = "Combat: Auto Parry & Super", uk = "Бій: Авто-парі та Супер (СКМ)" },
 		body = {
-			ru = "• Авто-парирование — следит за дистанцией и анимациями киллера. Когда монстр замахивается рядом с тобой, скрипт автоматически нажимает кнопку блока.\n  - Дальность удара: с какой дистанции реагировать (если киллер очень быстрый — ставь побольше, 16–22м).\n  - Кнопка блока: какая клавиша в игре ставит парирование (F, ПКМ/RMB, Q и т.д.).\n  - Задержка блока: пауза между попытками, чтобы не спамить.\n\n• Авто супер-анимация — делает мгновенную серию нажатий на колёсико мыши (КМ), когда выпадает окно после идеального парирования.\n  - Способ запуска:\n    1) Auto — ловит появление подсказки/окна на экране.\n    2) AfterParry — сам прожимает серию КМ сразу после авто-пари.\n    3) ManualKey — нажми одну удобную клавишу (по умолчанию G), и скрипт сам выдаст 3 клика колёсиком за 0.15 сек.",
-			en = "• Auto Parry — watches the Killer's distance and animations. When it swings nearby, the script presses your block key automatically.\n  - Trigger Range: how close the Killer must be (increase to 16–22m if it lunges fast).\n  - Parry Key: which key performs parry in the game (F, RMB, Q, etc.).\n  - Parry Cooldown: pause between attempts so it doesn't spam.\n\n• Auto Super Finisher — fires a rapid burst of Middle Mouse Button (MMB) clicks during the split-second perfect parry window.\n  - Trigger Mode:\n    1) Auto — detects the on-screen parry/finisher cue.\n    2) AfterParry — fires the MMB burst right after Auto Parry.\n    3) ManualKey — press one hotkey (G by default) to instantly fire 3 rapid MMB clicks in 0.15s.",
-			uk = "• Авто-парирування — стежить за відстанню та анімаціями кілера. Коли монстр замахується поруч, скрипт сам натискає кнопку блоку.\n  - Дальність удару: на якій відстані реагувати (став 16–22м для швидкого кілера).\n  - Кнопка блоку: яка клавіша в грі відповідає за блок (F, ПКМ/RMB, Q тощо).\n  - Затримка блоку: пауза між спробами.\n\n• Авто супер-анімація — миттєво робить серію кліків коліщатком миші (СКМ) після ідеального парирування.\n  - Спосіб запуску:\n    1) Auto — ловить появу підказки на екрані.\n    2) AfterParry — тисне серію СКМ одразу після авто-парі.\n    3) ManualKey — натисни одну зручну клавішу (G за замовчуванням), і скрипт сам зробить 3 кліки СКМ за 0.15 сек.",
+			ru = "• Авто-парирование — срабатывает ТОЛЬКО когда киллер запускает новую разовую анимацию удара (игнорирует бег и ходьбу) рядом с тобой.\n  - Дальность удара: дистанция до киллера, при которой ловится удар (обычно 14–20м).\n  - Кнопка блока: клавиша блока в игре (по умолчанию F).\n  - Задержка реакции: сколько миллисекунд подождать после начала замаха, чтобы блок попал точно в удар (0–300ms).\n  - Удержание блока: сколько держать кнопку F нажатой (по умолчанию 90ms).\n  - КД между блоками: пауза, чтобы не спамить.\n\n• Авто супер-анимация — делает мгновенную серию нажатий колёсиком мыши (КМ) при окне идеального парирования.\n  - Auto: ловит появление иконки мыши / надписи Parried!.\n  - AfterParry: прожимает серию КМ сразу после авто-пари.\n  - ManualKey: нажми одну клавишу (по умолчанию Z, не мешает Glory Kill [G]), и скрипт выдаст серию кликов КМ.",
+			en = "• Auto Parry — triggers ONLY when the Killer starts a new non-looped attack swing (ignores running/walking) within range.\n  - Trigger Range: max distance to react to a swing (14–20m recommended).\n  - Parry Key: game block key (F by default).\n  - Reaction Delay: milliseconds to wait after the swing begins so the block lands right on impact (0–300ms).\n  - Block Hold: how long to hold the block key (90ms default).\n  - Parry Cooldown: pause between parries.\n\n• Auto Super Finisher — fires a rapid MMB click burst during the perfect parry window.\n  - Auto: detects the on-screen MMB icon / 'Parried!' text.\n  - AfterParry: fires right after Auto Parry.\n  - ManualKey: press one hotkey (Z by default, avoiding [G] Glory Kill) for instant MMB clicks.",
+			uk = "• Авто-парирування — спрацьовує ЛИШЕ коли кілер починає нову разову анімацію удару (ігнорує біг і ходьбу) поруч із тобою.\n  - Дальність удару: дистанція для реакції на замах (зазвичай 14–20м).\n  - Кнопка блоку: клавіша блоку в грі (F за замовчуванням).\n  - Затримка реакції: скільки мілісекунд почекати після початку замаху, щоб блок влучив точно в удар (0–300ms).\n  - Утримання блоку: як довго тримати клавішу F (90ms).\n  - КД між блоками: пауза між спробами.\n\n• Авто супер-анімація — робить миттєву серію кліків коліщатком (СКМ) під час вікна ідеального парирування.\n  - Auto: ловить появу іконки миші / тексту Parried!.\n  - AfterParry: тисне серію СКМ одразу після авто-парі.\n  - ManualKey: натисни одну клавішу (Z за замовчуванням, не заважає [G] Glory Kill) для серії кліків СКМ.",
+		},
+	},
+	{
+		id = "configs",
+		title = { ru = "Сетапы (Личные конфиги)", en = "Configs (Personal Setups)", uk = "Сетапи (Особисті конфіги)" },
+		body = {
+			ru = "Вкладка «Разное → Сетапы (Конфиги)» открывает отдельное окно сохранения настроек. Каждый игрок хранит свои сетапы локально на своём устройстве (в папке CsGuiConfigs).\n\n• Введи название (например: Farm, Night, LowPC) и нажми «Сохранить» — запишутся ВСЕ галочки, слайдеры, цвета, клавиши, чёрный список и язык.\n• «Загрузить» — мгновенно переключает весь скрипт на выбранный сетап.\n• Кнопка «★» — включает автозагрузку этого сетапа при каждом запуске скрипта.\n• «Удал.» — удаляет ненужный конфиг.",
+			en = "Open 'Misc → Configs (Setups)' to launch the separate Config Manager window. Each user's setups are stored locally on their own device (folder CsGuiConfigs).\n\n• Type a name (e.g. Farm, Night, LowPC) and hit 'Save' to store ALL toggles, sliders, colors, keybinds, blacklist, and language.\n• 'Load' — instantly applies the entire setup.\n• '★' button — marks a setup to Auto-Load automatically every time you execute the script.\n• 'Del' — deletes the saved config.",
+			uk = "Кнопка «Різне → Сетапи (Конфіги)» відкриває окреме вікно збереження налаштувань. Кожен гравець зберігає свої сетапи локально на своєму пристрої (папка CsGuiConfigs).\n\n• Введи назву (наприклад: Farm, Night, LowPC) і натисни «Зберегти» — запишуться ВСІ галочки, слайдери, кольори, клавіші, чорний список і мова.\n• «Завантаж.» — миттєво перемикає весь скрипт на обраний сетап.\n• Кнопка «★» — вмикає автозавантаження цього сетапу при кожному запуску скрипта.\n• «Видал.» — видаляє непотрібний конфіг.",
 		},
 	},
 	{
@@ -518,15 +588,17 @@ local Config = {
 	noFog = false,
 
 	autoParry = false,
-	parryRange = 18,
+	parryRange = 16,
 	parryKeyIdx = 1, -- F
-	parryCooldownMs = 450,
+	parryDelayMs = 35,
+	parryHoldMs = 90,
+	parryCooldownMs = 500,
 
 	autoSuper = false,
 	superModeIdx = 1, -- Auto
 	superClicks = 3,
 	superIntervalMs = 55,
-	superManualKey = Enum.KeyCode.G,
+	superManualKey = Enum.KeyCode.Z,
 
 	instantPickup = false,
 	autoCollectScrap = false,
@@ -560,6 +632,14 @@ local State = {
 	lastParryTime = 0,
 	lastSuperTime = 0,
 }
+
+local ControlRegistry = {}
+local function bindControl(cfgKey, handle)
+	if cfgKey and handle and type(handle.Set) == "function" then
+		ControlRegistry[cfgKey] = handle
+	end
+	return handle
+end
 
 local function addConn(conn)
 	if conn then
@@ -1397,7 +1477,16 @@ function UI.MakeSlider(parentBody, langKey, minVal, maxVal, defaultVal, suffix, 
 		end
 	end))
 
-	return f
+	return {
+		Frame = f,
+		Get = function() return val end,
+		Set = function(v)
+			if type(v) ~= "number" then return end
+			val = math.clamp(math.floor(v + 0.5), minVal, maxVal)
+			updateVisual()
+			if callback then pcall(callback, val) end
+		end,
+	}
 end
 
 function UI.MakeModeCycle(parentBody, langKey, options, defaultIdx, callback)
@@ -1437,7 +1526,16 @@ function UI.MakeModeCycle(parentBody, langKey, options, defaultIdx, callback)
 		btn.Text = options[idx]
 		if callback then pcall(callback, idx, options[idx]) end
 	end))
-	return f
+	return {
+		Frame = f,
+		Get = function() return idx end,
+		Set = function(v)
+			if type(v) ~= "number" then return end
+			idx = math.clamp(math.floor(v), 1, #options)
+			btn.Text = options[idx]
+			if callback then pcall(callback, idx, options[idx]) end
+		end,
+	}
 end
 
 function UI.MakeColorCycle(parentBody, langKey, palette, defaultIdx, callback)
@@ -1502,7 +1600,16 @@ function UI.MakeColorCycle(parentBody, langKey, palette, defaultIdx, callback)
 		refresh()
 		if callback then pcall(callback, idx, palette[idx]) end
 	end))
-	return f
+	return {
+		Frame = f,
+		Get = function() return idx end,
+		Set = function(v)
+			if type(v) ~= "number" then return end
+			idx = math.clamp(math.floor(v), 1, #palette)
+			refresh()
+			if callback then pcall(callback, idx, palette[idx]) end
+		end,
+	}
 end
 
 function UI.MakeKeybind(parentBody, langKey, defaultKey, callback)
@@ -1577,7 +1684,22 @@ function UI.MakeKeybind(parentBody, langKey, defaultKey, callback)
 			end
 		end
 	end))
-	return f
+	return {
+		Frame = f,
+		Get = function() return currentKey end,
+		Set = function(v)
+			if v == nil or v == "" or v == "None" then
+				currentKey = nil
+			elseif typeof(v) == "EnumItem" then
+				currentKey = v
+			elseif type(v) == "string" then
+				local ok, kc = pcall(function() return Enum.KeyCode[v] end)
+				currentKey = ok and kc or nil
+			end
+			refreshBtn()
+			if callback then pcall(callback, currentKey) end
+		end,
+	}
 end
 
 function UI.MakeActionButton(parentBody, langKey, color, callback)
@@ -1749,7 +1871,22 @@ function UI.MakeMultiSelect(parentBody, langKey, options, callback)
 	addConn(btn.MouseButton1Click:Connect(function()
 		if open then CloseDrop() else OpenDrop() end
 	end))
-	return f
+	return {
+		Frame = f,
+		Get = function() return sel end,
+		Set = function(mapVal)
+			table.clear(sel)
+			if type(mapVal) == "table" then
+				for k, v in pairs(mapVal) do
+					if v == true then sel[k] = true
+					elseif type(v) == "string" then sel[v] = true end
+				end
+			end
+			Refresh()
+			if open then BuildItems() end
+			if callback then pcall(callback, SelArray(), sel) end
+		end,
+	}
 end
 
 function UI.MakeBooleanSettings(anchorRow)
@@ -2385,11 +2522,11 @@ local function refreshAllEsp()
 	ESP.rare.update(Config.espEnabled and Config.rareEnabled)
 end
 
--- === TABLET HUD ===
+-- === TABLET HUD (ТАЙМЕР + КИЛЛЕР + РЕДКИЙ 25%) ===
 local tabletFrame = Instance.new("Frame")
 tabletFrame.Name = "TabletHud"
-tabletFrame.Size = UDim2.fromOffset(186, 62)
-tabletFrame.Position = UDim2.new(1, -198, 0, 56)
+tabletFrame.Size = UDim2.fromOffset(192, 82)
+tabletFrame.Position = UDim2.new(1, -204, 0, 56)
 tabletFrame.BackgroundColor3 = Color3.fromRGB(14, 15, 19)
 tabletFrame.BackgroundTransparency = 0.12
 tabletFrame.BorderSizePixel = 0
@@ -2404,8 +2541,8 @@ tabletStroke.Color = Color3.fromRGB(50, 54, 65)
 tabletStroke.Thickness = 1.4
 
 local tabletPad = Instance.new("UIPadding", tabletFrame)
-tabletPad.PaddingTop = UDim.new(0, 7)
-tabletPad.PaddingBottom = UDim.new(0, 7)
+tabletPad.PaddingTop = UDim.new(0, 6)
+tabletPad.PaddingBottom = UDim.new(0, 6)
 tabletPad.PaddingLeft = UDim.new(0, 10)
 tabletPad.PaddingRight = UDim.new(0, 10)
 
@@ -2434,14 +2571,53 @@ phaseLbl.TextColor3 = Theme.Dim
 phaseLbl.Parent = rowTop
 
 local killerLbl = Instance.new("TextLabel")
-killerLbl.Size = UDim2.new(1, 0, 0, 22)
-killerLbl.Position = UDim2.new(0, 0, 0, 24)
+killerLbl.Size = UDim2.new(1, 0, 0, 20)
+killerLbl.Position = UDim2.new(0, 0, 0, 23)
 killerLbl.BackgroundTransparency = 1
 killerLbl.Font = Enum.Font.GothamBold
 killerLbl.TextSize = 12
 killerLbl.TextXAlignment = Enum.TextXAlignment.Left
 killerLbl.TextColor3 = Theme.Dim
 killerLbl.Parent = tabletFrame
+
+local rareHudLbl = Instance.new("TextLabel")
+rareHudLbl.Size = UDim2.new(1, 0, 0, 18)
+rareHudLbl.Position = UDim2.new(0, 0, 0, 46)
+rareHudLbl.BackgroundTransparency = 1
+rareHudLbl.Font = Enum.Font.GothamBold
+rareHudLbl.TextSize = 11
+rareHudLbl.TextXAlignment = Enum.TextXAlignment.Left
+rareHudLbl.TextColor3 = Theme.Dim
+rareHudLbl.Parent = tabletFrame
+
+local function detectRareStatus()
+	local rareList = getRareTargets()
+	if #rareList > 0 then
+		return "live", rareList[1].Name
+	end
+	local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+	if cfg then
+		for _, ch in ipairs(cfg:GetChildren()) do
+			local ln = string.lower(ch.Name)
+			if ln:find("rare") or ln:find("eye") or ln:find("stare") or ln:find("event") or ln:find("special") or ln:find("entity") then
+				if ch:IsA("BoolValue") and ch.Value == true then
+					return "soon", ch.Name
+				elseif (ch:IsA("NumberValue") or ch:IsA("IntValue")) and ch.Value > 0 then
+					return "soon", tostring(math.floor(ch.Value)) .. "s"
+				elseif ch:IsA("StringValue") and ch.Value ~= "" and string.lower(ch.Value) ~= "none" then
+					return "soon", ch.Value
+				end
+			end
+		end
+	end
+	for k, v in pairs(Workspace:GetAttributes()) do
+		local lk = string.lower(k)
+		if (lk:find("rare") or lk:find("eye") or lk:find("stare") or lk:find("event") or lk:find("entity")) and v == true then
+			return "soon", k
+		end
+	end
+	return "wait", nil
+end
 
 do
 	local lastKillerDist = nil
@@ -2495,6 +2671,18 @@ do
 					killerLbl.TextColor3 = Theme.Dim
 					tabletStroke.Color = Color3.fromRGB(50, 54, 65)
 				end
+
+				local rState, rInfo = detectRareStatus()
+				if rState == "live" then
+					rareHudLbl.Text = T("hud_rare") .. "  " .. T("hud_rare_live")
+					rareHudLbl.TextColor3 = Color3.fromRGB(255, 100, 175)
+				elseif rState == "soon" then
+					rareHudLbl.Text = T("hud_rare") .. "  " .. T("hud_rare_soon") .. (rInfo and (" (" .. rInfo .. ")") or "")
+					rareHudLbl.TextColor3 = Theme.Amber
+				else
+					rareHudLbl.Text = T("hud_rare") .. "  " .. T("hud_rare_wait")
+					rareHudLbl.TextColor3 = Theme.Dim
+				end
 			end
 		end
 	end)
@@ -2526,6 +2714,7 @@ end
 
 local function triggerParryInput()
 	local keyName = ParryKeys[Config.parryKeyIdx] or "F"
+	local holdSec = math.clamp((Config.parryHoldMs or 90) / 1000, 0.03, 0.35)
 	local curCam = Workspace.CurrentCamera
 	local cx = curCam and math.floor(curCam.ViewportSize.X * 0.5) or 500
 	local cy = curCam and math.floor(curCam.ViewportSize.Y * 0.5) or 300
@@ -2533,76 +2722,107 @@ local function triggerParryInput()
 	if keyName == "RMB" then
 		if VIM then
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, true, game, 1) end)
-			task.wait(0.08)
+			task.wait(holdSec)
 			pcall(function() VIM:SendMouseButtonEvent(cx, cy, 1, false, game, 1) end)
 		elseif mouse2press and mouse2release then
 			pcall(mouse2press)
-			task.wait(0.08)
+			task.wait(holdSec)
 			pcall(mouse2release)
 		end
 	else
 		local kc = Enum.KeyCode[keyName]
 		if kc and VIM then
 			pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
-			task.wait(0.08)
+			task.wait(holdSec)
 			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
 		end
 	end
 end
 
-local function isMonsterAttacking(monster)
-	local hum = monster:FindFirstChildOfClass("Humanoid")
-	local anim = hum and hum:FindFirstChildOfClass("Animator")
-	if not anim then return false end
-	local ok, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
-	if not ok or not tracks then return false end
+local function isAttackSwingTrack(track)
+	if not track then return false end
+	-- Зацикленные анимации — это почти всегда бег/ходьба/стойка, их игнорируем
+	if track.Looped then return false end
 
-	for _, track in ipairs(tracks) do
-		local animObj = track.Animation
-		local name = string.lower((track.Name or "") .. " " .. (animObj and animObj.Name or ""))
-		local isMove = name:find("walk", 1, true) or name:find("run", 1, true) or name:find("idle", 1, true) or name:find("chase", 1, true)
-		local isAtk = name:find("attack", 1, true) or name:find("swing", 1, true) or name:find("slash", 1, true)
-			or name:find("hit", 1, true) or name:find("bite", 1, true) or name:find("claw", 1, true) or name:find("lunge", 1, true)
-		if isAtk then
-			return true
-		end
-		if (not isMove) and (track.Priority == Enum.AnimationPriority.Action
-			or track.Priority == Enum.AnimationPriority.Action2
-			or track.Priority == Enum.AnimationPriority.Action3
-			or track.Priority == Enum.AnimationPriority.Action4) then
-			return true
-		end
+	local animObj = track.Animation
+	local name = string.lower((track.Name or "") .. " " .. (animObj and animObj.Name or ""))
+
+	if name:find("walk", 1, true) or name:find("run", 1, true) or name:find("idle", 1, true)
+		or name:find("chase", 1, true) or name:find("sprint", 1, true) or name:find("move", 1, true)
+		or name:find("step", 1, true) or name:find("stun", 1, true) or name:find("parr", 1, true)
+		or name:find("death", 1, true) or name:find("die", 1, true) or name:find("roar", 1, true)
+		or name:find("scream", 1, true) or name:find("spawn", 1, true) then
+		return false
+	end
+
+	if name:find("attack", 1, true) or name:find("swing", 1, true) or name:find("slash", 1, true)
+		or name:find("hit", 1, true) or name:find("bite", 1, true) or name:find("claw", 1, true)
+		or name:find("lunge", 1, true) or name:find("strike", 1, true) or name:find("punch", 1, true)
+		or name:find("swipe", 1, true) then
+		return true
+	end
+
+	local pr = track.Priority
+	if pr == Enum.AnimationPriority.Action or pr == Enum.AnimationPriority.Action2
+		or pr == Enum.AnimationPriority.Action3 or pr == Enum.AnimationPriority.Action4 then
+		return true
 	end
 	return false
 end
 
--- Слежение за авто-парированием
-task.spawn(function()
-	while not State.unloaded do
-		task.wait(0.05)
-		if Config.autoParry then
+-- Событийное авто-парирование: реагирует только в момент начала нового замаха киллера
+do
+	local hookedAnimators = setmetatable({}, { __mode = "k" })
+
+	local function hookMonsterParry(monster)
+		local hum = monster and monster:FindFirstChildOfClass("Humanoid")
+		local anim = hum and hum:FindFirstChildOfClass("Animator")
+		if not anim or hookedAnimators[anim] then return end
+		hookedAnimators[anim] = true
+
+		addConn(anim.AnimationPlayed:Connect(function(track)
+			if not Config.autoParry or State.unloaded then return end
+			if not isAttackSwingTrack(track) then return end
+
 			local pPos = getPlayerPos()
-			if pPos then
-				local monster, dist = getNearestMonster(pPos)
-				if monster and dist and dist <= Config.parryRange then
-					local now = os.clock()
-					if (now - State.lastParryTime) >= (Config.parryCooldownMs / 1000) then
-						if isMonsterAttacking(monster) then
-							State.lastParryTime = now
-							task.spawn(function()
-								triggerParryInput()
-								if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "AfterParry" then
-									task.wait(0.09)
-									pressMiddleMouseBurst()
-								end
-							end)
-						end
+			local mPart = getAnyPart(monster)
+			if not pPos or not mPart then return end
+
+			local dist = (mPart.Position - pPos).Magnitude
+			if dist > Config.parryRange then return end
+
+			local now = os.clock()
+			if (now - State.lastParryTime) < (Config.parryCooldownMs / 1000) then return end
+			State.lastParryTime = now
+
+			task.spawn(function()
+				local reactDelay = math.max(0, (Config.parryDelayMs or 35) / 1000)
+				if reactDelay > 0 then task.wait(reactDelay) end
+				if not Config.autoParry or State.unloaded then return end
+
+				-- Повторная проверка дистанции перед самым нажатием блока
+				local pNow = getPlayerPos()
+				local mNow = getAnyPart(monster)
+				if pNow and mNow and (mNow.Position - pNow).Magnitude <= (Config.parryRange + 6) then
+					triggerParryInput()
+					if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "AfterParry" then
+						task.wait(0.08)
+						pressMiddleMouseBurst()
 					end
 				end
-			end
-		end
+			end)
+		end))
 	end
-end)
+
+	task.spawn(function()
+		while not State.unloaded do
+			for _, m in ipairs(getCharacterTargets("Monster")) do
+				hookMonsterParry(m)
+			end
+			task.wait(0.8)
+		end
+	end)
+end
 
 -- Слежение за появлением окна супер-анимации / иконки КМ в PlayerGui (режим Auto)
 if localPlayer then
@@ -3272,42 +3492,42 @@ end)
 do
 	local gEsp = UI.MakeGroupbox(visL, "grp_esp")
 
-	UI.MakeCheck(gEsp, "opt_enabled", false, function(v)
+	bindControl("espEnabled", UI.MakeCheck(gEsp, "opt_enabled", false, function(v)
 		Config.espEnabled = v
 		refreshAllEsp()
-	end)
+	end))
 
-	local scrapCheck = UI.MakeCheck(gEsp, "opt_scrap", false, function(v)
+	local scrapCheck = bindControl("scrapEnabled", UI.MakeCheck(gEsp, "opt_scrap", false, function(v)
 		Config.scrapEnabled = v
 		ESP.scrap.update(Config.espEnabled and Config.scrapEnabled)
-	end)
+	end))
 	local scrapSet = UI.MakeBooleanSettings(scrapCheck.Frame)
-	UI.MakeCheck(scrapSet, "sub_dot", Config.scrapDot, function(v) Config.scrapDot = v ESP.scrap.refreshVisuals() end)
-	UI.MakeCheck(scrapSet, "sub_dist", Config.scrapDist, function(v) Config.scrapDist = v ESP.scrap.refreshVisuals() end)
-	UI.MakeCheck(scrapSet, "sub_fade", Config.scrapFade, function(v) Config.scrapFade = v ESP.scrap.refreshVisuals() end)
-	UI.MakeSlider(scrapSet, "sub_maxdist", 50, 1000, Config.scrapMaxDist, "m", function(v)
+	bindControl("scrapDot", UI.MakeCheck(scrapSet, "sub_dot", Config.scrapDot, function(v) Config.scrapDot = v ESP.scrap.refreshVisuals() end))
+	bindControl("scrapDist", UI.MakeCheck(scrapSet, "sub_dist", Config.scrapDist, function(v) Config.scrapDist = v ESP.scrap.refreshVisuals() end))
+	bindControl("scrapFade", UI.MakeCheck(scrapSet, "sub_fade", Config.scrapFade, function(v) Config.scrapFade = v ESP.scrap.refreshVisuals() end))
+	bindControl("scrapMaxDist", UI.MakeSlider(scrapSet, "sub_maxdist", 50, 1000, Config.scrapMaxDist, "m", function(v)
 		Config.scrapMaxDist = v
 		ESP.scrap.refreshVisuals()
-	end, true)
+	end, true))
 
-	local itemsCheck = UI.MakeCheck(gEsp, "opt_items", false, function(v)
+	local itemsCheck = bindControl("itemsEnabled", UI.MakeCheck(gEsp, "opt_items", false, function(v)
 		Config.itemsEnabled = v
 		ESP.items.update(Config.espEnabled and Config.itemsEnabled)
-	end)
+	end))
 	local itemsSet = UI.MakeBooleanSettings(itemsCheck.Frame)
-	UI.MakeCheck(itemsSet, "sub_dot", Config.itemsDot, function(v) Config.itemsDot = v ESP.items.refreshVisuals() end)
-	UI.MakeCheck(itemsSet, "sub_names", Config.itemsNames, function(v) Config.itemsNames = v ESP.items.refreshVisuals() end)
-	UI.MakeCheck(itemsSet, "sub_dist", Config.itemsDist, function(v) Config.itemsDist = v ESP.items.refreshVisuals() end)
-	UI.MakeCheck(itemsSet, "sub_fade", Config.itemsFade, function(v) Config.itemsFade = v ESP.items.refreshVisuals() end)
-	UI.MakeCheck(itemsSet, "sub_spawners", Config.itemsSpawners, function(v)
+	bindControl("itemsDot", UI.MakeCheck(itemsSet, "sub_dot", Config.itemsDot, function(v) Config.itemsDot = v ESP.items.refreshVisuals() end))
+	bindControl("itemsNames", UI.MakeCheck(itemsSet, "sub_names", Config.itemsNames, function(v) Config.itemsNames = v ESP.items.refreshVisuals() end))
+	bindControl("itemsDist", UI.MakeCheck(itemsSet, "sub_dist", Config.itemsDist, function(v) Config.itemsDist = v ESP.items.refreshVisuals() end))
+	bindControl("itemsFade", UI.MakeCheck(itemsSet, "sub_fade", Config.itemsFade, function(v) Config.itemsFade = v ESP.items.refreshVisuals() end))
+	bindControl("itemsSpawners", UI.MakeCheck(itemsSet, "sub_spawners", Config.itemsSpawners, function(v)
 		Config.itemsSpawners = v
 		ESP.items.update(Config.espEnabled and Config.itemsEnabled)
-	end)
-	UI.MakeSlider(itemsSet, "sub_maxdist", 50, 1000, Config.itemsMaxDist, "m", function(v)
+	end))
+	bindControl("itemsMaxDist", UI.MakeSlider(itemsSet, "sub_maxdist", 50, 1000, Config.itemsMaxDist, "m", function(v)
 		Config.itemsMaxDist = v
 		ESP.items.refreshVisuals()
-	end, true)
-	UI.MakeMultiSelect(itemsSet, "sub_blacklist", {
+	end, true))
+	bindControl("itemBlacklist", UI.MakeMultiSelect(itemsSet, "sub_blacklist", {
 		"DualAxe", "Bat", "Bandage", "Flashlight", "Katana",
 		"Shovel", "Sword", "Tablet", "Spear", "Soda", "Bag",
 	}, function(_, selectedMap)
@@ -3316,89 +3536,91 @@ do
 			if v then Config.itemBlacklist[k] = true end
 		end
 		ESP.items.update(Config.espEnabled and Config.itemsEnabled)
-	end)
+	end))
 
 	local function bindEntityRow(langKey, cfgPrefix, espObj, extraFn)
-		local chk = UI.MakeCheck(gEsp, langKey, false, function(v)
+		local chk = bindControl(cfgPrefix .. "Enabled", UI.MakeCheck(gEsp, langKey, false, function(v)
 			Config[cfgPrefix .. "Enabled"] = v
 			espObj.update(Config.espEnabled and Config[cfgPrefix .. "Enabled"])
-		end)
+		end))
 		local set = UI.MakeBooleanSettings(chk.Frame)
-		UI.MakeCheck(set, "sub_dot", Config[cfgPrefix .. "Dot"], function(v) Config[cfgPrefix .. "Dot"] = v espObj.sync() end)
-		UI.MakeCheck(set, "sub_names", Config[cfgPrefix .. "Names"], function(v) Config[cfgPrefix .. "Names"] = v espObj.sync() end)
-		UI.MakeCheck(set, "sub_dist", Config[cfgPrefix .. "Dist"], function(v) Config[cfgPrefix .. "Dist"] = v espObj.sync() end)
-		UI.MakeCheck(set, "sub_chams", Config[cfgPrefix .. "Chams"], function(v) Config[cfgPrefix .. "Chams"] = v espObj.sync() end)
+		bindControl(cfgPrefix .. "Dot", UI.MakeCheck(set, "sub_dot", Config[cfgPrefix .. "Dot"], function(v) Config[cfgPrefix .. "Dot"] = v espObj.sync() end))
+		bindControl(cfgPrefix .. "Names", UI.MakeCheck(set, "sub_names", Config[cfgPrefix .. "Names"], function(v) Config[cfgPrefix .. "Names"] = v espObj.sync() end))
+		bindControl(cfgPrefix .. "Dist", UI.MakeCheck(set, "sub_dist", Config[cfgPrefix .. "Dist"], function(v) Config[cfgPrefix .. "Dist"] = v espObj.sync() end))
+		bindControl(cfgPrefix .. "Chams", UI.MakeCheck(set, "sub_chams", Config[cfgPrefix .. "Chams"], function(v) Config[cfgPrefix .. "Chams"] = v espObj.sync() end))
 		if extraFn then extraFn(set) end
 	end
 
 	bindEntityRow("opt_skilltower", "skillTower", ESP.skillTower)
 	bindEntityRow("opt_killer", "killer", ESP.killer)
 	bindEntityRow("opt_trader", "trader", ESP.trader, function(set)
-		UI.MakeColorCycle(set, "sub_color", TraderColors, Config.traderColorIdx, function(idx)
+		bindControl("traderColorIdx", UI.MakeColorCycle(set, "sub_color", TraderColors, Config.traderColorIdx, function(idx)
 			Config.traderColorIdx = idx
 			ESP.trader.sync()
-		end)
+		end))
 	end)
 	bindEntityRow("opt_bandits", "bandits", ESP.bandits)
 	bindEntityRow("opt_mimics", "mimics", ESP.mimics)
 	bindEntityRow("opt_rare", "rare", ESP.rare, function(set)
-		UI.MakeCheck(set, "sub_alert", Config.rareAlert, function(v) Config.rareAlert = v end)
+		bindControl("rareAlert", UI.MakeCheck(set, "sub_alert", Config.rareAlert, function(v) Config.rareAlert = v end))
 	end)
 
 	local gWorld = UI.MakeGroupbox(visR, "grp_world")
 
-	local tabletCheck = UI.MakeCheck(gWorld, "opt_tablet", false, function(v)
+	local tabletCheck = bindControl("tabletHud", UI.MakeCheck(gWorld, "opt_tablet", false, function(v)
 		Config.tabletHud = v
 		tabletFrame.Visible = v
-	end)
+	end))
 	local tabletSet = UI.MakeBooleanSettings(tabletCheck.Frame)
-	UI.MakeSlider(tabletSet, "sub_alertdist", 50, 300, Config.killerAlertDist, "m", function(v)
+	bindControl("killerAlertDist", UI.MakeSlider(tabletSet, "sub_alertdist", 50, 300, Config.killerAlertDist, "m", function(v)
 		Config.killerAlertDist = v
-	end)
+	end))
 
-	UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) Config.fullbright = v applyLightingState() end)
-	UI.MakeCheck(gWorld, "opt_nofog", false, function(v) Config.noFog = v applyLightingState() end)
+	bindControl("fullbright", UI.MakeCheck(gWorld, "opt_fullbright", false, function(v) Config.fullbright = v applyLightingState() end))
+	bindControl("noFog", UI.MakeCheck(gWorld, "opt_nofog", false, function(v) Config.noFog = v applyLightingState() end))
 end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ COMBAT ===
 do
 	local gParry = UI.MakeGroupbox(combL, "grp_combat_parry")
-	UI.MakeCheck(gParry, "opt_autoparry", false, function(v) Config.autoParry = v end)
-	UI.MakeSlider(gParry, "sub_parryrange", 8, 35, Config.parryRange, "m", function(v) Config.parryRange = v end)
-	UI.MakeModeCycle(gParry, "sub_parrykey", ParryKeys, Config.parryKeyIdx, function(idx) Config.parryKeyIdx = idx end)
-	UI.MakeSlider(gParry, "sub_parrycd", 200, 1500, Config.parryCooldownMs, "ms", function(v) Config.parryCooldownMs = v end)
+	bindControl("autoParry", UI.MakeCheck(gParry, "opt_autoparry", false, function(v) Config.autoParry = v end))
+	bindControl("parryRange", UI.MakeSlider(gParry, "sub_parryrange", 6, 30, Config.parryRange, "m", function(v) Config.parryRange = v end))
+	bindControl("parryKeyIdx", UI.MakeModeCycle(gParry, "sub_parrykey", ParryKeys, Config.parryKeyIdx, function(idx) Config.parryKeyIdx = idx end))
+	bindControl("parryDelayMs", UI.MakeSlider(gParry, "sub_parrydelay", 0, 300, Config.parryDelayMs, "ms", function(v) Config.parryDelayMs = v end))
+	bindControl("parryHoldMs", UI.MakeSlider(gParry, "sub_parryhold", 40, 250, Config.parryHoldMs, "ms", function(v) Config.parryHoldMs = v end))
+	bindControl("parryCooldownMs", UI.MakeSlider(gParry, "sub_parrycd", 200, 1500, Config.parryCooldownMs, "ms", function(v) Config.parryCooldownMs = v end))
 
 	local gSuper = UI.MakeGroupbox(combR, "grp_combat_super")
-	UI.MakeCheck(gSuper, "opt_autosuper", false, function(v) Config.autoSuper = v end)
-	UI.MakeModeCycle(gSuper, "sub_supermode", SuperTriggerModes, Config.superModeIdx, function(idx) Config.superModeIdx = idx end)
-	UI.MakeSlider(gSuper, "sub_superclicks", 2, 5, Config.superClicks, "x", function(v) Config.superClicks = v end)
-	UI.MakeSlider(gSuper, "sub_superint", 30, 120, Config.superIntervalMs, "ms", function(v) Config.superIntervalMs = v end)
-	UI.MakeKeybind(gSuper, "sub_superkey", Config.superManualKey, function(key) Config.superManualKey = key end)
+	bindControl("autoSuper", UI.MakeCheck(gSuper, "opt_autosuper", false, function(v) Config.autoSuper = v end))
+	bindControl("superModeIdx", UI.MakeModeCycle(gSuper, "sub_supermode", SuperTriggerModes, Config.superModeIdx, function(idx) Config.superModeIdx = idx end))
+	bindControl("superClicks", UI.MakeSlider(gSuper, "sub_superclicks", 2, 5, Config.superClicks, "x", function(v) Config.superClicks = v end))
+	bindControl("superIntervalMs", UI.MakeSlider(gSuper, "sub_superint", 30, 120, Config.superIntervalMs, "ms", function(v) Config.superIntervalMs = v end))
+	bindControl("superManualKey", UI.MakeKeybind(gSuper, "sub_superkey", Config.superManualKey, function(key) Config.superManualKey = key end))
 end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ MISC ===
 do
 	local gGame = UI.MakeGroupbox(miscL, "grp_gameplay")
 
-	UI.MakeCheck(gGame, "opt_instpickup", false, function(v) Config.instantPickup = v end)
+	bindControl("instantPickup", UI.MakeCheck(gGame, "opt_instpickup", false, function(v) Config.instantPickup = v end))
 
-	local autoColCheck = UI.MakeCheck(gGame, "opt_autocollect", false, function(v) Config.autoCollectScrap = v end)
+	local autoColCheck = bindControl("autoCollectScrap", UI.MakeCheck(gGame, "opt_autocollect", false, function(v) Config.autoCollectScrap = v end))
 	local autoColSet = UI.MakeBooleanSettings(autoColCheck.Frame)
-	UI.MakeSlider(autoColSet, "sub_range", 4, 16, Config.autoCollectRange, "m", function(v) Config.autoCollectRange = v end)
-	UI.MakeCheck(autoColSet, "sub_onscreen", Config.autoCollectOnScreen, function(v) Config.autoCollectOnScreen = v end)
+	bindControl("autoCollectRange", UI.MakeSlider(autoColSet, "sub_range", 4, 16, Config.autoCollectRange, "m", function(v) Config.autoCollectRange = v end))
+	bindControl("autoCollectOnScreen", UI.MakeCheck(autoColSet, "sub_onscreen", Config.autoCollectOnScreen, function(v) Config.autoCollectOnScreen = v end))
 
-	local autoFarmCheck = UI.MakeCheck(gGame, "opt_autofarm", false, function(v) Config.autoFarmScrap = v end)
+	local autoFarmCheck = bindControl("autoFarmScrap", UI.MakeCheck(gGame, "opt_autofarm", false, function(v) Config.autoFarmScrap = v end))
 	local autoFarmSet = UI.MakeBooleanSettings(autoFarmCheck.Frame)
-	UI.MakeModeCycle(autoFarmSet, "sub_mode", FarmModes, Config.farmModeIdx, function(idx) Config.farmModeIdx = idx end)
-	UI.MakeSlider(autoFarmSet, "sub_delay", 100, 1500, Config.farmDelayMs, "ms", function(v) Config.farmDelayMs = v end)
-	UI.MakeCheck(autoFarmSet, "sub_safekiller", Config.farmSafeKiller, function(v) Config.farmSafeKiller = v end)
-	UI.MakeCheck(autoFarmSet, "sub_aimcam", Config.farmAimCam, function(v) Config.farmAimCam = v end)
+	bindControl("farmModeIdx", UI.MakeModeCycle(autoFarmSet, "sub_mode", FarmModes, Config.farmModeIdx, function(idx) Config.farmModeIdx = idx end))
+	bindControl("farmDelayMs", UI.MakeSlider(autoFarmSet, "sub_delay", 100, 1500, Config.farmDelayMs, "ms", function(v) Config.farmDelayMs = v end))
+	bindControl("farmSafeKiller", UI.MakeCheck(autoFarmSet, "sub_safekiller", Config.farmSafeKiller, function(v) Config.farmSafeKiller = v end))
+	bindControl("farmAimCam", UI.MakeCheck(autoFarmSet, "sub_aimcam", Config.farmAimCam, function(v) Config.farmAimCam = v end))
 
-	UI.MakeCheck(gGame, "opt_infstam", false, function(v) setInfStamina(v) end)
-	UI.MakeCheck(gGame, "opt_nojumpcd", false, function(v) Config.noJumpCd = v end)
+	bindControl("infStamina", UI.MakeCheck(gGame, "opt_infstam", false, function(v) setInfStamina(v) end))
+	bindControl("noJumpCd", UI.MakeCheck(gGame, "opt_nojumpcd", false, function(v) Config.noJumpCd = v end))
 
 	local gPerf = UI.MakeGroupbox(miscR, "grp_perf")
-	UI.MakeCheck(gPerf, "opt_fps", false, function(v) setFpsBooster(v) end)
+	bindControl("fpsBooster", UI.MakeCheck(gPerf, "opt_fps", false, function(v) setFpsBooster(v) end))
 
 	-- === ВСТРОЕННЫЙ СКАНЕР (РАБОТАЕТ ВНУТРИ ОСНОВНОГО ХАБА, ОТДЕЛЬНЫЙ ФАЙЛ НЕ НУЖЕН) ===
 	local scanWin = Instance.new("Frame")
@@ -3527,8 +3749,16 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== 1. REMOTES (RS) ===")
+		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
+			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+			if cfg then
+				scanLog("-- RS.Configuration" .. scanFmtAttrs(cfg) .. " --")
+				for _, c in ipairs(cfg:GetDescendants()) do
+					local vstr = c:IsA("ValueBase") and (" = " .. tostring(c.Value)) or ""
+					scanLog("  " .. c.Name .. " [" .. c.ClassName .. "]" .. vstr .. scanFmtAttrs(c))
+				end
+			end
 			for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
 				if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
 					scanLog("  " .. d:GetFullName() .. " [" .. d.ClassName .. "]")
@@ -3738,17 +3968,381 @@ do
 		scanWin.Visible = false
 	end))
 
+	-- === ОТДЕЛЬНОЕ ОКНО СЕТАПОВ (ДИНАМИЧНЫЕ КОНФИГИ ДЛЯ КАЖДОГО ПОЛЬЗОВАТЕЛЯ) ===
+	local CFG_DIR = "CsGuiConfigs"
+	local AUTOLOAD_FILE = CFG_DIR .. "/_autoload.txt"
+	local hasFS = (writefile ~= nil and readfile ~= nil and listfiles ~= nil and isfile ~= nil)
+
+	local function ensureCfgDir()
+		if not hasFS then return false end
+		if isfolder and makefolder then
+			local ok, exists = pcall(isfolder, CFG_DIR)
+			if ok and not exists then pcall(makefolder, CFG_DIR) end
+		elseif makefolder then
+			pcall(makefolder, CFG_DIR)
+		end
+		return true
+	end
+
+	local function sanitizeCfgName(raw)
+		if type(raw) ~= "string" then return "" end
+		local cleaned = raw:gsub("[^%w%-%_]", "")
+		return string.sub(cleaned, 1, 24)
+	end
+
+	local function getAutoLoadName()
+		if not hasFS then return nil end
+		local okE, exists = pcall(isfile, AUTOLOAD_FILE)
+		if not (okE and exists) then return nil end
+		local okR, data = pcall(readfile, AUTOLOAD_FILE)
+		if okR and type(data) == "string" and data ~= "" then
+			return sanitizeCfgName(data)
+		end
+		return nil
+	end
+
+	local function serializeCurrentConfig()
+		local payload = { __lang = CurrentLang, data = {} }
+		for k, v in pairs(Config) do
+			if typeof(v) == "EnumItem" then
+				payload.data[k] = { __key = v.Name }
+			elseif type(v) == "table" then
+				local copy = {}
+				for tk, tv in pairs(v) do copy[tk] = tv end
+				payload.data[k] = copy
+			elseif type(v) == "boolean" or type(v) == "number" or type(v) == "string" then
+				payload.data[k] = v
+			end
+		end
+		return HttpService:JSONEncode(payload)
+	end
+
+	local function applyLoadedConfig(jsonStr)
+		local okD, decoded = pcall(function() return HttpService:JSONDecode(jsonStr) end)
+		if not okD or type(decoded) ~= "table" then return false end
+
+		if type(decoded.__lang) == "string" and LangData[decoded.__lang] then
+			setLanguage(decoded.__lang)
+		end
+
+		local data = type(decoded.data) == "table" and decoded.data or decoded
+		-- Сначала применяем все поднастройки, и в конце общий espEnabled, чтобы ESP перестроился 1 раз
+		local espVal = data.espEnabled
+		for k, v in pairs(data) do
+			if k ~= "espEnabled" and ControlRegistry[k] then
+				local realVal = v
+				if type(v) == "table" and v.__key ~= nil then
+					realVal = v.__key
+				end
+				pcall(ControlRegistry[k].Set, realVal)
+			end
+		end
+		if espVal ~= nil and ControlRegistry.espEnabled then
+			pcall(ControlRegistry.espEnabled.Set, espVal)
+		end
+		return true
+	end
+
+	local cfgWin = Instance.new("Frame")
+	cfgWin.Name = "ConfigWindow"
+	cfgWin.Size = UDim2.fromOffset(330, 290)
+	cfgWin.AnchorPoint = Vector2.new(0.5, 0.5)
+	cfgWin.Position = UDim2.new(0.5, 190, 0.5, 0)
+	cfgWin.BackgroundColor3 = Theme.Main
+	cfgWin.BorderSizePixel = 0
+	cfgWin.Active = true
+	cfgWin.Visible = false
+	cfgWin.ZIndex = 125
+	cfgWin.Parent = screenGui
+	Instance.new("UICorner", cfgWin).CornerRadius = UDim.new(0, 7)
+	local cfgWinStroke = Instance.new("UIStroke", cfgWin)
+	cfgWinStroke.Color = Color3.fromRGB(55, 55, 65)
+	cfgWinStroke.Thickness = 1.2
+
+	local cfgHeader = Instance.new("Frame")
+	cfgHeader.Size = UDim2.new(1, -16, 0, 26)
+	cfgHeader.Position = UDim2.fromOffset(8, 8)
+	cfgHeader.BackgroundTransparency = 1
+	cfgHeader.ZIndex = 126
+	cfgHeader.Parent = cfgWin
+
+	local cfgTitleLbl = Instance.new("TextLabel")
+	cfgTitleLbl.Size = UDim2.new(1, -30, 1, 0)
+	cfgTitleLbl.BackgroundTransparency = 1
+	cfgTitleLbl.Font = Enum.Font.GothamBold
+	cfgTitleLbl.TextSize = 12
+	cfgTitleLbl.TextXAlignment = Enum.TextXAlignment.Left
+	cfgTitleLbl.TextColor3 = Theme.White
+	cfgTitleLbl.ZIndex = 126
+	cfgTitleLbl.Parent = cfgHeader
+	onLangChange(function() cfgTitleLbl.Text = T("cfg_title") end)
+
+	local cfgCloseBtn = Instance.new("TextButton")
+	cfgCloseBtn.Size = UDim2.fromOffset(24, 22)
+	cfgCloseBtn.Position = UDim2.new(1, -24, 0, 2)
+	cfgCloseBtn.BackgroundColor3 = Color3.fromRGB(130, 40, 40)
+	cfgCloseBtn.BorderSizePixel = 0
+	cfgCloseBtn.Font = Enum.Font.GothamBold
+	cfgCloseBtn.TextSize = 11
+	cfgCloseBtn.TextColor3 = Theme.White
+	cfgCloseBtn.Text = "X"
+	cfgCloseBtn.ZIndex = 127
+	cfgCloseBtn.Parent = cfgHeader
+	Instance.new("UICorner", cfgCloseBtn).CornerRadius = UDim.new(0, 4)
+
+	local cfgInputRow = Instance.new("Frame")
+	cfgInputRow.Size = UDim2.new(1, -16, 0, 28)
+	cfgInputRow.Position = UDim2.fromOffset(8, 38)
+	cfgInputRow.BackgroundTransparency = 1
+	cfgInputRow.ZIndex = 126
+	cfgInputRow.Parent = cfgWin
+
+	local cfgNameBox = Instance.new("TextBox")
+	cfgNameBox.Size = UDim2.new(0.64, -4, 1, 0)
+	cfgNameBox.BackgroundColor3 = Theme.Control
+	cfgNameBox.BorderSizePixel = 0
+	cfgNameBox.Font = Enum.Font.Gotham
+	cfgNameBox.TextSize = 12
+	cfgNameBox.TextColor3 = Theme.White
+	cfgNameBox.PlaceholderColor3 = Theme.Dim
+	cfgNameBox.TextXAlignment = Enum.TextXAlignment.Left
+	cfgNameBox.ClearTextOnFocus = false
+	cfgNameBox.Text = ""
+	cfgNameBox.ZIndex = 127
+	cfgNameBox.Parent = cfgInputRow
+	Instance.new("UICorner", cfgNameBox).CornerRadius = UDim.new(0, 5)
+	Instance.new("UIStroke", cfgNameBox).Color = Color3.fromRGB(45, 45, 50)
+	local cfgBoxPad = Instance.new("UIPadding", cfgNameBox)
+	cfgBoxPad.PaddingLeft = UDim.new(0, 8)
+	onLangChange(function() cfgNameBox.PlaceholderText = T("cfg_placeholder") end)
+
+	local cfgSaveBtn = Instance.new("TextButton")
+	cfgSaveBtn.Size = UDim2.new(0.36, 0, 1, 0)
+	cfgSaveBtn.Position = UDim2.new(0.64, 0, 0, 0)
+	cfgSaveBtn.BackgroundColor3 = Color3.fromRGB(40, 130, 75)
+	cfgSaveBtn.BorderSizePixel = 0
+	cfgSaveBtn.Font = Enum.Font.GothamBold
+	cfgSaveBtn.TextSize = 11
+	cfgSaveBtn.TextColor3 = Theme.White
+	cfgSaveBtn.ZIndex = 127
+	cfgSaveBtn.Parent = cfgInputRow
+	Instance.new("UICorner", cfgSaveBtn).CornerRadius = UDim.new(0, 5)
+	onLangChange(function() cfgSaveBtn.Text = T("cfg_save") end)
+
+	local cfgStatusLbl = Instance.new("TextLabel")
+	cfgStatusLbl.Size = UDim2.new(1, -16, 0, 16)
+	cfgStatusLbl.Position = UDim2.fromOffset(8, 70)
+	cfgStatusLbl.BackgroundTransparency = 1
+	cfgStatusLbl.Font = Enum.Font.Gotham
+	cfgStatusLbl.TextSize = 11
+	cfgStatusLbl.TextXAlignment = Enum.TextXAlignment.Left
+	cfgStatusLbl.TextColor3 = Color3.fromRGB(165, 210, 255)
+	cfgStatusLbl.Text = ""
+	cfgStatusLbl.ZIndex = 126
+	cfgStatusLbl.Parent = cfgWin
+
+	local cfgListScroll = Instance.new("ScrollingFrame")
+	cfgListScroll.Size = UDim2.new(1, -16, 1, -96)
+	cfgListScroll.Position = UDim2.fromOffset(8, 88)
+	cfgListScroll.BackgroundColor3 = Theme.Child
+	cfgListScroll.BorderSizePixel = 0
+	cfgListScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	cfgListScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	cfgListScroll.ScrollBarThickness = 3
+	cfgListScroll.ZIndex = 126
+	cfgListScroll.Parent = cfgWin
+	Instance.new("UICorner", cfgListScroll).CornerRadius = UDim.new(0, 6)
+	Instance.new("UIStroke", cfgListScroll).Color = Color3.fromRGB(32, 32, 36)
+
+	local cfgListPad = Instance.new("UIPadding", cfgListScroll)
+	cfgListPad.PaddingTop = UDim.new(0, 6)
+	cfgListPad.PaddingBottom = UDim.new(0, 6)
+	cfgListPad.PaddingLeft = UDim.new(0, 6)
+	cfgListPad.PaddingRight = UDim.new(0, 6)
+
+	local cfgListLayout = Instance.new("UIListLayout", cfgListScroll)
+	cfgListLayout.Padding = UDim.new(0, 5)
+	cfgListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+
+	local function listSavedConfigs()
+		local names = {}
+		if not ensureCfgDir() then return names end
+		local okL, files = pcall(listfiles, CFG_DIR)
+		if not okL or type(files) ~= "table" then return names end
+		for _, fullPath in ipairs(files) do
+			local fname = tostring(fullPath):match("([^/\\]+)$")
+			if fname and fname:sub(-5) == ".json" then
+				table.insert(names, fname:sub(1, -6))
+			end
+		end
+		table.sort(names)
+		return names
+	end
+
+	local function refreshConfigList()
+		for _, ch in ipairs(cfgListScroll:GetChildren()) do
+			if ch:IsA("Frame") or ch:IsA("TextLabel") then ch:Destroy() end
+		end
+
+		if not hasFS then
+			local empty = Instance.new("TextLabel")
+			empty.Size = UDim2.new(1, 0, 0, 28)
+			empty.BackgroundTransparency = 1
+			empty.Font = Enum.Font.Gotham
+			empty.TextSize = 11
+			empty.TextColor3 = Theme.Red
+			empty.TextWrapped = true
+			empty.Text = T("cfg_nofs")
+			empty.ZIndex = 127
+			empty.Parent = cfgListScroll
+			return
+		end
+
+		local names = listSavedConfigs()
+		local autoName = getAutoLoadName()
+
+		if #names == 0 then
+			local empty = Instance.new("TextLabel")
+			empty.Size = UDim2.new(1, 0, 0, 28)
+			empty.BackgroundTransparency = 1
+			empty.Font = Enum.Font.Gotham
+			empty.TextSize = 11
+			empty.TextColor3 = Theme.Dim
+			empty.Text = T("cfg_empty")
+			empty.ZIndex = 127
+			empty.Parent = cfgListScroll
+			return
+		end
+
+		for idx, cfgName in ipairs(names) do
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, 0, 0, 28)
+			row.BackgroundColor3 = Theme.Control
+			row.BorderSizePixel = 0
+			row.LayoutOrder = idx
+			row.ZIndex = 127
+			row.Parent = cfgListScroll
+			Instance.new("UICorner", row).CornerRadius = UDim.new(0, 5)
+
+			local isAuto = (autoName == cfgName)
+			local nl = Instance.new("TextLabel")
+			nl.Size = UDim2.new(1, -138, 1, 0)
+			nl.Position = UDim2.fromOffset(8, 0)
+			nl.BackgroundTransparency = 1
+			nl.Font = Enum.Font.GothamBold
+			nl.TextSize = 11
+			nl.TextXAlignment = Enum.TextXAlignment.Left
+			nl.TextTruncate = Enum.TextTruncate.AtEnd
+			nl.TextColor3 = isAuto and Theme.Amber or Theme.White
+			nl.Text = (isAuto and "★ " or "") .. cfgName
+			nl.ZIndex = 128
+			nl.Parent = row
+
+			local function mkRowBtn(txt, rightOff, w, bg)
+				local b = Instance.new("TextButton")
+				b.Size = UDim2.fromOffset(w, 22)
+				b.Position = UDim2.new(1, -rightOff, 0.5, -11)
+				b.BackgroundColor3 = bg
+				b.BorderSizePixel = 0
+				b.Font = Enum.Font.GothamBold
+				b.TextSize = 10
+				b.TextColor3 = Theme.White
+				b.Text = txt
+				b.ZIndex = 128
+				b.Parent = row
+				Instance.new("UICorner", b).CornerRadius = UDim.new(0, 4)
+				return b
+			end
+
+			local bLoad = mkRowBtn(T("cfg_load"), 130, 58, Color3.fromRGB(45, 100, 175))
+			local bAuto = mkRowBtn("★", 68, 24, isAuto and Color3.fromRGB(185, 130, 30) or Color3.fromRGB(45, 45, 52))
+			local bDel = mkRowBtn(T("cfg_del"), 40, 36, Color3.fromRGB(130, 40, 40))
+
+			bLoad.MouseButton1Click:Connect(function()
+				local path = CFG_DIR .. "/" .. cfgName .. ".json"
+				local okR, raw = pcall(readfile, path)
+				if okR and applyLoadedConfig(raw) then
+					cfgNameBox.Text = cfgName
+					cfgStatusLbl.Text = T("cfg_loaded") .. cfgName
+				end
+			end)
+
+			bAuto.MouseButton1Click:Connect(function()
+				ensureCfgDir()
+				if getAutoLoadName() == cfgName then
+					if delfile then pcall(delfile, AUTOLOAD_FILE) else pcall(writefile, AUTOLOAD_FILE, "") end
+					cfgStatusLbl.Text = T("cfg_auto_off")
+				else
+					pcall(writefile, AUTOLOAD_FILE, cfgName)
+					cfgStatusLbl.Text = T("cfg_auto_on") .. cfgName
+				end
+				refreshConfigList()
+			end)
+
+			bDel.MouseButton1Click:Connect(function()
+				local path = CFG_DIR .. "/" .. cfgName .. ".json"
+				if delfile then pcall(delfile, path) end
+				if getAutoLoadName() == cfgName then
+					if delfile then pcall(delfile, AUTOLOAD_FILE) else pcall(writefile, AUTOLOAD_FILE, "") end
+				end
+				cfgStatusLbl.Text = T("cfg_deleted") .. cfgName
+				refreshConfigList()
+			end)
+		end
+	end
+
+	addConn(cfgSaveBtn.MouseButton1Click:Connect(function()
+		if not ensureCfgDir() then
+			cfgStatusLbl.Text = T("cfg_nofs")
+			return
+		end
+		local name = sanitizeCfgName(cfgNameBox.Text)
+		if name == "" then name = "default" end
+		local okW = pcall(writefile, CFG_DIR .. "/" .. name .. ".json", serializeCurrentConfig())
+		if okW then
+			cfgNameBox.Text = name
+			cfgStatusLbl.Text = T("cfg_saved") .. name
+			refreshConfigList()
+		end
+	end))
+
+	addConn(cfgCloseBtn.MouseButton1Click:Connect(function()
+		cfgWin.Visible = false
+	end))
+
+	onLangChange(function()
+		if cfgWin.Visible then refreshConfigList() end
+	end)
+
+	-- Автозагрузка выбранного сетапа при старте скрипта
+	task.defer(function()
+		local auto = getAutoLoadName()
+		if auto and auto ~= "" then
+			local path = CFG_DIR .. "/" .. auto .. ".json"
+			local okE, ex = pcall(isfile, path)
+			if okE and ex then
+				local okR, raw = pcall(readfile, path)
+				if okR and raw then
+					applyLoadedConfig(raw)
+					print("[CS GUI v7] Auto-loaded config:", auto)
+				end
+			end
+		end
+	end)
+
 	local gUi = UI.MakeGroupbox(miscR, "grp_interface")
-	UI.MakeKeybind(gUi, "opt_menukey", Config.menuKey, function(key) Config.menuKey = key end)
-	UI.MakeCheck(gUi, "opt_mobilebtn", Config.showMobileBtn, function(v)
+	bindControl("menuKey", UI.MakeKeybind(gUi, "opt_menukey", Config.menuKey, function(key) Config.menuKey = key end))
+	bindControl("showMobileBtn", UI.MakeCheck(gUi, "opt_mobilebtn", Config.showMobileBtn, function(v)
 		Config.showMobileBtn = v
 		toggleButton.Visible = v
+	end))
+	UI.MakeActionButton(gUi, "opt_configs", Color3.fromRGB(50, 125, 95), function()
+		cfgWin.Visible = not cfgWin.Visible
+		if cfgWin.Visible then refreshConfigList() end
 	end)
 	UI.MakeActionButton(gUi, "opt_scanner", Color3.fromRGB(45, 95, 165), function()
 		scanWin.Visible = not scanWin.Visible
-		if scanWin.Visible then
-			scanSetCompact(false)
-		end
+		if scanWin.Visible then scanSetCompact(false) end
 	end)
 	UI.MakeActionButton(gUi, "opt_unload", Color3.fromRGB(115, 35, 35), function()
 		scanLive = false
@@ -3916,8 +4510,8 @@ do
 		valLbl.Parent = badge
 	end
 
-	makeMetaBadge("cred_for", "9icon", 1)
-	makeMetaBadge("cred_by", "@buaag", 2)
+	makeMetaBadge("cred_for", "9icon & @buaag", 1)
+	makeMetaBadge("cred_by", "9icon & @buaag", 2)
 
 	local sep = Instance.new("Frame")
 	sep.Size = UDim2.new(1, 0, 0, 1)
@@ -4046,6 +4640,8 @@ makeDraggable(main, nil)
 makeDraggable(tabletFrame, nil)
 local embeddedScanWin = screenGui:FindFirstChild("EmbeddedScanner")
 if embeddedScanWin then makeDraggable(embeddedScanWin, nil) end
+local cfgWinObj = screenGui:FindFirstChild("ConfigWindow")
+if cfgWinObj then makeDraggable(cfgWinObj, nil) end
 
 -- === ПОЛНАЯ ОЧИСТКА ===
 _G.__CsGuiCleanup = function()
@@ -4083,4 +4679,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v6] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v7] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
