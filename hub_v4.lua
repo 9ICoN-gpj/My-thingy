@@ -115,6 +115,7 @@ local LangData = {
 		opt_fps = "Бустер FPS (Low)",
 		opt_menukey = "Клавиша меню",
 		opt_mobilebtn = "Кнопка CS на экране",
+		opt_scanner = "Встроенный сканер",
 		opt_unload = "Выгрузить скрипт",
 
 		lbl_none = "Нет",
@@ -221,6 +222,7 @@ local LangData = {
 		opt_fps = "FPS Booster (Low)",
 		opt_menukey = "Menu Hotkey",
 		opt_mobilebtn = "On-Screen CS Button",
+		opt_scanner = "Built-in Scanner",
 		opt_unload = "Unload Script",
 
 		lbl_none = "None",
@@ -327,6 +329,7 @@ local LangData = {
 		opt_fps = "Бустер FPS (Low)",
 		opt_menukey = "Клавіша меню",
 		opt_mobilebtn = "Кнопка CS на екрані",
+		opt_scanner = "Вбудований сканер",
 		opt_unload = "Вивантажити скрипт",
 
 		lbl_none = "Нічого",
@@ -644,42 +647,87 @@ local function isRealPlayerCharacter(model)
 	return false
 end
 
-local function isBanditName(name)
-	local low = string.lower(name)
-	return string.find(low, "bandit", 1, true) ~= nil
+local function isBanditModel(model)
+	if not model or not model:IsA("Model") or isRealPlayerCharacter(model) then return false end
+	local low = string.lower(model.Name)
+	if low:find("bandit", 1, true) or low:find("raider", 1, true) or low:find("thug", 1, true) then
+		return true
+	end
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	if hum and hum.DisplayName then
+		local dlow = string.lower(hum.DisplayName)
+		if dlow:find("bandit", 1, true) or dlow:find("raider", 1, true) then
+			return true
+		end
+	end
+	if model:GetAttribute("IsBandit") == true or model:GetAttribute("Bandit") == true then
+		return true
+	end
+	return false
 end
 
 local function isMimicModel(model)
 	if not model or not model:IsA("Model") then return false end
 	if isRealPlayerCharacter(model) then return false end
 	local low = string.lower(model.Name)
-	if low:find("mimic", 1, true) or low:find("doppel", 1, true) or low:find("clone", 1, true) or low:find("skinwalker", 1, true) then
+	if low:find("mimic", 1, true) or low:find("doppel", 1, true) or low:find("clone", 1, true)
+		or low:find("skinwalker", 1, true) or low:find("fake", 1, true) or low:find("impostor", 1, true) then
 		return true
 	end
 	if model:GetAttribute("IsMimic") == true or model:GetAttribute("Mimic") == true then
 		return true
 	end
-	-- Если модель в Workspace.Characters носит имя одного из игроков, но не является его реальным персонажем
+	local hum = model:FindFirstChildOfClass("Humanoid")
+	local disp = hum and hum.DisplayName or ""
 	for _, p in ipairs(Players:GetPlayers()) do
-		if model.Name == p.Name or model.Name == p.DisplayName then
+		if model.Name == p.Name or model.Name == p.DisplayName or (disp ~= "" and (disp == p.Name or disp == p.DisplayName)) then
 			return true
 		end
 	end
 	return false
 end
 
+local function collectNpcModels()
+	local models = {}
+	local seen = {}
+	local function scanContainer(container, deep)
+		if not container then return end
+		local list = deep and container:GetDescendants() or container:GetChildren()
+		for _, ch in ipairs(list) do
+			if ch:IsA("Model") and not seen[ch] and not isRealPlayerCharacter(ch) then
+				if ch:FindFirstChildOfClass("Humanoid") or ch:FindFirstChild("HumanoidRootPart") then
+					seen[ch] = true
+					table.insert(models, ch)
+				end
+			end
+		end
+	end
+
+	scanContainer(Workspace:FindFirstChild("Characters"), true)
+	scanContainer(Workspace:FindFirstChild("NPCs"), true)
+	scanContainer(Workspace:FindFirstChild("Enemies"), true)
+	scanContainer(Workspace:FindFirstChild("Entities"), true)
+	scanContainer(Workspace, false)
+	return models
+end
+
 local function getCharacterTargets(name)
 	local chars = Workspace:FindFirstChild("Characters")
-	if not chars then return {} end
 	local out = {}
-	for _, ch in ipairs(chars:GetChildren()) do
-		if ch.Name == name then
-			if ch:IsA("Model") or ch:IsA("BasePart") then
-				table.insert(out, ch)
-			else
-				for _, sub in ipairs(ch:GetChildren()) do
-					if sub:IsA("Model") or sub:IsA("BasePart") then
-						table.insert(out, sub)
+	local seen = {}
+	local pools = chars and { chars, Workspace } or { Workspace }
+	for _, pool in ipairs(pools) do
+		for _, ch in ipairs(pool:GetChildren()) do
+			if ch.Name == name and not seen[ch] then
+				if ch:IsA("Model") or ch:IsA("BasePart") then
+					seen[ch] = true
+					table.insert(out, ch)
+				else
+					for _, sub in ipairs(ch:GetChildren()) do
+						if (sub:IsA("Model") or sub:IsA("BasePart")) and not seen[sub] then
+							seen[sub] = true
+							table.insert(out, sub)
+						end
 					end
 				end
 			end
@@ -689,12 +737,10 @@ local function getCharacterTargets(name)
 end
 
 local function getBanditTargets()
-	local chars = Workspace:FindFirstChild("Characters")
-	if not chars then return {} end
 	local out = {}
-	for _, ch in ipairs(chars:GetChildren()) do
-		if ch:IsA("Model") and isBanditName(ch.Name) and not isRealPlayerCharacter(ch) then
-			table.insert(out, ch)
+	for _, m in ipairs(collectNpcModels()) do
+		if isBanditModel(m) then
+			table.insert(out, m)
 		end
 	end
 	return out
@@ -702,33 +748,36 @@ end
 
 local function getMimicTargets()
 	local out = {}
-	local seen = {}
-	local chars = Workspace:FindFirstChild("Characters")
-	local pools = chars and { chars, Workspace } or { Workspace }
-	for _, pool in ipairs(pools) do
-		for _, ch in ipairs(pool:GetChildren()) do
-			if not seen[ch] and isMimicModel(ch) then
-				seen[ch] = true
-				table.insert(out, ch)
-			end
+	for _, m in ipairs(collectNpcModels()) do
+		if isMimicModel(m) then
+			table.insert(out, m)
 		end
 	end
 	return out
 end
 
 local function getRareTargets()
-	local chars = Workspace:FindFirstChild("Characters")
-	if not chars then return {} end
 	local out = {}
-	for _, ch in ipairs(chars:GetChildren()) do
-		if ch:IsA("Model")
-			and ch.Name ~= "Monster"
-			and ch.Name ~= "Dealer"
-			and not isBanditName(ch.Name)
-			and not isRealPlayerCharacter(ch)
-			and not isMimicModel(ch)
-			and (ch:FindFirstChildOfClass("Humanoid") or ch:FindFirstChild("HumanoidRootPart")) then
-			table.insert(out, ch)
+	for _, m in ipairs(collectNpcModels()) do
+		if m.Name ~= "Monster"
+			and m.Name ~= "Dealer"
+			and not isBanditModel(m)
+			and not isMimicModel(m) then
+			table.insert(out, m)
+		end
+	end
+	-- Также ищем модели редкого существа без Humanoid (например, в CurrentCamera или Workspace)
+	local curCam = Workspace.CurrentCamera
+	for _, pool in ipairs(curCam and { Workspace, curCam } or { Workspace }) do
+		for _, ch in ipairs(pool:GetChildren()) do
+			if ch:IsA("Model") and not isRealPlayerCharacter(ch) then
+				local low = string.lower(ch.Name)
+				if low:find("eye", 1, true) or low:find("stare", 1, true) or low:find("watch", 1, true)
+					or low:find("stalk", 1, true) or low:find("phantom", 1, true) or low:find("entity", 1, true)
+					or low:find("shadow", 1, true) or low:find("halluc", 1, true) then
+					table.insert(out, ch)
+				end
+			end
 		end
 	end
 	return out
@@ -2269,6 +2318,46 @@ ESP.mimics = createEntityEsp({
 })
 
 local alertedRare = setmetatable({}, { __mode = "k" })
+local lastRareGuiAlert = 0
+
+local function checkRareGuiText(txt)
+	if not (Config.espEnabled and Config.rareEnabled and Config.rareAlert) then return end
+	if type(txt) ~= "string" or txt == "" then return end
+	local low = string.lower(txt)
+	if low:find("close your eyes", 1, true) or low:find("do not look", 1, true)
+		or low:find("turn away", 1, true) or low:find("don't stare", 1, true) or low:find("dont stare", 1, true) then
+		local now = os.clock()
+		if (now - lastRareGuiAlert) > 12 then
+			lastRareGuiAlert = now
+			showRareAlert(txt)
+		end
+	end
+end
+
+if localPlayer then
+	task.spawn(function()
+		local pg = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui", 5)
+		if not pg then return end
+		local function watchRareLbl(d)
+			if d:IsA("TextLabel") then
+				checkRareGuiText(d.Text)
+				addConn(d:GetPropertyChangedSignal("Text"):Connect(function()
+					checkRareGuiText(d.Text)
+				end))
+				addConn(d:GetPropertyChangedSignal("Visible"):Connect(function()
+					if d.Visible then checkRareGuiText(d.Text) end
+				end))
+			end
+		end
+		for _, d in ipairs(pg:GetDescendants()) do watchRareLbl(d) end
+		addConn(pg.DescendantAdded:Connect(function(d)
+			task.defer(function()
+				if d and d.Parent then watchRareLbl(d) end
+			end)
+		end))
+	end)
+end
+
 ESP.rare = createEntityEsp({
 	getLabel = function(target) return T("esp_rare") .. ": " .. target.Name end,
 	getColors = function() return Color3.fromRGB(255, 235, 70), Color3.fromRGB(255, 120, 220) end,
@@ -3311,13 +3400,359 @@ do
 	local gPerf = UI.MakeGroupbox(miscR, "grp_perf")
 	UI.MakeCheck(gPerf, "opt_fps", false, function(v) setFpsBooster(v) end)
 
+	-- === ВСТРОЕННЫЙ СКАНЕР (РАБОТАЕТ ВНУТРИ ОСНОВНОГО ХАБА, ОТДЕЛЬНЫЙ ФАЙЛ НЕ НУЖЕН) ===
+	local scanWin = Instance.new("Frame")
+	scanWin.Name = "EmbeddedScanner"
+	scanWin.Size = UDim2.fromOffset(440, 290)
+	scanWin.AnchorPoint = Vector2.new(0.5, 0)
+	scanWin.Position = UDim2.new(0.5, 0, 0, 70)
+	scanWin.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
+	scanWin.BorderSizePixel = 0
+	scanWin.Active = true
+	scanWin.Visible = false
+	scanWin.ZIndex = 130
+	scanWin.Parent = screenGui
+	Instance.new("UICorner", scanWin).CornerRadius = UDim.new(0, 8)
+	local swStroke = Instance.new("UIStroke", scanWin)
+	swStroke.Color = Theme.White
+	swStroke.Thickness = 1.2
+
+	local swTop = Instance.new("Frame")
+	swTop.Size = UDim2.new(1, -16, 0, 28)
+	swTop.Position = UDim2.fromOffset(8, 8)
+	swTop.BackgroundTransparency = 1
+	swTop.ZIndex = 131
+	swTop.Parent = scanWin
+
+	local function mkScanBtn(txt, x, w, col)
+		local b = Instance.new("TextButton")
+		b.Size = UDim2.new(w, -4, 1, 0)
+		b.Position = UDim2.new(x, 0, 0, 0)
+		b.BackgroundColor3 = col
+		b.BorderSizePixel = 0
+		b.Text = txt
+		b.TextColor3 = Theme.White
+		b.Font = Enum.Font.GothamBold
+		b.TextSize = 11
+		b.ZIndex = 132
+		b.Parent = swTop
+		Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
+		return b
+	end
+
+	local swBtnLive = mkScanBtn("START LIVE", 0, 0.27, Color3.fromRGB(40, 140, 75))
+	local swBtnCopy = mkScanBtn("COPY LOG", 0.28, 0.27, Color3.fromRGB(45, 110, 200))
+	local swBtnScan = mkScanBtn("SCAN NOW", 0.56, 0.22, Color3.fromRGB(65, 65, 80))
+	local swBtnMin = mkScanBtn("_", 0.79, 0.10, Color3.fromRGB(50, 50, 60))
+	local swBtnClose = mkScanBtn("X", 0.90, 0.10, Color3.fromRGB(150, 45, 45))
+
+	local swStatus = Instance.new("TextLabel")
+	swStatus.Size = UDim2.new(1, -16, 0, 18)
+	swStatus.Position = UDim2.fromOffset(8, 40)
+	swStatus.BackgroundTransparency = 1
+	swStatus.Font = Enum.Font.Gotham
+	swStatus.TextSize = 11
+	swStatus.TextXAlignment = Enum.TextXAlignment.Left
+	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
+	swStatus.Text = "Press SCAN NOW (with Map [M] open!) or START LIVE before fight."
+	swStatus.ZIndex = 131
+	swStatus.Parent = scanWin
+
+	local swScroll = Instance.new("ScrollingFrame")
+	swScroll.Size = UDim2.new(1, -16, 1, -68)
+	swScroll.Position = UDim2.fromOffset(8, 60)
+	swScroll.BackgroundColor3 = Color3.fromRGB(9, 9, 13)
+	swScroll.BorderSizePixel = 0
+	swScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+	swScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	swScroll.ScrollBarThickness = 4
+	swScroll.ZIndex = 131
+	swScroll.Parent = scanWin
+
+	local swBox = Instance.new("TextBox")
+	swBox.Size = UDim2.new(1, -8, 0, 0)
+	swBox.Position = UDim2.fromOffset(4, 4)
+	swBox.AutomaticSize = Enum.AutomaticSize.Y
+	swBox.BackgroundTransparency = 1
+	swBox.TextColor3 = Color3.fromRGB(220, 220, 225)
+	swBox.Font = Enum.Font.Code
+	swBox.TextSize = 11
+	swBox.TextXAlignment = Enum.TextXAlignment.Left
+	swBox.TextYAlignment = Enum.TextYAlignment.Top
+	swBox.TextWrapped = true
+	swBox.MultiLine = true
+	swBox.ClearTextOnFocus = false
+	swBox.TextEditable = false
+	swBox.Text = ""
+	swBox.ZIndex = 132
+	swBox.Parent = swScroll
+
+	local scanLogs = {}
+	local scanConns = {}
+	local scanLive = false
+	local scanCompact = false
+
+	local function scanFmtAttrs(inst)
+		local ok, a = pcall(function() return inst:GetAttributes() end)
+		if not ok or not a then return "" end
+		local t = {}
+		for k, v in pairs(a) do table.insert(t, tostring(k) .. "=" .. tostring(v)) end
+		return #t > 0 and (" {" .. table.concat(t, ", ") .. "}") or ""
+	end
+
+	local function scanRefreshBox()
+		local full = table.concat(scanLogs, "\n")
+		swBox.Text = #full > 14000 and ("...(top trimmed, full in clipboard)...\n" .. string.sub(full, -13500)) or full
+	end
+
+	local function scanLog(s)
+		table.insert(scanLogs, s)
+		if not scanLive or (#scanLogs % 4 == 0) then scanRefreshBox() end
+	end
+
+	local function scanClearConns()
+		for _, c in ipairs(scanConns) do pcall(function() c:Disconnect() end) end
+		table.clear(scanConns)
+	end
+
+	local function scanSetCompact(c)
+		scanCompact = c == true
+		if scanCompact then
+			scanWin.Size = UDim2.fromOffset(390, 66)
+			swScroll.Visible = false
+		else
+			scanWin.Size = UDim2.fromOffset(440, 290)
+			swScroll.Visible = true
+		end
+	end
+
+	local function runEmbeddedScan()
+		scanLog("=== 1. REMOTES (RS) ===")
+		pcall(function()
+			for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+				if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+					scanLog("  " .. d:GetFullName() .. " [" .. d.ClassName .. "]")
+				end
+			end
+		end)
+
+		scanLog("\n=== 2. WORKSPACE TOP + CHARACTERS + NPCS ===")
+		pcall(function()
+			for _, ch in ipairs(Workspace:GetChildren()) do
+				if not isRealPlayerCharacter(ch) and ch.Name ~= "Camera" then
+					scanLog("  WS." .. ch.Name .. " [" .. ch.ClassName .. "] (" .. #ch:GetChildren() .. ")" .. scanFmtAttrs(ch))
+				end
+			end
+			local chars = Workspace:FindFirstChild("Characters")
+			if chars then
+				scanLog("-- Characters (" .. #chars:GetChildren() .. ") --")
+				for _, ch in ipairs(chars:GetChildren()) do
+					local isP = isRealPlayerCharacter(ch) and "PLAYER" or "NPC"
+					scanLog("  " .. ch.Name .. " [" .. ch.ClassName .. "] (" .. isP .. ")" .. scanFmtAttrs(ch))
+				end
+			end
+		end)
+
+		scanLog("\n=== 3. MAP MODE & MARKERS (PRESS [M] BEFORE SCAN!) ===")
+		pcall(function()
+			local cnt = 0
+			for _, d in ipairs(Workspace:GetDescendants()) do
+				if d:IsA("BillboardGui") and d.Name ~= "LootEsp" and d.Parent ~= screenGui then
+					cnt = cnt + 1
+					if cnt <= 30 then
+						local texts = {}
+						for _, t in ipairs(d:GetDescendants()) do
+							if t:IsA("TextLabel") and t.Text ~= "" then table.insert(texts, t.Text) end
+						end
+						scanLog("  WS_BB: " .. d:GetFullName() .. " [" .. table.concat(texts, " | ") .. "]")
+					end
+				end
+			end
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then
+				local pCnt = 0
+				for _, d in ipairs(pg:GetDescendants()) do
+					local ln = string.lower(d.Name)
+					if ln:find("map") or ln:find("marker") or ln:find("waypoint") or ln:find("mouse") or ln:find("mmb")
+						or ln:find("parry") or ln:find("glory") or ln:find("eye") or ln:find("stare") or ln:find("stam") or ln:find("prompt") then
+						pCnt = pCnt + 1
+						if pCnt <= 40 then
+							local vis = d:IsA("GuiObject") and (" Vis=" .. tostring(d.Visible)) or ""
+							scanLog("  PG: " .. d:GetFullName() .. " [" .. d.ClassName .. "]" .. vis)
+						end
+					end
+				end
+			end
+		end)
+
+		scanLog("\n=== 4. SCRAP & LINEPROMPTS ===")
+		pcall(function()
+			local sf = getScrapFolder()
+			local first = sf and sf:GetChildren()[1]
+			if first then
+				scanLog("  FirstScrap: " .. first.Name .. scanFmtAttrs(first))
+				for _, d in ipairs(first:GetDescendants()) do
+					local ex = d:IsA("ValueBase") and ("=" .. tostring(d.Value)) or ""
+					scanLog("    - " .. d.Name .. " [" .. d.ClassName .. "]" .. ex .. scanFmtAttrs(d))
+				end
+			end
+		end)
+
+		scanRefreshBox()
+
+		if getgc then
+			task.spawn(function()
+				local okGc, gc = pcall(getgc, true)
+				if not okGc or type(gc) ~= "table" then return end
+				local found = 0
+				scanLog("\n=== 5. STAMINA / JUMP / PARRY / MAP TABLES ===")
+				for i, v in ipairs(gc) do
+					if i % 2500 == 0 then task.wait() end
+					if type(v) == "table" then
+						local hit = false
+						pcall(function()
+							for k, val in pairs(v) do
+								if type(k) == "string" then
+									local lk = string.lower(k)
+									if (lk:find("stam") or lk:find("jump") or lk:find("parry") or lk:find("glory") or lk:find("mapmode"))
+										and (type(val) == "number" or type(val) == "boolean" or type(val) == "function") then
+										hit = true
+										break
+									end
+								end
+							end
+						end)
+						if hit then
+							found = found + 1
+							if found <= 25 then
+								local keys = {}
+								pcall(function()
+									for kk, vv in pairs(v) do
+										local tv = type(vv)
+										local s = (tv == "number" or tv == "boolean" or tv == "string") and tostring(vv) or tv
+										table.insert(keys, tostring(kk) .. "=" .. s)
+										if #keys >= 8 then break end
+									end
+								end)
+								scanLog("  GC: {" .. table.concat(keys, ", ") .. "}")
+							end
+						end
+					end
+				end
+				scanRefreshBox()
+				swStatus.Text = "Scan done! Lines: " .. tostring(#scanLogs) .. " (press COPY LOG)"
+			end)
+		end
+	end
+
+	local function hookScanModel(m)
+		local hum = m:FindFirstChildOfClass("Humanoid")
+		local anim = hum and hum:FindFirstChildOfClass("Animator")
+		if anim then
+			table.insert(scanConns, anim.AnimationPlayed:Connect(function(tr)
+				if not scanLive then return end
+				local pPos = getPlayerPos()
+				local mp = getAnyPart(m)
+				local dist = (pPos and mp) and math.floor((pPos - mp.Position).Magnitude) or -1
+				local aid = tr.Animation and tr.Animation.AnimationId or "?"
+				local anm = tr.Animation and tr.Animation.Name or tr.Name
+				scanLog(string.format("[%.1f] ANIM %s d=%dm id=%s name=%s p=%s", os.clock() % 1000, m.Name, dist, aid, anm, tostring(tr.Priority)))
+			end))
+		end
+	end
+
+	addConn(swBtnScan.MouseButton1Click:Connect(function()
+		scanLive = false
+		scanClearConns()
+		table.clear(scanLogs)
+		scanSetCompact(false)
+		swStatus.Text = "Scanning..."
+		task.spawn(runEmbeddedScan)
+	end))
+
+	addConn(swBtnLive.MouseButton1Click:Connect(function()
+		scanClearConns()
+		table.clear(scanLogs)
+		scanLive = true
+		scanSetCompact(true)
+		setMenuOpen(false)
+		swStatus.Text = "LIVE ON! Fight/Parry/Open Map, then press COPY LOG."
+		task.spawn(runEmbeddedScan)
+
+		local chars = Workspace:FindFirstChild("Characters")
+		if chars then
+			for _, ch in ipairs(chars:GetChildren()) do
+				if ch:IsA("Model") and not isRealPlayerCharacter(ch) then hookScanModel(ch) end
+			end
+			table.insert(scanConns, chars.ChildAdded:Connect(function(ch)
+				if not scanLive then return end
+				scanLog(string.format("[%.1f] SPAWN_CHAR: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, scanFmtAttrs(ch)))
+				task.delay(0.2, function() if scanLive and ch.Parent and ch:IsA("Model") then hookScanModel(ch) end end)
+			end))
+		end
+		table.insert(scanConns, Workspace.ChildAdded:Connect(function(ch)
+			if scanLive and ch:IsA("Model") and not isRealPlayerCharacter(ch) then
+				scanLog(string.format("[%.1f] SPAWN_WS: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, scanFmtAttrs(ch)))
+			end
+		end))
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			table.insert(scanConns, pg.DescendantAdded:Connect(function(d)
+				if not scanLive then return end
+				if d:IsA("TextLabel") then
+					task.defer(function()
+						if d.Parent and d.Text ~= "" then
+							scanLog(string.format("[%.1f] UI_TXT: %s = %s", os.clock() % 1000, d.Name, string.sub(d.Text, 1, 50)))
+						end
+					end)
+				elseif d:IsA("ImageLabel") then
+					local ln = string.lower(d.Name)
+					if ln:find("mouse") or ln:find("mmb") or ln:find("parry") or ln:find("eye") or ln:find("glory") then
+						scanLog(string.format("[%.1f] UI_IMG: %s img=%s", os.clock() % 1000, d:GetFullName(), d.Image))
+					end
+				end
+			end))
+		end
+	end))
+
+	addConn(swBtnMin.MouseButton1Click:Connect(function() scanSetCompact(not scanCompact) end))
+
+	addConn(swBtnCopy.MouseButton1Click:Connect(function()
+		scanLive = false
+		scanClearConns()
+		scanSetCompact(false)
+		scanRefreshBox()
+		local full = table.concat(scanLogs, "\n")
+		local copied = false
+		local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+		if clip then copied = pcall(clip, full) end
+		local saved = false
+		if writefile then saved = pcall(writefile, "cs_combat_log.txt", full) end
+		swStatus.Text = string.format("Lines: %d | Clip: %s | File: %s",
+			#scanLogs, copied and "OK" or "select text", saved and "OK" or "no")
+	end))
+
+	addConn(swBtnClose.MouseButton1Click:Connect(function()
+		scanLive = false
+		scanClearConns()
+		scanWin.Visible = false
+	end))
+
 	local gUi = UI.MakeGroupbox(miscR, "grp_interface")
 	UI.MakeKeybind(gUi, "opt_menukey", Config.menuKey, function(key) Config.menuKey = key end)
 	UI.MakeCheck(gUi, "opt_mobilebtn", Config.showMobileBtn, function(v)
 		Config.showMobileBtn = v
 		toggleButton.Visible = v
 	end)
+	UI.MakeActionButton(gUi, "opt_scanner", Color3.fromRGB(45, 95, 165), function()
+		scanWin.Visible = not scanWin.Visible
+		if scanWin.Visible then
+			scanSetCompact(false)
+		end
+	end)
 	UI.MakeActionButton(gUi, "opt_unload", Color3.fromRGB(115, 35, 35), function()
+		scanLive = false
+		scanClearConns()
 		if _G.__CsGuiCleanup then pcall(_G.__CsGuiCleanup) end
 	end)
 end
@@ -3609,6 +4044,8 @@ end
 makeDraggable(toggleButton, function() setMenuOpen(not State.isOpen) end)
 makeDraggable(main, nil)
 makeDraggable(tabletFrame, nil)
+local embeddedScanWin = screenGui:FindFirstChild("EmbeddedScanner")
+if embeddedScanWin then makeDraggable(embeddedScanWin, nil) end
 
 -- === ПОЛНАЯ ОЧИСТКА ===
 _G.__CsGuiCleanup = function()
@@ -3646,4 +4083,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v5] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v6] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
