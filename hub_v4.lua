@@ -823,17 +823,28 @@ local function getVisiblePart(item)
 	if item:IsA("BasePart") then
 		return item.Transparency < 0.99 and item or nil
 	end
-	local preferred = item:FindFirstChild("Main")
-		or item:FindFirstChild("Handle")
-		or item:FindFirstChild("HumanoidRootPart")
+	-- Сначала пробуем видимый Handle/PrimaryPart (Main у Scrap и HumanoidRootPart у мобов всегда Transparency=1!)
+	local preferred = item:FindFirstChild("Handle")
 		or (item:IsA("Model") and item.PrimaryPart)
-	if preferred and preferred:IsA("BasePart") then
-		-- Если главный узел существует, но уже скрыт (лут подобран) — не перебираем десятки MeshPart через GetDescendants
-		return preferred.Transparency < 0.99 and preferred or nil
+		or item:FindFirstChild("Main")
+		or item:FindFirstChild("HumanoidRootPart")
+	if preferred and preferred:IsA("BasePart") and preferred.Transparency < 0.99 then
+		return preferred
 	end
+	-- Быстрый проход по прямым детям (мгновенно находит Scrap [MeshPart] без тяжёлого GetDescendants)
 	for _, ch in ipairs(item:GetChildren()) do
 		if ch:IsA("BasePart") and ch.Transparency < 0.99 then
 			return ch
+		end
+	end
+	-- Запасной проход только по вложенным Model (если предмет сложной структуры в Spawners/Drops)
+	for _, ch in ipairs(item:GetChildren()) do
+		if ch:IsA("Model") then
+			for _, d in ipairs(ch:GetDescendants()) do
+				if d:IsA("BasePart") and d.Transparency < 0.99 then
+					return d
+				end
+			end
 		end
 	end
 	return nil
@@ -2975,10 +2986,10 @@ do
 	end)
 end
 
--- === LIMB HEALTH ALERT HUD (МИГАЮЩАЯ ТРЕВОГА ПРИ < 30% ЗДОРОВЬЯ КОНЕЧНОСТЕЙ) ===
+-- === LIMB HEALTH ALERT HUD (ПРЯМОЕ ЧТЕНИЕ Character.LimbStats: HD/TR/LA/RA/LL/RL — БЕЗ БИНТА И БЕЗ ЛАГОВ) ===
 local limbFrame = Instance.new("Frame")
 limbFrame.Name = "LimbAlertHud"
-limbFrame.Size = UDim2.fromOffset(230, 54)
+limbFrame.Size = UDim2.fromOffset(296, 56)
 limbFrame.AnchorPoint = Vector2.new(0.5, 0)
 limbFrame.Position = UDim2.new(0.5, 0, 0, 62)
 limbFrame.BackgroundColor3 = Color3.fromRGB(22, 12, 15)
@@ -3011,7 +3022,7 @@ limbTitleLbl.Text = ""
 limbTitleLbl.Parent = limbFrame
 
 local limbDetailLbl = Instance.new("TextLabel")
-limbDetailLbl.Size = UDim2.new(1, 0, 0, 20)
+limbDetailLbl.Size = UDim2.new(1, 0, 0, 22)
 limbDetailLbl.Position = UDim2.new(0, 0, 0, 21)
 limbDetailLbl.BackgroundTransparency = 1
 limbDetailLbl.Font = Enum.Font.GothamBold
@@ -3023,187 +3034,53 @@ limbDetailLbl.Text = ""
 limbDetailLbl.Parent = limbFrame
 
 local LimbDefs = {
-	{ id = "Head", lang = "limb_head", parts = { "Head" }, keys = { "head", "headhealth", "headhp" } },
-	{ id = "Torso", lang = "limb_torso", parts = { "Torso", "UpperTorso" }, keys = { "torso", "torsohealth", "chest" } },
-	{ id = "LeftArm", lang = "limb_larm", parts = { "Left Arm", "LeftUpperArm" }, keys = { "left arm", "leftarm", "larm", "leftarmhealth" } },
-	{ id = "RightArm", lang = "limb_rarm", parts = { "Right Arm", "RightUpperArm" }, keys = { "right arm", "rightarm", "rarm", "rightarmhealth" } },
-	{ id = "LeftLeg", lang = "limb_lleg", parts = { "Left Leg", "LeftUpperLeg" }, keys = { "left leg", "leftleg", "lleg", "leftleghealth" } },
-	{ id = "RightLeg", lang = "limb_rleg", parts = { "Right Leg", "RightUpperLeg" }, keys = { "right leg", "rightleg", "rleg", "rightleghealth" } },
+	{ code = "HD", lang = "limb_head", short = "HD", part = "Head" },
+	{ code = "TR", lang = "limb_torso", short = "TR", part = "Torso" },
+	{ code = "LA", lang = "limb_larm", short = "LA", part = "Left Arm" },
+	{ code = "RA", lang = "limb_rarm", short = "RA", part = "Right Arm" },
+	{ code = "LL", lang = "limb_lleg", short = "LL", part = "Left Leg" },
+	{ code = "RL", lang = "limb_rleg", short = "RL", part = "Right Leg" },
 }
-
-local cachedLimbTables = {}
-local lastLimbGcScan = 0
-
-local function scanLimbGcTables()
-	table.clear(cachedLimbTables)
-	if not getgc then return end
-	pcall(function()
-		for _, v in ipairs(getgc(true)) do
-			if type(v) == "table" then
-				local hits = 0
-				for k, val in pairs(v) do
-					if type(k) == "string" and (type(val) == "number" or type(val) == "table") then
-						local lk = string.lower(k)
-						if lk == "head" or lk == "left arm" or lk == "leftarm" or lk == "right arm" or lk == "rightarm"
-							or lk == "left leg" or lk == "leftleg" or lk == "right leg" or lk == "rightleg" or lk == "torso" then
-							hits = hits + 1
-						end
-					end
-				end
-				if hits >= 3 then
-					table.insert(cachedLimbTables, v)
-				end
-			end
-		end
-	end)
-end
-
-local function extractPctFromNum(cur, maxV)
-	if type(cur) ~= "number" then return nil end
-	local mult = (localPlayer and localPlayer:GetAttribute("LimbHealthMultiplier")) or 1
-	local m = (type(maxV) == "number" and maxV > 0) and maxV or (100 * (type(mult) == "number" and mult > 0 and mult or 1))
-	if cur <= 1 and cur >= 0 and (not maxV or maxV <= 1) then
-		return math.clamp(math.floor(cur * 100 + 0.5), 0, 100)
-	end
-	if m < cur then m = math.max(100, cur) end
-	return math.clamp(math.floor((cur / m) * 100 + 0.5), 0, 100)
-end
-
-local function readPartLimbPct(part)
-	if not part then return nil end
-	-- 1. Атрибуты на самой детали конечности
-	local attrs = part:GetAttributes()
-	local cur = attrs.Health or attrs.HP or attrs.LimbHealth or attrs.CurrentHealth or attrs.Durability
-	local maxV = attrs.MaxHealth or attrs.MaxHP or attrs.MaxLimbHealth
-	if type(cur) == "number" then
-		return extractPctFromNum(cur, maxV)
-	end
-	-- 2. NumberValue / IntValue внутри детали
-	local valObj = part:FindFirstChild("Health") or part:FindFirstChild("HP") or part:FindFirstChild("LimbHealth")
-	if valObj and (valObj:IsA("NumberValue") or valObj:IsA("IntValue")) then
-		local maxObj = part:FindFirstChild("MaxHealth") or part:FindFirstChild("MaxHP")
-		return extractPctFromNum(valObj.Value, maxObj and maxObj:IsA("ValueBase") and maxObj.Value or nil)
-	end
-	-- 3. Процент в BillboardGui на конечности (без тяжелого GetDescendants по мешам)
-	for _, ch in ipairs(part:GetChildren()) do
-		if ch:IsA("BillboardGui") or ch:IsA("SurfaceGui") then
-			local lbl = ch:FindFirstChildWhichIsA("TextLabel", true)
-			if lbl and lbl.Text ~= "" then
-				local num = tonumber(lbl.Text:match("(%d+)%%"))
-				if num then return math.clamp(num, 0, 100) end
-			end
-		end
-	end
-	return nil
-end
 
 local function readAllLimbsHealth()
 	local char, _, hum = getPlayerRoot()
 	if not char or not hum or hum.Health <= 0 then return nil, false end
 
+	local limbStats = char:FindFirstChild("LimbStats")
+	local mult = (localPlayer and localPlayer:GetAttribute("LimbHealthMultiplier")) or 1
+	local defaultMax = 100 * ((type(mult) == "number" and mult > 0) and mult or 1)
+
 	local results = {}
 	local foundAnyData = false
-	local charAttrs = char:GetAttributes()
-	local extraAttrPools = { charAttrs }
-	if localPlayer then table.insert(extraAttrPools, localPlayer:GetAttributes()) end
-	if hum then table.insert(extraAttrPools, hum:GetAttributes()) end
-	local myStats = getPlayerStatsFolder()
-	if myStats then table.insert(extraAttrPools, myStats:GetAttributes()) end
-
-	-- Подпапки со статами конечностей в персонаже
-	local limbFolders = {}
-	for _, fn in ipairs({ "Limbs", "LimbHealth", "LimbStats", "BodyParts", "Stats" }) do
-		local f = char:FindFirstChild(fn)
-		if f then table.insert(limbFolders, f) end
-	end
 
 	for _, def in ipairs(LimbDefs) do
 		local pct = nil
-		local foundPart = nil
-
-		for _, pn in ipairs(def.parts) do
-			local p = char:FindFirstChild(pn)
-			if p and p:IsA("BasePart") then
-				foundPart = p
-				pct = readPartLimbPct(p)
-				if pct ~= nil then break end
+		if limbStats then
+			local vObj = limbStats:FindFirstChild(def.code)
+			if vObj and (vObj:IsA("NumberValue") or vObj:IsA("IntValue")) then
+				local maxHp = vObj:GetAttribute("MaxHealth")
+				if type(maxHp) ~= "number" or maxHp <= 0 then
+					maxHp = defaultMax
+				end
+				pct = math.clamp(math.floor((vObj.Value / maxHp) * 100 + 0.5), 0, 100)
+				foundAnyData = true
 			end
 		end
-
-		-- Проверяем атрибуты на Character, LocalPlayer, Humanoid и RS.Statistics
+		-- Запасной вариант по Status-биллборду, если LimbStats ещё не создалась
 		if pct == nil then
-			for _, pool in ipairs(extraAttrPools) do
-				for k, v in pairs(pool) do
-					if type(v) == "number" then
-						local lk = string.lower(k)
-						for _, keyMatch in ipairs(def.keys) do
-							if lk == keyMatch or lk == (keyMatch .. "health") or lk == (keyMatch .. "_health") then
-								local maxK = pool["Max" .. k] or pool[k .. "Max"]
-								pct = extractPctFromNum(v, maxK)
-								break
-							end
-						end
-						if pct ~= nil then break end
+			local part = char:FindFirstChild(def.part)
+			local stBB = part and part:FindFirstChild("Status")
+			if stBB then
+				local lbl = stBB:FindFirstChildWhichIsA("TextLabel", true)
+				if lbl and lbl.Text ~= "" then
+					local num = tonumber(lbl.Text:match("(%d+%.?%d*)%%"))
+					if num then
+						pct = math.clamp(math.floor(num + 0.5), 0, 100)
+						foundAnyData = true
 					end
 				end
-				if pct ~= nil then break end
 			end
 		end
-
-		-- Проверяем NumberValue в папках Character
-		if pct == nil then
-			for _, folder in ipairs(limbFolders) do
-				for _, ch in ipairs(folder:GetChildren()) do
-					if ch:IsA("NumberValue") or ch:IsA("IntValue") then
-						local ln = string.lower(ch.Name)
-						for _, keyMatch in ipairs(def.keys) do
-							if ln == keyMatch or ln:find(keyMatch, 1, true) then
-								pct = extractPctFromNum(ch.Value, ch:GetAttribute("Max") or ch:GetAttribute("MaxHealth"))
-								break
-							end
-						end
-					end
-					if pct ~= nil then break end
-				end
-				if pct ~= nil then break end
-			end
-		end
-
-		-- Проверяем таблицы getgc
-		if pct == nil and #cachedLimbTables > 0 then
-			for _, tbl in ipairs(cachedLimbTables) do
-				for k, v in pairs(tbl) do
-					if type(k) == "string" then
-						local lk = string.lower(k)
-						for _, keyMatch in ipairs(def.keys) do
-							if lk == keyMatch then
-								if type(v) == "number" then
-									pct = extractPctFromNum(v, nil)
-								elseif type(v) == "table" then
-									local cVal = rawget(v, "Health") or rawget(v, "HP") or rawget(v, "Current") or rawget(v, "Value")
-									local mVal = rawget(v, "MaxHealth") or rawget(v, "MaxHP") or rawget(v, "Max")
-									if type(cVal) == "number" then
-										pct = extractPctFromNum(cVal, mVal)
-									end
-								end
-								break
-							end
-						end
-					end
-					if pct ~= nil then break end
-				end
-				if pct ~= nil then break end
-			end
-		end
-
-		-- Если конечность оторвана (деталь исчезла или стала невидимой при живом персонаже)
-		if pct == nil and def.id ~= "Torso" and (not foundPart) then
-			pct = 0
-			foundAnyData = true
-		elseif pct ~= nil then
-			foundAnyData = true
-		end
-
 		table.insert(results, { def = def, pct = pct })
 	end
 
@@ -3214,12 +3091,10 @@ do
 	local blinkTick = false
 	task.spawn(function()
 		while not State.unloaded do
-			task.wait(0.28)
+			task.wait(0.25)
 			if not Config.limbAlert then
 				limbFrame.Visible = false
 			else
-				-- Не дёргаем getgc в цикле (устраняет фризы)
-
 				local results, hasData = readAllLimbsHealth()
 				if not results then
 					limbFrame.Visible = false
@@ -3228,11 +3103,11 @@ do
 					local allList = {}
 					for _, item in ipairs(results) do
 						if item.pct ~= nil then
-							local nameStr = T(item.def.lang)
-							local tag = string.format("%s %d%%", nameStr, item.pct)
-							table.insert(allList, tag)
+							local fullTag = string.format("%s %d%%", T(item.def.lang), item.pct)
+							local compactTag = string.format("%s:%d%%", item.def.short, item.pct)
+							table.insert(allList, compactTag)
 							if item.pct <= Config.limbAlertPct then
-								table.insert(lowList, tag)
+								table.insert(lowList, fullTag)
 							end
 						end
 					end
@@ -3253,8 +3128,8 @@ do
 						if hasData and #allList > 0 then
 							limbTitleLbl.Text = T("limb_ok")
 							limbTitleLbl.TextColor3 = Theme.Green
-							limbDetailLbl.Text = table.concat(allList, " • ")
-							limbDetailLbl.TextColor3 = Theme.Dim
+							limbDetailLbl.Text = table.concat(allList, " ")
+							limbDetailLbl.TextColor3 = Theme.White
 						else
 							limbTitleLbl.Text = T("limb_nodata")
 							limbTitleLbl.TextColor3 = Theme.Amber
@@ -3875,7 +3750,6 @@ local cameraTablesScanned = false
 local disabledZoomConns = {}
 local origFearless = nil
 local fearlessConn = nil
-local fovLockConn = nil
 local disabledAlignScript = nil
 
 local function setCameraAlignDisabled(disable)
@@ -3897,25 +3771,44 @@ local function setCameraAlignDisabled(disable)
 	end
 end
 
+local FOV_BIND_NAME = "CsNoZoomFovLock"
+local fovBound = false
+
 local function updateFovLockLoop()
 	local wantLock = Config.noKillerZoom and Config.noZoomLockFov and not State.unloaded
 	if wantLock then
-		if not fovLockConn then
-			fovLockConn = RunService.RenderStepped:Connect(function()
-				if State.unloaded or not (Config.noKillerZoom and Config.noZoomLockFov) then return end
-				local c = Workspace.CurrentCamera
-				if c and not isPlayerInFinisher() then
-					local minFov = Config.noZoomBaseFov or 70
-					if c.FieldOfView < (minFov - 1.5) then
-						c.FieldOfView = minFov
+		if not fovBound then
+			fovBound = true
+			pcall(function()
+				RunService:BindToRenderStep(FOV_BIND_NAME, Enum.RenderPriority.Last.Value + 50, function()
+					if State.unloaded or not (Config.noKillerZoom and Config.noZoomLockFov) then return end
+					local c = Workspace.CurrentCamera
+					if c and not isPlayerInFinisher() then
+						local minFov = Config.noZoomBaseFov or 70
+						if c.FieldOfView < (minFov - 1) then
+							c.FieldOfView = minFov
+						end
+						-- Если камера переведена в Scriptable и направлена прямо на монстра (не в Map и не в Glory Kill) — возвращаем управление
+						if c.CameraType == Enum.CameraType.Scriptable then
+							local m, mDist = getNearestMonster(c.CFrame.Position)
+							if m and mDist and mDist < 260 then
+								local mp = getAnyPart(m)
+								if mp then
+									local dir = (mp.Position - c.CFrame.Position).Unit
+									if c.CFrame.LookVector:Dot(dir) > 0.92 then
+										c.CameraType = Enum.CameraType.Custom
+									end
+								end
+							end
+						end
 					end
-				end
+				end)
 			end)
 		end
 	else
-		if fovLockConn then
-			fovLockConn:Disconnect()
-			fovLockConn = nil
+		if fovBound then
+			fovBound = false
+			pcall(function() RunService:UnbindFromRenderStep(FOV_BIND_NAME) end)
 		end
 	end
 end
@@ -4635,7 +4528,7 @@ do
 
 	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
 		Config.limbAlert = v
-		if v then task.spawn(scanLimbGcTables) else limbFrame.Visible = false end
+		if not v then limbFrame.Visible = false end
 	end))
 	local limbSet = UI.MakeBooleanSettings(limbCheck.Frame)
 	bindControl("limbAlertPct", UI.MakeSlider(limbSet, "sub_limbpct", 10, 80, Config.limbAlertPct, "%", function(v) Config.limbAlertPct = v end))
@@ -4868,7 +4761,43 @@ do
 					end
 				end
 			end
-			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local curC = Workspace.CurrentCamera
+		if curC then
+			local lastFovLog = 0
+			table.insert(scanConns, curC:GetPropertyChangedSignal("CameraType"):Connect(function()
+				if scanLive then
+					scanLog(string.format("[%.1f] CAM_TYPE=%s", os.clock() % 1000, tostring(curC.CameraType)))
+				end
+			end))
+			table.insert(scanConns, curC:GetPropertyChangedSignal("FieldOfView"):Connect(function()
+				if scanLive and curC.FieldOfView < 64 and (os.clock() - lastFovLog) > 0.4 then
+					lastFovLog = os.clock()
+					scanLog(string.format("[%.1f] CAM_FOV=%.1f Type=%s", os.clock() % 1000, curC.FieldOfView, tostring(curC.CameraType)))
+				end
+			end))
+		end
+		local stLive = getPlayerStatsFolder()
+		if stLive then
+			for _, fn in ipairs({ "MonsterIsNear", "Chasing", "InCutscene", "Fearless", "FovMultiplier" }) do
+				local v = stLive:FindFirstChild(fn)
+				if v and v:IsA("ValueBase") then
+					table.insert(scanConns, v:GetPropertyChangedSignal("Value"):Connect(function()
+						if scanLive then
+							scanLog(string.format("[%.1f] STAT %s=%s", os.clock() % 1000, fn, tostring(v.Value)))
+						end
+					end))
+				end
+			end
+		end
+		local pSounds = Workspace:FindFirstChild("PartForSounds")
+		if pSounds then
+			table.insert(scanConns, pSounds.ChildAdded:Connect(function(ch)
+				if scanLive and ch:IsA("Sound") then
+					scanLog(string.format("[%.1f] SOUND_PART: %s id=%s", os.clock() % 1000, ch.Name, ch.SoundId))
+				end
+			end))
+		end
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			if pg then
 				local pCnt = 0
 				for _, d in ipairs(pg:GetDescendants()) do
@@ -5022,47 +4951,65 @@ do
 					end
 				end)
 
-				-- Один быстрый проход по getgc(false) с паузами каждые 1000 элементов (без фриза!)
-				if _getconstants then
-					local okF, fns = pcall(getgc, false)
-					if okF and type(fns) == "table" then
-						local hits = 0
-						local seenScr = {}
-						for i, fn in ipairs(fns) do
-							if i % 1000 == 0 then task.wait() end
-							if type(fn) == "function" and _islclosure(fn) then
-								local okE, env = pcall(_getfenv, fn)
-								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
-								if scr and typeof(scr) == "Instance" and not scr:IsDescendantOf(CoreGui) then
-									local okC, cs = pcall(_getconstants, fn)
-									if okC and type(cs) == "table" then
-										local hs = {}
-										for _, c in pairs(cs) do
-											if type(c) == "string" then
-												local lc = string.lower(c)
-												if lc:find("limb") or lc == "seen" or lc == "prechase" or lc == "peak"
-													or lc:find("fearless") or lc:find("fieldofview") or lc:find("monsterisnear")
-													or lc:find("bandage") or lc:find("align") then
-													table.insert(hs, c)
-												end
-											end
-										end
-										if #hs > 0 then
-											local key = scr:GetFullName() .. "|" .. table.concat(hs, ",")
-											if not seenScr[key] then
-												seenScr[key] = true
-												hits = hits + 1
-												if hits <= 25 then
-													scanLog("  AUDIT[" .. scr:GetFullName() .. "] C={" .. table.concat(hs, ",") .. "}")
-												end
-											end
-										end
+				-- Мгновенный аудит FovController, CameraModule и подписок RenderStepped/Remotes (без getgc!)
+				pcall(function()
+					local mods = ReplicatedStorage:FindFirstChild("Modules")
+					local fcMod = mods and mods:FindFirstChild("FovController")
+					if fcMod then
+						local okR, fc = pcall(require, fcMod)
+						if okR and type(fc) == "table" then
+							local ks = {}
+							for k, v in pairs(fc) do table.insert(ks, tostring(k) .. "=" .. type(v)) end
+							scanLog("  FovController: {" .. table.concat(ks, ", ") .. "}")
+						end
+					end
+					local char = localPlayer and localPlayer.Character
+					local cmMod = char and char:FindFirstChild("CameraModule")
+					if cmMod and cmMod:IsA("ModuleScript") then
+						local okR, cm = pcall(require, cmMod)
+						if okR and type(cm) == "table" then
+							local ks = {}
+							for k, v in pairs(cm) do table.insert(ks, tostring(k) .. "=" .. type(v)) end
+							scanLog("  CameraModule: {" .. table.concat(ks, ", ") .. "}")
+						end
+					end
+					if getconnections then
+						local function connOwner(c)
+							local fn = c and c.Function
+							if type(fn) ~= "function" then return "?" end
+							local okE, env = pcall(_getfenv, fn)
+							local s = okE and type(env) == "table" and rawget(env, "script") or nil
+							return (s and typeof(s) == "Instance") and s:GetFullName() or "C/anon"
+						end
+						local remotes = ReplicatedStorage:FindFirstChild("Remotes")
+						if remotes then
+							for _, rn in ipairs({ "Seen", "UnSeen", "PreChase", "EndChase", "Peak", "Cutscene", "Scream", "Blind" }) do
+								local r = remotes:FindFirstChild(rn)
+								if r and r:IsA("RemoteEvent") then
+									local okG, cs = pcall(getconnections, r.OnClientEvent)
+									if okG and cs and #cs > 0 then
+										local owners = {}
+										for _, c in ipairs(cs) do table.insert(owners, connOwner(c) .. "(en=" .. tostring(c.Enabled) .. ")") end
+										scanLog("  REM_CONN " .. rn .. ": " .. table.concat(owners, ", "))
 									end
 								end
 							end
 						end
+						local okRS, rsConns = pcall(getconnections, RunService.RenderStepped)
+						if okRS and rsConns then
+							local owners = {}
+							local seen = {}
+							for _, c in ipairs(rsConns) do
+								local o = connOwner(c)
+								if not seen[o] and o ~= "C/anon" then
+									seen[o] = true
+									table.insert(owners, o)
+								end
+							end
+							scanLog("  RENDER_CONNS: " .. table.concat(owners, " | "))
+						end
 					end
-				end
+				end)
 				scanRefreshBox()
 				swStatus.Text = "Scan done! Lines: " .. tostring(#scanLogs) .. " (press COPY LOG)"
 			end)
@@ -5542,7 +5489,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v16] Auto-loaded config:", auto)
+					print("[CS GUI v17] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -5903,4 +5850,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v16] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v17] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
