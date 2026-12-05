@@ -1,12 +1,10 @@
--- Combat & Night Entities Scanner
--- Запусти перед ночью или боем, нажми "Start Log", подержи бой / парирование 15-20 сек, потом нажми "Copy Log".
-
+-- Combat, Stamina & Scrap Scanner v2 (с окном текста прямо на экране — консоль не нужна!)
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CoreGui = game:GetService("CoreGui")
 
-local GUI_NAME = "CsCombatScanner"
+local GUI_NAME = "CsScannerV2"
 local lp = Players.LocalPlayer
 
 local function attachGui(gui)
@@ -39,9 +37,24 @@ end
 local logs = {}
 local conns = {}
 local recording = false
+local outBox = nil
+local statusLbl = nil
+
+local function updateTextBox()
+	if not outBox then return end
+	local full = table.concat(logs, "\n")
+	if #full > 15000 then
+		outBox.Text = "...(обрезано сверху, в буфере будет полностью)...\n" .. string.sub(full, -14500)
+	else
+		outBox.Text = full
+	end
+end
 
 local function log(line)
-	table.insert(logs, string.format("[%.1fs] %s", os.clock() % 1000, line))
+	table.insert(logs, line)
+	if #logs % 3 == 0 or not recording then
+		updateTextBox()
+	end
 end
 
 local function clearConns()
@@ -49,39 +62,96 @@ local function clearConns()
 	table.clear(conns)
 end
 
-local function dumpStatic()
-	log("=== REMOTES IN REPLICATEDSTORAGE ===")
+local function runStaticScan()
+	log("=== 1. REMOTES (RS) ===")
 	for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
 		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
 			log("  " .. d:GetFullName() .. " [" .. d.ClassName .. "]")
 		end
 	end
 
-	log("=== CURRENT WORKSPACE.CHARACTERS ===")
-	local chars = Workspace:FindFirstChild("Characters")
-	if chars then
-		for _, ch in ipairs(chars:GetChildren()) do
-			local hum = ch:FindFirstChildOfClass("Humanoid")
-			local hp = hum and string.format("HP=%d/%d", hum.Health, hum.MaxHealth) or "noHum"
-			local isPlr = Players:GetPlayerFromCharacter(ch) and "PLAYER" or "NPC"
-			log(string.format("  %s [%s] (%s, %s)%s", ch.Name, ch.ClassName, isPlr, hp, fmtAttrs(ch)))
+	log("\n=== 2. LINEPROMPTS & SCRAP TREE ===")
+	local lpMod = ReplicatedStorage:FindFirstChild("Modules") and ReplicatedStorage.Modules:FindFirstChild("LinePrompts")
+	if lpMod then
+		local ok, t = pcall(require, lpMod)
+		if ok and type(t) == "table" then
+			local keys = {}
+			for k, v in pairs(t) do table.insert(keys, tostring(k) .. "(" .. type(v) .. ")") end
+			log("  LinePrompts: " .. table.concat(keys, ", "))
 		end
-	else
-		log("  (no Characters folder)")
+	end
+	local map = Workspace:FindFirstChild("Map")
+	local inter = map and map:FindFirstChild("Interactable")
+	local scrap = inter and inter:FindFirstChild("Scrap")
+	local firstScrap = scrap and scrap:GetChildren()[1]
+	if firstScrap then
+		log("  FirstScrap: " .. firstScrap.Name .. fmtAttrs(firstScrap))
+		for _, d in ipairs(firstScrap:GetDescendants()) do
+			local extra = d:IsA("ValueBase") and ("=" .. tostring(d.Value)) or ""
+			log("    - " .. d.Name .. " [" .. d.ClassName .. "]" .. extra .. fmtAttrs(d))
+		end
 	end
 
-	log("=== CONFIGURATION VALUES ===")
-	local cfg = ReplicatedStorage:FindFirstChild("Configuration")
-	if cfg then
-		for _, ch in ipairs(cfg:GetChildren()) do
-			if ch:IsA("ValueBase") then
-				log("  " .. ch.Name .. " [" .. ch.ClassName .. "] = " .. tostring(ch.Value))
+	log("\n=== 3. STAMINA / CLIENT SCRIPT CHECK ===")
+	if getgc then
+		local foundTbl = 0
+		pcall(function()
+			for _, v in ipairs(getgc(true)) do
+				if type(v) == "table" then
+					for k, val in pairs(v) do
+						if type(k) == "string" then
+							local lk = string.lower(k)
+							if (lk:find("stam") or lk:find("jump") or lk:find("parry") or lk:find("glory")) and (type(val) == "number" or type(val) == "boolean" or type(val) == "function") then
+								foundTbl = foundTbl + 1
+								if foundTbl <= 25 then
+									local keys = {}
+									for kk, vv in pairs(v) do
+										table.insert(keys, tostring(kk) .. "=" .. (type(vv) == "number" or type(vv) == "boolean" or type(vv) == "string" and tostring(vv) or type(vv)))
+										if #keys >= 8 then break end
+									end
+									log("  GC_TBL: {" .. table.concat(keys, ", ") .. "}")
+								end
+								break
+							end
+						end
+					end
+				end
+			end
+		end)
+		if foundTbl == 0 then log("  (no stamina/jump tables in getgc)") end
+	else
+		log("  (getgc not available)")
+	end
+
+	log("\n=== 4. PLAYERGUI MOUSE / PARRY / STAMINA UI ===")
+	local pg = lp and lp:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		local uiCount = 0
+		for _, d in ipairs(pg:GetDescendants()) do
+			local ln = string.lower(d.Name)
+			if ln:find("mouse") or ln:find("mmb") or ln:find("middle") or ln:find("parry") or ln:find("glory")
+				or ln:find("qte") or ln:find("struggle") or ln:find("stam") or ln:find("prompt") then
+				uiCount = uiCount + 1
+				if uiCount <= 35 then
+					local vis = d:IsA("GuiObject") and (" Vis=" .. tostring(d.Visible)) or ""
+					log("  " .. d:GetFullName() .. " [" .. d.ClassName .. "]" .. vis)
+				end
 			end
 		end
 	end
+
+	log("\n=== 5. WORKSPACE.CHARACTERS ===")
+	local chars = Workspace:FindFirstChild("Characters")
+	if chars then
+		for _, ch in ipairs(chars:GetChildren()) do
+			local isP = Players:GetPlayerFromCharacter(ch) and "PLAYER" or "NPC"
+			log("  " .. ch.Name .. " [" .. ch.ClassName .. "] (" .. isP .. ")" .. fmtAttrs(ch))
+		end
+	end
+	updateTextBox()
 end
 
-local function hookMonster(model)
+local function hookModel(model)
 	local hum = model:FindFirstChildOfClass("Humanoid")
 	local anim = hum and hum:FindFirstChildOfClass("Animator")
 	if anim then
@@ -93,87 +163,66 @@ local function hookMonster(model)
 			local dist = (pRoot and mRoot) and math.floor((pRoot.Position - mRoot.Position).Magnitude) or -1
 			local aid = track.Animation and track.Animation.AnimationId or "?"
 			local aname = track.Animation and track.Animation.Name or track.Name
-			log(string.format("ANIM [%s] dist=%dm id=%s name=%s prio=%s", model.Name, dist, aid, aname, tostring(track.Priority)))
+			log(string.format("[%.1f] ANIM %s d=%dm id=%s name=%s p=%s", os.clock() % 1000, model.Name, dist, aid, aname, tostring(track.Priority)))
 		end))
 	end
-	table.insert(conns, model.AttributeChanged:Connect(function(attr)
-		if recording then
-			log("ATTR [" .. model.Name .. "] " .. attr .. "=" .. tostring(model:GetAttribute(attr)))
-		end
-	end))
-	table.insert(conns, model.DescendantAdded:Connect(function(d)
-		if recording and d:IsA("Sound") then
-			log("SOUND [" .. model.Name .. "] " .. d.Name .. " id=" .. tostring(d.SoundId))
-		end
-	end))
 end
 
-local function startRecording()
+local function startLive()
 	clearConns()
 	table.clear(logs)
 	recording = true
-	dumpStatic()
-	log("=== LIVE RECORDING STARTED ===")
+	runStaticScan()
+	log("\n=== LIVE LOG STARTED (бейся / парируй / жди мобов) ===")
+	updateTextBox()
 
 	local chars = Workspace:FindFirstChild("Characters")
 	if chars then
 		for _, ch in ipairs(chars:GetChildren()) do
-			if ch:IsA("Model") and not Players:GetPlayerFromCharacter(ch) then
-				hookMonster(ch)
-			end
+			if ch:IsA("Model") and not Players:GetPlayerFromCharacter(ch) then hookModel(ch) end
 		end
 		table.insert(conns, chars.ChildAdded:Connect(function(ch)
 			if not recording then return end
-			log("SPAWNED in Characters: " .. ch.Name .. " [" .. ch.ClassName .. "]" .. fmtAttrs(ch))
+			log(string.format("[%.1f] SPAWN: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, fmtAttrs(ch)))
 			task.delay(0.2, function()
-				if recording and ch.Parent and ch:IsA("Model") then
-					hookMonster(ch)
-				end
+				if recording and ch.Parent and ch:IsA("Model") then hookModel(ch) end
 			end)
 		end))
 	end
 
-	if lp then
-		local pg = lp:FindFirstChildOfClass("PlayerGui")
-		if pg then
-			table.insert(conns, pg.DescendantAdded:Connect(function(d)
-				if not recording then return end
-				if d:IsA("TextLabel") or d:IsA("TextButton") then
-					task.defer(function()
-						if d.Parent and d.Text ~= "" then
-							log("GUI_TEXT [" .. d:GetFullName() .. "] = " .. string.sub(d.Text, 1, 80))
+	local pg = lp and lp:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		local function watchVis(d)
+			if d:IsA("ImageLabel") or d:IsA("TextLabel") or d:IsA("Frame") then
+				table.insert(conns, d:GetPropertyChangedSignal("Visible"):Connect(function()
+					if recording and d.Visible then
+						local extra = d:IsA("TextLabel") and (" txt=" .. string.sub(d.Text, 1, 40)) or (d:IsA("ImageLabel") and (" img=" .. d.Image) or "")
+						local ln = string.lower(d.Name)
+						if d:IsA("ImageLabel") or ln:find("parry") or ln:find("qte") or ln:find("mmb") or ln:find("mouse") or ln:find("glory") or extra:find("Parried") then
+							log(string.format("[%.1f] UI_VIS: %s%s", os.clock() % 1000, d:GetFullName(), extra))
 						end
-					end)
-				elseif d:IsA("ImageLabel") and (string.lower(d.Name):find("parry") or string.lower(d.Name):find("mmb") or string.lower(d.Name):find("super") or string.lower(d.Name):find("finish")) then
-					log("GUI_IMG [" .. d:GetFullName() .. "]")
-				end
-			end))
-		end
-
-		local myChar = lp.Character
-		if myChar then
-			table.insert(conns, myChar.AttributeChanged:Connect(function(attr)
-				if recording then
-					log("MY_CHAR_ATTR " .. attr .. "=" .. tostring(myChar:GetAttribute(attr)))
-				end
-			end))
-			local hum = myChar:FindFirstChildOfClass("Humanoid")
-			local anim = hum and hum:FindFirstChildOfClass("Animator")
-			if anim then
-				table.insert(conns, anim.AnimationPlayed:Connect(function(track)
-					if not recording then return end
-					local aid = track.Animation and track.Animation.AnimationId or "?"
-					local aname = track.Animation and track.Animation.Name or track.Name
-					if string.lower(aname):find("parry") or string.lower(aname):find("block") or string.lower(aname):find("super") or string.lower(aname):find("finish") or track.Priority == Enum.AnimationPriority.Action4 then
-						log(string.format("MY_ANIM id=%s name=%s prio=%s", aid, aname, tostring(track.Priority)))
 					end
 				end))
 			end
 		end
+		for _, d in ipairs(pg:GetDescendants()) do watchVis(d) end
+		table.insert(conns, pg.DescendantAdded:Connect(function(d)
+			if not recording then return end
+			if d:IsA("TextLabel") then
+				task.defer(function()
+					if d.Parent and d.Text ~= "" then
+						log(string.format("[%.1f] UI_ADD_TXT: %s = %s", os.clock() % 1000, d.Name, string.sub(d.Text, 1, 50)))
+					end
+				end)
+			elseif d:IsA("ImageLabel") then
+				log(string.format("[%.1f] UI_ADD_IMG: %s img=%s", os.clock() % 1000, d:GetFullName(), d.Image))
+			end
+			watchVis(d)
+		end))
 	end
 end
 
--- Окно сканера
+-- GUI с видимым окном текста (чтобы можно было скопировать в любом случае)
 local sg = Instance.new("ScreenGui")
 sg.Name = GUI_NAME
 sg.ResetOnSpawn = false
@@ -182,60 +231,106 @@ sg.DisplayOrder = 999999
 attachGui(sg)
 
 local frame = Instance.new("Frame")
-frame.Size = UDim2.fromOffset(320, 120)
-frame.Position = UDim2.new(0.5, -160, 0, 20)
+frame.Size = UDim2.fromOffset(420, 290)
+frame.AnchorPoint = Vector2.new(0.5, 0.5)
+frame.Position = UDim2.fromScale(0.5, 0.5)
 frame.BackgroundColor3 = Color3.fromRGB(16, 16, 22)
 frame.BorderSizePixel = 0
 frame.Parent = sg
 Instance.new("UICorner", frame).CornerRadius = UDim.new(0, 8)
 Instance.new("UIStroke", frame).Color = Color3.fromRGB(255, 255, 255)
 
-local statusLbl = Instance.new("TextLabel")
-statusLbl.Size = UDim2.new(1, -16, 0, 44)
-statusLbl.Position = UDim2.fromOffset(8, 8)
-statusLbl.BackgroundTransparency = 1
-statusLbl.Font = Enum.Font.GothamMedium
-statusLbl.TextSize = 12
-statusLbl.TextWrapped = true
-statusLbl.TextColor3 = Color3.fromRGB(230, 230, 230)
-statusLbl.Text = "Нажми Start Log -> подержи бой/парирование -> нажми Copy Log"
-statusLbl.Parent = frame
+local topBar = Instance.new("Frame")
+topBar.Size = UDim2.new(1, -16, 0, 32)
+topBar.Position = UDim2.fromOffset(8, 8)
+topBar.BackgroundTransparency = 1
+topBar.Parent = frame
 
 local function mkBtn(txt, x, w, col)
 	local b = Instance.new("TextButton")
-	b.Size = UDim2.new(w, -6, 0, 34)
-	b.Position = UDim2.new(x, 4, 1, -44)
+	b.Size = UDim2.new(w, -4, 1, 0)
+	b.Position = UDim2.new(x, 0, 0, 0)
 	b.BackgroundColor3 = col
 	b.Text = txt
 	b.TextColor3 = Color3.fromRGB(255, 255, 255)
 	b.Font = Enum.Font.GothamBold
-	b.TextSize = 12
-	b.Parent = frame
-	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 6)
+	b.TextSize = 11
+	b.Parent = topBar
+	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
 	return b
 end
 
-local btnStart = mkBtn("Start Log", 0, 0.38, Color3.fromRGB(45, 140, 80))
-local btnCopy = mkBtn("Copy Log", 0.39, 0.38, Color3.fromRGB(45, 110, 200))
-local btnClose = mkBtn("X", 0.78, 0.21, Color3.fromRGB(150, 45, 45))
+local btnLive = mkBtn("Start Live", 0, 0.28, Color3.fromRGB(40, 140, 75))
+local btnCopy = mkBtn("Copy + Save", 0.29, 0.32, Color3.fromRGB(45, 110, 200))
+local btnScan = mkBtn("Static Scan", 0.62, 0.24, Color3.fromRGB(65, 65, 80))
+local btnClose = mkBtn("X", 0.87, 0.13, Color3.fromRGB(150, 45, 45))
 
-btnStart.MouseButton1Click:Connect(function()
-	startRecording()
-	statusLbl.Text = "Идёт запись! Сделай парирование / дождись спавна мобов, затем жми Copy Log."
+statusLbl = Instance.new("TextLabel")
+statusLbl.Size = UDim2.new(1, -16, 0, 18)
+statusLbl.Position = UDim2.fromOffset(8, 44)
+statusLbl.BackgroundTransparency = 1
+statusLbl.Font = Enum.Font.Gotham
+statusLbl.TextSize = 11
+statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+statusLbl.TextColor3 = Color3.fromRGB(180, 220, 255)
+statusLbl.Text = "Готово! Нажми Copy + Save или Start Live перед боем."
+statusLbl.Parent = frame
+
+local scroll = Instance.new("ScrollingFrame")
+scroll.Size = UDim2.new(1, -16, 1, -72)
+scroll.Position = UDim2.fromOffset(8, 64)
+scroll.BackgroundColor3 = Color3.fromRGB(10, 10, 14)
+scroll.BorderSizePixel = 0
+scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+scroll.ScrollBarThickness = 5
+scroll.Parent = frame
+
+outBox = Instance.new("TextBox")
+outBox.Size = UDim2.new(1, -8, 0, 0)
+outBox.Position = UDim2.fromOffset(4, 4)
+outBox.AutomaticSize = Enum.AutomaticSize.Y
+outBox.BackgroundTransparency = 1
+outBox.TextColor3 = Color3.fromRGB(220, 220, 225)
+outBox.Font = Enum.Font.Code
+outBox.TextSize = 11
+outBox.TextXAlignment = Enum.TextXAlignment.Left
+outBox.TextYAlignment = Enum.TextYAlignment.Top
+outBox.TextWrapped = true
+outBox.MultiLine = true
+outBox.ClearTextOnFocus = false
+outBox.TextEditable = false
+outBox.Parent = scroll
+
+btnLive.MouseButton1Click:Connect(function()
+	startLive()
+	statusLbl.Text = "Идёт LIVE запись! Сделай парирование / дождись КМ -> жми Copy + Save."
+end)
+
+btnScan.MouseButton1Click:Connect(function()
+	recording = false
+	clearConns()
+	table.clear(logs)
+	runStaticScan()
+	statusLbl.Text = "Скан обновлён! Строк: " .. tostring(#logs)
 end)
 
 btnCopy.MouseButton1Click:Connect(function()
 	recording = false
 	clearConns()
-	local res = table.concat(logs, "\n")
+	updateTextBox()
+	local full = table.concat(logs, "\n")
+	local copied = false
 	local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
 	if clip then
-		pcall(clip, res)
-		statusLbl.Text = "Скопировано! Строк: " .. tostring(#logs)
-	else
-		statusLbl.Text = "Буфер недоступен, смотри консоль (F9). Строк: " .. tostring(#logs)
+		copied = pcall(clip, full)
 	end
-	print(res)
+	local saved = false
+	if writefile then
+		saved = pcall(writefile, "cs_combat_log.txt", full)
+	end
+	statusLbl.Text = string.format("Строк: %d | Буфер: %s | Файл cs_combat_log.txt: %s",
+		#logs, copied and "OK" or "выдели текст ниже", saved and "OK" or "нет")
 end)
 
 btnClose.MouseButton1Click:Connect(function()
@@ -243,3 +338,6 @@ btnClose.MouseButton1Click:Connect(function()
 	clearConns()
 	sg:Destroy()
 end)
+
+-- Сразу делаем первичный скан при открытии
+runStaticScan()
