@@ -5156,7 +5156,8 @@ end))
 	return setInfStamina, applySprintDrainState
 end)()
 -- === НАПОЛНЕНИЕ ВКЛАДКИ VISUALS ===
-(function()
+do
+	local function _run()
 	local gEsp = UI.MakeGroupbox(visL, "grp_esp")
 
 	bindControl("espEnabled", UI.MakeCheck(gEsp, "opt_enabled", false, function(v)
@@ -5292,10 +5293,13 @@ end)()
 	local limbSet = UI.MakeBooleanSettings(limbCheck.Frame)
 	bindControl("limbAlertPct", UI.MakeSlider(limbSet, "sub_limbpct", 10, 80, Config.limbAlertPct, "%", function(v) Config.limbAlertPct = v end))
 	bindControl("limbAlwaysShow", UI.MakeCheck(limbSet, "sub_limbalways", Config.limbAlwaysShow, function(v) Config.limbAlwaysShow = v end))
-end)()
+	end
+	_run()
+end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ COMBAT ===
-(function()
+do
+	local function _run()
 	local gParry = UI.MakeGroupbox(combL, "grp_combat_parry")
 	bindControl("autoParry", UI.MakeCheck(gParry, "opt_autoparry", false, function(v) Config.autoParry = v end))
 	local autoEquipCheck = bindControl("autoEquipWeapon", UI.MakeCheck(gParry, "opt_autoequip", Config.autoEquipWeapon, function(v) Config.autoEquipWeapon = v end))
@@ -5313,10 +5317,13 @@ end)()
 	bindControl("superClicks", UI.MakeSlider(gSuper, "sub_superclicks", 2, 5, Config.superClicks, "x", function(v) Config.superClicks = v end))
 	bindControl("superIntervalMs", UI.MakeSlider(gSuper, "sub_superint", 30, 120, Config.superIntervalMs, "ms", function(v) Config.superIntervalMs = v end))
 	bindControl("superManualKey", UI.MakeKeybind(gSuper, "sub_superkey", Config.superManualKey, function(key) Config.superManualKey = key end))
-end)()
+	end
+	_run()
+end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ MISC ===
-(function()
+do
+	local function _run()
 	local gGame = UI.MakeGroupbox(miscL, "grp_gameplay")
 
 	bindControl("instantPickup", UI.MakeCheck(gGame, "opt_instpickup", false, function(v) Config.instantPickup = v end))
@@ -6309,7 +6316,7 @@ end)()
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v20.1] Auto-loaded config:", auto)
+					print("[CS GUI v20.2] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -6336,10 +6343,13 @@ end)()
 		stopScanner()
 		if _G.__CsGuiCleanup then pcall(_G.__CsGuiCleanup) end
 	end)
-end)()
+	end
+	_run()
+end
 
 -- === НАПОЛНЕНИЕ ВКЛАДКИ GUIDE (ИНСТРУКЦИИ) ===
-(function()
+do
+	local function _run()
 	local selectedTopicIdx = 1
 	local topicBtns = {}
 
@@ -6440,10 +6450,13 @@ end)()
 	end
 
 	onLangChange(refreshGuideView)
-end)()
+	end
+	_run()
+end
 
 -- === ВКЛАДКА CREDITS ===
-(function()
+do
+	local function _run()
 	local card = Instance.new("Frame")
 	card.Size = UDim2.new(1, 0, 0, 0)
 	card.AutomaticSize = Enum.AutomaticSize.Y
@@ -6589,10 +6602,13 @@ end)()
 			end
 		end)
 	end))
-end)()
+	end
+	_run()
+end
 
 -- === ПЕРЕКЛЮЧЕНИЕ ВКЛАДОК ===
-(function()
+do
+	local function _run()
 	local current = "Visuals"
 	local allBtns = { Visuals = Nav.visualsBtn, Combat = Nav.combatBtn, Misc = Nav.miscBtn, Guide = Nav.guideBtn, Credits = Nav.creditsBtn }
 	local allPages = { Visuals = visualsPage, Combat = combatPage, Misc = miscPage, Guide = guidePage, Credits = creditsPage }
@@ -6628,7 +6644,9 @@ end)()
 	end
 
 	SetTab("Visuals", true)
-end)()
+	end
+	_run()
+end
 
 -- === ГОРЯЧИЕ КЛАВИШИ И ПЕРЕТАСКИВАНИЕ ===
 addConn(UIS.InputBegan:Connect(function(input, gameProcessed)
@@ -6737,4 +6755,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v20.1] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v20.2] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
