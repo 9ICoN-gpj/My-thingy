@@ -608,7 +608,7 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Зум, Музыка, Конечности", en = "Radar, Zoom, Music & Limbs", uk = "Радар, Зум, Музика, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка времени, фазы (СПОКОЙНО / ОХОТА), дистанции до киллера со стрелкой (▲ к тебе, ▼ от тебя) и активных ивентов / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и убирает принудительный зум/поворот при встрече с монстром (без поломки супер-удара и Glory Kill). В «•••»:\n  - Откл. Camera.Align: отключает скрипт наводки CameraModule.Align (держи выкл., если в 1-м лице видно своё тело при беге).\n  - Блок зума FOV: автоматически берёт твой родной FOV игры (FovMultiplier) и не даёт камере сжиматься при встрече с киллером (без рывков и конфликтов).\n  - Блок поворота камеры: не даёт игре принудительно дёргать взгляд на монстра.\n  - Глушить Effects (Scream): отключает ивенты Seen/PreChase/Peak/Scream (не трогая Cutscene и UnSeen).\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и CameraModule.Shaking.\n  - Убрать звук скримера: глушит противный звук обнаружения/зума киллера (PartForSounds.In/Out, Effects.Focus/SFX/sfx/Play/C/up/Sound), сохраняя все боевые звуки ударов, парирования и супер-ударов.\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter, убирает красного чёрта (25%) и его FOV-эффекты.\n• Убрать музыку погони — напрямую перехватывает игровой модуль Music (Start/Chase/Stop) и глушит музыку погони, когда ты не дерёшься с киллером. В «•••»:\n  - Оставлять в бою: возвращает музыку, когда ты сам подошёл к киллеру.\n  - Дистанция боя (15–150м): радиус, в котором музыка включается для боя.\n• Тревога конечностей — всегда показывает ВСЕ 6 частей тела (HD, TR, LA, RA, LL, RL) с индивидуальной подсветкой цветом (белый 100%, жёлтый <100%, оранжевый <=60%, жирный красный <=порога/0%). Если какая-то конечность пробита (даже если это оторванная нога 0%), плашка мигает «⚠ БЛОК / БИНТ!», но все остальные 5 конечностей остаются полностью видны.\n  - Порог тревоги (%) и Показывать всегда в «•••».",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка времени, фазы (СПОКОЙНО / ОХОТА), дистанции до киллера со стрелкой (▲ к тебе, ▼ от тебя) и активных ивентов / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и убирает принудительный зум/поворот при встрече с монстром (без поломки супер-удара и Glory Kill). В «•••»:\n  - Откл. Camera.Align: отключает скрипт наводки CameraModule.Align (держи выкл., если в 1-м лице видно своё тело при беге).\n  - Блок зума FOV: автоматически берёт твой родной FOV игры (FovMultiplier) и не даёт камере сжиматься при встрече с киллером (без рывков и конфликтов).\n  - Блок поворота камеры: не даёт игре принудительно дёргать взгляд на монстра.\n  - Глушить Effects (Scream): отключает ивенты Seen/PreChase/Peak/Scream (не трогая Cutscene и UnSeen).\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и CameraModule.Shaking.\n  - Убрать звук скримера: глушит противный звук обнаружения/зума киллера (Character.Head.Spotted, Character.Client.seen, PartForSounds.In/Out, Effects.Focus/SFX/Sound), сохраняя все боевые звуки ударов, парирования и супер-ударов.\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter, убирает красного чёрта (25%) и его FOV-эффекты.\n• Убрать музыку погони — напрямую перехватывает игровой модуль Music (Start/Chase/Stop) и глушит музыку погони, когда ты не дерёшься с киллером. В «•••»:\n  - Оставлять в бою: возвращает музыку, когда ты сам подошёл к киллеру.\n  - Дистанция боя (15–150м): радиус, в котором музыка включается для боя.\n• Тревога конечностей — всегда показывает ВСЕ 6 частей тела (HD, TR, LA, RA, LL, RL) с индивидуальной подсветкой цветом (белый 100%, жёлтый <100%, оранжевый <=60%, жирный красный <=порога/0%). Если какая-то конечность пробита (даже если это оторванная нога 0%), плашка мигает «⚠ БЛОК / БИНТ!», но все остальные 5 конечностей остаются полностью видны.\n  - Порог тревоги (%) и Показывать всегда в «•••».",
 			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active events / Delusion. Includes Danger Distance slider inside '•••'.\n• Fullbright & No Fog — clear night visibility without map-loading lag.\n• No Killer Cam Zoom — enables Fearless and blocks forced killer zoom/yank without breaking Super Attacks or Glory Kill. Inside '•••':\n  - Disable Camera.Align (keep OFF if first-person body shows while sprinting).\n  - Block FOV Zoom: auto-tracks your native game FOV and prevents forced zoom-in without jitter.\n  - Block Camera Yank, Mute Effects (Scream), Remove Camera Shake, Mute Scare Sound (silences zoom/scare SFX while keeping all hit/parry/super sounds).\n• Anti-Delusion (25%) — disables DelusionClient, blocks DelusionEncounter, and removes the 25% red demon.\n• Mute Chase Music — hooks RS.Modules.Music directly to silence chase music when far, with 'Keep When Fighting' & 'Fight Distance' inside '•••'.\n• Limb Health Alert — always displays ALL 6 limbs (HD, TR, LA, RA, LL, RL) color-coded (white 100%, yellow <100%, orange <=60%, bold red <=threshold/0%). Flashes when any limb is low without hiding the other limbs.",
 			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка часу, фази, дистанції до кілера зі стрілкою та активних івентів / Delusion.\n• Повна яскравість та Прибрати туман — чиста видимість вночі без лагів.\n• Прибрати зум на кілера — вмикає Fearless і блокує примусовий зум/поворот без поломки супер-удару й Glory Kill. У «•••»:\n  - Вимк. Camera.Align (тримай вимк., якщо в 1-й особі видно власне тіло на бігу).\n  - Блок зуму FOV: автоматично читає базовий FOV гри без ривків.\n  - Блок повороту камери, Глушити Effects (Scream), Прибрати тряску, Прибрати звук скрімера (глушить лише звук зуму/виявлення, зберігаючи звуки ударів і парі).\n• Анти-Delusion (25%) — вимикає DelusionClient, глушить DelusionEncounter і прибирає червоного чорта (25%).\n• Прибрати музику погоні — напряму перехоплює RS.Modules.Music і глушить музику вдалині, залишаючи її в бою (налаштовується в «•••»).\n• Тривога кінцівок — завжди показує ВСІ 6 кінцівок з кольоровою підсвіткою кожної; при просіданні блимає, не ховаючи решту кінцівок.",
 		},
@@ -1168,7 +1168,28 @@ local function getNearestMonster(fromPos)
 	return nearestModel, nearestDist
 end
 
+local mapLandmarksLoaded = false
+local function loadMapLandmarksOnce()
+	if mapLandmarksLoaded then return end
+	mapLandmarksLoaded = true
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local lm = mods and mods:FindFirstChild("MapLandmarks")
+		if not (lm and lm:IsA("ModuleScript")) then return end
+		local okR, tbl = pcall(require, lm)
+		if okR and type(tbl) == "table" then
+			if typeof(tbl["Shop"]) == "Vector3" and not State.cachedShopPos then
+				State.cachedShopPos = tbl["Shop"]
+			end
+			if typeof(tbl["Skill Tower"]) == "Vector3" and not State.State.cachedSkillTowerPos then
+				State.State.cachedSkillTowerPos = tbl["Skill Tower"]
+			end
+		end
+	end)
+end
+
 local function getShopTargets()
+	loadMapLandmarksOnce()
 	for _, name in ipairs({ "Shopkeeper", "Shop", "ShopTrigger", "ShopTP", "SHOP_Sign" }) do
 		local obj = Workspace:FindFirstChild(name)
 		if obj then
@@ -2792,7 +2813,6 @@ local function makeVirtualAnchor(name, pos, existingPart)
 	return p
 end
 
-local cachedSkillTowerPos = nil
 local cachedTraderPos = nil
 local cachedKillerPos = nil
 local cachedKillerAt = 0
@@ -2801,11 +2821,12 @@ ESP.skillTower = createEntityEsp({
 	getLabel = function() return T("esp_skilltower") end,
 	getColors = function() return Color3.fromRGB(170, 120, 255), Color3.fromRGB(220, 190, 255) end,
 	getTargets = function()
+		loadMapLandmarksOnce()
 		local st = Workspace:FindFirstChild("Skill Tower")
 		if st then
 			local pos = getModelPosition(st)
 			if pos then
-				cachedSkillTowerPos = pos
+				State.cachedSkillTowerPos = pos
 				if State.skillTowerAnchor and State.skillTowerAnchor.Parent then
 					pcall(function() State.skillTowerAnchor:Destroy() end)
 					State.skillTowerAnchor = nil
@@ -2813,8 +2834,8 @@ ESP.skillTower = createEntityEsp({
 				return { st }
 			end
 		end
-		if cachedSkillTowerPos then
-			State.skillTowerAnchor = makeVirtualAnchor("CsSkillTowerAnchor", cachedSkillTowerPos, State.skillTowerAnchor)
+		if State.cachedSkillTowerPos then
+			State.skillTowerAnchor = makeVirtualAnchor("CsSkillTowerAnchor", State.cachedSkillTowerPos, State.skillTowerAnchor)
 			return { State.skillTowerAnchor }
 		end
 		return {}
@@ -4116,8 +4137,14 @@ local function isScareSoundName(name)
 		or low:find("horror", 1, true) ~= nil
 end
 
--- Звуки скримера/обнаружения киллера внутри Effects и PartForSounds (НЕ трогаем hit_heavy, Cut, ui, click, DeathSound, оружие и монстра!)
+-- Точные ID звуков обнаружения/скримера киллера (включая Character.Head.Spotted и Character.Client.seen!)
+local CharacterSpotIds = {
+	["117324768225014"] = true, -- Character.Head.Spotted (тот самый повторяющийся звук при виде киллера!)
+	["9042536620"] = true, -- Character.Client.seen (второй звук обнаружения!)
+}
 local ZoomScareIds = {
+	["117324768225014"] = true, -- Character.Head.Spotted
+	["9042536620"] = true, -- Character.Client.seen
 	["13211485703"] = true, -- Effects.Focus
 	["135397545029947"] = true, -- PartForSounds.Out
 	["91303498400503"] = true, -- PartForSounds.In
@@ -4151,8 +4178,14 @@ local function isProtectedGameplaySound(snd)
 	end
 	local bg = Workspace:FindFirstChild("BackgroundMusic")
 	if bg and snd:IsDescendantOf(bg) then return true end
-	-- Все звуки на персонаже (инструменты/оружие) и на живом Monster — защищённые боевые звуки!
-	if localPlayer and localPlayer.Character and snd:IsDescendantOf(localPlayer.Character) then return true end
+	-- На персонаже защищаем оружие/шаги/боёвку, НО НЕ Head.Spotted и Client.seen!
+	if localPlayer and localPlayer.Character and snd:IsDescendantOf(localPlayer.Character) then
+		local num = extractSoundNum(snd.SoundId)
+		if (num ~= "" and CharacterSpotIds[num]) or low == "spotted" or low == "seen" then
+			return false
+		end
+		return true
+	end
 	local chars = Workspace:FindFirstChild("Characters")
 	local mon = chars and chars:FindFirstChild("Monster")
 	if mon and snd:IsDescendantOf(mon) then return true end
@@ -4187,7 +4220,16 @@ local function restoreMutedSounds()
 end
 
 local function shouldMuteSoundNow(snd)
-	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return false end
+	if not (Config.noKillerZoom and Config.noZoomMuteSound) then return false end
+	local low = string.lower(snd.Name)
+	local num = extractSoundNum(snd.SoundId)
+
+	-- 0. Главные виновники повторяющегося звука обнаружения (Character.Head.Spotted + Character.Client.seen) — глушим ВСЕГДА!
+	if (num ~= "" and CharacterSpotIds[num]) or (localPlayer and localPlayer.Character and snd:IsDescendantOf(localPlayer.Character) and (low == "spotted" or low == "seen")) then
+		return true
+	end
+
+	if isPlayerInFinisher() then return false end
 	if isProtectedGameplaySound(snd) then return false end
 
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -4197,14 +4239,13 @@ local function shouldMuteSoundNow(snd)
 	local inPfs = pfs and snd:IsDescendantOf(pfs)
 	local inSndSvc = snd:IsDescendantOf(SoundService)
 
-	-- 1. Точные ID звуков зума/обнаружения внутри Effects / PartForSounds / SoundService
-	local num = extractSoundNum(snd.SoundId)
+	-- 1. Точные ID звуков зума/обнаружения внутри Effects / PartForSounds / SoundService / Camera
 	if num ~= "" and ZoomScareIds[num] and (inEffects or inPfs or inSndSvc or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera))) then
 		return true
 	end
 
 	-- 2. Явные звуки скримера внутри Effects / PartForSounds / SoundService
-	if inEffects and EffectsScareOnlyNames[string.lower(snd.Name)] then
+	if inEffects and EffectsScareOnlyNames[low] then
 		return true
 	end
 	if (inEffects or inPfs or inSndSvc) and isScareSoundName(snd.Name) then
@@ -4214,9 +4255,10 @@ local function shouldMuteSoundNow(snd)
 end
 
 local function stopActiveSpotSoundsBurst()
-	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return end
+	if not (Config.noKillerZoom and Config.noZoomMuteSound) then return end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local pools = {
+		localPlayer and localPlayer.Character or nil,
 		Workspace:FindFirstChild("PartForSounds"),
 		SoundService,
 		Workspace.CurrentCamera,
@@ -4281,6 +4323,9 @@ local function ensureSoundHooksInstalled()
 	watchSoundContainer(SoundService)
 	watchSoundContainer(Workspace.CurrentCamera)
 	watchSoundContainer(Workspace:FindFirstChild("BackgroundMusic"))
+	if localPlayer and localPlayer.Character then
+		watchSoundContainer(localPlayer.Character)
+	end
 	if pg then
 		local eff = pg:FindFirstChild("Effects")
 		if eff then watchSoundContainer(eff) end
@@ -6686,7 +6731,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "[v26] Press SCAN NOW or START LIVE before fight/zoom."
+	swStatus.Text = "[v27] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -6759,7 +6804,7 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== [THE HELL ON EARTH v26] ===")
+		scanLog("=== [THE HELL ON EARTH v27] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -7767,7 +7812,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw, true, auto)
-					print("[CS GUI v26] Auto-loaded config:", auto)
+					print("[CS GUI v27] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -8323,4 +8368,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v26] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v27] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
