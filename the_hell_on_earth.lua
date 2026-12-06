@@ -108,6 +108,12 @@ local LangData = {
 		sub_zoom_noshake = "Убрать тряску камеры",
 		sub_zoom_mutesnd = "Убрать звук скримера",
 		opt_antidelusion = "Анти-Delusion (25%)",
+		opt_mutechase = "Прибрати музику погоні",
+		sub_chase_keepfight = "Залишати в бою",
+		sub_chase_dist = "Дистанція бою",
+		opt_mutechase = "Убрать музыку погони",
+		sub_chase_keepfight = "Оставлять в бою",
+		sub_chase_dist = "Дистанция боя",
 		opt_limbalert = "Тревога конечностей",
 		sub_limbpct = "Порог тревоги",
 		sub_limbalways = "Показывать всегда",
@@ -277,6 +283,9 @@ local LangData = {
 		sub_zoom_noshake = "Remove Camera Shake",
 		sub_zoom_mutesnd = "Mute Scare Sound",
 		opt_antidelusion = "Anti-Delusion (25%)",
+		opt_mutechase = "Mute Chase Music",
+		sub_chase_keepfight = "Keep When Fighting",
+		sub_chase_dist = "Fight Distance",
 		opt_limbalert = "Limb Health Alert",
 		sub_limbpct = "Alert Threshold",
 		sub_limbalways = "Always Show",
@@ -599,7 +608,7 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Яркость, Зум, Конечности", en = "Radar, Bright, Zoom, Limbs", uk = "Радар, Яскравість, Зум, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит звуки обнаружения/крика киллера в Effects (Focus/SFX/Sound), Monster, PartForSounds и ReliableSoundPlayback (включая респавн).\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter и убирает красного чёрта (25%) вместе с его эффектами.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит только звук зума/обнаружения киллера (PartForSounds.In/Out, Effects.Focus), не трогая удары, парирование и супер-удар.\n• Убрать музыку погони — тихо глушит музыку погони, когда ты не дерёшься с киллером. В «•••» можно оставить музыку, когда сам подошёл к нему в бой (настраиваемая дистанция, по умолчанию 45м).\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter и убирает красного чёрта (25%) вместе с его эффектами.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
 			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: hooks FovController to prevent forced zoom-in (without breaking Glory Kill).\n  - Block Camera Yank: stops forced camera snap/lerp onto the Killer while keeping normal mouse control.\n  - Remove Camera Shake: disables CameraShaker, Shaker, and CameraModule.Shaking.\n  - Mute Scare Sound: silences the killer-spot jumpscare sound.\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
 			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: перехоплює FovController і блокує наближення (не ламаючи Glory Kill).\n  - Блок повороту камери: прибирає примусове наведення камери на кілера.\n  - Прибрати тряску камери: вимикає CameraShaker, Shaker та CameraModule.Shaking.\n  - Прибрати звук скрімера: глушить звук виявлення кілера.\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
 		},
@@ -730,7 +739,7 @@ local Config = {
 	fullbright = false,
 	noFog = false,
 	noKillerZoom = false,
-	noZoomDisableAlign = true,
+	noZoomDisableAlign = false,
 	noZoomLockFov = true,
 	noZoomBaseFov = 70,
 	noZoomAntiYank = true,
@@ -738,6 +747,9 @@ local Config = {
 	noZoomNoShake = true,
 	noZoomMuteSound = true,
 	antiDelusion = false,
+	muteChaseMusic = false,
+	chaseMusicKeepInFight = true,
+	chaseMusicFightDist = 45,
 	limbAlert = false,
 	limbAlertPct = 30,
 	limbAlwaysShow = false,
@@ -799,6 +811,7 @@ local State = {
 	cursorConn = nil,
 	lastParryTime = 0,
 	lastSuperTime = 0,
+	inSuperUntil = 0,
 	delusionUntil = 0,
 	lastRareAlertTime = 0,
 	cachedShopPos = nil,
@@ -812,12 +825,15 @@ local function getPlayerStatsFolder()
 end
 
 local function isPlayerInFinisher()
+	if os.clock() < (State.inSuperUntil or 0) then return true end
 	local st = getPlayerStatsFolder()
 	if not st then return false end
 	local fin = st:FindFirstChild("Finishing")
 	local ufin = st:FindFirstChild("UnderFinishing")
+	local cut = st:FindFirstChild("InCutscene")
 	return (fin and fin:IsA("BoolValue") and fin.Value == true)
 		or (ufin and ufin:IsA("BoolValue") and ufin.Value == true)
+		or (cut and cut:IsA("BoolValue") and cut.Value == true)
 end
 
 -- Сброс старого __namecall хука от предыдущих версий (чтобы не просаживал FPS)
@@ -3234,6 +3250,7 @@ local function pressMiddleMouseBurst()
 	local now = os.clock()
 	if (now - State.lastSuperTime) < 0.4 then return end
 	State.lastSuperTime = now
+	State.inSuperUntil = now + 3.2
 
 	task.spawn(function()
 		local curCam = Workspace.CurrentCamera
@@ -3659,6 +3676,7 @@ do
 	local ppRemote = remotes and remotes:FindFirstChild("PerfectParry")
 	if ppRemote and ppRemote:IsA("RemoteEvent") then
 		addConn(ppRemote.OnClientEvent:Connect(function()
+			State.inSuperUntil = math.max(State.inSuperUntil, os.clock() + 3.5)
 			if Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
 				pressMiddleMouseBurst()
 			end
@@ -3877,11 +3895,13 @@ end
 local function isScareSoundName(name)
 	if type(name) ~= "string" or name == "" then return false end
 	local low = string.lower(name)
-	if low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("rain", 1, true)
+	-- Никогда не трогаем боевые, интерфейсные и фоновые звуки
+	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound"
+		or low == "cut" or low == "c" or low == "up" or low == "sfx" or low == "play" or low == "sound"
+		or low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("rain", 1, true)
 		or low:find("step", 1, true) or low:find("walk", 1, true) or low:find("run", 1, true)
-		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("scrap", 1, true)
-		or low:find("click", 1, true) or low:find("button", 1, true) or low:find("door", 1, true)
-		or low:find("hit_heavy", 1, true) or low == "ui" or low:find("deathsound", 1, true) then
+		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("hit", 1, true)
+		or low:find("slash", 1, true) or low:find("scrap", 1, true) or low:find("door", 1, true) then
 		return false
 	end
 	return low:find("seen", 1, true) ~= nil
@@ -3890,44 +3910,16 @@ local function isScareSoundName(name)
 		or low:find("scream", 1, true) ~= nil
 		or low:find("focus", 1, true) ~= nil
 		or low:find("sting", 1, true) ~= nil
-		or low:find("boom", 1, true) ~= nil
-		or low:find("shock", 1, true) ~= nil
 		or low:find("prechase", 1, true) ~= nil
-		or low:find("chase", 1, true) ~= nil
-		or low:find("zoom", 1, true) ~= nil
-		or low:find("fear", 1, true) ~= nil
-		or low:find("panic", 1, true) ~= nil
-		or low:find("peak", 1, true) ~= nil
-		or low:find("encounter", 1, true) ~= nil
-		or low:find("terror", 1, true) ~= nil
-		or low:find("violin", 1, true) ~= nil
-		or low:find("vine", 1, true) ~= nil
-		or low:find("shriek", 1, true) ~= nil
 		or low:find("jumpsc", 1, true) ~= nil
-		or low:find("horror", 1, true) ~= nil
-		or low:find("alert", 1, true) ~= nil
-		or low:find("dramatic", 1, true) ~= nil
-		or low:find("roar", 1, true) ~= nil
-		or low:find("growl", 1, true) ~= nil
-		or low:find("screech", 1, true) ~= nil
+		or low:find("zoom", 1, true) ~= nil
 end
 
--- Конкретные звуки скримера/обнаружения внутри PlayerGui.Effects из сканера (не трогаем ui, click, Music, hit_heavy, DeathSound!)
-local EffectsScareNames = {
-	focus = true, sfx = true, play = true, sound = true,
-	cut = true, c = true, up = true, blind = true,
-}
-local EffectsScareIds = {
-	["13211485703"] = true, -- Focus
-	["137261052408321"] = true, -- SFX
-	["836142578"] = true, -- sfx / Play
-	["72731841621270"] = true, -- Cut
-	["71159461717880"] = true, -- C
-	["7776060264"] = true, -- up
-	["176554627"] = true, -- Sound
-	["176651233"] = true, -- Sound
-	["135397545029947"] = true, -- PartForSounds.Out
-	["91303498400503"] = true, -- PartForSounds.In
+-- Строго только звуки зума/скримера (НЕ трогаем Cut/C/up/SFX/Sound/hit_heavy/ui/click!)
+local ZoomScareIds = {
+	["13211485703"] = true, -- Effects.Focus (зум на киллера)
+	["135397545029947"] = true, -- PartForSounds.Out (зум)
+	["91303498400503"] = true, -- PartForSounds.In (зум)
 }
 
 local function extractSoundNum(idStr)
@@ -3939,24 +3931,16 @@ local function isProtectedGameplaySound(snd)
 	if not (snd and snd:IsA("Sound")) then return true end
 	local low = string.lower(snd.Name)
 	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound"
+		or low == "cut" or low == "c" or low == "up" or low == "sfx" or low == "play" or low == "sound"
 		or low:find("step", 1, true) or low:find("foot", 1, true) or low:find("walk", 1, true)
 		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("hit", 1, true)
-		or low:find("scrap", 1, true) or low:find("rain", 1, true) or low:find("wind", 1, true)
-		or low:find("bg", 1, true) or low:find("music", 1, true) or low:find("theme", 1, true) then
+		or low:find("slash", 1, true) or low:find("scrap", 1, true) or low:find("rain", 1, true)
+		or low:find("wind", 1, true) or low:find("bg", 1, true) or low:find("music", 1, true)
+		or low:find("theme", 1, true) then
 		return true
 	end
 	local bg = Workspace:FindFirstChild("BackgroundMusic")
 	if bg and snd:IsDescendantOf(bg) then return true end
-	return false
-end
-
-local function isEffectsScareSound(snd)
-	if not (snd and snd:IsA("Sound")) then return false end
-	if isProtectedGameplaySound(snd) then return false end
-	local low = string.lower(snd.Name)
-	if EffectsScareNames[low] or isScareSoundName(snd.Name) then return true end
-	local num = extractSoundNum(snd.SoundId)
-	if num ~= "" and EffectsScareIds[num] then return true end
 	return false
 end
 
@@ -3991,43 +3975,21 @@ local function shouldMuteSoundNow(snd)
 	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return false end
 	if isProtectedGameplaySound(snd) then return false end
 
+	-- 1. Точные ID звуков зума (PartForSounds.In/Out, Effects.Focus)
+	local num = extractSoundNum(snd.SoundId)
+	if num ~= "" and ZoomScareIds[num] then
+		return true
+	end
+
+	-- 2. Явные звуки скримера/обнаружения внутри Effects / PartForSounds / SoundService
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local eff = pg and pg:FindFirstChild("Effects")
-	if eff and snd:IsDescendantOf(eff) and isEffectsScareSound(snd) then
+	local pfs = Workspace:FindFirstChild("PartForSounds")
+	local inZoomContainer = (eff and snd:IsDescendantOf(eff))
+		or (pfs and snd:IsDescendantOf(pfs))
+		or snd:IsDescendantOf(SoundService)
+	if inZoomContainer and isScareSoundName(snd.Name) then
 		return true
-	end
-
-	local num = extractSoundNum(snd.SoundId)
-	if num ~= "" and EffectsScareIds[num] then
-		return true
-	end
-
-	if isScareSoundName(snd.Name) then
-		return true
-	end
-
-	local inWindow = os.clock() < (zoomSuppressUntil + 0.8)
-	if inWindow then
-		local pfs = Workspace:FindFirstChild("PartForSounds")
-		if (pfs and snd:IsDescendantOf(pfs))
-			or snd:IsDescendantOf(SoundService)
-			or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera))
-			or (eff and snd:IsDescendantOf(eff)) then
-			return true
-		end
-	end
-
-	-- Звуки скримера/крика на самой модели Monster или в папке WS.Monster
-	local wsMon = Workspace:FindFirstChild("Monster")
-	local chars = Workspace:FindFirstChild("Characters")
-	local mon = chars and chars:FindFirstChild("Monster")
-	if (mon and snd:IsDescendantOf(mon)) or (wsMon and snd:IsDescendantOf(wsMon)) then
-		local low = string.lower(snd.Name)
-		if isScareSoundName(low) or low:find("spot", 1, true) or low:find("alert", 1, true)
-			or low:find("laugh", 1, true) or low:find("yell", 1, true) or low:find("howl", 1, true)
-			or low:find("chase", 1, true) or inWindow then
-			return true
-		end
 	end
 	return false
 end
@@ -4035,15 +3997,10 @@ end
 local function stopActiveSpotSoundsBurst()
 	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local chars = Workspace:FindFirstChild("Characters")
 	local pools = {
 		Workspace:FindFirstChild("PartForSounds"),
-		Workspace:FindFirstChild("Monster"),
 		SoundService,
-		Workspace.CurrentCamera,
-		pg,
-		chars and chars:FindFirstChild("Monster") or nil,
-		localPlayer and localPlayer.Character or nil,
+		pg and pg:FindFirstChild("Effects") or nil,
 	}
 	for _, root in ipairs(pools) do
 		if root then
@@ -4097,28 +4054,16 @@ end
 
 local function ensureSoundHooksInstalled()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local chars = Workspace:FindFirstChild("Characters")
-
 	watchSoundContainer(Workspace:FindFirstChild("PartForSounds"))
-	watchSoundContainer(Workspace:FindFirstChild("Monster"))
 	watchSoundContainer(SoundService)
-	watchSoundContainer(Workspace.CurrentCamera)
-	if localPlayer and localPlayer.Character then
-		watchSoundContainer(localPlayer.Character)
-	end
 	if pg then
-		watchSoundContainer(pg)
-	end
-	if chars then
-		for _, ch in ipairs(chars:GetChildren()) do
-			if ch.Name == "Monster" then watchSoundContainer(ch) end
-		end
+		local eff = pg:FindFirstChild("Effects")
+		if eff then watchSoundContainer(eff) end
 	end
 
 	if soundHooksInstalled then return end
 	soundHooksInstalled = true
 
-	-- Критично: PlayerGui.Effects пересоздаётся после смерти/респавна — подхватываем его мгновенно!
 	if pg then
 		table.insert(soundWatchConns, pg.ChildAdded:Connect(function(ch)
 			if ch.Name == "Effects" then
@@ -4130,15 +4075,8 @@ local function ensureSoundHooksInstalled()
 			end
 		end))
 	end
-	if chars then
-		table.insert(soundWatchConns, chars.ChildAdded:Connect(function(ch)
-			if ch.Name == "Monster" then
-				watchSoundContainer(ch)
-			end
-		end))
-	end
 
-	-- Оборачиваем модули ReliableSoundPlayback и StaticAudioPlayback (0% нагрузки на FPS)
+	-- Оборачиваем ReliableSoundPlayback / StaticAudioPlayback ТОЛЬКО для звуков зума (удары и супер-атаки не трогаем!)
 	pcall(function()
 		local mods = ReplicatedStorage:FindFirstChild("Modules")
 		if not mods then return end
@@ -4165,7 +4103,7 @@ local function ensureSoundHooksInstalled()
 												silenceSoundInstance(a)
 												return
 											end
-										elseif type(a) == "string" and (isScareSoundName(a) or EffectsScareNames[string.lower(a)] or EffectsScareIds[extractSoundNum(a)]) then
+										elseif type(a) == "string" and (isScareSoundName(a) or ZoomScareIds[extractSoundNum(a)]) then
 											return
 										end
 									end
@@ -4603,12 +4541,9 @@ local function updateFovLockLoop()
 							end
 						end
 
-						-- Убираем любую остаточную тряску (CameraShaker / CameraHandler jitter & roll)
-						if Config.noZoomNoShake and (hasRoll or (angMid > 0.05 and UIS:GetMouseDelta().Magnitude < 0.5)) then
+						-- Аккуратно выравниваем только заметный крен камеры (roll), НЕ откатывая позицию головы при беге в 1-м лице!
+						if Config.noZoomNoShake and math.abs(rz) > 0.025 then
 							needReset = true
-							if afterMousePos and (curPos - afterMousePos).Magnitude > 0.04 and (curPos - afterMousePos).Magnitude < 3.5 then
-								rPos = afterMousePos
-							end
 						end
 
 						if needReset then
@@ -4672,10 +4607,10 @@ local function toggleSeenRemoteConns(disable)
 	if disable then
 		local remotes = ReplicatedStorage:FindFirstChild("Remotes")
 		if not remotes then return end
-		local list = { "Seen", "UnSeen", "PreChase", "Peak" }
+		-- НЕ глушим UnSeen (чтобы погоня/музыка корректно заканчивались) и Cutscene (чтобы не ломать супер-удар и Glory Kill!)
+		local list = { "Seen", "PreChase", "Peak" }
 		if Config.noZoomMuteEffects then
 			table.insert(list, "Scream")
-			table.insert(list, "Cutscene")
 		end
 		for _, rName in ipairs(list) do
 			local rem = remotes:FindFirstChild(rName)
@@ -4683,8 +4618,18 @@ local function toggleSeenRemoteConns(disable)
 				pcall(function()
 					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
 						if conn and conn.Enabled and conn.Disable then
-							pcall(function() conn:Disable() end)
-							table.insert(disabledZoomConns, conn)
+							local skip = false
+							if rName == "Scream" and type(conn.Function) == "function" then
+								local okE, env = pcall(_getfenv, conn.Function)
+								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
+								if scr and typeof(scr) == "Instance" and scr.Name ~= "Effects" then
+									skip = true
+								end
+							end
+							if not skip then
+								pcall(function() conn:Disable() end)
+								table.insert(disabledZoomConns, conn)
+							end
 						end
 					end
 				end)
@@ -5010,20 +4955,47 @@ local Extras = (function()
 		end
 
 		if Config.bandageDirectRemote and tool and tool.Parent then
-			task.delay(0.03, function()
-				if State.unloaded or not (Config.instantBandage and Config.bandageDirectRemote) then return end
-				if not (tool and tool.Parent) then return end
+			task.spawn(function()
 				local usedRem = tool:FindFirstChild("Used")
 				local endRem = tool:FindFirstChild("End")
-				if usedRem and usedRem:IsA("RemoteEvent") then
-					pcall(function() usedRem:FireServer() end)
+				local usesObj = tool:FindFirstChild("Uses")
+				local durObj = tool:FindFirstChild("Durability")
+				if not (usedRem and usedRem:IsA("RemoteEvent")) then return end
+
+				local initUses = (usesObj and usesObj:IsA("ValueBase")) and usesObj.Value or nil
+				local initDur = (durObj and durObj:IsA("ValueBase")) and durObj.Value or nil
+				local healed = false
+
+				local function hasHealed()
+					if not (tool and tool.Parent) then return true end
+					if initUses ~= nil and usesObj and usesObj.Value ~= initUses then return true end
+					if initDur ~= nil and durObj and math.abs(durObj.Value - initDur) > 0.5 then return true end
+					return false
 				end
-				if endRem and endRem:IsA("RemoteEvent") then
-					task.delay(0.03, function()
-						if endRem and endRem.Parent then
-							pcall(function() endRem:FireServer() end)
-						end
-					end)
+
+				-- Пробуем применить хил сразу и далее каждые 0.14с, пока сервер не примет (сразу стопаемся при трате заряда!)
+				local t0 = os.clock()
+				task.wait(0.04)
+				while Config.instantBandage and Config.bandageDirectRemote and not State.unloaded and (os.clock() - t0) < 2.6 do
+					if hasHealed() then
+						healed = true
+						break
+					end
+					local holdingNow, curEq = isHoldingBandage()
+					if not holdingNow or curEq ~= tool then break end
+					pcall(function() usedRem:FireServer() end)
+					task.wait(0.14)
+				end
+
+				if healed then
+					if endRem and endRem.Parent and endRem:IsA("RemoteEvent") then
+						pcall(function() endRem:FireServer() end)
+					end
+					local st = getPlayerStatsFolder()
+					local usingVal = st and st:FindFirstChild("Using")
+					if usingVal and usingVal:IsA("BoolValue") and usingVal.Value == true then
+						pcall(function() usingVal.Value = false end)
+					end
 				end
 			end)
 		end
@@ -5387,8 +5359,146 @@ local Extras = (function()
 		end
 	end
 
+	-- Снимаем визуальный замок .Locked с промптов дубликатов, пока включён обход инвентаря
+	task.spawn(function()
+		while not State.unloaded do
+			task.wait(0.35)
+			if Config.infInventory then
+				local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+				local ap = pg and pg:FindFirstChild("ActivePrompts")
+				if ap then
+					for _, bb in ipairs(ap:GetChildren()) do
+						if bb:IsA("BillboardGui") then
+							local lk = bb:FindFirstChild("Locked", true)
+							if lk and lk:IsA("GuiObject") and lk.Visible then
+								lk.Visible = false
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	-- === 4) SMART CHASE MUSIC (УМНОЕ ГЛУШЕНИЕ МУЗЫКИ ПОГОНИ: ТИШИНА ВДАЛИ, ОСТАВЛЯЕТ В БОЮ) ===
+	local chaseOrigVol = setmetatable({}, { __mode = "k" })
+	local chaseMutedNow = setmetatable({}, { __mode = "k" })
+	local CHASE_MUSIC_IDS = {
+		["107583993647065"] = true, -- Effects.Music (музыка погони)
+	}
+
+	local function isChaseMusicSound(snd)
+		if not (snd and snd:IsA("Sound")) then return false end
+		local low = string.lower(snd.Name)
+		if low:find("rain", 1, true) or low:find("wind", 1, true) or low:find("step", 1, true)
+			or low:find("hit", 1, true) or low:find("parry", 1, true) or low:find("swing", 1, true)
+			or low:find("click", 1, true) or low:find("ui", 1, true) then
+			return false
+		end
+		local num = (type(snd.SoundId) == "string") and (snd.SoundId:match("(%d+)") or "") or ""
+		if num ~= "" and CHASE_MUSIC_IDS[num] then return true end
+
+		local bg = Workspace:FindFirstChild("BackgroundMusic")
+		if bg and snd:IsDescendantOf(bg) then
+			-- Во время ночи (Cycle == false) или наличия Monster в BackgroundMusic играет музыка погони/напряжения
+			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+			local cyc = cfg and cfg:FindFirstChild("Cycle")
+			local isNight = (cyc and cyc:IsA("BoolValue") and cyc.Value == false)
+			local hasMonster = #getCharacterTargets("Monster") > 0
+			if isNight or hasMonster or low:find("chase", 1, true) or low:find("terror", 1, true)
+				or low:find("hunt", 1, true) or low:find("monster", 1, true) or low:find("rage", 1, true) then
+				return true
+			end
+		end
+
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local eff = pg and pg:FindFirstChild("Effects")
+		if eff and snd:IsDescendantOf(eff) and (low:find("music", 1, true) or low:find("chase", 1, true) or low:find("theme", 1, true)) then
+			return true
+		end
+
+		if snd:IsDescendantOf(SoundService) and (low:find("chase", 1, true) or low:find("terror", 1, true) or low:find("monster", 1, true)) then
+			return true
+		end
+		return false
+	end
+
+	local function isPlayerFightingKiller()
+		if not Config.chaseMusicKeepInFight then return false end
+		if isPlayerInFinisher() then return true end
+		local pPos = getPlayerPos()
+		local _, mDist = getNearestMonster(pPos)
+		if mDist and mDist <= (Config.chaseMusicFightDist or 45) then
+			return true
+		end
+		return false
+	end
+
+	local function restoreAllChaseMusic()
+		for snd, vol in pairs(chaseOrigVol) do
+			if snd and snd.Parent and chaseMutedNow[snd] then
+				pcall(function() snd.Volume = vol end)
+				chaseMutedNow[snd] = nil
+			end
+		end
+	end
+
+	local function syncChaseMusicNow()
+		if State.unloaded or not Config.muteChaseMusic then
+			restoreAllChaseMusic()
+			return
+		end
+
+		local fighting = isPlayerFightingKiller()
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local pools = {
+			Workspace:FindFirstChild("BackgroundMusic"),
+			pg and pg:FindFirstChild("Effects") or nil,
+			SoundService,
+		}
+
+		for _, root in ipairs(pools) do
+			if root then
+				for _, d in ipairs(root:GetDescendants()) do
+					if d:IsA("Sound") and isChaseMusicSound(d) then
+						if fighting then
+							if chaseMutedNow[d] and chaseOrigVol[d] ~= nil then
+								pcall(function() d.Volume = chaseOrigVol[d] end)
+								chaseMutedNow[d] = nil
+							end
+						else
+							if d.Volume > 0.001 then
+								if not chaseMutedNow[d] or chaseOrigVol[d] == nil then
+									chaseOrigVol[d] = d.Volume
+								end
+								pcall(function() d.Volume = 0 end)
+								chaseMutedNow[d] = true
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local function setMuteChaseMusic(enabled)
+		Config.muteChaseMusic = enabled == true
+		syncChaseMusicNow()
+	end
+
+	task.spawn(function()
+		while not State.unloaded do
+			task.wait(0.25)
+			if Config.muteChaseMusic then
+				syncChaseMusicNow()
+			end
+		end
+	end)
+
 	return {
 		setAntiDelusion = setAntiDelusion,
+		setMuteChaseMusic = setMuteChaseMusic,
+		syncChaseMusic = syncChaseMusicNow,
 		setInstantBandage = setInstantBandage,
 		applyBandageRevive = applyBandageReviveAttr,
 		setInfInventory = setInfInventory,
@@ -5408,6 +5518,7 @@ local Extras = (function()
 		end,
 		cleanup = function()
 			setAntiDelusion(false)
+			setMuteChaseMusic(false)
 			setInstantBandage(false)
 			restoreToolAnimCompletion()
 			setInfInventory(false)
@@ -5863,6 +5974,12 @@ addConn(UIS.JumpRequest:Connect(function()
 end))
 
 addConn(UIS.InputBegan:Connect(function(input, gp)
+	if not gp and input.UserInputType == Enum.UserInputType.MouseButton3 then
+		State.inSuperUntil = math.max(State.inSuperUntil, os.clock() + 3.2)
+	end
+end))
+
+addConn(UIS.InputBegan:Connect(function(input, gp)
 	if gp then return end
 	if input.UserInputType == Enum.UserInputType.MouseButton1 then
 		local char = localPlayer and localPlayer.Character
@@ -6065,6 +6182,17 @@ do
 
 	bindControl("antiDelusion", UI.MakeCheck(gWorld, "opt_antidelusion", false, function(v) Extras.setAntiDelusion(v) end))
 
+	local chaseCheck = bindControl("muteChaseMusic", UI.MakeCheck(gWorld, "opt_mutechase", false, function(v) Extras.setMuteChaseMusic(v) end))
+	local chaseSet = UI.MakeBooleanSettings(chaseCheck.Frame)
+	bindControl("chaseMusicKeepInFight", UI.MakeCheck(chaseSet, "sub_chase_keepfight", Config.chaseMusicKeepInFight, function(v)
+		Config.chaseMusicKeepInFight = v
+		Extras.syncChaseMusic()
+	end))
+	bindControl("chaseMusicFightDist", UI.MakeSlider(chaseSet, "sub_chase_dist", 15, 150, Config.chaseMusicFightDist, "m", function(v)
+		Config.chaseMusicFightDist = v
+		Extras.syncChaseMusic()
+	end))
+
 	local limbCheck = bindControl("limbAlert", UI.MakeCheck(gWorld, "opt_limbalert", false, function(v)
 		Config.limbAlert = v
 		if not v then limbFrame.Visible = false end
@@ -6193,7 +6321,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "[v23] Press SCAN NOW or START LIVE before fight/zoom."
+	swStatus.Text = "[v24] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -6266,7 +6394,7 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== [THE HELL ON EARTH v23] ===")
+		scanLog("=== [THE HELL ON EARTH v24] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6474,7 +6602,7 @@ do
 				pcall(function()
 					local mods = ReplicatedStorage:FindFirstChild("Modules")
 					if mods then
-						for _, mName in ipairs({ "FovController", "CameraShaker", "Shaker", "ReliableSoundPlayback", "StaticAudioPlayback", "InventoryCapacity", "InventoryNotice", "ToolAnimationCompletion", "ToolHandler", "CooldownValues" }) do
+						for _, mName in ipairs({ "FovController", "CameraShaker", "Shaker", "ReliableSoundPlayback", "StaticAudioPlayback", "InventoryCapacity", "InventoryNotice", "ToolAnimationCompletion", "ToolHandler", "CooldownValues", "Music" }) do
 							local mObj = mods:FindFirstChild(mName)
 							if mObj and mObj:IsA("ModuleScript") then
 								local okR, mt = pcall(require, mObj)
@@ -6485,6 +6613,16 @@ do
 								end
 							end
 						end
+					end
+					local bgm = Workspace:FindFirstChild("BackgroundMusic")
+					if bgm then
+						local items = {}
+						for _, ch in ipairs(bgm:GetDescendants()) do
+							if ch:IsA("Sound") then
+								table.insert(items, ch.Name .. "(" .. ch.SoundId .. " play=" .. tostring(ch.IsPlaying) .. " v=" .. string.format("%.2f", ch.Volume) .. ")")
+							end
+						end
+						scanLog("  BackgroundMusic: " .. table.concat(items, ", "))
 					end
 					local pfs = Workspace:FindFirstChild("PartForSounds")
 					if pfs then
@@ -7186,7 +7324,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v23] Auto-loaded config:", auto)
+					print("[CS GUI v24] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -7734,4 +7872,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v23] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v24] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
