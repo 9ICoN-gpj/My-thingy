@@ -3926,6 +3926,8 @@ local EffectsScareIds = {
 	["7776060264"] = true, -- up
 	["176554627"] = true, -- Sound
 	["176651233"] = true, -- Sound
+	["135397545029947"] = true, -- PartForSounds.Out
+	["91303498400503"] = true, -- PartForSounds.In
 }
 
 local function extractSoundNum(idStr)
@@ -4015,13 +4017,15 @@ local function shouldMuteSoundNow(snd)
 		end
 	end
 
-	-- Звуки скримера/крика на самой модели Monster
+	-- Звуки скримера/крика на самой модели Monster или в папке WS.Monster
+	local wsMon = Workspace:FindFirstChild("Monster")
 	local chars = Workspace:FindFirstChild("Characters")
 	local mon = chars and chars:FindFirstChild("Monster")
-	if mon and snd:IsDescendantOf(mon) then
+	if (mon and snd:IsDescendantOf(mon)) or (wsMon and snd:IsDescendantOf(wsMon)) then
 		local low = string.lower(snd.Name)
 		if isScareSoundName(low) or low:find("spot", 1, true) or low:find("alert", 1, true)
-			or low:find("laugh", 1, true) or low:find("yell", 1, true) or inWindow then
+			or low:find("laugh", 1, true) or low:find("yell", 1, true) or low:find("howl", 1, true)
+			or low:find("chase", 1, true) or inWindow then
 			return true
 		end
 	end
@@ -4034,10 +4038,12 @@ local function stopActiveSpotSoundsBurst()
 	local chars = Workspace:FindFirstChild("Characters")
 	local pools = {
 		Workspace:FindFirstChild("PartForSounds"),
+		Workspace:FindFirstChild("Monster"),
 		SoundService,
 		Workspace.CurrentCamera,
-		pg and pg:FindFirstChild("Effects") or nil,
+		pg,
 		chars and chars:FindFirstChild("Monster") or nil,
+		localPlayer and localPlayer.Character or nil,
 	}
 	for _, root in ipairs(pools) do
 		if root then
@@ -4056,7 +4062,7 @@ local function watchSingleSound(snd)
 
 	local function onSoundCheck(isStart)
 		if State.unloaded then return end
-		if isStart and LiveFovLogFn then
+		if isStart and LiveFovLogFn and not isProtectedGameplaySound(snd) then
 			pcall(LiveFovLogFn, "PLAY_SND:" .. snd:GetFullName(), "id=" .. tostring(snd.SoundId) .. " vol=" .. string.format("%.2f", snd.Volume))
 		end
 		if shouldMuteSoundNow(snd) then
@@ -4094,11 +4100,14 @@ local function ensureSoundHooksInstalled()
 	local chars = Workspace:FindFirstChild("Characters")
 
 	watchSoundContainer(Workspace:FindFirstChild("PartForSounds"))
+	watchSoundContainer(Workspace:FindFirstChild("Monster"))
 	watchSoundContainer(SoundService)
 	watchSoundContainer(Workspace.CurrentCamera)
+	if localPlayer and localPlayer.Character then
+		watchSoundContainer(localPlayer.Character)
+	end
 	if pg then
-		local eff = pg:FindFirstChild("Effects")
-		if eff then watchSoundContainer(eff) end
+		watchSoundContainer(pg)
 	end
 	if chars then
 		for _, ch in ipairs(chars:GetChildren()) do
@@ -4144,7 +4153,7 @@ local function ensureSoundHooksInstalled()
 							SoundModOrig[tbl][k] = fn
 							tbl[k] = function(...)
 								local args = { ... }
-								if LiveFovLogFn then
+								if LiveFovLogFn and k ~= "CleanupOwners" then
 									local a1 = args[1] == tbl and args[2] or args[1]
 									local a1Str = typeof(a1) == "Instance" and a1:GetFullName() or tostring(a1)
 									pcall(LiveFovLogFn, modName .. "." .. tostring(k), a1Str .. " from=" .. getCallerSummary())
@@ -4674,18 +4683,8 @@ local function toggleSeenRemoteConns(disable)
 				pcall(function()
 					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
 						if conn and conn.Enabled and conn.Disable then
-							local skip = false
-							if (rName == "Scream" or rName == "Cutscene") and type(conn.Function) == "function" then
-								local okE, env = pcall(getfenv, conn.Function)
-								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
-								if scr and typeof(scr) == "Instance" and scr.Name ~= "Effects" and scr.Name ~= "Client" then
-									skip = true
-								end
-							end
-							if not skip then
-								pcall(function() conn:Disable() end)
-								table.insert(disabledZoomConns, conn)
-							end
+							pcall(function() conn:Disable() end)
+							table.insert(disabledZoomConns, conn)
 						end
 					end
 				end)
@@ -4755,6 +4754,20 @@ local function setNoKillerZoom(enabled)
 		end
 	end
 end
+
+	-- Сторож респавна (1 раз в 1.5 сек, 0% нагрузки на FPS): глушит заново созданные подписки Effects после смерти
+	task.spawn(function()
+		while not State.unloaded do
+			task.wait(0.8)
+			if Config.noKillerZoom and not State.unloaded then
+				toggleSeenRemoteConns(true)
+				if Config.noZoomMuteSound then
+					ensureSoundHooksInstalled()
+					stopActiveSpotSoundsBurst()
+				end
+			end
+		end
+	end)
 
 	return {
 		set = setNoKillerZoom,
@@ -4908,12 +4921,13 @@ local Extras = (function()
 		end
 	end
 
-	-- === 2) INSTANT BANDAGE (МГНОВЕННЫЙ БИНТ) ===
+	-- === 2) INSTANT BANDAGE (МГНОВЕННЫЙ БИНТ: VIEWMODEL + HUMANOID + USING + TOOLANIMATIONCOMPLETION) ===
 	local origBandageRevive = localPlayer and localPlayer:GetAttribute("BandageReviveSpeed")
 	local tacModOrig = {}
 	local tacHooked = false
 	local bandageToolConns = setmetatable({}, { __mode = "k" })
 	local bandageAnimatorHooked = setmetatable({}, { __mode = "k" })
+	local bandageUsingConn = nil
 	local bandageLastFire = 0
 
 	local function isBandageTool(t)
@@ -4924,6 +4938,95 @@ local Extras = (function()
 		local char = localPlayer and localPlayer.Character
 		local eq = char and char:FindFirstChildOfClass("Tool")
 		return isBandageTool(eq), eq
+	end
+
+	local function isLocomotionAnim(tr)
+		local nm = string.lower((tr.Name or "") .. " " .. (tr.Animation and tr.Animation.Name or ""))
+		return nm:find("idle", 1, true) ~= nil or nm:find("walk", 1, true) ~= nil
+			or nm:find("run", 1, true) ~= nil or nm:find("jump", 1, true) ~= nil
+			or nm:find("fall", 1, true) ~= nil or nm:find("climb", 1, true) ~= nil
+			or nm:find("sit", 1, true) ~= nil
+	end
+
+	local function speedUpTrackIfBandage(tr)
+		if not (Config.instantBandage and Config.bandageFastAnim) then return end
+		if not tr or tr.Looped or isLocomotionAnim(tr) then return end
+		if not isHoldingBandage() then return end
+		pcall(function()
+			tr:AdjustSpeed(25)
+		end)
+	end
+
+	local function hookAnyAnimatorForBandage(anim)
+		if not anim or bandageAnimatorHooked[anim] then return end
+		if not (anim:IsA("Animator") or anim:IsA("AnimationController")) then return end
+		bandageAnimatorHooked[anim] = true
+		if anim:IsA("Animator") then
+			addConn(anim.AnimationPlayed:Connect(function(tr)
+				if State.unloaded then return end
+				speedUpTrackIfBandage(tr)
+			end))
+		end
+	end
+
+	local function speedUpAllBandageAnims()
+		if not (Config.instantBandage and Config.bandageFastAnim) then return end
+		local pools = {}
+		local char = localPlayer and localPlayer.Character
+		if char then table.insert(pools, char) end
+		local curCam = Workspace.CurrentCamera
+		if curCam then table.insert(pools, curCam) end
+
+		for _, root in ipairs(pools) do
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("Animator") then
+					hookAnyAnimatorForBandage(d)
+					local okT, tracks = pcall(function() return d:GetPlayingAnimationTracks() end)
+					if okT and tracks then
+						for _, tr in ipairs(tracks) do
+							speedUpTrackIfBandage(tr)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	local function fireBandageBoost(tool)
+		if State.unloaded or not Config.instantBandage then return end
+		local now = os.clock()
+		if (now - bandageLastFire) < 0.3 then return end
+		bandageLastFire = now
+
+		if Config.bandageFastAnim then
+			speedUpAllBandageAnims()
+			task.spawn(function()
+				local t0 = os.clock()
+				while Config.instantBandage and Config.bandageFastAnim and not State.unloaded and (os.clock() - t0) < 1.2 do
+					speedUpAllBandageAnims()
+					RunService.Heartbeat:Wait()
+				end
+			end)
+		end
+
+		if Config.bandageDirectRemote and tool and tool.Parent then
+			task.delay(0.03, function()
+				if State.unloaded or not (Config.instantBandage and Config.bandageDirectRemote) then return end
+				if not (tool and tool.Parent) then return end
+				local usedRem = tool:FindFirstChild("Used")
+				local endRem = tool:FindFirstChild("End")
+				if usedRem and usedRem:IsA("RemoteEvent") then
+					pcall(function() usedRem:FireServer() end)
+				end
+				if endRem and endRem:IsA("RemoteEvent") then
+					task.delay(0.03, function()
+						if endRem and endRem.Parent then
+							pcall(function() endRem:FireServer() end)
+						end
+					end)
+				end
+			end)
+		end
 	end
 
 	local function hookToolAnimCompletionOnce()
@@ -4940,11 +5043,16 @@ local Extras = (function()
 				if type(fn) == "function" then
 					tacModOrig[tbl][k] = fn
 					tbl[k] = function(...)
+						local args = { ... }
 						if Config.instantBandage and Config.bandageFastAnim and isHoldingBandage() then
-							local lk = string.lower(tostring(k))
-							if lk:find("wait", 1, true) or lk:find("complete", 1, true) or lk:find("finish", 1, true) or lk:find("yield", 1, true) then
-								return true
+							for _, a in ipairs(args) do
+								if typeof(a) == "Instance" and a:IsA("AnimationTrack") then
+									pcall(function() a:AdjustSpeed(25) end)
+								elseif type(a) == "function" then
+									task.defer(a)
+								end
 							end
+							return true
 						end
 						return fn(...)
 					end
@@ -4985,71 +5093,40 @@ local Extras = (function()
 		if bandageToolConns[tool] then return end
 		bandageToolConns[tool] = true
 		addConn(tool.Activated:Connect(function()
-			if State.unloaded or not Config.instantBandage then return end
-			local now = os.clock()
-			if (now - bandageLastFire) < 0.25 then return end
-			bandageLastFire = now
-
-			-- Ускоряем текущие анимации перевязки
-			if Config.bandageFastAnim then
-				local _, _, hum = getPlayerRoot()
-				local anim = hum and hum:FindFirstChildOfClass("Animator")
-				if anim then
-					task.defer(function()
-						local okT, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
-						if okT and tracks then
-							for _, tr in ipairs(tracks) do
-								if not tr.Looped and tr.Priority ~= Enum.AnimationPriority.Core and tr.Priority ~= Enum.AnimationPriority.Idle then
-									pcall(function() tr:AdjustSpeed(25) end)
-								end
-							end
-						end
-					end)
-				end
-			end
-
-			-- Мгновенный вызов серверного Used + End, если включено
-			if Config.bandageDirectRemote then
-				task.delay(0.04, function()
-					if State.unloaded or not (Config.instantBandage and Config.bandageDirectRemote) then return end
-					if not tool or not tool.Parent then return end
-					local usedRem = tool:FindFirstChild("Used")
-					local endRem = tool:FindFirstChild("End")
-					if usedRem and usedRem:IsA("RemoteEvent") then
-						pcall(function() usedRem:FireServer() end)
-					end
-					if endRem and endRem:IsA("RemoteEvent") then
-						task.delay(0.03, function()
-							if endRem and endRem.Parent then
-								pcall(function() endRem:FireServer() end)
-							end
-						end)
-					end
-					local st = getPlayerStatsFolder()
-					local usingVal = st and st:FindFirstChild("Using")
-					if usingVal and usingVal:IsA("BoolValue") and usingVal.Value == true then
-						task.delay(0.06, function()
-							if usingVal and usingVal.Parent then pcall(function() usingVal.Value = false end) end
-						end)
-					end
-				end)
-			end
+			fireBandageBoost(tool)
 		end))
+	end
+
+	local function bindBandageUsingSignal()
+		if bandageUsingConn then pcall(function() bandageUsingConn:Disconnect() end) bandageUsingConn = nil end
+		local st = getPlayerStatsFolder()
+		local usingVal = st and st:FindFirstChild("Using")
+		if usingVal and usingVal:IsA("BoolValue") then
+			bandageUsingConn = usingVal:GetPropertyChangedSignal("Value"):Connect(function()
+				if usingVal.Value == true and Config.instantBandage and not State.unloaded then
+					local holding, tool = isHoldingBandage()
+					if holding then
+						fireBandageBoost(tool)
+					end
+				end
+			end)
+			addConn(bandageUsingConn)
+		end
 	end
 
 	local function hookCharacterBandageSpeed(char)
 		if not char then return end
 		local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 4)
 		local anim = hum and (hum:FindFirstChildOfClass("Animator") or hum:WaitForChild("Animator", 4))
-		if anim and not bandageAnimatorHooked[anim] then
-			bandageAnimatorHooked[anim] = true
-			addConn(anim.AnimationPlayed:Connect(function(tr)
-				if State.unloaded or not (Config.instantBandage and Config.bandageFastAnim) then return end
-				if isHoldingBandage() and not tr.Looped and tr.Priority ~= Enum.AnimationPriority.Core and tr.Priority ~= Enum.AnimationPriority.Idle and tr.Priority ~= Enum.AnimationPriority.Movement then
-					pcall(function() tr:AdjustSpeed(25) end)
-				end
-			end))
+		if anim then hookAnyAnimatorForBandage(anim) end
+
+		local curCam = Workspace.CurrentCamera
+		if curCam then
+			for _, d in ipairs(curCam:GetDescendants()) do
+				if d:IsA("Animator") then hookAnyAnimatorForBandage(d) end
+			end
 		end
+
 		for _, ch in ipairs(char:GetChildren()) do
 			if isBandageTool(ch) then boostBandageTool(ch) end
 		end
@@ -5062,6 +5139,7 @@ local Extras = (function()
 				if isBandageTool(ch) then boostBandageTool(ch) end
 			end
 		end
+		bindBandageUsingSignal()
 	end
 
 	local function setInstantBandage(enabled)
@@ -5069,11 +5147,28 @@ local Extras = (function()
 		applyBandageReviveAttr()
 		if Config.instantBandage then
 			hookToolAnimCompletionOnce()
+			bindBandageUsingSignal()
 			if localPlayer and localPlayer.Character then
 				hookCharacterBandageSpeed(localPlayer.Character)
 			end
 		end
 	end
+
+	if Workspace.CurrentCamera then
+		addConn(Workspace.CurrentCamera.DescendantAdded:Connect(function(d)
+			if d:IsA("Animator") then hookAnyAnimatorForBandage(d) end
+		end))
+	end
+
+	addConn(UIS.InputBegan:Connect(function(input, gp)
+		if gp or State.unloaded or not Config.instantBandage then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 then
+			local holding, tool = isHoldingBandage()
+			if holding then
+				fireBandageBoost(tool)
+			end
+		end
+	end))
 
 	if localPlayer then
 		addConn(localPlayer:GetAttributeChangedSignal("BandageReviveSpeed"):Connect(function()
@@ -5096,12 +5191,29 @@ local Extras = (function()
 		end
 	end
 
-	-- === 3) INFINITE INVENTORY / DUPLICATE ITEM BYPASS (CLIENT-SIDE) ===
+	-- === 3) INFINITE INVENTORY / DUPLICATE ITEM BYPASS (CLIENT-SIDE: InventoryCapacity.Get + ActivePrompts UNLOCK) ===
 	local invModOrig = {}
 	local invHooked = false
 	local disabledInvFullConns = {}
 	local origHasSack = nil
 	local origPocketSlot = nil
+
+	local function boostCapTable(res)
+		if type(res) == "number" then return 99 end
+		if type(res) ~= "table" then return res end
+		local copy = {}
+		for k, v in pairs(res) do
+			local lk = string.lower(tostring(k))
+			if type(v) == "number" and (lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("slot", 1, true) or lk:find("limit", 1, true) or lk:find("total", 1, true)) then
+				copy[k] = 99
+			elseif type(v) == "boolean" and (lk:find("full", 1, true) or lk:find("lock", 1, true) or lk:find("dup", 1, true)) then
+				copy[k] = false
+			else
+				copy[k] = v
+			end
+		end
+		return copy
+	end
 
 	local function hookInventoryModulesOnce()
 		if invHooked then return end
@@ -5116,29 +5228,15 @@ local Extras = (function()
 				if okR and type(tbl) == "table" then
 					invModOrig[tbl] = {}
 					for k, v in pairs(tbl) do
-						local lk = string.lower(tostring(k))
-						if type(v) == "number" then
-							invModOrig[tbl][k] = v
-							if Config.infInventory and (lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("slot", 1, true) or lk:find("limit", 1, true)) then
-								tbl[k] = 99
-							end
-						elseif type(v) == "function" then
+						if type(v) == "function" then
 							invModOrig[tbl][k] = v
 							tbl[k] = function(...)
 								if Config.infInventory and not State.unloaded then
-									if lk:find("isfull", 1, true) or lk:find("atcap", 1, true) or lk:find("atlimit", 1, true)
-										or lk:find("dup", 1, true) or lk:find("already", 1, true) or lk:find("hasitem", 1, true)
-										or lk:find("hastool", 1, true) or lk:find("blocked", 1, true) then
-										return false
-									elseif lk:find("can", 1, true) or lk:find("hasspace", 1, true) or lk:find("allow", 1, true) or lk:find("hasroom", 1, true) then
-										return true
-									elseif lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("limit", 1, true) or lk:find("slot", 1, true) then
-										return 99
-									elseif lk:find("remaining", 1, true) or lk:find("free", 1, true) or lk:find("available", 1, true) then
-										return 99
-									elseif lk:find("count", 1, true) or lk:find("used", 1, true) then
-										return 0
+									local okC, r1, r2, r3 = pcall(v, ...)
+									if okC then
+										return boostCapTable(r1), r2, r3
 									end
+									return 99
 								end
 								return v(...)
 							end
@@ -5164,19 +5262,6 @@ local Extras = (function()
 				end
 			end
 		end)
-	end
-
-	local function applyInvNumbers(active)
-		for tbl, origs in pairs(invModOrig) do
-			for k, origV in pairs(origs) do
-				if type(origV) == "number" then
-					local lk = string.lower(tostring(k))
-					if lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("slot", 1, true) or lk:find("limit", 1, true) then
-						pcall(function() tbl[k] = active and 99 or origV end)
-					end
-				end
-			end
-		end
 	end
 
 	local function restoreInventoryModules()
@@ -5212,6 +5297,67 @@ local Extras = (function()
 		end
 	end
 
+	-- Прямой обход клиентской блокировки Locked на промптах предметов (дубликатов) при нажатии E
+	local function tryForcePickupNearestLockedPrompt()
+		local pPos = getPlayerPos()
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local ap = pg and pg:FindFirstChild("ActivePrompts")
+		if not (pPos and ap) then return end
+
+		local bestRem, bestDist = nil, 10
+		for _, bb in ipairs(ap:GetChildren()) do
+			if bb:IsA("BillboardGui") and bb.Adornee and bb.Adornee.Parent then
+				local ad = bb.Adornee
+				local part = ad:IsA("BasePart") and ad or getAnyPart(ad)
+				if part then
+					local d = (part.Position - pPos).Magnitude
+					if d < bestDist then
+						local rem = ad:FindFirstChild("PromptEvent")
+							or (ad.Parent and ad.Parent:FindFirstChild("PromptEvent", true))
+						if rem and rem:IsA("RemoteEvent") then
+							local lockedUI = bb:FindFirstChild("Locked", true)
+							if lockedUI and lockedUI:IsA("GuiObject") and lockedUI.Visible then
+								bestDist = d
+								bestRem = rem
+							end
+						end
+					end
+				end
+			end
+		end
+		if not bestRem then
+			local map = Workspace:FindFirstChild("Map")
+			local inter = map and map:FindFirstChild("Interactable")
+			for _, folder in ipairs({ map and map:FindFirstChild("Drops"), inter and inter:FindFirstChild("Spawners") }) do
+				if folder then
+					for _, ch in ipairs(folder:GetChildren()) do
+						local part = getAnyPart(ch)
+						if part then
+							local d = (part.Position - pPos).Magnitude
+							if d < bestDist then
+								local rem = ch:FindFirstChild("PromptEvent", true)
+								if rem and rem:IsA("RemoteEvent") then
+									bestDist = d
+									bestRem = rem
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+		if bestRem then
+			pcall(function() bestRem:FireServer() end)
+		end
+	end
+
+	addConn(UIS.InputBegan:Connect(function(input, gp)
+		if gp or State.unloaded or not Config.infInventory then return end
+		if input.UserInputType == Enum.UserInputType.Keyboard and input.KeyCode == Enum.KeyCode.E then
+			tryForcePickupNearestLockedPrompt()
+		end
+	end))
+
 	local function setInfInventory(enabled)
 		Config.infInventory = enabled == true
 		toggleInvFullRemotes(false)
@@ -5220,7 +5366,6 @@ local Extras = (function()
 
 		if Config.infInventory then
 			hookInventoryModulesOnce()
-			applyInvNumbers(true)
 			toggleInvFullRemotes(true)
 			if sack and sack:IsA("BoolValue") then
 				if origHasSack == nil then origHasSack = sack.Value end
@@ -5231,7 +5376,6 @@ local Extras = (function()
 				pcall(function() st:SetAttribute("PocketSlot", true) end)
 			end
 		else
-			applyInvNumbers(false)
 			if sack and sack:IsA("BoolValue") and origHasSack ~= nil then
 				pcall(function() sack.Value = origHasSack end)
 				origHasSack = nil
@@ -6049,7 +6193,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "Press SCAN NOW (with Map [M] open!) or START LIVE before fight."
+	swStatus.Text = "[v23] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -6122,6 +6266,7 @@ do
 	end
 
 	local function runEmbeddedScan()
+		scanLog("=== [THE HELL ON EARTH v23] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6373,6 +6518,70 @@ do
 						end
 						if #mSnd > 0 then scanLog("  MonsterSounds: " .. table.concat(mSnd, ", ")) end
 					end
+					-- Глубокая проверка InventoryCapacity.Get + Viewmodel Animators + CooldownValues
+					pcall(function()
+						local mods = ReplicatedStorage:FindFirstChild("Modules")
+						local icMs = mods and mods:FindFirstChild("InventoryCapacity")
+						if icMs and localPlayer then
+							local okR, ic = pcall(require, icMs)
+							if okR and type(ic) == "table" and type(ic.Get) == "function" then
+								local okG, res = pcall(ic.Get, localPlayer)
+								if okG then
+									if type(res) == "table" then
+										local ps = {}
+										for kk, vv in pairs(res) do table.insert(ps, tostring(kk) .. "=" .. tostring(vv)) end
+										scanLog("  InvCap.Get(plr): {" .. table.concat(ps, ", ") .. "}")
+									else
+										scanLog("  InvCap.Get(plr): " .. tostring(res) .. " [" .. type(res) .. "]")
+									end
+								end
+							end
+						end
+						local curC = Workspace.CurrentCamera
+						if curC then
+							local vmAnims = {}
+							for _, d in ipairs(curC:GetDescendants()) do
+								if d:IsA("Animator") or d:IsA("AnimationController") then
+									table.insert(vmAnims, d:GetFullName())
+								end
+							end
+							if #vmAnims > 0 then scanLog("  CamAnimators: " .. table.concat(vmAnims, ", ")) end
+						end
+						local cdMs = mods and mods:FindFirstChild("CooldownValues")
+						if cdMs and localPlayer then
+							local okR, cd = pcall(require, cdMs)
+							if okR and type(cd) == "table" and type(cd.ForPlayer) == "function" then
+								local okC, res = pcall(cd.ForPlayer, localPlayer)
+								if okC and type(res) == "table" then
+									local ps = {}
+									for kk, vv in pairs(res) do table.insert(ps, tostring(kk) .. "=" .. tostring(vv)) end
+									scanLog("  CooldownValues: {" .. table.concat(ps, ", ") .. "}")
+								end
+							end
+						end
+						local wsMon = Workspace:FindFirstChild("Monster")
+						if wsMon then
+							local wms = {}
+							for _, ch in ipairs(wsMon:GetDescendants()) do
+								if ch:IsA("Sound") then table.insert(wms, ch.Name .. "(" .. ch.SoundId .. ")") end
+							end
+							if #wms > 0 then scanLog("  WS.MonsterSounds: " .. table.concat(wms, ", ")) end
+						end
+						local tacMs = mods and mods:FindFirstChild("ToolAnimationCompletion")
+						if tacMs and _getconstants then
+							local okR, tac = pcall(require, tacMs)
+							if okR and type(tac) == "table" and type(tac.Wait) == "function" then
+								local okC, cs = pcall(_getconstants, tac.Wait)
+								if okC and type(cs) == "table" then
+									local list = {}
+									for _, cv in ipairs(cs) do
+										if type(cv) == "string" or type(cv) == "number" then table.insert(list, tostring(cv)) end
+									end
+									scanLog("  ToolAnimComp.Wait consts: " .. table.concat(list, ", "))
+								end
+							end
+						end
+					end)
 					local char = localPlayer and localPlayer.Character
 					local cmMod = char and char:FindFirstChild("CameraModule")
 					if cmMod and cmMod:IsA("ModuleScript") then
@@ -6977,7 +7186,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v21] Auto-loaded config:", auto)
+					print("[CS GUI v23] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -7525,4 +7734,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v21] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v23] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
