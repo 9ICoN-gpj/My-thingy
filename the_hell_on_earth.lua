@@ -108,9 +108,6 @@ local LangData = {
 		sub_zoom_noshake = "Убрать тряску камеры",
 		sub_zoom_mutesnd = "Убрать звук скримера",
 		opt_antidelusion = "Анти-Delusion (25%)",
-		opt_mutechase = "Прибрати музику погоні",
-		sub_chase_keepfight = "Залишати в бою",
-		sub_chase_dist = "Дистанція бою",
 		opt_mutechase = "Убрать музыку погони",
 		sub_chase_keepfight = "Оставлять в бою",
 		sub_chase_dist = "Дистанция боя",
@@ -134,11 +131,11 @@ local LangData = {
 		sub_superkey = "Кнопка серии КМ",
 
 		opt_instpickup = "Мгновенный сбор",
-		opt_instbandage = "Мгновенный бинт",
+		opt_instbandage = "Ускорение бинта (+30%)",
 		sub_bdg_anim = "Ускорение анимации",
 		sub_bdg_remote = "Прямой хил (Used)",
 		sub_bdg_revive = "Быстрый подъём",
-		opt_infinv = "Беск. инвентарь (Bypass)",
+		opt_infinv = "Дубликаты в инвентаре",
 		opt_autocollect = "Автоподбор скрапа",
 		sub_range = "Радиус подбора",
 		sub_col_delay = "Интервал E",
@@ -306,11 +303,11 @@ local LangData = {
 		sub_superkey = "Manual Burst Key",
 
 		opt_instpickup = "Instant Pickup",
-		opt_instbandage = "Instant Bandage",
+		opt_instbandage = "Faster Bandage (+30%)",
 		sub_bdg_anim = "Fast Animation",
 		sub_bdg_remote = "Direct Heal (Used)",
 		sub_bdg_revive = "Fast Revive Speed",
-		opt_infinv = "Unlimited Inv (Bypass)",
+		opt_infinv = "Allow Item Duplicates",
 		opt_autocollect = "Auto Collect Scrap",
 		sub_range = "Pickup Range",
 		sub_col_delay = "E Interval",
@@ -455,6 +452,9 @@ local LangData = {
 		sub_zoom_noshake = "Прибрати тряску камери",
 		sub_zoom_mutesnd = "Прибрати звук скрімера",
 		opt_antidelusion = "Анти-Delusion (25%)",
+		opt_mutechase = "Прибрати музику погоні",
+		sub_chase_keepfight = "Залишати в бою",
+		sub_chase_dist = "Дистанція бою",
 		opt_limbalert = "Тривога кінцівок",
 		sub_limbpct = "Поріг тривоги",
 		sub_limbalways = "Показувати завжди",
@@ -475,11 +475,11 @@ local LangData = {
 		sub_superkey = "Кнопка серії СКМ",
 
 		opt_instpickup = "Миттєвий збір",
-		opt_instbandage = "Миттєвий бинт",
+		opt_instbandage = "Прискорення бинта (+30%)",
 		sub_bdg_anim = "Прискорення анімації",
 		sub_bdg_remote = "Прямий хіл (Used)",
 		sub_bdg_revive = "Швидкий підйом",
-		opt_infinv = "Нескінч. інвентар (Bypass)",
+		opt_infinv = "Дублікати в інвентарі",
 		opt_autocollect = "Автопідбір скрапу",
 		sub_range = "Радіус підбору",
 		sub_col_delay = "Інтервал E",
@@ -608,7 +608,7 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Яркость, Зум, Конечности", en = "Radar, Bright, Zoom, Limbs", uk = "Радар, Яскравість, Зум, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит только звук зума/обнаружения киллера (PartForSounds.In/Out, Effects.Focus), не трогая удары, парирование и супер-удар.\n• Убрать музыку погони — тихо глушит музыку погони, когда ты не дерёшься с киллером. В «•••» можно оставить музыку, когда сам подошёл к нему в бой (настраиваемая дистанция, по умолчанию 45м).\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter и убирает красного чёрта (25%) вместе с его эффектами.\n• Тревога конечностей — предупреждает, когда часть тела близка к отрыву:\n  - Порог тревоги (%) в «•••»: ниже какого процента (по умолчанию 30%) начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет видимым постоянно или выводить только при тревоге.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит только звук зума/обнаружения киллера (PartForSounds.In/Out, Effects.Focus), не трогая удары, парирование и супер-удар.\n• Убрать музыку погони — тихо глушит музыку погони, когда ты не дерёшься с киллером. В «•••» можно оставить музыку, когда сам подошёл к нему в бой (настраиваемая дистанция, по умолчанию 45м).\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter и убирает красного чёрта (25%) вместе с его эффектами.\n• Тревога конечностей — всегда показывает ВСЕ 6 частей тела с цветовой подсветкой каждой (белый 100%, жёлтый <100%, оранжевый <=60%, красный <=порога/0%). При просадке любой конечности плашка мигает, но все остальные части тела остаются видны.\n  - Порог тревоги (%) в «•••»: ниже какого процента начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет на экране постоянно или только при тревоге.",
 			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: hooks FovController to prevent forced zoom-in (without breaking Glory Kill).\n  - Block Camera Yank: stops forced camera snap/lerp onto the Killer while keeping normal mouse control.\n  - Remove Camera Shake: disables CameraShaker, Shaker, and CameraModule.Shaking.\n  - Mute Scare Sound: silences the killer-spot jumpscare sound.\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
 			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: перехоплює FovController і блокує наближення (не ламаючи Glory Kill).\n  - Блок повороту камери: прибирає примусове наведення камери на кілера.\n  - Прибрати тряску камери: вимикає CameraShaker, Shaker та CameraModule.Shaking.\n  - Прибрати звук скрімера: глушить звук виявлення кілера.\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
 		},
@@ -617,7 +617,7 @@ local GuideTopics = {
 		id = "autofarm",
 		title = { ru = "Автоподбор и АФК Фарм скрапа", en = "Auto Collect & AFK Scrap Farm", uk = "Автопідбір та АФК Фарм скрапу" },
 		body = {
-			ru = "• Мгновенный сбор — убирает 3-секундное удержание на металлоломе.\n• Мгновенный бинт — ускоряет анимацию перевязки (ToolAnimationCompletion + 25x скорость), повышает BandageReviveSpeed и сразу отправляет сигнал хила (Used).\n• Беск. инвентарь (Bypass) — обходит клиентские проверки InventoryCapacity (лимит слотов и дубликаты) и глушит InventoryFull. (Примечание: если сервер игры проверяет слоты/дубликаты на своей стороне, клиентский байпас не сможет обойти серверную проверку.)\n\n• Автоподбор скрапа — сам жмёт E, когда ты пробегаешь мимо скрапа. Настройки в «•••»:\n  - Радиус подбора (3–15m): на каком расстоянии от скрапа начинать жать E.\n  - Интервал E (25–250ms): пауза между попытками нажатия E. Меньше (25–50ms) — быстрее ловит на бегу, больше — спокойнее.\n  - Зажатие E (10–100ms): сколько миллисекунд удерживать E за одно нажатие (обычно 15–30ms).\n  - По промпту игры: сначала ориентируется на реальный значок E игры (ActivePrompts), чтобы жать ровно тогда, когда игра разрешает сбор.\n  - Только на экране: подбирать только то, на что смотрит камера, или скрап вокруг тебя тоже.\n\n• АФК фарм скрапа — сам собирает скрап по всей карте. Настройки в «•••»:\n  - Режим движения: Teleport (мгновенный перенос), Tween (быстрый полёт), Walk (бег ногами).\n  - Пауза (Delay, ms): задержка между кусками скрапа (300ms = 0.3 сек).\n  - Бояться киллера: пропускает скрап в радиусе «Тревоги» от киллера.\n  - Поворот камеры: автоматически наводит взгляд на кусок скрапа для надёжного подбора.",
+			ru = "• Мгновенный сбор — убирает 3-секундное удержание на металлоломе.\n• Ускорение бинта (+30%) — ускоряет перевязку на ~20–40% за счёт разгона анимации, BandageReviveSpeed и ранней отправки Used (быстрее не даёт серверный таймер игры).\n• Дубликаты в инвентаре — снимает клиентский запрет на одинаковые предметы (можно носить по 2+ бинта, биты и т.д. в рамках своих слотов). Лимит самих слотов (3/5 или 4/6 с пассом) проверяется на сервере и обойти его нельзя.\n\n• Автоподбор скрапа — сам жмёт E, когда ты пробегаешь мимо скрапа. Настройки в «•••»:\n  - Радиус подбора (3–15m): на каком расстоянии от скрапа начинать жать E.\n  - Интервал E (25–250ms): пауза между попытками нажатия E. Меньше (25–50ms) — быстрее ловит на бегу, больше — спокойнее.\n  - Зажатие E (10–100ms): сколько миллисекунд удерживать E за одно нажатие (обычно 15–30ms).\n  - По промпту игры: сначала ориентируется на реальный значок E игры (ActivePrompts), чтобы жать ровно тогда, когда игра разрешает сбор.\n  - Только на экране: подбирать только то, на что смотрит камера, или скрап вокруг тебя тоже.\n\n• АФК фарм скрапа — сам собирает скрап по всей карте. Настройки в «•••»:\n  - Режим движения: Teleport (мгновенный перенос), Tween (быстрый полёт), Walk (бег ногами).\n  - Пауза (Delay, ms): задержка между кусками скрапа (300ms = 0.3 сек).\n  - Бояться киллера: пропускает скрап в радиусе «Тревоги» от киллера.\n  - Поворот камеры: автоматически наводит взгляд на кусок скрапа для надёжного подбора.",
 			en = "• Instant Pickup — removes the 3-second hold timer on scrap.\n\n• Auto Collect Scrap — automatically presses E as you run past scrap. Inside '•••':\n  - Pickup Range (3–15m): max distance from scrap to trigger E.\n  - E Interval (25–250ms): pause between E attempts. Lower (25–50ms) catches scrap faster while sprinting.\n  - E Hold Time (10–100ms): how long E is held down per tap (15–30ms recommended).\n  - Use Game Prompt: prioritizes the game's own ActivePrompts indicator so E fires only when pickable.\n  - Only On Screen: collect only scrap in front of camera, or all around you.\n\n• AFK Farm Scrap — gathers scrap across the map automatically. Inside '•••':\n  - Move Mode: Teleport (instant), Tween (fast glide), Walk (normal running).\n  - Pause (Delay, ms): wait time between scrap pieces (300ms = 0.3s).\n  - Avoid Killer: skips scrap inside your Radar Danger Distance.\n  - Aim Camera: points camera at each scrap piece for reliable pickup.",
 			uk = "• Миттєвий збір — прибирає 3-секундне утримання на металобрухті.\n\n• Автопідбір скрапу — сам тисне E, коли ти пробігаєш повз скрап. Налаштування в «•••»:\n  - Радіус підбору (3–15m): на якій відстані починати тиснути E.\n  - Інтервал E (25–250ms): пауза між спробами натискання E. Менше (25–50ms) — швидше ловить на бігу.\n  - Затиск E (10–100ms): скільки мілісекунд утримувати E за одне натискання (зазвичай 15–30ms).\n  - За промптом гри: спочатку шукає реальний значок E гри (ActivePrompts), щоб тиснути рівно тоді, коли гра дозволяє підбір.\n  - Тільки на екрані: збирати лише те, що перед камерою, або все навколо.\n\n• АФК фарм скрапу — сам збирає скрап по всій мапі. Налаштування в «•••»:\n  - Режим руху: Teleport (миттєво), Tween (швидкий політ), Walk (біг пішки).\n  - Пауза (Delay, ms): затримка між шматками (300ms = 0.3 сек).\n  - Уникати кілера: пропускає скрап у радіусі «Тривоги» від кілера.\n  - Поворот камери: автоматично дивиться на скрап для надійного підбору.",
 		},
@@ -3086,7 +3086,7 @@ local limbFrame = (function()
 -- === LIMB HEALTH ALERT HUD (ПРЯМОЕ ЧТЕНИЕ Character.LimbStats: HD/TR/LA/RA/LL/RL — БЕЗ БИНТА И БЕЗ ЛАГОВ) ===
 local limbFrame = Instance.new("Frame")
 limbFrame.Name = "LimbAlertHud"
-limbFrame.Size = UDim2.fromOffset(296, 56)
+limbFrame.Size = UDim2.fromOffset(338, 56)
 limbFrame.AnchorPoint = Vector2.new(0.5, 0)
 limbFrame.Position = UDim2.new(0.5, 0, 0, 62)
 limbFrame.BackgroundColor3 = Color3.fromRGB(22, 12, 15)
@@ -3105,8 +3105,8 @@ limbStroke.Thickness = 1.6
 local limbPad = Instance.new("UIPadding", limbFrame)
 limbPad.PaddingTop = UDim.new(0, 6)
 limbPad.PaddingBottom = UDim.new(0, 6)
-limbPad.PaddingLeft = UDim.new(0, 10)
-limbPad.PaddingRight = UDim.new(0, 10)
+limbPad.PaddingLeft = UDim.new(0, 8)
+limbPad.PaddingRight = UDim.new(0, 8)
 
 local limbTitleLbl = Instance.new("TextLabel")
 limbTitleLbl.Size = UDim2.new(1, 0, 0, 18)
@@ -3124,8 +3124,8 @@ limbDetailLbl.Position = UDim2.new(0, 0, 0, 21)
 limbDetailLbl.BackgroundTransparency = 1
 limbDetailLbl.Font = Enum.Font.GothamBold
 limbDetailLbl.TextSize = 11
+limbDetailLbl.RichText = true
 limbDetailLbl.TextXAlignment = Enum.TextXAlignment.Center
-limbDetailLbl.TextTruncate = Enum.TextTruncate.AtEnd
 limbDetailLbl.TextColor3 = Theme.White
 limbDetailLbl.Text = ""
 limbDetailLbl.Parent = limbFrame
@@ -3138,6 +3138,23 @@ local LimbDefs = {
 	{ code = "LL", lang = "limb_lleg", short = "LL", part = "Left Leg" },
 	{ code = "RL", lang = "limb_rleg", short = "RL", part = "Right Leg" },
 }
+
+local function formatLimbRichTag(shortName, pct, alertPct, blinkOn)
+	local hex = "#E8E8EE"
+	if pct <= 0 then
+		hex = blinkOn and "#FF3030" or "#FF6E6E"
+	elseif pct <= alertPct then
+		hex = blinkOn and "#FF4A4A" or "#FF9233"
+	elseif pct <= 60 then
+		hex = "#FFA940"
+	elseif pct < 100 then
+		hex = "#FFE066"
+	end
+	if pct <= alertPct then
+		return string.format('<font color="%s"><b>%s:%d%%</b></font>', hex, shortName, pct)
+	end
+	return string.format('<font color="%s">%s:%d%%</font>', hex, shortName, pct)
+end
 
 local function readAllLimbsHealth()
 	local char, _, hum = getPlayerRoot()
@@ -3196,42 +3213,47 @@ do
 				if not results then
 					limbFrame.Visible = false
 				else
-					local lowList = {}
-					local allList = {}
+					local hasLow = false
+					local hasDamaged = false
 					for _, item in ipairs(results) do
 						if item.pct ~= nil then
-							local fullTag = string.format("%s %d%%", T(item.def.lang), item.pct)
-							local compactTag = string.format("%s:%d%%", item.def.short, item.pct)
-							table.insert(allList, compactTag)
-							if item.pct <= Config.limbAlertPct then
-								table.insert(lowList, fullTag)
-							end
+							if item.pct <= Config.limbAlertPct then hasLow = true end
+							if item.pct < 100 then hasDamaged = true end
 						end
 					end
 
-					if #lowList > 0 then
+					if hasLow then
 						blinkTick = not blinkTick
+						local richList = {}
+						for _, item in ipairs(results) do
+							if item.pct ~= nil then
+								table.insert(richList, formatLimbRichTag(item.def.short, item.pct, Config.limbAlertPct, blinkTick))
+							end
+						end
 						limbFrame.Visible = true
-						limbFrame.BackgroundColor3 = blinkTick and Color3.fromRGB(70, 14, 18) or Color3.fromRGB(22, 12, 15)
-						limbStroke.Color = blinkTick and Color3.fromRGB(255, 65, 65) or Color3.fromRGB(255, 195, 75)
+						limbFrame.BackgroundColor3 = blinkTick and Color3.fromRGB(62, 14, 18) or Color3.fromRGB(20, 12, 15)
+						limbStroke.Color = blinkTick and Color3.fromRGB(255, 65, 65) or Color3.fromRGB(255, 185, 65)
 						limbTitleLbl.Text = "⚠ " .. T("limb_warn")
 						limbTitleLbl.TextColor3 = blinkTick and Theme.White or Theme.Red
-						limbDetailLbl.Text = table.concat(lowList, "  |  ")
-						limbDetailLbl.TextColor3 = Theme.Amber
+						limbDetailLbl.Text = table.concat(richList, " ")
 					elseif Config.limbAlwaysShow then
+						local richList = {}
+						for _, item in ipairs(results) do
+							if item.pct ~= nil then
+								table.insert(richList, formatLimbRichTag(item.def.short, item.pct, Config.limbAlertPct, false))
+							end
+						end
 						limbFrame.Visible = true
 						limbFrame.BackgroundColor3 = Color3.fromRGB(14, 15, 19)
-						limbStroke.Color = Color3.fromRGB(50, 54, 65)
-						if hasData and #allList > 0 then
+						limbStroke.Color = hasDamaged and Color3.fromRGB(185, 130, 45) or Color3.fromRGB(50, 54, 65)
+						if hasData and #richList > 0 then
 							limbTitleLbl.Text = T("limb_ok")
-							limbTitleLbl.TextColor3 = Theme.Green
-							limbDetailLbl.Text = table.concat(allList, " ")
-							limbDetailLbl.TextColor3 = Theme.White
+							limbTitleLbl.TextColor3 = hasDamaged and Theme.Amber or Theme.Green
+							limbDetailLbl.Text = table.concat(richList, " ")
 						else
 							limbTitleLbl.Text = T("limb_nodata")
 							limbTitleLbl.TextColor3 = Theme.Amber
 							limbDetailLbl.Text = "<= " .. tostring(Config.limbAlertPct) .. "%"
-							limbDetailLbl.TextColor3 = Theme.Dim
 						end
 					else
 						limbFrame.Visible = false
@@ -4618,18 +4640,9 @@ local function toggleSeenRemoteConns(disable)
 				pcall(function()
 					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
 						if conn and conn.Enabled and conn.Disable then
-							local skip = false
-							if rName == "Scream" and type(conn.Function) == "function" then
-								local okE, env = pcall(_getfenv, conn.Function)
-								local scr = okE and type(env) == "table" and rawget(env, "script") or nil
-								if scr and typeof(scr) == "Instance" and scr.Name ~= "Effects" then
-									skip = true
-								end
-							end
-							if not skip then
-								pcall(function() conn:Disable() end)
-								table.insert(disabledZoomConns, conn)
-							end
+							-- Глушим Scream и в Effects, и в Character.Client (именно Client крутит скример/крик киллера!), Cutscene и UnSeen не трогаем
+							pcall(function() conn:Disable() end)
+							table.insert(disabledZoomConns, conn)
 						end
 					end
 				end)
@@ -5380,19 +5393,92 @@ local Extras = (function()
 		end
 	end)
 
-	-- === 4) SMART CHASE MUSIC (УМНОЕ ГЛУШЕНИЕ МУЗЫКИ ПОГОНИ: ТИШИНА ВДАЛИ, ОСТАВЛЯЕТ В БОЮ) ===
+	-- === 4) SMART CHASE MUSIC (ПРЯМОЙ ХУК RS.Modules.Music + ГЛУШЕНИЕ МУЗЫКИ ПОГОНИ ВДАЛИ) ===
 	local chaseOrigVol = setmetatable({}, { __mode = "k" })
 	local chaseMutedNow = setmetatable({}, { __mode = "k" })
+	local musicMod = nil
+	local musicModOrig = {}
+	local musicHooked = false
+	local lastFightState = nil
+
 	local CHASE_MUSIC_IDS = {
 		["107583993647065"] = true, -- Effects.Music (музыка погони)
 	}
+
+	local function isPlayerFightingKiller()
+		if not Config.chaseMusicKeepInFight then return false end
+		if isPlayerInFinisher() then return true end
+		local pPos = getPlayerPos()
+		local _, mDist = getNearestMonster(pPos)
+		if mDist and mDist <= (Config.chaseMusicFightDist or 45) then
+			return true
+		end
+		return false
+	end
+
+	local function hookMusicModuleOnce()
+		if musicHooked then return end
+		musicHooked = true
+		pcall(function()
+			local mods = ReplicatedStorage:FindFirstChild("Modules")
+			local ms = mods and mods:FindFirstChild("Music")
+			if not (ms and ms:IsA("ModuleScript")) then return end
+			local okR, tbl = pcall(require, ms)
+			if not (okR and type(tbl) == "table") then return end
+			musicMod = tbl
+
+			if type(tbl.Chase) == "function" then
+				musicModOrig.Chase = tbl.Chase
+				tbl.Chase = function(...)
+					if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() then
+						if type(musicModOrig.Stop) == "function" then
+							pcall(musicModOrig.Stop)
+						end
+						return
+					end
+					return musicModOrig.Chase(...)
+				end
+			end
+
+			if type(tbl.Start) == "function" then
+				musicModOrig.Start = tbl.Start
+				tbl.Start = function(...)
+					if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() then
+						local args = { ... }
+						for _, a in ipairs(args) do
+							local s = string.lower(tostring(a))
+							if s:find("chase", 1, true) or s:find("rage", 1, true) or s:find("terror", 1, true)
+								or s:find("monster", 1, true) or s:find("hunt", 1, true) or s:find("blood", 1, true) then
+								return
+							end
+						end
+					end
+					return musicModOrig.Start(...)
+				end
+			end
+
+			if type(tbl.Stop) == "function" then
+				musicModOrig.Stop = tbl.Stop
+			end
+		end)
+	end
+
+	local function restoreMusicModule()
+		if not musicMod then return end
+		for k, fn in pairs(musicModOrig) do
+			pcall(function() musicMod[k] = fn end)
+		end
+		table.clear(musicModOrig)
+		musicMod = nil
+		musicHooked = false
+	end
 
 	local function isChaseMusicSound(snd)
 		if not (snd and snd:IsA("Sound")) then return false end
 		local low = string.lower(snd.Name)
 		if low:find("rain", 1, true) or low:find("wind", 1, true) or low:find("step", 1, true)
 			or low:find("hit", 1, true) or low:find("parry", 1, true) or low:find("swing", 1, true)
-			or low:find("click", 1, true) or low:find("ui", 1, true) then
+			or low:find("click", 1, true) or low == "ui" or low == "deathsound" then
 			return false
 		end
 		local num = (type(snd.SoundId) == "string") and (snd.SoundId:match("(%d+)") or "") or ""
@@ -5400,7 +5486,6 @@ local Extras = (function()
 
 		local bg = Workspace:FindFirstChild("BackgroundMusic")
 		if bg and snd:IsDescendantOf(bg) then
-			-- Во время ночи (Cycle == false) или наличия Monster в BackgroundMusic играет музыка погони/напряжения
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
 			local cyc = cfg and cfg:FindFirstChild("Cycle")
 			local isNight = (cyc and cyc:IsA("BoolValue") and cyc.Value == false)
@@ -5417,19 +5502,11 @@ local Extras = (function()
 			return true
 		end
 
-		if snd:IsDescendantOf(SoundService) and (low:find("chase", 1, true) or low:find("terror", 1, true) or low:find("monster", 1, true)) then
-			return true
-		end
-		return false
-	end
-
-	local function isPlayerFightingKiller()
-		if not Config.chaseMusicKeepInFight then return false end
-		if isPlayerInFinisher() then return true end
-		local pPos = getPlayerPos()
-		local _, mDist = getNearestMonster(pPos)
-		if mDist and mDist <= (Config.chaseMusicFightDist or 45) then
-			return true
+		if (snd:IsDescendantOf(SoundService) or snd:IsDescendantOf(ReplicatedStorage) or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera))) then
+			if low:find("chase", 1, true) or low:find("terror", 1, true) or low:find("monster", 1, true)
+				or low:find("rage", 1, true) or low:find("music", 1, true) or low:find("theme", 1, true) then
+				return true
+			end
 		end
 		return false
 	end
@@ -5446,15 +5523,25 @@ local Extras = (function()
 	local function syncChaseMusicNow()
 		if State.unloaded or not Config.muteChaseMusic then
 			restoreAllChaseMusic()
+			lastFightState = nil
 			return
 		end
 
+		hookMusicModuleOnce()
 		local fighting = isPlayerFightingKiller()
+
+		-- Если ушли из боя — останавливаем активную музыку погони через сам модуль игры
+		if not fighting and lastFightState ~= false then
+			if musicModOrig.Stop then pcall(musicModOrig.Stop) end
+		end
+		lastFightState = fighting
+
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 		local pools = {
 			Workspace:FindFirstChild("BackgroundMusic"),
 			pg and pg:FindFirstChild("Effects") or nil,
 			SoundService,
+			Workspace.CurrentCamera,
 		}
 
 		for _, root in ipairs(pools) do
@@ -5483,6 +5570,12 @@ local Extras = (function()
 
 	local function setMuteChaseMusic(enabled)
 		Config.muteChaseMusic = enabled == true
+		if Config.muteChaseMusic then
+			hookMusicModuleOnce()
+			if not isPlayerFightingKiller() and musicModOrig.Stop then
+				pcall(musicModOrig.Stop)
+			end
+		end
 		syncChaseMusicNow()
 	end
 
@@ -5519,6 +5612,7 @@ local Extras = (function()
 		cleanup = function()
 			setAntiDelusion(false)
 			setMuteChaseMusic(false)
+			restoreMusicModule()
 			setInstantBandage(false)
 			restoreToolAnimCompletion()
 			setInfInventory(false)
@@ -6321,7 +6415,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "[v24] Press SCAN NOW or START LIVE before fight/zoom."
+	swStatus.Text = "[v25] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -6394,7 +6488,7 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== [THE HELL ON EARTH v24] ===")
+		scanLog("=== [THE HELL ON EARTH v25] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6624,6 +6718,20 @@ do
 						end
 						scanLog("  BackgroundMusic: " .. table.concat(items, ", "))
 					end
+					pcall(function()
+						local playing = {}
+						for _, root in ipairs({ SoundService, Workspace, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui"), ReplicatedStorage }) do
+							if root then
+								for _, s in ipairs(root:GetDescendants()) do
+									if s:IsA("Sound") and s.IsPlaying and s.Volume > 0.01 then
+										table.insert(playing, s:GetFullName() .. "(" .. s.SoundId .. " v=" .. string.format("%.2f", s.Volume) .. ")")
+										if #playing >= 12 then break end
+									end
+								end
+							end
+						end
+						if #playing > 0 then scanLog("  PlayingSounds: " .. table.concat(playing, " | ")) end
+					end)
 					local pfs = Workspace:FindFirstChild("PartForSounds")
 					if pfs then
 						local items = {}
@@ -7324,7 +7432,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw)
-					print("[CS GUI v24] Auto-loaded config:", auto)
+					print("[CS GUI v25] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -7872,4 +7980,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v24] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v25] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
