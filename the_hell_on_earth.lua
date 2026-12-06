@@ -581,72 +581,63 @@ local GuideTopics = {
 		id = "esp_base",
 		title = { ru = "Как работает подсветка (ESP)", en = "How ESP Works", uk = "Як працює підсвітка (ESP)" },
 		body = {
-			ru = "ESP показывает важные объекты сквозь стены.\n\n• Включить ESP — главный рубильник. Пока он выключен, никакие метки не появятся.\n• Кнопка «•••» справа от каждой строки открывает тонкие настройки внутри функции:\n  - Точка: маленький цветной кружок на объекте.\n  - Названия: подпись объекта над точкой.\n  - Дистанция: сколько шагов (метров) до объекта.\n  - Контур (ест FPS): полная цветная обводка модели. Выглядит красиво, но вблизи просаживает FPS, поэтому на слабом ПК лучше держать выключенной.",
-			en = "ESP marks important objects through walls.\n\n• Enable ESP — master switch. Nothing appears while this is off.\n• The '•••' button next to each row opens nested settings:\n  - Dot: small colored circle on the target.\n  - Names: text label above the marker.\n  - Distance: distance in meters/studs to the target.\n  - Glow Body (FPS): full highlight silhouette. Looks great but drops FPS up close, so keep it off on low-end PCs.",
-			uk = "ESP показує важливі об'єкти крізь стіни.\n\n• Увімкнути ESP — головний перемикач. Поки він вимкнений, жодні мітки не показуються.\n• Кнопка «•••» праворуч від кожного рядка відкриває внутрішні налаштування:\n  - Крапка: невеликий кольоровий маркер на об'єкті.\n  - Назви: підпис об'єкта над крапкою.\n  - Дистанція: відстань у метрах до цілі.\n  - Контур (їсть FPS): повна підсвітка моделі. Гарно виглядає, але знижує FPS поблизу, тому на слабкому ПК краще тримати вимкненою.",
+			ru = "ESP показывает важные объекты, лут и врагов сквозь стены на неограниченной дистанции (MaxDistance = 0).\n\n• Включить ESP — главный рубильник. Пока он выключен, никакие метки не отображаются.\n• Кнопка «•••» справа от каждой строки открывает подробные настройки:\n  - Точка: аккуратный цветной кружок на объекте.\n  - Названия: подпись объекта над маркером.\n  - Дистанция: точное расстояние в метрах до цели.\n  - Контур (ест FPS): полная цветная обводка 3D-модели (Highlight). Красиво, но на слабом ПК может просаживать FPS вблизи.\n\n• Важно про дальность >300–450м (StreamingEnabled):\n  Сервер Roblox в этой игре использует StreamingEnabled — выгружает части далёких моделей с клиента. Скрипт обходит это максимально возможно: снимает ограничение дальности отрисовки (∞), читает координаты пустых моделей через WorldPivot (GetPivot), запоминает последние координаты Магазина, Башни скиллов, Торговца и Киллера и ставит клиентский якорь до их обратной прогрузки. Но если сервер ещё вообще не прислал объект клиенту (например, моб заспавнился на другом конце карты в 800м), движок Roblox не передаёт его данные до приближения.",
+			en = "ESP shows loot, landmarks, and enemies through walls at unlimited render distance (MaxDistance = 0).\n\n• Enable ESP — master switch. Nothing is drawn while this is off.\n• The '•••' button next to each row opens detailed settings:\n  - Dot: small colored circle on the target.\n  - Names: text label above the marker.\n  - Distance: distance in meters/studs to the target.\n  - Glow Body (FPS): full 3D Highlight silhouette. Looks great, but may lower FPS up close on weak PCs.\n\n• Note on >300–450m range (StreamingEnabled):\n  The game uses Roblox StreamingEnabled, which streams out distant parts. The script maximizes range by setting infinite Billboard distance, reading streamed-out Model coordinates via WorldPivot (GetPivot), and caching last-known positions for Shop, Skill Tower, Trader, and Killer with client anchors until they stream back in.",
+			uk = "ESP показує важливі об'єкти, лут і ворогів крізь стіни на необмеженій дистанції (MaxDistance = 0).\n\n• Увімкнути ESP — головний перемикач. Поки він вимкнений, жодні мітки не відображаються.\n• Кнопка «•••» праворуч від кожного рядка відкриває детальні налаштування:\n  - Крапка: невеликий кольоровий маркер на об'єкті.\n  - Назви: підпис об'єкта над маркером.\n  - Дистанція: точна відстань у метрах до цілі.\n  - Контур (їсть FPS): повна 3D-підсвітка моделі. Гарно виглядає, але на слабкому ПК може знижувати FPS поблизу.\n\n• Про дальність >300–450м (StreamingEnabled):\n  Гра використовує Roblox StreamingEnabled. Скрипт знімає ліміт дальності (∞), читає координати вивантажених моделей через WorldPivot (GetPivot) і запам'ятовує останні координати Магазину, Вежі скілів, Торговця й Кілера до їхньої повторної прогрузки.",
 		},
 	},
 	{
 		id = "scrap_items",
 		title = { ru = "Металлолом и Предметы", en = "Scrap & Items ESP", uk = "Металобрухт та Предмети" },
 		body = {
-			ru = "Показывает скрап и лут на земле и в спавнерах. Как только предмет подбирают — метка сразу исчезает.\n\nНастройки внутри «•••»:\n• Точка / Названия / Дистанция — что именно рисовать на луте.\n• Тускнеть вдали — близкий лут яркий и крупный, далёкий становится мелким и полупрозрачным.\n• Макс. дальность (50m – Беск.) — скрывает всё, что дальше выбранной дистанции, чтобы не засорять экран.\n• Спавнеры (только у Предметов) — показывать ли заводские точки спавна или только вещи, выкинутые игроками.\n• Игнор предметов — отметь ненужный лут (например Flashlight или Bag), и он перестанет светиться.",
-			en = "Tracks scrap and loot on the ground and spawners. As soon as an item is picked up, its marker vanishes.\n\nInside '•••':\n• Dot / Names / Distance — choose what to display on loot.\n• Fade When Far — nearby loot stays bright, distant loot shrinks and fades.\n• Max Distance (50m – Inf) — hides loot beyond this distance to keep the screen clean.\n• Spawners (Items only) — toggle map spawners vs. player-dropped items.\n• Ignore Items — check clutter items (like Flashlight or Bag) to hide them.",
-			uk = "Показує скрап і лут на землі та в спавнерах. Щойно предмет підбирають — мітка одразу зникає.\n\nНалаштування всередині «•••»:\n• Крапка / Назви / Дистанція — що саме показувати на луті.\n• Тьмяніти вдалині — близький лут яскравий, далекий стає дрібним і напівпрозорим.\n• Макс. дальність (50m – Неск.) — приховує все далі заданої відстані.\n• Спавнери (тільки для Предметів) — чи показувати стандартні точки спавну, чи лише викинуті речі.\n• Ігнор предметів — познач непотрібні речі (наприклад Flashlight чи Bag), щоб прибрати їх з екрана.",
+			ru = "Показывает скрап и все предметы на земле и в спавнерах (включая вложенное оружие вроде Sword, DualAxe, Katana, Spear, Shovel, Bat, Bandage, Soda, Bag и т.д.). Как только предмет подбирают — метка сразу исчезает.\n\nНастройки внутри «•••»:\n• Точка / Названия / Дистанция — что именно рисовать на луте.\n• Тускнеть вдали — близкий лут яркий и крупный, далёкий становится мелким и полупрозрачным.\n• Макс. дальность (50m – Беск.) — скрывает всё, что дальше выбранной дистанции. Поставь максимум («Беск.»), чтобы видеть все прогруженные предметы без обрезки.\n• Спавнеры (у Предметов) — показывать заводские точки спавна на карте или только вещи, выброшенные игроками (Drops).\n• Игнор предметов — отметь ненужный лут (например Flashlight), и он перестанет подсвечиваться.",
+			en = "Tracks scrap and all items on the ground and spawners (including nested weapons like Sword, DualAxe, Katana, Spear, Shovel, Bat, Bandage, Soda, Bag). Markers vanish as soon as an item is picked up.\n\nInside '•••':\n• Dot / Names / Distance — choose what to show on loot.\n• Fade When Far — nearby loot stays bright, distant loot shrinks and fades.\n• Max Distance (50m – Inf) — hides loot beyond this distance. Set to Inf to show all streamed loot.\n• Spawners (Items) — toggle map spawners vs. player drops.\n• Ignore Items — check clutter items (like Flashlight) to hide them.",
+			uk = "Показує скрап і всі предмети на землі та в спавнерах (включно з вкладеною зброєю на кшталт Sword, DualAxe, Katana, Spear, Shovel, Bat, Bandage, Soda, Bag). Щойно предмет підбирають — мітка одразу зникає.\n\nНалаштування в «•••»:\n• Крапка / Назви / Дистанція — що саме малювати на луті.\n• Тьмяніти вдалині — близький лут яскравий, далекий стає дрібним і напівпрозорим.\n• Макс. дальність (50m – Неск.) — приховує все далі заданої відстані. Став «Неск.», щоб бачити все прогружене.\n• Спавнери (у Предметів) — чи показувати стандартні точки спавну, чи лише викинуті речі.\n• Ігнор предметів — познач непотрібні речі (наприклад Flashlight), щоб приховати їх.",
 		},
 	},
 	{
 		id = "enemies",
-		title = { ru = "Киллер, Магазин, NPC, 25%", en = "Killer, Shop, NPCs & 25%", uk = "Кілер, Магазин, NPC і 25%" },
+		title = { ru = "Киллер, Торговец, Магазин, NPC", en = "Killer, Trader, Shop & NPCs", uk = "Кілер, Торговець, Магазин, NPC" },
 		body = {
-			ru = "Отдельные метки на всех существ и важные точки (у каждой есть «•••» с Точкой, Названием, Дистанцией и Контуром):\n\n• Башня скиллов — фиолетовая метка на структуру прокачки.\n• Киллер — главный монстр (красная метка, видит только живого монстра в Characters).\n• Торговец — бродячий торговец (Dealer). В «•••» можно сменить цвет (по умолчанию розовый).\n• Магазин (Спавн) — стационарный магазин на спавне (изумрудный по умолчанию, цвет меняется в «•••»). Запоминает координаты: даже если ты убежишь далеко и модели выгрузятся, метка останется на месте.\n• Бандиты — оранжевые метки на враждебных бандитов (мирный квестовый NPC не подсвечивается).\n• Мимики — розовые метки на двойников игроков во время ивента Mimic.\n• Редкий моб (25%) — ловит Delusion (глаза) и ночные ивенты. В «•••» есть тумблер «Уведомление» (баннер сверху экрана при появлении).",
-			en = "Dedicated trackers for NPCs and landmarks (each has '•••' for Dot, Names, Distance, Glow Body):\n\n• Skill Tower — purple marker on the upgrade tower.\n• Killer — red marker strictly on the live Monster in Characters.\n• Trader — roaming Dealer NPC. Switch color inside '•••' (Pink default).\n• Shop (Spawn) — spawn shop marker (Emerald default, color changeable in '•••'). Remembers its coordinates even when you run far away and the map streams out.\n• Bandits — orange markers on hostile bandits (friendly quest NPC is ignored).\n• Mimics — highlights player lookalikes during the Mimic event.\n• Rare Entity (25%) — detects Delusion and night events. Includes 'Spawn Alert' toggle inside '•••' for the top banner notification.",
-			uk = "Окремі мітки на всіх істот і важливі точки (у кожної є «•••» з Крапкою, Назвою, Дистанцією та Контуром):\n\n• Вежа скілів — фіолетова мітка на структуру прокачки.\n• Кілер — головний монстр (червона мітка, бачить лише живого монстра в Characters).\n• Торговець — мандрівний торговець (Dealer). У «•••» можна змінити колір (рожевий за замовчуванням).\n• Магазин (Спавн) — стаціонарний магазин на спавні (смарагдовий за замовчуванням, колір змінюється в «•••»). Пам'ятає координати навіть якщо ти втік далеко.\n• Бандити — помаранчеві мітки на ворожих бандитів (мирний квестовий NPC ігнорується).\n• Міміки — рожеві мітки на двійників під час івенту Mimic.\n• Рідкісний моб (25%) — ловить Delusion та нічні івенти. У «•••» є тумблер «Сповіщення» для верхнього банера.",
+			ru = "Отдельные метки на всех существ и ключевые точки карты (у каждой есть «•••» с Точкой, Названием, Дистанцией и Контуром):\n\n• Башня скиллов — фиолетовая метка на башню прокачки. Запоминает координаты: не пропадает, даже если убежать далеко и башня выгрузится из памяти.\n• Киллер — главный монстр (красная метка). Работает на бесконечной дистанции отрисовки, поддерживает чтение WorldPivot и запоминает последнюю точку, если модель временно выгрузилась.\n• Торговец — бродячий торговец (Dealer). В «•••» можно сменить цвет (розовый, белый, оранжевый, голубой и др.). Показывает текущую или последнюю известную позицию днём (плюс ориентир DealerPos).\n• Магазин (Спавн) — стационарный магазин на спавне (изумрудный по умолчанию, цвет меняется в «•••»). Всегда держит метку по запомненным координатам.\n• Бандиты — оранжевые метки на враждебных бандитов (мирные NPC вроде квестодателя, Shopkeeper и ботов-выживших игнорируются).\n• Мимики — розовые метки на двойников игроков во время ивента Mimic.\n• Редкий моб (25%) — ловит Delusion и ночные ивенты. В «•••» есть «Уведомление» (верхний баннер при появлении).",
+			en = "Dedicated trackers for all NPCs and landmarks (each has '•••' for Dot, Names, Distance, Glow Body):\n\n• Skill Tower — purple marker with cached coordinates so it never disappears when streamed out.\n• Killer — red marker on Monster with infinite Billboard range, WorldPivot fallback, and brief last-known memory.\n• Trader — roaming Dealer NPC with customizable color inside '•••' and cached daytime position.\n• Shop (Spawn) — spawn shop marker with customizable color and permanent coordinate cache.\n• Bandits — orange markers on hostile bandits (friendly NPCs and survivor bots are ignored).\n• Mimics — highlights player clones during the Mimic event.\n• Rare Entity (25%) — tracks Delusion and night events, with a 'Spawn Alert' banner toggle inside '•••'.",
+			uk = "Окремі мітки на всіх істот і ключові точки мапи (у кожної є «•••» з Крапкою, Назвою, Дистанцією та Контуром):\n\n• Вежа скілів — фіолетова мітка із запам'ятовуванням координат.\n• Кілер — червона мітка на монстра з нескінченною дальністю відмальовки, підтримкою WorldPivot та пам'яттю останньої точки.\n• Торговець — мандрівний Dealer зі зміною кольору в «•••» та кешем позиції вдень.\n• Магазин (Спавн) — стаціонарний магазин на спавні зі зміною кольору та постійним кешем координат.\n• Бандити — помаранчеві мітки на ворожих бандитів (мирні NPC та боти-виживші ігноруються).\n• Міміки — рожеві мітки на двійників під час івенту Mimic.\n• Рідкісний моб (25%) — ловить Delusion та нічні івенти, має банер сповіщення в «•••».",
 		},
 	},
 	{
 		id = "tablet_world",
-		title = { ru = "Радар, Яркость, Зум, Конечности", en = "Radar, Bright, Zoom, Limbs", uk = "Радар, Яскравість, Зум, Кінцівки" },
+		title = { ru = "Радар, Зум, Музыка, Конечности", en = "Radar, Zoom, Music & Limbs", uk = "Радар, Зум, Музика, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка, которая сама расширяется по высоте, если активно сразу несколько ночных ивентов (ничего не обрезается). Показывает время, фазу (СПОКОЙНО / ОХОТА), дистанцию до киллера со стрелкой (▲ к тебе, ▼ от тебя) и все активные ивенты / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка радара краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов прогрузки.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и глушит ивенты Seen/PreChase/Peak (без лагов FPS). В «•••» есть:\n  - Откл. Camera.Align: отключает скрипт CameraModule.Align.\n  - Блок зума FOV и Базовый FOV: перехватывает FovController игры и не даёт FOV сжиматься ниже базового (не ломая Glory Kill).\n  - Блок поворота камеры: не даёт игре принудительно дёргать камеру на киллера, сохраняя твоё обычное управление мышкой.\n  - Глушить Effects (Scream): отключает эффекты Scream/Cutscene в PlayerGui.Effects.\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и скрипт CameraModule.Shaking.\n  - Убрать звук скримера: глушит только звук зума/обнаружения киллера (PartForSounds.In/Out, Effects.Focus), не трогая удары, парирование и супер-удар.\n• Убрать музыку погони — тихо глушит музыку погони, когда ты не дерёшься с киллером. В «•••» можно оставить музыку, когда сам подошёл к нему в бой (настраиваемая дистанция, по умолчанию 45м).\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter и убирает красного чёрта (25%) вместе с его эффектами.\n• Тревога конечностей — всегда показывает ВСЕ 6 частей тела с цветовой подсветкой каждой (белый 100%, жёлтый <100%, оранжевый <=60%, красный <=порога/0%). При просадке любой конечности плашка мигает, но все остальные части тела остаются видны.\n  - Порог тревоги (%) в «•••»: ниже какого процента начинать мигать красным «БЛОК / БИНТ!».\n  - Показывать всегда: держать виджет на экране постоянно или только при тревоге.",
-			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable box showing round timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active night event / Delusion.\n  - Danger Distance in '•••': turns the radar border red when Killer is closer than this (150m default), and guides AFK Farm avoidance.\n• Fullbright — removes night darkness without map-loading stutters.\n• No Fog — clears fog and haze across the map.\n• No Killer Cam Zoom — enables Fearless and mutes Seen/PreChase/Peak events with zero FPS drop. Inside '•••':\n  - Disable Camera.Align: disables the CameraModule.Align camera-pull script.\n  - Block FOV Zoom & Base FOV: hooks FovController to prevent forced zoom-in (without breaking Glory Kill).\n  - Block Camera Yank: stops forced camera snap/lerp onto the Killer while keeping normal mouse control.\n  - Remove Camera Shake: disables CameraShaker, Shaker, and CameraModule.Shaking.\n  - Mute Scare Sound: silences the killer-spot jumpscare sound.\n• Limb Health Alert — warns when a limb is close to being severed:\n  - Alert Threshold (%) in '•••': below this % (30% default) flashes red 'BLOCK / BANDAGE!'.\n  - Always Show: keep HUD always visible or show only during danger.",
-			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка: показує час, фазу (СПОКІЙНО / ПОЛЮВАННЯ), дистанцію до кілера зі стрілкою (▲ біжить до тебе, ▼ віддаляється) та активний нічний івент / Delusion.\n  - Тривога (метри) в «•••»: якщо кілер ближче цієї відстані (150м), рамка стає червоною, а АФК-фарм обходить цю зону.\n• Повна яскравість — прибирає нічну темряву без лагів провантаження.\n• Прибрати туман — очищує видимість по всій мапі.\n• Прибрати зум на кілера — вмикає Fearless і глушить Seen/PreChase/Peak без просідання FPS. У «•••»:\n  - Вимк. Camera.Align: вимикає скрипт наведення камери CameraModule.Align.\n  - Блок зуму FOV та Базовий FOV: перехоплює FovController і блокує наближення (не ламаючи Glory Kill).\n  - Блок повороту камери: прибирає примусове наведення камери на кілера.\n  - Прибрати тряску камери: вимикає CameraShaker, Shaker та CameraModule.Shaking.\n  - Прибрати звук скрімера: глушить звук виявлення кілера.\n• Тривога кінцівок — попереджає, коли частина тіла близька до відриву:\n  - Поріг тривоги (%) в «•••»: нижче якого відсотка (30%) блимати червоним «БЛОК / БИНТ!».\n  - Показувати завжди: тримати віджет постійно на екрані або показувати лише під час тривоги.",
-		},
-	},
-	{
-		id = "autofarm",
-		title = { ru = "Автоподбор и АФК Фарм скрапа", en = "Auto Collect & AFK Scrap Farm", uk = "Автопідбір та АФК Фарм скрапу" },
-		body = {
-			ru = "• Мгновенный сбор — убирает 3-секундное удержание на металлоломе.\n• Ускорение бинта (+30%) — ускоряет перевязку на ~20–40% за счёт разгона анимации, BandageReviveSpeed и ранней отправки Used (быстрее не даёт серверный таймер игры).\n• Дубликаты в инвентаре — снимает клиентский запрет на одинаковые предметы (можно носить по 2+ бинта, биты и т.д. в рамках своих слотов). Лимит самих слотов (3/5 или 4/6 с пассом) проверяется на сервере и обойти его нельзя.\n\n• Автоподбор скрапа — сам жмёт E, когда ты пробегаешь мимо скрапа. Настройки в «•••»:\n  - Радиус подбора (3–15m): на каком расстоянии от скрапа начинать жать E.\n  - Интервал E (25–250ms): пауза между попытками нажатия E. Меньше (25–50ms) — быстрее ловит на бегу, больше — спокойнее.\n  - Зажатие E (10–100ms): сколько миллисекунд удерживать E за одно нажатие (обычно 15–30ms).\n  - По промпту игры: сначала ориентируется на реальный значок E игры (ActivePrompts), чтобы жать ровно тогда, когда игра разрешает сбор.\n  - Только на экране: подбирать только то, на что смотрит камера, или скрап вокруг тебя тоже.\n\n• АФК фарм скрапа — сам собирает скрап по всей карте. Настройки в «•••»:\n  - Режим движения: Teleport (мгновенный перенос), Tween (быстрый полёт), Walk (бег ногами).\n  - Пауза (Delay, ms): задержка между кусками скрапа (300ms = 0.3 сек).\n  - Бояться киллера: пропускает скрап в радиусе «Тревоги» от киллера.\n  - Поворот камеры: автоматически наводит взгляд на кусок скрапа для надёжного подбора.",
-			en = "• Instant Pickup — removes the 3-second hold timer on scrap.\n\n• Auto Collect Scrap — automatically presses E as you run past scrap. Inside '•••':\n  - Pickup Range (3–15m): max distance from scrap to trigger E.\n  - E Interval (25–250ms): pause between E attempts. Lower (25–50ms) catches scrap faster while sprinting.\n  - E Hold Time (10–100ms): how long E is held down per tap (15–30ms recommended).\n  - Use Game Prompt: prioritizes the game's own ActivePrompts indicator so E fires only when pickable.\n  - Only On Screen: collect only scrap in front of camera, or all around you.\n\n• AFK Farm Scrap — gathers scrap across the map automatically. Inside '•••':\n  - Move Mode: Teleport (instant), Tween (fast glide), Walk (normal running).\n  - Pause (Delay, ms): wait time between scrap pieces (300ms = 0.3s).\n  - Avoid Killer: skips scrap inside your Radar Danger Distance.\n  - Aim Camera: points camera at each scrap piece for reliable pickup.",
-			uk = "• Миттєвий збір — прибирає 3-секундне утримання на металобрухті.\n\n• Автопідбір скрапу — сам тисне E, коли ти пробігаєш повз скрап. Налаштування в «•••»:\n  - Радіус підбору (3–15m): на якій відстані починати тиснути E.\n  - Інтервал E (25–250ms): пауза між спробами натискання E. Менше (25–50ms) — швидше ловить на бігу.\n  - Затиск E (10–100ms): скільки мілісекунд утримувати E за одне натискання (зазвичай 15–30ms).\n  - За промптом гри: спочатку шукає реальний значок E гри (ActivePrompts), щоб тиснути рівно тоді, коли гра дозволяє підбір.\n  - Тільки на екрані: збирати лише те, що перед камерою, або все навколо.\n\n• АФК фарм скрапу — сам збирає скрап по всій мапі. Налаштування в «•••»:\n  - Режим руху: Teleport (миттєво), Tween (швидкий політ), Walk (біг пішки).\n  - Пауза (Delay, ms): затримка між шматками (300ms = 0.3 сек).\n  - Уникати кілера: пропускає скрап у радіусі «Тривоги» від кілера.\n  - Поворот камери: автоматично дивиться на скрап для надійного підбору.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка времени, фазы (СПОКОЙНО / ОХОТА), дистанции до киллера со стрелкой (▲ к тебе, ▼ от тебя) и активных ивентов / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и убирает принудительный зум/поворот при встрече с монстром (без поломки супер-удара и Glory Kill). В «•••»:\n  - Откл. Camera.Align: отключает скрипт наводки CameraModule.Align (держи выкл., если в 1-м лице видно своё тело при беге).\n  - Блок зума FOV: автоматически берёт твой родной FOV игры (FovMultiplier) и не даёт камере сжиматься при встрече с киллером (без рывков и конфликтов).\n  - Блок поворота камеры: не даёт игре принудительно дёргать взгляд на монстра.\n  - Глушить Effects (Scream): отключает ивенты Seen/PreChase/Peak/Scream (не трогая Cutscene и UnSeen).\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и CameraModule.Shaking.\n  - Убрать звук скримера: глушит противный звук обнаружения/зума киллера (PartForSounds.In/Out, Effects.Focus/SFX/sfx/Play/C/up/Sound), сохраняя все боевые звуки ударов, парирования и супер-ударов.\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter, убирает красного чёрта (25%) и его FOV-эффекты.\n• Убрать музыку погони — напрямую перехватывает игровой модуль Music (Start/Chase/Stop) и глушит музыку погони, когда ты не дерёшься с киллером. В «•••»:\n  - Оставлять в бою: возвращает музыку, когда ты сам подошёл к киллеру.\n  - Дистанция боя (15–150м): радиус, в котором музыка включается для боя.\n• Тревога конечностей — всегда показывает ВСЕ 6 частей тела (HD, TR, LA, RA, LL, RL) с индивидуальной подсветкой цветом (белый 100%, жёлтый <100%, оранжевый <=60%, жирный красный <=порога/0%). Если какая-то конечность пробита (даже если это оторванная нога 0%), плашка мигает «⚠ БЛОК / БИНТ!», но все остальные 5 конечностей остаются полностью видны.\n  - Порог тревоги (%) и Показывать всегда в «•••».",
+			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active events / Delusion. Includes Danger Distance slider inside '•••'.\n• Fullbright & No Fog — clear night visibility without map-loading lag.\n• No Killer Cam Zoom — enables Fearless and blocks forced killer zoom/yank without breaking Super Attacks or Glory Kill. Inside '•••':\n  - Disable Camera.Align (keep OFF if first-person body shows while sprinting).\n  - Block FOV Zoom: auto-tracks your native game FOV and prevents forced zoom-in without jitter.\n  - Block Camera Yank, Mute Effects (Scream), Remove Camera Shake, Mute Scare Sound (silences zoom/scare SFX while keeping all hit/parry/super sounds).\n• Anti-Delusion (25%) — disables DelusionClient, blocks DelusionEncounter, and removes the 25% red demon.\n• Mute Chase Music — hooks RS.Modules.Music directly to silence chase music when far, with 'Keep When Fighting' & 'Fight Distance' inside '•••'.\n• Limb Health Alert — always displays ALL 6 limbs (HD, TR, LA, RA, LL, RL) color-coded (white 100%, yellow <100%, orange <=60%, bold red <=threshold/0%). Flashes when any limb is low without hiding the other limbs.",
+			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка часу, фази, дистанції до кілера зі стрілкою та активних івентів / Delusion.\n• Повна яскравість та Прибрати туман — чиста видимість вночі без лагів.\n• Прибрати зум на кілера — вмикає Fearless і блокує примусовий зум/поворот без поломки супер-удару й Glory Kill. У «•••»:\n  - Вимк. Camera.Align (тримай вимк., якщо в 1-й особі видно власне тіло на бігу).\n  - Блок зуму FOV: автоматично читає базовий FOV гри без ривків.\n  - Блок повороту камери, Глушити Effects (Scream), Прибрати тряску, Прибрати звук скрімера (глушить лише звук зуму/виявлення, зберігаючи звуки ударів і парі).\n• Анти-Delusion (25%) — вимикає DelusionClient, глушить DelusionEncounter і прибирає червоного чорта (25%).\n• Прибрати музику погоні — напряму перехоплює RS.Modules.Music і глушить музику вдалині, залишаючи її в бою (налаштовується в «•••»).\n• Тривога кінцівок — завжди показує ВСІ 6 кінцівок з кольоровою підсвіткою кожної; при просіданні блимає, не ховаючи решту кінцівок.",
 		},
 	},
 	{
 		id = "combat",
-		title = { ru = "Бой: Парирование, Оружие, Супер", en = "Combat: Parry, Equip & Super", uk = "Бій: Парі, Зброя та Супер" },
+		title = { ru = "Бой: Перфект-блок, Оружие, Супер", en = "Combat: Perfect Parry & Super", uk = "Бій: Перфект-блок, Зброя, Супер" },
 		body = {
-			ru = "• Авто-парирование — отслеживает реальные анимации ударов киллера (включая замах на бегу) и снимает блокировку Attacking/ParryingKD перед блоком, чтобы блок срабатывал даже во время твоего удара.\n  - Дальность удара (6–30m): на какой дистанции до киллера ставить блок.\n  - Кнопка блока: клавиша парирования (по умолчанию F).\n  - Задержка реакции (0–500ms): пауза после начала замаха киллера, чтобы блок попал ровно в удар (если поставить 0ms — блок может закончиться раньше удара; обычно 60–140ms под свой пинг).\n  - Удержание блока (50–500ms): сколько держать F (обычно 150–250ms).\n  - КД между блоками (150–1500ms): минимальная пауза между срабатываниями.\n\n• Автовыбор оружия (работает при включённом Авто-пари или Авто-супер):\n  - Если оружие в руках реально СЛОМАЛОСЬ — сразу берёт следующее целое оружие по силе (Katana → DualAxe → Sword → Spear → Shovel → Bat), а если оружия нет — кулаки.\n  - Если ты сам убрал оружие (дважды нажал слот) или держишь кулаки/бинт/соду — скрипт НЕ трогает твои руки, пока киллер далеко.\n  - Дистанция киллера (20–200m, по умолчанию 100m) в «•••»: если руки полностью пустые, а киллер подошёл ближе этой дистанции (например ближе 100 метров), скрипт сам достанет оружие (или кулаки), чтобы ты был готов к блоку.\n\n• Авто супер-анимация (КМ) — мгновенно прокликивает колёсико мыши (MMB) при срабатывании PerfectParry:\n  - Способ запуска: Auto (ловит ивент PerfectParry и его иконку), AfterParry (сразу после авто-пари), ManualKey (по нажатию своей клавиши).\n  - Нажатий КМ (2–5x) и Интервал КМ (30–120ms): сколько кликов колёсиком сделать и с какой паузой.\n  - Кнопка серии КМ: горячая клавиша для режима ManualKey (по умолчанию Z, не мешает [G] Glory Kill).",
-			en = "• Auto Parry — tracks Monster attack animations (including lunges) and clears Attacking/ParryingKD right before blocking so parry triggers even mid-swing.\n  - Trigger Range (6–30m): max distance to trigger block.\n  - Parry Key: your block key (F default).\n  - Reaction Delay (0–500ms): wait time after swing starts so block lands on impact (0ms may end too early; try 60–140ms depending on ping).\n  - Block Hold (50–500ms): how long to hold block key (150–250ms recommended).\n  - Parry Cooldown (150–1500ms): minimum pause between parries.\n\n• Auto-Equip Weapon (active when Auto Parry or Auto Super is ON):\n  - When your weapon BREAKS, immediately equips the next best weapon (Katana → DualAxe → Sword → Spear → Shovel → Bat), or Fists if none left.\n  - If you manually unequip (double-tap slot) or hold Fists/Bandage/Soda, it will NOT override your hands while Killer is far.\n  - Killer Distance (20–200m, default 100m) inside '•••': if your hands are completely empty and the Killer comes closer than this distance (e.g. 100m), it automatically pulls out your weapon so you are ready to parry.\n\n• Auto Super Finisher (MMB) — fires rapid middle-mouse clicks on PerfectParry:\n  - Trigger Mode: Auto (hooks PerfectParry event & HUD), AfterParry (after Auto Parry), ManualKey (manual hotkey).\n  - MMB Clicks (2–5x) & Click Interval (30–120ms): burst count and spacing.\n  - Manual Burst Key: hotkey for ManualKey mode (Z default, avoiding [G] Glory Kill).",
-			uk = "• Авто-парирування — відстежує реальні анімації ударів кілера (включно із замахом на бігу) та скидає Attacking/ParryingKD перед блоком, щоб блок спрацьовував навіть під час твого удару.\n  - Дальність удару (6–30m): на якій дистанції ставити блок.\n  - Кнопка блоку: клавіша парирування (F за замовчуванням).\n  - Затримка реакції (0–500ms): пауза після початку замаху, щоб блок влучив у момент удару (0ms може закінчитися зарано; зазвичай 60–140ms під твій пінг).\n  - Утримання блоку (50–500ms): скільки тримати F (зазвичай 150–250ms).\n  - КД між блоками (150–1500ms): мінімальна пауза між спробами.\n\n• Автовибір зброї (працює, коли активне Авто-парі або Авто-супер):\n  - Якщо зброя в руках реально ЗЛАМАЛАСЯ — одразу бере наступну цілу зброю (Katana → DualAxe → Sword → Spear → Shovel → Bat), а якщо зброї немає — кулаки.\n  - Якщо ти сам прибрав зброю (двічі натиснув слот) або тримаєш кулаки/бинт/соду — скрипт НЕ чіпає руки, поки кілер далеко.\n  - Дистанція кілера (20–200m, за замовчуванням 100m) у «•••»: якщо руки порожні, а кілер підійшов ближче цієї відстані (наприклад 100 метрів), скрипт сам дістане зброю, щоб ти міг ставити блок.\n\n• Авто супер-анімація (СКМ) — миттєво проклікує коліщатко миші при PerfectParry:\n  - Спосіб запуску: Auto (ловить івент PerfectParry і вікно HUD), AfterParry (одразу після авто-парі), ManualKey (по клавіші).\n  - Кліків СКМ (2–5x) та Інтервал СКМ (30–120ms): скільки кліків зробити і з якою паузою.\n  - Кнопка серії СКМ: клавіша для ManualKey (Z за замовчуванням, не заважає [G] Glory Kill).",
+			ru = "• Авто-парирование — отслеживает реальные анимации ударов киллера (AnimationPlayed) без гонки потоков и двойных нажатий, точно соблюдая заданную задержку для стабильного Перфект-блока (который почти не тратит прочность оружия и открывает супер-удар).\n  - Дальность удара (6–30m): радиус срабатывания блока (обычно 16–20m).\n  - Кнопка блока: клавиша парирования (по умолчанию F).\n  - Задержка реакции (0–500ms): пауза от начала замаха киллера до нажатия F. Для стабильного Перфект-блока подбери под свой пинг сервера: на EU (40–60ms) обычно 25–80ms, на US (130–160ms) меньше — 0–40ms. Чем точнее попадание в момент удара, тем чаще Перфект-блок вместо обычного.\n  - Удержание блока (50–500ms): сколько держать F (обычно 140–200ms).\n  - КД между блоками (150–1500ms): минимальная пауза между срабатываниями.\n\n• Автовыбор оружия (работает при включённом Авто-пари или Авто-супер):\n  - Если оружие СЛОМАЛОСЬ — сразу достаёт следующее лучшее (Katana → DualAxe → Sword → Spear → Shovel → Bat) или кулаки.\n  - Если ты сам убрал оружие или держишь бинт/соду/кулаки — руки не трогает, пока киллер далеко.\n  - Дистанция киллера (20–200m) в «•••»: если руки пустые и киллер ближе этой дистанции, достанет оружие автоматически.\n\n• Авто супер-анимация (КМ) — автоматически прокликивает среднюю кнопку мыши (MMB) при PerfectParry (окно защиты камеры 3.2с, чтобы анимация не ломалась):\n  - Способ запуска: Auto (ловит PerfectParry), AfterParry (после авто-пари), ManualKey (по кнопке, по умолчанию Z).\n  - Нажатий КМ (2–5x) и Интервал КМ (30–120ms).",
+			en = "• Auto Parry — tracks Monster attack animations cleanly with zero race-condition or double-tap jitter, honoring your exact Reaction Delay for consistent Perfect Parries (minimal weapon durability loss + Super Attack opening).\n  - Trigger Range (6–30m), Parry Key (F default), Reaction Delay (0–500ms: tune to server ping — ~25–80ms on EU, ~0–40ms on US), Block Hold (140–200ms), Parry Cooldown.\n• Auto-Equip Weapon — swaps to next best intact weapon when yours breaks, or pulls weapon out when hands are empty and Killer enters Killer Distance.\n• Auto Super Finisher (MMB) — sends MMB burst on PerfectParry (Auto / AfterParry / ManualKey), with camera protection during finishers.",
+			uk = "• Авто-парирування — точно відстежує анімації ударів кілера без подвійних спрацьовувань і точно дотримується Затримки реакції для стабільного Перфект-блоку (майже не ламає зброю та відкриває супер-удар).\n  - Дальність удару, Кнопка блоку (F), Затримка реакції (під свій пінг: EU ~25–80ms, US ~0–40ms), Утримання блоку, КД.\n• Автовибір зброї — бере наступну цілу зброю при поломці або коли руки порожні, а кілер ближче заданої дистанції.\n• Авто супер-анімація (СКМ) — автоматично проклікує СКМ при PerfectParry із захистом камери.",
 		},
 	},
 	{
-		id = "configs",
-		title = { ru = "Сетапы (Личные конфиги)", en = "Configs (Personal Setups)", uk = "Сетапи (Особисті конфіги)" },
+		id = "autofarm",
+		title = { ru = "Бинт, Дубликаты, Автосбор, Фарм", en = "Bandage, Duplicates & Farm", uk = "Бинт, Дублікати, Автозбір, Фарм" },
 		body = {
-			ru = "Вкладка «Разное → Сетапы (Конфиги)» открывает отдельное окно сохранения настроек. Файлы хранятся локально в папке экзекутора: workspace/CsGuiConfigs.\n\n• Сохранить — введи имя (например Farm, Fight, Main) и нажми «Сохранить»: запишутся ВСЕ галочки, слайдеры, цвета, клавиши, чёрный список и язык.\n• Копир. — копирует твой текущий конфиг в буфер обмена в виде текста (удобно поделиться с другом).\n• Загрузить — мгновенно применяет выбранный сетап.\n• ★ — включает автозагрузку этого сетапа при каждом запуске скрипта.\n• Удал. — удаляет файл сетапа.",
-			en = "Open 'Misc → Configs (Setups)' to manage personal presets stored locally in your executor folder: workspace/CsGuiConfigs.\n\n• Save — type a name (e.g. Farm, Fight, Main) and click Save to store ALL toggles, sliders, colors, keybinds, blacklist, and language.\n• Copy — copies your current config JSON straight to clipboard.\n• Load — instantly applies the selected setup.\n• ★ — marks this setup for Auto-Load on every script execution.\n• Del — deletes the saved config file.",
-			uk = "Кнопка «Різне → Сетапи (Конфіги)» відкриває окреме вікно збереження налаштувань. Файли зберігаються локально в папці екзекутора: workspace/CsGuiConfigs.\n\n• Зберегти — введи назву (наприклад Farm, Fight, Main) і натисни «Зберегти»: запишуться ВСІ галочки, слайдери, кольори, клавіші, чорний список і мова.\n• Копія — копіює твій поточний конфіг у буфер обміну (зручно поділитися з другом).\n• Завантаж. — миттєво перемикає скрипт на обраний сетап.\n• ★ — вмикає автозавантаження цього сетапу при кожному запуску.\n• Видал. — видаляє файл сетапу.",
+			ru = "• Мгновенный сбор — обнуляет 3-секундное удержание на скрапе (CollectionHoldTime = 0).\n• Ускорение бинта (+30%) — ускоряет перевязку примерно на 20–40% за счёт ускорения анимации (Viewmodel + Character), BandageReviveSpeed и ранней отправки Used (быстрее ~60–70% не пропускает серверный таймер игры). В «•••» можно отдельно включать/выключать Ускорение анимации, Прямой хил (Used) и Быстрый подъём.\n• Дубликаты в инвентаре — снимает клиентский запрет и замок Locked на одинаковые предметы (можно носить по 2+ бинта, 2+ биты и т.д.). Важно: само число слотов (3/5 или 4/6 с пассом) жёстко проверяется на сервере (PromptServer) и расширить его с клиента невозможно.\n\n• Автоподбор скрапа — сам жмёт E при пробегании мимо скрапа. В «•••»: Радиус подбора (3–15m), Интервал E (25–250ms), Зажатие E (10–100ms), По промпту игры (ActivePrompts), Только на экране.\n• АФК фарм скрапа — сам собирает скрап по карте. В «•••»: Режим (Teleport / Tween / Walk), Пауза (ms), Бояться киллера (обходит радиус Тревоги радара), Поворот камеры.",
+			en = "• Instant Pickup — removes the 3s hold timer on scrap.\n• Faster Bandage (+30%) — speeds up bandaging by ~20–40% via animation speedup, BandageReviveSpeed, and early Used probe (the server enforces its own minimum heal time).\n• Allow Item Duplicates — removes client-side duplicate locks so you can carry multiple Bandages, Bats, etc. within your slot limit (slot count 3/5 or 4/6 is server-enforced).\n• Auto Collect Scrap & AFK Farm Scrap — automatic scrap pickup while running or full-map farming with Killer avoidance.",
+			uk = "• Миттєвий збір — прибирає 3-секундне утримання на скрапі.\n• Прискорення бинта (+30%) — прискорює перев'язку на ~20–40% (швидше не дає серверний таймер гри).\n• Дублікати в інвентарі — дозволяє носити однакові предмети (2+ бинти, бити тощо) в межах твоїх слотів (ліміт слотів 3/5 або 4/6 перевіряє сервер).\n• Автопідбір та АФК фарм скрапу — автоматичний збір на бігу або по всій мапі з обходом кілера.",
 		},
 	},
 	{
-		id = "stamina_menu",
-		title = { ru = "Стамина, Сканер и Меню", en = "Stamina, Scanner & Menu", uk = "Стаміна, Сканер і Меню" },
+		id = "configs_layout",
+		title = { ru = "Сетапы, Позиции плашек, Стамина", en = "Configs, Window Layout & Stamina", uk = "Сетапи, Позиції вікон, Стаміна" },
 		body = {
-			ru = "• Беск. стамина — напрямую управляет параметром RS.Statistics.<Игрок>.Stamina. Открой «•••», чтобы выбрать, на что трата отключается:\n  - Бег (Sprint): убирает трату при обычном беге.\n  - Прыжки (2 вида): мгновенно возвращает стамину после прыжка с места и прыжка с разбега.\n  - Удары оружием: возвращает стамину после взмахов любым оружием (лопата, катана, бита и т.д.).\n  - Блок / Парирование: возвращает стамину, потраченную на блок.\n  - Держать 100% всегда: постоянно фиксирует шкалу на максимуме (перекрывает все траты сразу).\n\n• Клавиша меню — кликни и нажми любую клавишу для открытия/закрытия окна (Escape — отмена, Backspace — убрать бинд).\n• Кнопка CS на экране — скрыть или вернуть плавающую кнопку (удобно на телефоне).\n• Автосохранение позиций окон — все перетаскиваемые плашки (Меню, кнопка CS, Радар, Конечности, Сканер, Сетапы) автоматически запоминают свои координаты в CsGuiConfigs/_layout.json и внутри конфигов. Кнопка «Сбросить позиции окон» возвращает их на место.\n• Встроенный сканер — инструмент диагностики: SCAN NOW делает снимок объектов и статов игры, START LIVE записывает события и анимации в реальном времени, COPY LOG копирует отчёт в буфер.\n• Выгрузить скрипт — полностью закрывает скрипт и возвращает игре исходные настройки.",
-			en = "• Infinite Stamina — hooks RS.Statistics.<Player>.Stamina directly. Open '•••' to pick which actions cost zero stamina:\n  - Sprint / Run: disables running drain.\n  - Jumps (Both): instantly refunds stamina after standing and running jumps.\n  - Weapon Swings: refunds stamina spent on melee swings (Shovel, Katana, Bat, etc.).\n  - Block / Parry: refunds stamina spent on blocking.\n  - Lock Full 100%: keeps the bar locked at max at all times.\n\n• Menu Hotkey — click and press any key to toggle menu (Escape cancels, Backspace clears).\n• On-Screen CS Button — show or hide the floating button.\n• Built-in Scanner — diagnostics tool: SCAN NOW snapshots objects/stats, START LIVE records real-time events/animations, COPY LOG copies the report.\n• Unload Script — cleanly removes the UI and restores all game settings.",
-			uk = "• Нескінч. стаміна — напряму керує RS.Statistics.<Гравець>.Stamina. Відкрий «•••», щоб обрати, на що вимкнути витрату:\n  - Біг (Sprint): прибирає витрату під час бігу.\n  - Стрибки (2 види): миттєво повертає стаміну після звичайного стрибка і стрибка з розбігу.\n  - Удари зброєю: повертає стаміну після замахів будь-якою зброєю (лопата, катана, бита тощо).\n  - Блок / Парирування: повертає стаміну, витрачену на блок.\n  - Тримати 100% завжди: постійно фіксує шкалу на максимумі.\n\n• Клавіша меню — натисни й обери будь-яку клавішу для відкриття/закриття вікна (Escape — скасувати, Backspace — очистити).\n• Кнопка CS на екрані — сховати або показати квадратну кнопку.\n• Вбудований сканер — інструмент діагностики: SCAN NOW робить знімок об'єктів і статів, START LIVE записує події та анімації в реальному часі, COPY LOG копіює лог.\n• Вивантажити скрипт — повністю закриває скрипт і повертає стандартні налаштування гри.",
+			ru = "• Беск. стамина — напрямую работает с RS.Statistics.<Игрок>.Stamina. В «•••» можно отдельно отключать трату на Бег, Прыжки (2 вида), Удары оружием, Блок/Парирование или включить «Держать 100% всегда».\n\n• Сетапы (Конфиги) — хранятся в папке экзекутора workspace/CsGuiConfigs:\n  - Сохранить: записывает ВСЕ галочки, слайдеры, цвета, клавиши, чёрный список, язык И позиции всех 6 плашек.\n  - Загрузить: мгновенно применяет сетап вместе с сохранёнными позициями плашек.\n  - ★ (Автозагрузка): автоматически загружает этот сетап при каждом запуске скрипта.\n  - Копир.: копирует JSON сетапа в буфер обмена.\n\n• Запоминание ВСЕХ плашек (автоматически):\n  Запоминаются ВСЕ 6 окон: Кнопка CS, Главное меню, Плашка времени и ивентов (Радар), Плашка конечностей, Плашка логов (Сканер) и Окно сетапов. Как только ты перетащил и отпустил любую плашку — её координаты сразу сохраняются в _layout.json И автоматически обновляются внутри твоего активного/автозагруженного сетапа, чтобы при следующем заходе все плашки сами встали ровно по своим местам! Кнопка «Сбросить позиции окон» возвращает их по умолчанию.\n\n• Встроенный сканер — диагностика: SCAN NOW делает снимок состояния игры (включая RecentSounds и MusicUpvals), START LIVE ловит события и звуки в реальном времени, COPY LOG копирует лог.\n• Клавиша меню / Кнопка CS / Выгрузить скрипт — управление меню и чистый выход с возвратом всех настроек игры.",
+			en = "• Infinite Stamina — configurable zero drain for Sprint, Jumps, Swings, Parry, or Lock 100%.\n• Configs (Setups) — saved in workspace/CsGuiConfigs with Save, Load, Copy JSON, Delete, and ★ Auto-Load.\n• Automatic Window Position Saving — remembers ALL 6 panels (CS button, Main menu, Tablet Radar, Limbs HUD, Scanner/Logs, Configs) in _layout.json AND auto-syncs them into your active/auto-loaded preset whenever you drag any panel. Use 'Reset Window Positions' to restore defaults.\n• Built-in Scanner — SCAN NOW, START LIVE, and COPY LOG for diagnostics.",
+			uk = "• Нескінч. стаміна — вибіркове вимкнення витрати на Біг, Стрибки, Удари, Блок або фіксація 100%.\n• Сетапи (Конфіги) — зберігаються у workspace/CsGuiConfigs (Зберегти, Завантажити, ★ Автозавантаження, Копія, Видалити).\n• Автозбереження позицій ВСІХ 6 плашок — Кнопка CS, Меню, Радар (час/івенти), Кінцівки, Сканер (логи) та Сетапи автоматично зберігаються у _layout.json і синхронізуються в активний сетап після кожного перетягування.\n• Вбудований сканер — SCAN NOW, START LIVE та COPY LOG для діагностики.",
 		},
 	},
 }
@@ -905,20 +896,16 @@ local function getVisiblePart(item)
 	if preferred and preferred:IsA("BasePart") and preferred.Transparency < 0.99 then
 		return preferred
 	end
-	-- Быстрый проход по прямым детям (мгновенно находит Scrap [MeshPart] без тяжёлого GetDescendants)
+	-- Быстрый проход по прямым детям (мгновенно находит Scrap [MeshPart] и простые предметы)
 	for _, ch in ipairs(item:GetChildren()) do
 		if ch:IsA("BasePart") and ch.Transparency < 0.99 then
 			return ch
 		end
 	end
-	-- Запасной проход только по вложенным Model (если предмет сложной структуры в Spawners/Drops)
-	for _, ch in ipairs(item:GetChildren()) do
-		if ch:IsA("Model") then
-			for _, d in ipairs(ch:GetDescendants()) do
-				if d:IsA("BasePart") and d.Transparency < 0.99 then
-					return d
-				end
-			end
+	-- Полный проход по всем потомкам: находит Sword / DualAxe / Katana, у которых MeshPart вложен в Handle или Folder!
+	for _, d in ipairs(item:GetDescendants()) do
+		if d:IsA("BasePart") and d.Transparency < 0.99 then
+			return d
 		end
 	end
 	return nil
@@ -934,6 +921,24 @@ local function getAnyPart(item)
 		or (item:IsA("Model") and item.PrimaryPart)
 	if preferred and preferred:IsA("BasePart") then return preferred end
 	return item:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function getModelPosition(item)
+	if not item or not item.Parent then return nil end
+	local part = getAnyPart(item)
+	if part then return part.Position end
+	if item:IsA("Model") then
+		local ok, cf = pcall(function() return item:GetPivot() end)
+		if ok and typeof(cf) == "CFrame" then
+			local p = cf.Position
+			if p.Magnitude > 1 then return p end
+		end
+	end
+	local pg = item:GetAttribute("PatrolGoal")
+	if typeof(pg) == "Vector3" and pg.Magnitude > 1 then
+		return pg
+	end
+	return nil
 end
 
 local function isRealPlayerCharacter(model)
@@ -1049,7 +1054,9 @@ local function collectNpcModels()
 		if not container then return end
 		for _, ch in ipairs(container:GetChildren()) do
 			if ch:IsA("Model") and not seen[ch] and not isRealPlayerCharacter(ch) then
-				if ch:FindFirstChildOfClass("Humanoid") or ch:FindFirstChild("HumanoidRootPart") then
+				if ch:FindFirstChildOfClass("Humanoid") or ch:FindFirstChild("HumanoidRootPart")
+					or ch:GetAttribute("AI") == true or ch:GetAttribute("BanditQuestId") ~= nil
+					or ch.Name == "Monster" or ch.Name == "Dealer" then
 					seen[ch] = true
 					table.insert(models, ch)
 				end
@@ -1065,7 +1072,7 @@ local function collectNpcModels()
 	return models
 end
 
--- Строгий поиск реального Monster / Dealer ТОЛЬКО в Workspace.Characters (игнорирует служебную папку Workspace.Monster!)
+-- Строгий поиск реального Monster / Dealer ТОЛЬКО в Workspace.Characters (работает даже при StreamingEnabled через GetPivot!)
 local function getCharacterTargets(name)
 	local chars = Workspace:FindFirstChild("Characters")
 	if not chars then return {} end
@@ -1073,9 +1080,10 @@ local function getCharacterTargets(name)
 	for _, ch in ipairs(chars:GetChildren()) do
 		if ch:IsA("Model") and ch.Name == name and not isRealPlayerCharacter(ch) then
 			local hum = ch:FindFirstChildOfClass("Humanoid")
-			local hrp = ch:FindFirstChild("HumanoidRootPart") or ch.PrimaryPart or ch:FindFirstChildWhichIsA("BasePart")
-			if hrp and (not hum or hum.Health > 0) then
-				table.insert(out, ch)
+			if not hum or hum.Health > 0 then
+				if getModelPosition(ch) ~= nil then
+					table.insert(out, ch)
+				end
 			end
 		end
 	end
@@ -1148,9 +1156,9 @@ local function getNearestMonster(fromPos)
 	local monsters = getCharacterTargets("Monster")
 	local nearestModel, nearestDist = nil, nil
 	for _, m in ipairs(monsters) do
-		local part = getAnyPart(m)
-		if part then
-			local d = (part.Position - fromPos).Magnitude
+		local pos = getModelPosition(m)
+		if pos then
+			local d = (pos - fromPos).Magnitude
 			if not nearestDist or d < nearestDist then
 				nearestDist = d
 				nearestModel = m
@@ -2394,7 +2402,7 @@ local function createLootEsp(opts)
 		bb.Name = "LootEsp"
 		bb.Adornee = adornee
 		bb.Size = UDim2.fromOffset(150, 30)
-		bb.MaxDistance = math.huge
+		bb.MaxDistance = 0
 		bb.AlwaysOnTop = true
 		bb.Parent = screenGui
 
@@ -2487,19 +2495,25 @@ local function createLootEsp(opts)
 		end
 	end
 
+	local function scanLootFolder(folder, valid)
+		for _, child in ipairs(folder:GetChildren()) do
+			if child:IsA("Folder") then
+				scanLootFolder(child, valid)
+			elseif (child:IsA("Model") or child:IsA("BasePart")) and not (opts.shouldIgnore and opts.shouldIgnore(child)) then
+				if getVisiblePart(child) then
+					valid[child] = folder
+					if not entries[child] then attach(child, folder) end
+				end
+			end
+		end
+	end
+
 	local function sync()
 		if not isActive then return end
 		local valid = {}
 		for _, folder in ipairs(opts.getFolders()) do
 			if folder and folder.Parent then
-				for _, child in ipairs(folder:GetChildren()) do
-					if (child:IsA("Model") or child:IsA("BasePart")) and not (opts.shouldIgnore and opts.shouldIgnore(child)) then
-						if getVisiblePart(child) then
-							valid[child] = folder
-							if not entries[child] then attach(child, folder) end
-						end
-					end
-				end
+				scanLootFolder(folder, valid)
 			end
 		end
 		for item in pairs(entries) do
@@ -2545,7 +2559,27 @@ local function createEntityEsp(opts)
 		if not entry then return end
 		if entry.bb then pcall(function() entry.bb:Destroy() end) end
 		if entry.chams then pcall(function() entry.chams:Destroy() end) end
+		if entry.anchor then pcall(function() entry.anchor:Destroy() end) end
 		entries[target] = nil
+	end
+
+	local function ensureAnchorAt(entry, pos)
+		if not (entry.anchor and entry.anchor.Parent) then
+			local a = Instance.new("Part")
+			a.Name = "CsEspAnchor"
+			a.Size = Vector3.new(1, 1, 1)
+			a.Transparency = 1
+			a.Anchored = true
+			a.CanCollide = false
+			a.CanQuery = false
+			a.CanTouch = false
+			a.CFrame = CFrame.new(pos)
+			a.Parent = Workspace.CurrentCamera or Workspace
+			entry.anchor = a
+		else
+			entry.anchor.CFrame = CFrame.new(pos)
+		end
+		return entry.anchor
 	end
 
 	local function clear()
@@ -2565,9 +2599,19 @@ local function createEntityEsp(opts)
 		entry.lbl.TextColor3 = fillCol
 
 		local part = getAnyPart(target)
-		if part and entry.bb.Adornee ~= part then entry.bb.Adornee = part end
+		local pos = part and part.Position or getModelPosition(target)
+		if part then
+			if entry.bb.Adornee ~= part then entry.bb.Adornee = part end
+			if entry.anchor then
+				pcall(function() entry.anchor:Destroy() end)
+				entry.anchor = nil
+			end
+		elseif pos then
+			local anc = ensureAnchorAt(entry, pos)
+			if entry.bb.Adornee ~= anc then entry.bb.Adornee = anc end
+		end
 
-		local dist = (pPos and part) and math.floor((part.Position - pPos).Magnitude + 0.5) or nil
+		local dist = (pPos and pos) and math.floor((pos - pPos).Magnitude + 0.5) or nil
 		local title = opts.getLabel and opts.getLabel(target) or target.Name
 		if showName and showDist and dist then
 			entry.lbl.Visible = true
@@ -2628,12 +2672,15 @@ local function createEntityEsp(opts)
 				valid[target] = true
 				if not entries[target] then
 					local part = getAnyPart(target)
-					if part then
+					local pos = part and part.Position or getModelPosition(target)
+					if pos then
 						local fillCol = opts.getColors()
+						local tempEntry = { anchor = nil }
+						local adornee = part or ensureAnchorAt(tempEntry, pos)
 						local bb = Instance.new("BillboardGui")
-						bb.Adornee = part
+						bb.Adornee = adornee
 						bb.Size = UDim2.fromOffset(170, 32)
-						bb.MaxDistance = math.huge
+						bb.MaxDistance = 0
 						bb.AlwaysOnTop = true
 						bb.Parent = screenGui
 
@@ -2659,7 +2706,7 @@ local function createEntityEsp(opts)
 						lbl.TextStrokeTransparency = 0.25
 						lbl.Parent = bb
 
-						entries[target] = { bb = bb, dot = dot, lbl = lbl, chams = nil }
+						entries[target] = { bb = bb, dot = dot, lbl = lbl, chams = nil, anchor = tempEntry.anchor }
 						if opts.onNewTarget then pcall(opts.onNewTarget, target) end
 					end
 				end
@@ -2727,15 +2774,50 @@ ESP.items = createLootEsp({
 	shouldIgnore = function(item) return Config.itemBlacklist[item.Name] == true end,
 })
 
+local function makeVirtualAnchor(name, pos, existingPart)
+	if existingPart and existingPart.Parent then
+		existingPart.CFrame = CFrame.new(pos)
+		return existingPart
+	end
+	local p = Instance.new("Part")
+	p.Name = name
+	p.Size = Vector3.new(1, 1, 1)
+	p.Transparency = 1
+	p.Anchored = true
+	p.CanCollide = false
+	p.CanQuery = false
+	p.CanTouch = false
+	p.CFrame = CFrame.new(pos)
+	p.Parent = Workspace.CurrentCamera or Workspace
+	return p
+end
+
+local cachedSkillTowerPos = nil
+local cachedTraderPos = nil
+local cachedKillerPos = nil
+local cachedKillerAt = 0
+
 ESP.skillTower = createEntityEsp({
 	getLabel = function() return T("esp_skilltower") end,
 	getColors = function() return Color3.fromRGB(170, 120, 255), Color3.fromRGB(220, 190, 255) end,
 	getTargets = function()
 		local st = Workspace:FindFirstChild("Skill Tower")
-		if not st then return {} end
-		if st:IsA("Model") or st:IsA("BasePart") then return { st } end
-		local sub = st:FindFirstChildWhichIsA("Model") or st:FindFirstChildWhichIsA("BasePart")
-		return sub and { sub } or {}
+		if st then
+			local pos = getModelPosition(st)
+			if pos then
+				cachedSkillTowerPos = pos
+				if State.skillTowerAnchor and State.skillTowerAnchor.Parent then
+					pcall(function() State.skillTowerAnchor:Destroy() end)
+					State.skillTowerAnchor = nil
+				end
+				return { st }
+			end
+		end
+		if cachedSkillTowerPos then
+			State.skillTowerAnchor = makeVirtualAnchor("CsSkillTowerAnchor", cachedSkillTowerPos, State.skillTowerAnchor)
+			return { State.skillTowerAnchor }
+		end
+		return {}
 	end,
 	showDot = function() return Config.skillTowerDot end,
 	showName = function() return Config.skillTowerNames end,
@@ -2745,9 +2827,41 @@ ESP.skillTower = createEntityEsp({
 
 ESP.killer = createEntityEsp({
 	interval = 0.2,
-	getLabel = function() return T("esp_killer") end,
+	getLabel = function(target)
+		if target == State.killerAnchor then return T("esp_killer") .. " (?)" end
+		return T("esp_killer")
+	end,
 	getColors = function() return Color3.fromRGB(255, 65, 65), Color3.fromRGB(255, 160, 160) end,
-	getTargets = function() return getCharacterTargets("Monster") end,
+	getTargets = function()
+		local list = getCharacterTargets("Monster")
+		if #list > 0 then
+			local pos = getModelPosition(list[1])
+			if pos then
+				cachedKillerPos = pos
+				cachedKillerAt = os.clock()
+			end
+			if State.killerAnchor and State.killerAnchor.Parent then
+				pcall(function() State.killerAnchor:Destroy() end)
+				State.killerAnchor = nil
+			end
+			return list
+		end
+		-- Если сейчас ночь и киллер только что выгрузился из стриминга (>350м), держим его последнюю точку до возвращения
+		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+		local cyc = cfg and cfg:FindFirstChild("Cycle")
+		local isNight = (cyc and cyc:IsA("BoolValue") and cyc.Value == false)
+		if isNight and cachedKillerPos and (os.clock() - cachedKillerAt) < 25 then
+			State.killerAnchor = makeVirtualAnchor("CsKillerAnchor", cachedKillerPos, State.killerAnchor)
+			return { State.killerAnchor }
+		else
+			if not isNight then cachedKillerPos = nil end
+			if State.killerAnchor and State.killerAnchor.Parent then
+				pcall(function() State.killerAnchor:Destroy() end)
+				State.killerAnchor = nil
+			end
+		end
+		return {}
+	end,
 	showDot = function() return Config.killerDot end,
 	showName = function() return Config.killerNames end,
 	showDist = function() return Config.killerDist end,
@@ -2755,12 +2869,48 @@ ESP.killer = createEntityEsp({
 })
 
 ESP.trader = createEntityEsp({
-	getLabel = function() return T("esp_trader") end,
+	getLabel = function(target)
+		if target == State.traderAnchor then return T("esp_trader") .. " (~)" end
+		return T("esp_trader")
+	end,
 	getColors = function()
 		local c = TraderColors[Config.traderColorIdx] or TraderColors[1]
 		return c.Fill, c.Outline
 	end,
-	getTargets = function() return getCharacterTargets("Dealer") end,
+	getTargets = function()
+		local list = getCharacterTargets("Dealer")
+		if #list > 0 then
+			local pos = getModelPosition(list[1])
+			if pos then cachedTraderPos = pos end
+			if State.traderAnchor and State.traderAnchor.Parent then
+				pcall(function() State.traderAnchor:Destroy() end)
+				State.traderAnchor = nil
+			end
+			return list
+		end
+		-- Днём: если Dealer выгрузился по StreamingEnabled, держим его последнюю точку или DealerPos
+		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+		local cyc = cfg and cfg:FindFirstChild("Cycle")
+		local isDay = (cyc and cyc:IsA("BoolValue") and cyc.Value == true)
+		if isDay then
+			local fallbackPos = cachedTraderPos
+			if not fallbackPos then
+				local dp = Workspace:FindFirstChild("DealerPos")
+				if dp and dp:IsA("BasePart") then fallbackPos = dp.Position end
+			end
+			if fallbackPos then
+				State.traderAnchor = makeVirtualAnchor("CsTraderAnchor", fallbackPos, State.traderAnchor)
+				return { State.traderAnchor }
+			end
+		else
+			cachedTraderPos = nil
+			if State.traderAnchor and State.traderAnchor.Parent then
+				pcall(function() State.traderAnchor:Destroy() end)
+				State.traderAnchor = nil
+			end
+		end
+		return {}
+	end,
 	showDot = function() return Config.traderDot end,
 	showName = function() return Config.traderNames end,
 	showDist = function() return Config.traderDist end,
@@ -3343,19 +3493,14 @@ local function triggerParryInput()
 	else
 		local kc = Enum.KeyCode[keyName]
 		if kc and VIM then
-			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
-			task.wait()
-			clearParryBlockers()
-			pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
-			-- Если через 30мс клиент всё ещё не вошёл в Parrying, пробуем повторный импульс
-			task.wait(0.03)
-			if parryingVal and parryingVal:IsA("BoolValue") and parryingVal.Value == false then
-				clearParryBlockers()
+			-- Отпускаем только если клавиша реально зажата (без лишнего кадра задержки и без сбивающего ретрая через 30мс!)
+			if UIS:IsKeyDown(kc) then
 				pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
 				task.wait()
-				pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
 			end
-			task.wait(math.max(0.02, holdSec - 0.03))
+			clearParryBlockers()
+			pcall(function() VIM:SendKeyEvent(true, kc, false, game) end)
+			task.wait(holdSec)
 			pcall(function() VIM:SendKeyEvent(false, kc, false, game) end)
 		end
 	end
@@ -3579,9 +3724,10 @@ do
 	end)
 end
 
--- Событийное авто-парирование с трекингом замаха на бегу (работает даже во время твоего удара!)
+-- Событийное авто-парирование (точный тайминг Перфект-блока без гонки с резервным трекером!)
 do
 	local hookedAnimators = setmetatable({}, { __mode = "k" })
+	local handledTracks = setmetatable({}, { __mode = "k" })
 	local parryInProgress = false
 
 	local function executeParryFor(monster)
@@ -3593,7 +3739,6 @@ do
 		parryInProgress = true
 
 		task.spawn(function()
-			-- Меняем оружие только если в руках вообще ничего нет (чтобы не прерывать собственный удар/блок)
 			local char = localPlayer and localPlayer.Character
 			if char and not char:FindFirstChildOfClass("Tool") then
 				ensureCombatWeaponEquipped("parry_empty")
@@ -3618,18 +3763,20 @@ do
 			if not Config.autoParry or State.unloaded then return end
 			if not isAttackSwingTrack(track) then return end
 
+			-- Сразу помечаем трек обработанным, чтобы резервный цикл НЕ срабатывал раньше времени и не сбивал Перфект-блок!
+			handledTracks[track] = true
+
 			local pPos = getPlayerPos()
 			local mPart = getAnyPart(monster)
 			if not pPos or not mPart then return end
 
-			-- Ловим замах заранее (даже если киллер начал атаку на бегу с +14м), чтобы успеть заблокировать при сближении
 			local startDist = (mPart.Position - pPos).Magnitude
 			if startDist > (Config.parryRange + 14) then return end
 
 			task.spawn(function()
 				local startedAt = os.clock()
-				local reactDelay = math.max(0, (Config.parryDelayMs or 120) / 1000)
-				local maxTrackWindow = math.max(0.45, reactDelay + 0.35)
+				local reactDelay = math.max(0, (Config.parryDelayMs or 100) / 1000)
+				local maxTrackWindow = math.max(0.5, reactDelay + 0.35)
 
 				while Config.autoParry and not State.unloaded do
 					local elapsed = os.clock() - startedAt
@@ -3641,8 +3788,8 @@ do
 					if not pNow or not mNow then break end
 
 					local dNow = (mNow.Position - pNow).Magnitude
-					-- Если киллер уже вплотную (<= 7м) — парируем без ожидания, иначе ждём reactDelay и дистанцию parryRange
-					if dNow <= Config.parryRange and (elapsed >= reactDelay or dNow <= 7.5) then
+					-- Чётко соблюдаем reactDelay даже вплотную, чтобы попадать ровно в окно Perfect Parry!
+					if dNow <= Config.parryRange and elapsed >= reactDelay then
 						executeParryFor(monster)
 						break
 					end
@@ -3652,8 +3799,7 @@ do
 		end))
 	end
 
-	-- Резервный трекер: подхватывает уже идущую атаку киллера, если она началась во время отката прошлого блока
-	local handledTracks = setmetatable({}, { __mode = "k" })
+	-- Резервный трекер: подхватывает ТОЛЬКО пропущенный трек и ТОЛЬКО после reactDelay
 	task.spawn(function()
 		local lastHookScan = 0
 		while not State.unloaded do
@@ -3673,10 +3819,11 @@ do
 						local hum = monster:FindFirstChildOfClass("Humanoid")
 						local anim = hum and hum:FindFirstChildOfClass("Animator")
 						if anim then
+							local reactDelay = math.max(0, (Config.parryDelayMs or 100) / 1000)
 							local okT, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
 							if okT and tracks then
 								for _, tr in ipairs(tracks) do
-									if not handledTracks[tr] and isAttackSwingTrack(tr) and tr.TimePosition < 0.45 then
+									if not handledTracks[tr] and isAttackSwingTrack(tr) and tr.TimePosition >= reactDelay and tr.TimePosition < 0.45 then
 										handledTracks[tr] = true
 										executeParryFor(monster)
 										break
@@ -3687,7 +3834,7 @@ do
 					end
 				end
 			end
-			task.wait(0.04)
+			task.wait(0.03)
 		end
 	end)
 end
@@ -3891,6 +4038,21 @@ local SoundModOrig = {}
 local LiveFovLogFn = nil
 local zoomSuppressUntil = 0
 
+local function getDynamicBaseFov()
+	local st = getPlayerStatsFolder()
+	local fm = st and st:FindFirstChild("FovMultiplier")
+	if fm and fm:IsA("NumberValue") and fm.Value >= 55 and fm.Value <= 105 then
+		return fm.Value
+	end
+	if FovCtrlMod and type(FovCtrlMod.getBase) == "function" then
+		local okB, b = pcall(FovCtrlMod.getBase)
+		if okB and type(b) == "number" and b >= 55 and b <= 105 then
+			return b
+		end
+	end
+	return 70
+end
+
 local function isMapModeCamera(c)
 	if not c then return false end
 	return c.CFrame.Position.Y > 75 and c.CFrame.LookVector.Y < -0.72
@@ -3914,12 +4076,27 @@ local function getCallerSummary()
 	return #parts > 0 and table.concat(parts, " <- ") or "?"
 end
 
+local RecentSoundLog = {}
+local function recordRecentSound(snd)
+	if not (snd and snd:IsA("Sound")) then return end
+	local low = string.lower(snd.Name)
+	if low:find("step", 1, true) or low:find("foot", 1, true) or low:find("walk", 1, true)
+		or low:find("run", 1, true) or low:find("rain", 1, true) or low:find("fire", 1, true)
+		or low:find("wind", 1, true) or low == "click" or low == "ui" then
+		return
+	end
+	local entry = string.format("[%.1f] %s (id=%s loop=%s len=%.1f v=%.2f)",
+		os.clock() % 1000, snd:GetFullName(), tostring(snd.SoundId), tostring(snd.Looped), snd.TimeLength, snd.Volume)
+	table.insert(RecentSoundLog, entry)
+	if #RecentSoundLog > 20 then table.remove(RecentSoundLog, 1) end
+end
+State.getRecentSounds = function() return RecentSoundLog end
+
 local function isScareSoundName(name)
 	if type(name) ~= "string" or name == "" then return false end
 	local low = string.lower(name)
 	-- Никогда не трогаем боевые, интерфейсные и фоновые звуки
-	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound"
-		or low == "cut" or low == "c" or low == "up" or low == "sfx" or low == "play" or low == "sound"
+	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound" or low == "cut"
 		or low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("rain", 1, true)
 		or low:find("step", 1, true) or low:find("walk", 1, true) or low:find("run", 1, true)
 		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("hit", 1, true)
@@ -3935,13 +4112,25 @@ local function isScareSoundName(name)
 		or low:find("prechase", 1, true) ~= nil
 		or low:find("jumpsc", 1, true) ~= nil
 		or low:find("zoom", 1, true) ~= nil
+		or low:find("alert", 1, true) ~= nil
+		or low:find("horror", 1, true) ~= nil
 end
 
--- Строго только звуки зума/скримера (НЕ трогаем Cut/C/up/SFX/Sound/hit_heavy/ui/click!)
+-- Звуки скримера/обнаружения киллера внутри Effects и PartForSounds (НЕ трогаем hit_heavy, Cut, ui, click, DeathSound, оружие и монстра!)
 local ZoomScareIds = {
-	["13211485703"] = true, -- Effects.Focus (зум на киллера)
-	["135397545029947"] = true, -- PartForSounds.Out (зум)
-	["91303498400503"] = true, -- PartForSounds.In (зум)
+	["13211485703"] = true, -- Effects.Focus
+	["135397545029947"] = true, -- PartForSounds.Out
+	["91303498400503"] = true, -- PartForSounds.In
+	["137261052408321"] = true, -- Effects.SFX
+	["836142578"] = true, -- Effects.sfx / Play
+	["71159461717880"] = true, -- Effects.C
+	["7776060264"] = true, -- Effects.up
+	["176554627"] = true, -- Effects.Sound
+	["176651233"] = true, -- Effects.Sound
+}
+
+local EffectsScareOnlyNames = {
+	focus = true, sfx = true, play = true, sound = true, c = true, up = true,
 }
 
 local function extractSoundNum(idStr)
@@ -3952,8 +4141,7 @@ end
 local function isProtectedGameplaySound(snd)
 	if not (snd and snd:IsA("Sound")) then return true end
 	local low = string.lower(snd.Name)
-	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound"
-		or low == "cut" or low == "c" or low == "up" or low == "sfx" or low == "play" or low == "sound"
+	if low == "ui" or low == "click" or low == "hit_heavy" or low == "deathsound" or low == "cut"
 		or low:find("step", 1, true) or low:find("foot", 1, true) or low:find("walk", 1, true)
 		or low:find("parry", 1, true) or low:find("swing", 1, true) or low:find("hit", 1, true)
 		or low:find("slash", 1, true) or low:find("scrap", 1, true) or low:find("rain", 1, true)
@@ -3963,6 +4151,11 @@ local function isProtectedGameplaySound(snd)
 	end
 	local bg = Workspace:FindFirstChild("BackgroundMusic")
 	if bg and snd:IsDescendantOf(bg) then return true end
+	-- Все звуки на персонаже (инструменты/оружие) и на живом Monster — защищённые боевые звуки!
+	if localPlayer and localPlayer.Character and snd:IsDescendantOf(localPlayer.Character) then return true end
+	local chars = Workspace:FindFirstChild("Characters")
+	local mon = chars and chars:FindFirstChild("Monster")
+	if mon and snd:IsDescendantOf(mon) then return true end
 	return false
 end
 
@@ -3997,20 +4190,24 @@ local function shouldMuteSoundNow(snd)
 	if not (Config.noKillerZoom and Config.noZoomMuteSound) or isPlayerInFinisher() then return false end
 	if isProtectedGameplaySound(snd) then return false end
 
-	-- 1. Точные ID звуков зума (PartForSounds.In/Out, Effects.Focus)
-	local num = extractSoundNum(snd.SoundId)
-	if num ~= "" and ZoomScareIds[num] then
-		return true
-	end
-
-	-- 2. Явные звуки скримера/обнаружения внутри Effects / PartForSounds / SoundService
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local eff = pg and pg:FindFirstChild("Effects")
 	local pfs = Workspace:FindFirstChild("PartForSounds")
-	local inZoomContainer = (eff and snd:IsDescendantOf(eff))
-		or (pfs and snd:IsDescendantOf(pfs))
-		or snd:IsDescendantOf(SoundService)
-	if inZoomContainer and isScareSoundName(snd.Name) then
+	local inEffects = eff and snd:IsDescendantOf(eff)
+	local inPfs = pfs and snd:IsDescendantOf(pfs)
+	local inSndSvc = snd:IsDescendantOf(SoundService)
+
+	-- 1. Точные ID звуков зума/обнаружения внутри Effects / PartForSounds / SoundService
+	local num = extractSoundNum(snd.SoundId)
+	if num ~= "" and ZoomScareIds[num] and (inEffects or inPfs or inSndSvc or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera))) then
+		return true
+	end
+
+	-- 2. Явные звуки скримера внутри Effects / PartForSounds / SoundService
+	if inEffects and EffectsScareOnlyNames[string.lower(snd.Name)] then
+		return true
+	end
+	if (inEffects or inPfs or inSndSvc) and isScareSoundName(snd.Name) then
 		return true
 	end
 	return false
@@ -4022,6 +4219,7 @@ local function stopActiveSpotSoundsBurst()
 	local pools = {
 		Workspace:FindFirstChild("PartForSounds"),
 		SoundService,
+		Workspace.CurrentCamera,
 		pg and pg:FindFirstChild("Effects") or nil,
 	}
 	for _, root in ipairs(pools) do
@@ -4041,8 +4239,11 @@ local function watchSingleSound(snd)
 
 	local function onSoundCheck(isStart)
 		if State.unloaded then return end
-		if isStart and LiveFovLogFn and not isProtectedGameplaySound(snd) then
-			pcall(LiveFovLogFn, "PLAY_SND:" .. snd:GetFullName(), "id=" .. tostring(snd.SoundId) .. " vol=" .. string.format("%.2f", snd.Volume))
+		if isStart then
+			recordRecentSound(snd)
+			if LiveFovLogFn and not isProtectedGameplaySound(snd) then
+				pcall(LiveFovLogFn, "PLAY_SND:" .. snd:GetFullName(), "id=" .. tostring(snd.SoundId) .. " vol=" .. string.format("%.2f", snd.Volume))
+			end
 		end
 		if shouldMuteSoundNow(snd) then
 			silenceSoundInstance(snd)
@@ -4078,6 +4279,8 @@ local function ensureSoundHooksInstalled()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	watchSoundContainer(Workspace:FindFirstChild("PartForSounds"))
 	watchSoundContainer(SoundService)
+	watchSoundContainer(Workspace.CurrentCamera)
+	watchSoundContainer(Workspace:FindFirstChild("BackgroundMusic"))
 	if pg then
 		local eff = pg:FindFirstChild("Effects")
 		if eff then watchSoundContainer(eff) end
@@ -4340,7 +4543,7 @@ local function hookFovControllerOnce()
 					pcall(LiveFovLogFn, "acquire(" .. table.concat(argStrs, ",") .. ")", "from=" .. getCallerSummary())
 				end
 				if Config.noKillerZoom and Config.noZoomLockFov and not isPlayerInFinisher() then
-					local minFov = Config.noZoomBaseFov or 70
+					local minFov = getDynamicBaseFov()
 					for idx = 1 + off, #args do
 						local v = args[idx]
 						if type(v) == "number" and v < (minFov - 1) and v ~= 0 then
@@ -4360,7 +4563,7 @@ local function hookFovControllerOnce()
 				local res = FovCtrlOrig.apply(...)
 				if Config.noKillerZoom and Config.noZoomLockFov and not isPlayerInFinisher() then
 					local c = Workspace.CurrentCamera
-					local minFov = Config.noZoomBaseFov or 70
+					local minFov = getDynamicBaseFov()
 					if c and c.FieldOfView < (minFov - 1) then
 						c.FieldOfView = minFov
 					end
@@ -4524,7 +4727,7 @@ local function updateFovLockLoop()
 					end
 
 					if Config.noZoomLockFov then
-						local minFov = Config.noZoomBaseFov or 70
+						local minFov = getDynamicBaseFov()
 						if c.FieldOfView < (minFov - 1) then
 							c.FieldOfView = minFov
 						end
@@ -5393,16 +5596,19 @@ local Extras = (function()
 		end
 	end)
 
-	-- === 4) SMART CHASE MUSIC (ПРЯМОЙ ХУК RS.Modules.Music + ГЛУШЕНИЕ МУЗЫКИ ПОГОНИ ВДАЛИ) ===
+	-- === 4) SMART CHASE MUSIC (RS.Modules.Music UPVALUES + REALTIME VOLUME LOCK + ГЛУШЕНИЕ НОЧНОЙ/ПОГОННОЙ МУЗЫКИ ВДАЛИ) ===
 	local chaseOrigVol = setmetatable({}, { __mode = "k" })
 	local chaseMutedNow = setmetatable({}, { __mode = "k" })
+	local chaseWatched = setmetatable({}, { __mode = "k" })
+	local chaseConns = {}
+	local musicOwnedSounds = setmetatable({}, { __mode = "k" })
 	local musicMod = nil
 	local musicModOrig = {}
 	local musicHooked = false
 	local lastFightState = nil
 
 	local CHASE_MUSIC_IDS = {
-		["107583993647065"] = true, -- Effects.Music (музыка погони)
+		["107583993647065"] = true, -- Effects.Music
 	}
 
 	local function isPlayerFightingKiller()
@@ -5416,6 +5622,125 @@ local Extras = (function()
 		return false
 	end
 
+	local function collectSoundsFromValue(val, depth, visited)
+		if depth > 3 or val == nil then return end
+		if typeof(val) == "Instance" then
+			if val:IsA("Sound") then
+				musicOwnedSounds[val] = true
+			elseif val:IsA("Folder") or val:IsA("SoundGroup") or val:IsA("Model") then
+				for _, d in ipairs(val:GetDescendants()) do
+					if d:IsA("Sound") then musicOwnedSounds[d] = true end
+				end
+			end
+		elseif type(val) == "table" and not visited[val] then
+			visited[val] = true
+			for k, v in pairs(val) do
+				collectSoundsFromValue(k, depth + 1, visited)
+				collectSoundsFromValue(v, depth + 1, visited)
+			end
+		end
+	end
+
+	local function scanMusicUpvalues()
+		if not (musicMod and _getupvalues) then return end
+		local visited = {}
+		for _, fn in pairs(musicModOrig) do
+			if type(fn) == "function" then
+				local okU, ups = pcall(_getupvalues, fn)
+				if okU and type(ups) == "table" then
+					collectSoundsFromValue(ups, 0, visited)
+				end
+			end
+		end
+	end
+
+	local function isNightOrHuntNow()
+		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
+		local cyc = cfg and cfg:FindFirstChild("Cycle")
+		if cyc and cyc:IsA("BoolValue") and cyc.Value == false then return true end
+		return #getCharacterTargets("Monster") > 0
+	end
+
+	local function isChaseMusicSound(snd)
+		if not (snd and snd:IsA("Sound")) then return false end
+		local low = string.lower(snd.Name)
+		if low:find("rain", 1, true) or low:find("wind", 1, true) or low:find("fire", 1, true)
+			or low:find("step", 1, true) or low:find("hit", 1, true) or low:find("parry", 1, true)
+			or low:find("swing", 1, true) or low:find("click", 1, true) or low == "ui"
+			or low == "deathsound" or low == "cut" then
+			return false
+		end
+
+		local num = (type(snd.SoundId) == "string") and (snd.SoundId:match("(%d+)") or "") or ""
+		if num ~= "" and CHASE_MUSIC_IDS[num] then return true end
+
+		-- 1. Любой Sound, которым управляет сам модуль RS.Modules.Music во время ночи/охоты
+		if musicOwnedSounds[snd] and isNightOrHuntNow() then return true end
+
+		-- 2. Любой Sound в BackgroundMusic во время ночи/охоты (имена там часто просто "1", "2", "4"!)
+		local bg = Workspace:FindFirstChild("BackgroundMusic")
+		if bg and snd:IsDescendantOf(bg) then
+			if isNightOrHuntNow() or low:find("chase", 1, true) or low:find("terror", 1, true)
+				or low:find("hunt", 1, true) or low:find("monster", 1, true) or low:find("rage", 1, true) then
+				return true
+			end
+		end
+
+		-- 3. PlayerGui.Effects.Music
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local eff = pg and pg:FindFirstChild("Effects")
+		if eff and snd:IsDescendantOf(eff) and (low:find("music", 1, true) or low:find("chase", 1, true) or low:find("theme", 1, true)) then
+			return true
+		end
+
+		-- 4. В SoundService / CurrentCamera: любой зацикленный или длинный трек (>= 4с) во время ночи/охоты!
+		if snd:IsDescendantOf(SoundService) or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera)) then
+			if isNightOrHuntNow() and (snd.Looped or snd.TimeLength >= 4) then
+				return true
+			end
+			if low:find("chase", 1, true) or low:find("terror", 1, true) or low:find("monster", 1, true)
+				or low:find("rage", 1, true) or low:find("music", 1, true) or low:find("theme", 1, true) then
+				return true
+			end
+		end
+		return false
+	end
+
+	local function enforceChaseSound(snd, fighting)
+		if not (snd and snd.Parent and snd:IsA("Sound")) then return end
+		if not isChaseMusicSound(snd) then return end
+		if fighting then
+			if chaseMutedNow[snd] and chaseOrigVol[snd] ~= nil then
+				pcall(function() snd.Volume = chaseOrigVol[snd] end)
+				chaseMutedNow[snd] = nil
+			end
+		else
+			if snd.Volume > 0.001 then
+				if not chaseMutedNow[snd] or chaseOrigVol[snd] == nil then
+					chaseOrigVol[snd] = snd.Volume
+				end
+				pcall(function() snd.Volume = 0 end)
+				chaseMutedNow[snd] = true
+			end
+		end
+	end
+
+	local function watchChaseSound(snd)
+		if not (snd and snd:IsA("Sound")) or chaseWatched[snd] then return end
+		chaseWatched[snd] = true
+		-- Мгновенно перехватываем даже TweenService, пытающийся вернуть громкость музыки погони!
+		table.insert(chaseConns, snd:GetPropertyChangedSignal("Volume"):Connect(function()
+			if Config.muteChaseMusic and not State.unloaded and snd.Volume > 0.001 and not isPlayerFightingKiller() then
+				enforceChaseSound(snd, false)
+			end
+		end))
+		table.insert(chaseConns, snd.Played:Connect(function()
+			if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() then
+				enforceChaseSound(snd, false)
+			end
+		end))
+	end
+
 	local function hookMusicModuleOnce()
 		if musicHooked then return end
 		musicHooked = true
@@ -5427,43 +5752,35 @@ local Extras = (function()
 			if not (okR and type(tbl) == "table") then return end
 			musicMod = tbl
 
-			if type(tbl.Chase) == "function" then
-				musicModOrig.Chase = tbl.Chase
+			for k, fn in pairs(tbl) do
+				if type(fn) == "function" then musicModOrig[k] = fn end
+			end
+			scanMusicUpvalues()
+
+			if type(musicModOrig.Chase) == "function" then
 				tbl.Chase = function(...)
 					if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() then
-						if type(musicModOrig.Stop) == "function" then
-							pcall(musicModOrig.Stop)
-						end
+						if type(musicModOrig.Stop) == "function" then pcall(musicModOrig.Stop) end
 						return
 					end
 					return musicModOrig.Chase(...)
 				end
 			end
 
-			if type(tbl.Start) == "function" then
-				musicModOrig.Start = tbl.Start
+			if type(musicModOrig.Start) == "function" then
 				tbl.Start = function(...)
-					if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() then
-						local args = { ... }
-						for _, a in ipairs(args) do
-							local s = string.lower(tostring(a))
-							if s:find("chase", 1, true) or s:find("rage", 1, true) or s:find("terror", 1, true)
-								or s:find("monster", 1, true) or s:find("hunt", 1, true) or s:find("blood", 1, true) then
-								return
-							end
-						end
+					if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() and isNightOrHuntNow() then
+						return
 					end
 					return musicModOrig.Start(...)
 				end
-			end
-
-			if type(tbl.Stop) == "function" then
-				musicModOrig.Stop = tbl.Stop
 			end
 		end)
 	end
 
 	local function restoreMusicModule()
+		for _, c in ipairs(chaseConns) do pcall(function() c:Disconnect() end) end
+		table.clear(chaseConns)
 		if not musicMod then return end
 		for k, fn in pairs(musicModOrig) do
 			pcall(function() musicMod[k] = fn end)
@@ -5471,44 +5788,6 @@ local Extras = (function()
 		table.clear(musicModOrig)
 		musicMod = nil
 		musicHooked = false
-	end
-
-	local function isChaseMusicSound(snd)
-		if not (snd and snd:IsA("Sound")) then return false end
-		local low = string.lower(snd.Name)
-		if low:find("rain", 1, true) or low:find("wind", 1, true) or low:find("step", 1, true)
-			or low:find("hit", 1, true) or low:find("parry", 1, true) or low:find("swing", 1, true)
-			or low:find("click", 1, true) or low == "ui" or low == "deathsound" then
-			return false
-		end
-		local num = (type(snd.SoundId) == "string") and (snd.SoundId:match("(%d+)") or "") or ""
-		if num ~= "" and CHASE_MUSIC_IDS[num] then return true end
-
-		local bg = Workspace:FindFirstChild("BackgroundMusic")
-		if bg and snd:IsDescendantOf(bg) then
-			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
-			local cyc = cfg and cfg:FindFirstChild("Cycle")
-			local isNight = (cyc and cyc:IsA("BoolValue") and cyc.Value == false)
-			local hasMonster = #getCharacterTargets("Monster") > 0
-			if isNight or hasMonster or low:find("chase", 1, true) or low:find("terror", 1, true)
-				or low:find("hunt", 1, true) or low:find("monster", 1, true) or low:find("rage", 1, true) then
-				return true
-			end
-		end
-
-		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-		local eff = pg and pg:FindFirstChild("Effects")
-		if eff and snd:IsDescendantOf(eff) and (low:find("music", 1, true) or low:find("chase", 1, true) or low:find("theme", 1, true)) then
-			return true
-		end
-
-		if (snd:IsDescendantOf(SoundService) or snd:IsDescendantOf(ReplicatedStorage) or (Workspace.CurrentCamera and snd:IsDescendantOf(Workspace.CurrentCamera))) then
-			if low:find("chase", 1, true) or low:find("terror", 1, true) or low:find("monster", 1, true)
-				or low:find("rage", 1, true) or low:find("music", 1, true) or low:find("theme", 1, true) then
-				return true
-			end
-		end
-		return false
 	end
 
 	local function restoreAllChaseMusic()
@@ -5528,13 +5807,20 @@ local Extras = (function()
 		end
 
 		hookMusicModuleOnce()
+		scanMusicUpvalues()
 		local fighting = isPlayerFightingKiller()
 
-		-- Если ушли из боя — останавливаем активную музыку погони через сам модуль игры
 		if not fighting and lastFightState ~= false then
 			if musicModOrig.Stop then pcall(musicModOrig.Stop) end
 		end
 		lastFightState = fighting
+
+		for snd in pairs(musicOwnedSounds) do
+			if snd and snd.Parent then
+				watchChaseSound(snd)
+				enforceChaseSound(snd, fighting)
+			end
+		end
 
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 		local pools = {
@@ -5543,25 +5829,12 @@ local Extras = (function()
 			SoundService,
 			Workspace.CurrentCamera,
 		}
-
 		for _, root in ipairs(pools) do
 			if root then
 				for _, d in ipairs(root:GetDescendants()) do
 					if d:IsA("Sound") and isChaseMusicSound(d) then
-						if fighting then
-							if chaseMutedNow[d] and chaseOrigVol[d] ~= nil then
-								pcall(function() d.Volume = chaseOrigVol[d] end)
-								chaseMutedNow[d] = nil
-							end
-						else
-							if d.Volume > 0.001 then
-								if not chaseMutedNow[d] or chaseOrigVol[d] == nil then
-									chaseOrigVol[d] = d.Volume
-								end
-								pcall(function() d.Volume = 0 end)
-								chaseMutedNow[d] = true
-							end
-						end
+						watchChaseSound(d)
+						enforceChaseSound(d, fighting)
 					end
 				end
 			end
@@ -6250,9 +6523,7 @@ do
 		Config.noZoomLockFov = v
 		Zoom.updateLoop()
 	end))
-	bindControl("noZoomBaseFov", UI.MakeSlider(zoomSet, "sub_zoom_basefov", 65, 100, Config.noZoomBaseFov, "", function(v)
-		Config.noZoomBaseFov = v
-	end))
+
 	bindControl("noZoomAntiYank", UI.MakeCheck(zoomSet, "sub_zoom_antiyank", Config.noZoomAntiYank, function(v)
 		Config.noZoomAntiYank = v
 		Zoom.updateLoop()
@@ -6415,7 +6686,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "[v25] Press SCAN NOW or START LIVE before fight/zoom."
+	swStatus.Text = "[v26] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -6488,7 +6759,7 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== [THE HELL ON EARTH v25] ===")
+		scanLog("=== [THE HELL ON EARTH v26] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6731,6 +7002,43 @@ do
 							end
 						end
 						if #playing > 0 then scanLog("  PlayingSounds: " .. table.concat(playing, " | ")) end
+					end)
+					pcall(function()
+						if State.getRecentSounds then
+							local rec = State.getRecentSounds()
+							if #rec > 0 then scanLog("  RecentSounds: " .. table.concat(rec, " || ")) end
+						end
+						local mods = ReplicatedStorage:FindFirstChild("Modules")
+						local mm = mods and mods:FindFirstChild("Music")
+						if mm and _getupvalues then
+							local okR, mt = pcall(require, mm)
+							if okR and type(mt) == "table" then
+								local uInfo = {}
+								for fnName, fn in pairs(mt) do
+									if type(fn) == "function" then
+										local okU, ups = pcall(_getupvalues, fn)
+										if okU and type(ups) == "table" then
+											for _, uv in pairs(ups) do
+												if typeof(uv) == "Instance" then
+													table.insert(uInfo, fnName .. ":" .. uv:GetFullName())
+												end
+											end
+										end
+									end
+								end
+								if #uInfo > 0 then scanLog("  MusicUpvals: " .. table.concat(uInfo, ", ")) end
+							end
+						end
+						local lm = mods and mods:FindFirstChild("MapLandmarks")
+						if lm then
+							local okR, lt = pcall(require, lm)
+							if okR and type(lt) == "table" then
+								local ks = {}
+								for k, v in pairs(lt) do table.insert(ks, tostring(k) .. "=" .. typeof(v)) end
+								scanLog("  MapLandmarks: {" .. table.concat(ks, ", ") .. "}")
+							end
+						end
+						scanLog("  StreamingEnabled: " .. tostring(Workspace.StreamingEnabled))
 					end)
 					local pfs = Workspace:FindFirstChild("PartForSounds")
 					if pfs then
@@ -7101,9 +7409,13 @@ do
 		return HttpService:JSONEncode(payload)
 	end
 
-	local function applyLoadedConfig(jsonStr)
+	local function applyLoadedConfig(jsonStr, isAutoLoad, cfgName)
 		local okD, decoded = pcall(function() return HttpService:JSONDecode(jsonStr) end)
 		if not okD or type(decoded) ~= "table" then return false end
+
+		if type(cfgName) == "string" and cfgName ~= "" then
+			State.activeConfigName = cfgName
+		end
 
 		if type(decoded.__lang) == "string" and LangData[decoded.__lang] then
 			setLanguage(decoded.__lang)
@@ -7125,9 +7437,31 @@ do
 			pcall(ControlRegistry.espEnabled.Set, espVal)
 		end
 		if type(decoded.uiPositions) == "table" and State.layoutApply then
-			pcall(State.layoutApply, decoded.uiPositions, true)
+			-- При автозагрузке на старте: если _layout.json уже есть (свежие позиции с выхода), не затираем его старым конфигом!
+			if not (isAutoLoad and State.hasSavedLayoutFile) then
+				pcall(State.layoutApply, decoded.uiPositions, true)
+			end
 		end
 		return true
+	end
+
+	-- Авто-синхронизация позиций всех плашек в активный/автозагруженный сетап при перетаскивании
+	State.syncLayoutToActiveConfig = function(layoutTbl)
+		if not hasFS or type(layoutTbl) ~= "table" then return end
+		local targetName = State.activeConfigName or getAutoLoadName()
+		if not targetName or targetName == "" then return end
+		local path = CFG_DIR .. "/" .. targetName .. ".json"
+		local okE, ex = pcall(isfile, path)
+		if not (okE and ex) then return end
+		local okR, raw = pcall(readfile, path)
+		if not (okR and type(raw) == "string" and raw ~= "") then return end
+		local okD, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
+		if not (okD and type(decoded) == "table") then return end
+		decoded.uiPositions = layoutTbl
+		local okEnc, encoded = pcall(function() return HttpService:JSONEncode(decoded) end)
+		if okEnc and encoded then
+			pcall(writefile, path, encoded)
+		end
 	end
 
 	local cfgWin = Instance.new("Frame")
@@ -7361,7 +7695,7 @@ do
 			bLoad.MouseButton1Click:Connect(function()
 				local path = CFG_DIR .. "/" .. cfgName .. ".json"
 				local okR, raw = pcall(readfile, path)
-				if okR and applyLoadedConfig(raw) then
+				if okR and applyLoadedConfig(raw, false, cfgName) then
 					cfgNameBox.Text = cfgName
 					cfgStatusLbl.Text = T("cfg_loaded") .. cfgName
 				end
@@ -7400,6 +7734,7 @@ do
 		if name == "" then name = "default" end
 		local okW = pcall(writefile, CFG_DIR .. "/" .. name .. ".json", serializeCurrentConfig())
 		if okW then
+			State.activeConfigName = name
 			cfgNameBox.Text = name
 			cfgStatusLbl.Text = T("cfg_saved") .. name
 			refreshConfigList()
@@ -7431,8 +7766,8 @@ do
 			if okE and ex then
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
-					applyLoadedConfig(raw)
-					print("[CS GUI v25] Auto-loaded config:", auto)
+					applyLoadedConfig(raw, true, auto)
+					print("[CS GUI v26] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -7811,7 +8146,7 @@ do
 			local vs = curCam and curCam.ViewportSize or Vector2.new(1280, 720)
 			local px = p.X.Scale * vs.X + p.X.Offset
 			local py = p.Y.Scale * vs.Y + p.Y.Offset
-			local margin = 24
+			local margin = 2
 			local cpx = math.clamp(px, margin, math.max(margin, vs.X - margin))
 			local cpy = math.clamp(py, margin, math.max(margin, vs.Y - margin))
 			return UDim2.new(p.X.Scale, math.floor(cpx - p.X.Scale * vs.X + 0.5), p.Y.Scale, math.floor(cpy - p.Y.Scale * vs.Y + 0.5))
@@ -7828,7 +8163,7 @@ do
 			return out
 		end
 
-		local function saveLayout()
+		local function saveLayout(skipConfigSync)
 			if not canFS then return end
 			if isfolder and makefolder then
 				local okF, ex = pcall(isfolder, LAYOUT_DIR)
@@ -7836,9 +8171,14 @@ do
 			elseif makefolder then
 				pcall(makefolder, LAYOUT_DIR)
 			end
-			local okE, encoded = pcall(function() return HttpService:JSONEncode(captureLayout()) end)
+			local snap = captureLayout()
+			local okE, encoded = pcall(function() return HttpService:JSONEncode(snap) end)
 			if okE and encoded then
 				pcall(writefile, LAYOUT_FILE, encoded)
+				State.hasSavedLayoutFile = true
+			end
+			if not skipConfigSync and State.syncLayoutToActiveConfig then
+				pcall(State.syncLayoutToActiveConfig, snap)
 			end
 		end
 
@@ -7852,7 +8192,7 @@ do
 					obj.Position = clampPosToViewport(obj, UDim2.new(d.xs, d.xo, d.ys, d.yo))
 				end
 			end
-			if alsoPersist then saveLayout() end
+			if alsoPersist then saveLayout(true) end
 		end
 
 		local function loadLayout()
@@ -7863,6 +8203,7 @@ do
 			if not (okR and type(raw) == "string" and raw ~= "") then return end
 			local okD, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
 			if okD and type(decoded) == "table" then
+				State.hasSavedLayoutFile = true
 				applyLayout(decoded, false)
 			end
 		end
@@ -7954,9 +8295,11 @@ _G.__CsGuiCleanup = function()
 	ESP.killer.clear()
 	ESP.trader.clear()
 	ESP.shop.clear()
-	if State.shopAnchorPart and State.shopAnchorPart.Parent then
-		pcall(function() State.shopAnchorPart:Destroy() end)
-		State.shopAnchorPart = nil
+	for _, ak in ipairs({ "shopAnchorPart", "skillTowerAnchor", "killerAnchor", "traderAnchor" }) do
+		if State[ak] and State[ak].Parent then
+			pcall(function() State[ak]:Destroy() end)
+			State[ak] = nil
+		end
 	end
 	ESP.bandits.clear()
 	ESP.mimics.clear()
@@ -7980,4 +8323,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v25] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v26] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
