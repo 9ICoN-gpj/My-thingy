@@ -629,7 +629,7 @@ local GuideTopics = {
 		id = "autofarm",
 		title = { ru = "Бинт, Дубликаты, Автосбор, Фарм", en = "Bandage, Duplicates & Farm", uk = "Бинт, Дублікати, Автозбір, Фарм" },
 		body = {
-			ru = "• Мгновенный сбор — обнуляет 3-секундное удержание на скрапе (CollectionHoldTime = 0).\n• Ускорение бинта (+30%) — ускоряет перевязку примерно на 20–40% за счёт ускорения анимации (Viewmodel + Character), BandageReviveSpeed и ранней отправки Used (быстрее ~60–70% не пропускает серверный таймер игры). В «•••» можно отдельно включать/выключать Ускорение анимации, Прямой хил (Used) и Быстрый подъём.\n• Дубликаты в инвентаре — снимает клиентский запрет и замок Locked на одинаковые предметы (можно носить по 2+ бинта, 2+ биты и т.д.). Важно: само число слотов (3/5 или 4/6 с пассом) жёстко проверяется на сервере (PromptServer) и расширить его с клиента невозможно.\n\n• Автоподбор скрапа — сам жмёт E при пробегании мимо скрапа. В «•••»: Радиус подбора (3–15m), Интервал E (25–250ms), Зажатие E (10–100ms), По промпту игры (ActivePrompts), Только на экране.\n• АФК фарм скрапа — умный автофарм с защитой от падений (FallHit/Ragdoll) и от всех врагов:\n  - Анти-падение (Anti-FallDamage): на время Teleport/Tween отключает состояние Freefall/FallingDown у персонажа и обнуляет скорость, чтобы перепад высоты между холмами/небом и скрапом никогда не вызывал урон от падения (FallHit/Crack) и случайный рэгдолл.\n  - Анти-рэгдолл (пауза и автопродолжение): если тебя всё-таки сбили с ног (Ragdolled / Downed / Stunned), фарм мгновенно встаёт на паузу, не телепортирует и не дёргает тело (конечности остаются целы), ждёт пока персонаж полностью встанет на ноги и автоматически продолжает сбор.\n  - Бояться врагов (Киллер + Бандиты + Мимики): избегает не только Киллера (радиус Тревоги), но и Бандитов (40м) и Мимиков (60м). Если враг подошёл близко — сначала телепортирует к безопасному скрапу максимально далеко от врагов, не прерывая фарм даже на соло-сервере.\n  - Режимы: Teleport (вертикальная постановка над скрапом без заморозки), Tween (плавный вертикальный полёт над рельефом), Walk (бег ногами с автопрыжком).\n  - Небесная платформа (+50м, настраивается в «•••» → Высота сейв-зоны): ставится ТОЛЬКО если на всей карте не осталось ни одного безопасного скрапа; при появлении скрапа сразу спускается обратно.",
+			ru = "• Мгновенный сбор — обнуляет 3-секундное удержание на скрапе (CollectionHoldTime = 0).\n• Ускорение бинта (+30%) — ускоряет перевязку примерно на 20–40% за счёт ускорения анимации (Viewmodel + Character), BandageReviveSpeed и ранней отправки Used (быстрее ~60–70% не пропускает серверный таймер игры). В «•••» можно отдельно включать/выключать Ускорение анимации, Прямой хил (Used) и Быстрый подъём.\n• Дубликаты в инвентаре — снимает клиентский запрет и замок Locked на одинаковые предметы (можно носить по 2+ бинта, 2+ биты и т.д.). Важно: само число слотов (3/5 или 4/6 с пассом) жёстко проверяется на сервере (PromptServer) и расширить его с клиента невозможно.\n\n• Автоподбор скрапа — сам жмёт E при пробегании мимо скрапа. В «•••»: Радиус подбора (3–15m), Интервал E (25–250ms), Зажатие E (10–100ms), По промпту игры (ActivePrompts), Только на экране.\n• АФК фарм скрапа — умный автофарм с защитой от падений (FallHit/Ragdoll) и от всех врагов:\n  - Анти-падение (Anti-FallDamage): на время Teleport/Tween отключает состояние Freefall/FallingDown у персонажа и обнуляет скорость, чтобы перепад высоты между холмами/небом и скрапом никогда не вызывал урон от падения (FallHit/Crack) и случайный рэгдолл.\n  - Анти-рэгдолл (пауза и автопродолжение): если тебя всё-таки сбили с ног (Ragdolled / Downed / Stunned), фарм мгновенно встаёт на паузу, не телепортирует и не дёргает тело (конечности остаются целы), ждёт пока персонаж полностью встанет на ноги и автоматически продолжает сбор.\n  - Бояться врагов (Киллер + Бандиты + Мимики): избегает не только Киллера (радиус Тревоги), но и Бандитов (40м) и Мимиков (60м). Если враг подошёл близко — сначала телепортирует к безопасному скрапу максимально далеко от врагов, не прерывая фарм даже на соло-сервере.\n  - Режимы: Teleport (вертикальная постановка над скрапом без заморозки), Tween (плавный вертикальный полёт над рельефом), Walk (бег ногами с автопрыжком).\n  - Небесная сейв-зона (+18м по умолчанию, настраивается в «•••» → Высота сейв-зоны 12–45м): удерживает тебя в воздухе (Anchored = true — упасть метеором невозможно) ТОЛЬКО когда на карте нет безопасного скрапа. Мгновенно (раз в 0.1с) ловит первый появившийся скрап, плавно ступенчато спускается без урона от падения и только на месте снимает фиксацию для сбора.",
 			en = "• Instant Pickup — removes the 3s hold timer on scrap.\n• Faster Bandage (+30%) — speeds up bandaging by ~20–40% via animation speedup, BandageReviveSpeed, and early Used probe (the server enforces its own minimum heal time).\n• Allow Item Duplicates — removes client-side duplicate locks so you can carry multiple Bandages, Bats, etc. within your slot limit (slot count 3/5 or 4/6 is server-enforced).\n• Auto Collect Scrap & AFK Farm Scrap — automatic scrap pickup while running or full-map farming with Killer avoidance.",
 			uk = "• Миттєвий збір — прибирає 3-секундне утримання на скрапі.\n• Прискорення бинта (+30%) — прискорює перев'язку на ~20–40% (швидше не дає серверний таймер гри).\n• Дублікати в інвентарі — дозволяє носити однакові предмети (2+ бинти, бити тощо) в межах твоїх слотів (ліміт слотів 3/5 або 4/6 перевіряє сервер).\n• Автопідбір та АФК фарм скрапу — автоматичний збір на бігу або по всій мапі з обходом кілера.",
 		},
@@ -781,7 +781,7 @@ local Config = {
 	farmDelayMs = 300,
 	farmSafeKiller = true,
 	farmAimCam = true,
-	farmSafeHeight = 50,
+	farmSafeHeight = 18,
 
 	infStamina = false,
 	staminaRun = true,
@@ -6088,6 +6088,7 @@ do
 	local farmAimTarget = nil
 	local farmPhysicsActive = false
 	local safeZonePos = nil
+	local safeZoneBaseY = nil
 	local safePadPart = nil
 	local antiFallActiveHum = nil
 	local savedCollide = setmetatable({}, { __mode = "k" })
@@ -6109,7 +6110,7 @@ do
 		safePadPart = nil
 	end
 
-	-- Защита от Fall Damage (FallHit / Crack / Ragdolled при телепортах между высотами и спуске с неба!)
+	-- Защита от Fall Damage (отключает Freefall/FallingDown/Ragdoll на время перемещений и спуска)
 	local function setAntiFallProtection(hum, enable)
 		if enable then
 			if not (hum and hum.Parent) then return end
@@ -6132,7 +6133,7 @@ do
 		end
 	end
 
-	-- Проверка: сбит ли персонаж (Ragdoll / Downed / Stunned / Finisher) — в этот момент НИКОГДА не телепортируем!
+	-- Проверка: сбит ли персонаж (Ragdoll / Downed / Stunned / Finisher)
 	local function isCharacterIncapacitated(hum)
 		local st = getPlayerStatsFolder()
 		if st then
@@ -6278,34 +6279,69 @@ do
 		local topY = gY and math.max(meshTop, gY) or meshTop
 
 		local feetOff = getFeetOffset(hrp, hum)
-		-- Ставим ноги вплотную (+0.2 студа) над верхушкой скрапа/землёй — не проваливается в пол и не запускает падение!
 		local standY = math.clamp(topY + feetOff + 0.2, mainPos.Y + feetOff + 0.1, mainPos.Y + 4.15)
 		local standPos = Vector3.new(mainPos.X, standY, mainPos.Z)
 		return mainPos, standPos
 	end
 
-	-- Безопасный вертикальный телепорт с нулевой скоростью и отключённым Freefall (0% шанс FallHit / Ragdoll!)
-	local function placeCharacterAtScrap(char, hrp, hum, pos)
+	-- Плавный ступенчатый спуск с фиксацией Anchored (исключает удар об землю "как метеор" при любом перепаде высоты!)
+	local function safeSteppedMoveTo(char, hrp, hum, targetPos, releaseAfter)
+		if not (hrp and hrp.Parent and hum and hum.Health > 0) then return false end
+		setAntiFallProtection(hum, true)
+		if hum.Sit then pcall(function() hum.Sit = false end) end
+		setCharNoclip(char, true)
+
+		-- Сначала фиксируемся, обнуляем скорость и переносимся горизонтально на ту же высоту (или высоту цели, если цель выше)
+		hrp.Anchored = true
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+
+		local startY = hrp.Position.Y
+		local drop = startY - targetPos.Y
+		if drop > 6 then
+			-- Шаг 1: перелетаем строго горизонтально над целевой точкой
+			local curY = startY
+			hrp.CFrame = CFrame.new(targetPos.X, curY, targetPos.Z)
+			task.wait(0.025)
+
+			-- Шаг 2: плавно спускаемся вниз шагами по 5 студов (сервер и клиент не видят резкого падения!)
+			while curY > (targetPos.Y + 5) and not State.unloaded do
+				curY = math.max(targetPos.Y, curY - 5)
+				hrp.AssemblyLinearVelocity = Vector3.zero
+				hrp.AssemblyAngularVelocity = Vector3.zero
+				hrp.CFrame = CFrame.new(targetPos.X, curY, targetPos.Z)
+				task.wait(0.02)
+			end
+		end
+
+		-- Шаг 3: ставим точно на целевую точку и даём 0.05с прогрузиться земле под ногами (StreamingEnabled)
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		hrp.CFrame = CFrame.new(targetPos)
+		task.wait(0.05)
+
+		-- Удаляем старую небесную платформу только ПОСЛЕ того, как персонаж уже внизу
 		safeZonePos = nil
+		safeZoneBaseY = nil
 		destroySafePad()
-		setCharNoclip(char, false)
-		if hum then
-			setAntiFallProtection(hum, true)
-			if hum.Sit then pcall(function() hum.Sit = false end) end
-		end
-		hrp.Anchored = false
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		hrp.AssemblyAngularVelocity = Vector3.zero
-		hrp.CFrame = CFrame.new(pos)
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		hrp.AssemblyAngularVelocity = Vector3.zero
-		if hum then
+
+		if releaseAfter then
+			setCharNoclip(char, false)
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+			hrp.Anchored = false
 			pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
+			farmPhysicsActive = false
 		end
-		farmPhysicsActive = false
+		return true
 	end
 
-	-- Промежуточный шаг полёта для Tween (строго вертикально, Freefall отключён — при посадке нет FallHit!)
+	-- Безопасная постановка персонажа на скрап (БЕЗ заморозки после посадки — скрап сразу подбирается!)
+	local function placeCharacterAtScrap(char, hrp, hum, pos)
+		safeSteppedMoveTo(char, hrp, hum, pos, true)
+	end
+
+	-- Промежуточный шаг полёта для Tween (Anchored = true в пути, чтобы гравитация не тянула вниз!)
 	local function stepFlightUpright(char, hrp, hum, pos)
 		farmPhysicsActive = true
 		if hum then
@@ -6313,43 +6349,31 @@ do
 			if hum.Sit then pcall(function() hum.Sit = false end) end
 		end
 		setCharNoclip(char, true)
-		hrp.Anchored = false
+		hrp.Anchored = true
 		hrp.AssemblyLinearVelocity = Vector3.zero
 		hrp.AssemblyAngularVelocity = Vector3.zero
 		hrp.CFrame = CFrame.new(pos)
-		if hum then
-			pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-		end
 	end
 
 	local function landOnGround(char, hrp, hum, restoreFreefall)
-		safeZonePos = nil
-		destroySafePad()
 		setFarmAim(nil)
 		if not (hrp and hrp.Parent and hum and hum.Health > 0) then
+			safeZonePos = nil
+			safeZoneBaseY = nil
+			destroySafePad()
 			setCharNoclip(char, false)
 			setAntiFallProtection(hum, false)
 			farmPhysicsActive = false
 			return
 		end
-		setAntiFallProtection(hum, true)
 		local feetOff = getFeetOffset(hrp, hum)
 		local gY = raycastGroundY(hrp.Position + Vector3.new(0, 3, 0), 260)
-		setCharNoclip(char, false)
-		hrp.Anchored = false
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		hrp.AssemblyAngularVelocity = Vector3.zero
-		if gY and (hrp.Position.Y - gY) > (feetOff + 3.0) then
-			hrp.CFrame = CFrame.new(hrp.Position.X, gY + feetOff + 0.2, hrp.Position.Z)
-		else
-			hrp.CFrame = CFrame.new(hrp.Position)
-		end
-		hrp.AssemblyLinearVelocity = Vector3.zero
-		hrp.AssemblyAngularVelocity = Vector3.zero
-		pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-		farmPhysicsActive = false
+		local targetPos = (gY and (hrp.Position.Y - gY) > (feetOff + 2.5))
+			and Vector3.new(hrp.Position.X, gY + feetOff + 0.2, hrp.Position.Z)
+			or hrp.Position
+		safeSteppedMoveTo(char, hrp, hum, targetPos, true)
 		if restoreFreefall then
-			task.delay(0.3, function()
+			task.delay(0.35, function()
 				if not Config.autoFarmScrap or (FarmModes[Config.farmModeIdx] == "Walk") then
 					setAntiFallProtection(hum, false)
 				end
@@ -6359,33 +6383,25 @@ do
 
 	local function releaseFarmPhysics(dropToGround)
 		setFarmAim(nil)
-		local wasInSafeZone = (safeZonePos ~= nil) or (safePadPart ~= nil)
-		safeZonePos = nil
-		destroySafePad()
+		local wasElevated = (safeZonePos ~= nil) or (safePadPart ~= nil) or farmPhysicsActive
 		local char, hrp, hum = getPlayerRoot()
 		if hrp and hrp.Parent and hum and hum.Health > 0 then
-			local wasElevated = wasInSafeZone or hrp.Anchored or farmPhysicsActive
+			if dropToGround and (wasElevated or hrp.Anchored) and not isCharacterIncapacitated(hum) then
+				landOnGround(char, hrp, hum, true)
+				return
+			end
+			safeZonePos = nil
+			safeZoneBaseY = nil
+			destroySafePad()
 			setCharNoclip(char, false)
 			hrp.Anchored = false
-			if dropToGround and wasElevated and not isCharacterIncapacitated(hum) then
-				setAntiFallProtection(hum, true)
-				local feetOff = getFeetOffset(hrp, hum)
-				local gY = raycastGroundY(hrp.Position + Vector3.new(0, 3, 0), 260)
-				if gY and (hrp.Position.Y - gY) > (feetOff + 3.5) then
-					hrp.CFrame = CFrame.new(hrp.Position.X, gY + feetOff + 0.2, hrp.Position.Z)
-				else
-					hrp.CFrame = CFrame.new(hrp.Position)
-				end
-				hrp.AssemblyLinearVelocity = Vector3.zero
-				hrp.AssemblyAngularVelocity = Vector3.zero
-				pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-				task.delay(0.35, function()
-					if not Config.autoFarmScrap then setAntiFallProtection(hum, false) end
-				end)
-			else
-				setAntiFallProtection(hum, false)
-			end
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+			setAntiFallProtection(hum, false)
 		else
+			safeZonePos = nil
+			safeZoneBaseY = nil
+			destroySafePad()
 			setCharNoclip(char, false)
 			setAntiFallProtection(nil, false)
 		end
@@ -6398,7 +6414,6 @@ do
 		local char, hrp, hum = getPlayerRoot()
 		setCharNoclip(char, false)
 		if hrp and hrp.Parent then hrp.Anchored = false end
-		-- На время подъёма возвращаем штатные состояния Humanoid, чтобы игра смогла нормально поднять персонажа
 		setAntiFallProtection(hum, false)
 
 		local ragdollStart = os.clock()
@@ -6409,13 +6424,10 @@ do
 				task.wait(0.35)
 				return false
 			end
-			local incap = isCharacterIncapacitated(curHum)
-			if not incap then
-				-- Ждём ещё 0.45с после вставания, чтобы суставы Motor6D и Inventory полностью восстановились
+			if not isCharacterIncapacitated(curHum) then
 				task.wait(0.45)
 				return true
 			end
-			-- Если CanUnRagdoll уже true дольше 1.2с, аккуратно помогаем встать
 			local st = getPlayerStatsFolder()
 			local canUn = st and st:FindFirstChild("CanUnRagdoll")
 			if not nudgedUnragdoll and (os.clock() - ragdollStart) > 1.2 and canUn and canUn:IsA("BoolValue") and canUn.Value == true then
@@ -6431,53 +6443,73 @@ do
 		releaseFarmPhysics(true)
 	end
 
-	-- Небесная сейв-платформа: ставится ТОЛЬКО когда на всей карте вообще не осталось безопасного скрапа!
+	-- Надёжная небесная сейв-зона: Anchored = true + CanQuery = true + фиксированная высота (упасть метеором невозможно!)
 	local function enterSkySafeZone(char, hrp, hum)
 		setFarmAim(nil)
 		if not (hrp and hrp.Parent and hum and hum.Health > 0) then return end
 		if isCharacterIncapacitated(hum) then return end
 
+		-- Сбрасываем старые блокировки failedUntil, чтобы мгновенно поймать любой заспавненный скрап
+		table.clear(failedUntil)
 		setAntiFallProtection(hum, true)
+
 		local feetOff = getFeetOffset(hrp, hum)
-		local safeH = math.clamp(Config.farmSafeHeight or 50, 20, 120)
+		local safeH = math.clamp(Config.farmSafeHeight or 18, 12, 45)
 
 		if not safeZonePos then
 			local gY = raycastGroundY(hrp.Position + Vector3.new(0, 4, 0), 240)
-			local baseY = gY or hrp.Position.Y
-			safeZonePos = Vector3.new(hrp.Position.X, baseY + safeH, hrp.Position.Z)
+			safeZoneBaseY = gY or hrp.Position.Y
+			safeZonePos = Vector3.new(hrp.Position.X, safeZoneBaseY + safeH, hrp.Position.Z)
 		else
-			local gY = raycastGroundY(Vector3.new(safeZonePos.X, safeZonePos.Y + 4, safeZonePos.Z), 260)
-			if gY then
-				safeZonePos = Vector3.new(safeZonePos.X, gY + safeH, safeZonePos.Z)
+			-- Если поменяли слайдер высоты — двигаем и safeZonePos, и игрока вместе (НЕ сдвигая платформу из-под ног!)
+			safeZonePos = Vector3.new(safeZonePos.X, (safeZoneBaseY or hrp.Position.Y) + safeH, safeZonePos.Z)
+		end
+
+		-- Если киллер стоит прямо под нашей точкой ожидания — смещаемся по небу подальше (к Shop / Skill Tower), чтобы прогружать безопасную часть карты
+		local _, mDist = getNearestMonster(safeZonePos)
+		if Config.farmSafeKiller and mDist and mDist < 85 then
+			loadMapLandmarksOnce()
+			local candidates = {}
+			if State.cachedShopPos then table.insert(candidates, State.cachedShopPos) end
+			if State.cachedSkillTowerPos then table.insert(candidates, State.cachedSkillTowerPos) end
+			local bestPt, bestMD = nil, mDist
+			for _, pt in ipairs(candidates) do
+				local _, d = getNearestMonster(pt)
+				if d and d > bestMD + 40 then
+					bestMD = d
+					bestPt = pt
+				end
+			end
+			if bestPt then
+				safeZoneBaseY = bestPt.Y
+				safeZonePos = Vector3.new(bestPt.X, bestPt.Y + safeH, bestPt.Z)
 			end
 		end
 
 		if not (safePadPart and safePadPart.Parent) then
 			local pad = Instance.new("Part")
 			pad.Name = "CsFarmSafePad"
-			pad.Size = Vector3.new(14, 1, 14)
+			pad.Size = Vector3.new(16, 2, 16)
 			pad.Transparency = 1
 			pad.Anchored = true
 			pad.CanCollide = true
-			pad.CanQuery = false
+			pad.CanQuery = true -- ОБЯЗАТЕЛЬНО true, чтобы Humanoid видел пол под ногами!
 			pad.CanTouch = false
 			pad.Parent = Workspace
 			safePadPart = pad
 		end
-		safePadPart.CFrame = CFrame.new(safeZonePos.X, safeZonePos.Y - feetOff - 0.5, safeZonePos.Z)
+		safePadPart.CFrame = CFrame.new(safeZonePos.X, safeZonePos.Y - feetOff - 1.0, safeZonePos.Z)
 
 		setCharNoclip(char, false)
-		hrp.Anchored = false
+		-- В сейв-зоне скрапа нет -> держим Anchored = true, чтобы персонаж стоял железно и НИКОГДА не падал!
+		hrp.Anchored = true
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		hrp.CFrame = CFrame.new(safeZonePos)
 		farmPhysicsActive = true
-		if (hrp.Position - safeZonePos).Magnitude > 3.5 then
-			hrp.AssemblyLinearVelocity = Vector3.zero
-			hrp.AssemblyAngularVelocity = Vector3.zero
-			hrp.CFrame = CFrame.new(safeZonePos)
-			pcall(function() hum:ChangeState(Enum.HumanoidStateType.Running) end)
-		end
 	end
 
-	-- Умный поиск скрапа с учётом ВСЕХ угроз (Киллер + Бандиты + Мимики)
+	-- Рекурсивный поиск скрапа (точно такой же обход, как у ESP.scrap!) с учётом ВСЕХ угроз (Киллер + Бандиты + Мимики)
 	local function findNextScrap(pPos, preferFarFromThreat)
 		local scrapFolder = getScrapFolder()
 		if not scrapFolder then return nil, nil end
@@ -6485,31 +6517,37 @@ do
 		local bestScrap, bestPart = nil, nil
 		local bestScore = preferFarFromThreat and -1 or math.huge
 
-		for _, item in ipairs(scrapFolder:GetChildren()) do
-			if not failedUntil[item] or now >= failedUntil[item] then
-				local part = getVisiblePart(item)
-				if part then
-					local isSafe, threatDist = evaluatePointSafety(part.Position)
-					if isSafe then
-						if preferFarFromThreat then
-							local score = (threatDist < 1e9) and threatDist or (part.Position - pPos).Magnitude
-							if score > bestScore then
-								bestScore = score
-								bestScrap = item
-								bestPart = part
-							end
-						else
-							local d = (part.Position - pPos).Magnitude
-							if d < bestScore then
-								bestScore = d
-								bestScrap = item
-								bestPart = part
+		local function scan(folder)
+			for _, item in ipairs(folder:GetChildren()) do
+				if item:IsA("Folder") then
+					scan(item)
+				elseif (item:IsA("Model") or item:IsA("BasePart")) and (not failedUntil[item] or now >= failedUntil[item]) then
+					local part = getVisiblePart(item)
+					if part then
+						local isSafe, threatDist = evaluatePointSafety(part.Position)
+						if isSafe then
+							if preferFarFromThreat then
+								local score = (threatDist < 1e9) and threatDist or (part.Position - pPos).Magnitude
+								if score > bestScore then
+									bestScore = score
+									bestScrap = item
+									bestPart = part
+								end
+							else
+								local d = (part.Position - pPos).Magnitude
+								if d < bestScore then
+									bestScore = d
+									bestScrap = item
+									bestPart = part
+								end
 							end
 						end
 					end
 				end
 			end
 		end
+
+		scan(scrapFolder)
 		return bestScrap, bestPart
 	end
 
@@ -6525,13 +6563,16 @@ do
 			placeCharacterAtScrap(char, hrp, hum, standPos)
 			return true, mainPos
 		elseif mode == "Tween" then
-			safeZonePos = nil
-			destroySafePad()
-			local speed = 50
+			local speed = 52
 			local startT = os.clock()
 			local feetOff = getFeetOffset(hrp, hum)
 			setFarmAim(nil)
 			setAntiFallProtection(hum, true)
+			-- Держим Anchored = true сразу, прежде чем убирать платформу
+			hrp.Anchored = true
+			safeZonePos = nil
+			safeZoneBaseY = nil
+			destroySafePad()
 
 			while Config.autoFarmScrap and not State.unloaded do
 				local curVis = getVisiblePart(scrap)
@@ -6562,7 +6603,7 @@ do
 					setFarmAim(mainPos)
 				end
 
-				if dist <= 1.35 then
+				if dist <= 1.4 then
 					setFarmAim(mainPos)
 					placeCharacterAtScrap(curChar, curHrp, curHum, standPos)
 					return true, mainPos
@@ -6591,7 +6632,7 @@ do
 			setCharNoclip(char, false)
 			return false, nil
 		else
-			-- Walk: если были на небесной платформе — безопасно спускаемся и включаем обычный бег/прыжки
+			-- Walk: если были в небесной сейв-зоне — плавно ступенчато спускаемся на землю без урона
 			if safeZonePos ~= nil or safePadPart ~= nil or hrp.Anchored or antiFallActiveHum ~= nil then
 				landOnGround(char, hrp, hum, true)
 			end
@@ -6659,26 +6700,26 @@ do
 				if not hrp or not hum or hum.Health <= 0 then
 					setFarmAim(nil)
 					safeZonePos = nil
+					safeZoneBaseY = nil
 					destroySafePad()
 					setAntiFallProtection(nil, false)
 					task.wait(0.4)
 				elseif isCharacterIncapacitated(hum) then
-					-- Анти-рэгдолл: встали на паузу, не ломаем конечности, ждём пока персонаж встанет и продолжаем!
 					waitUntilCharacterRecovers()
 				else
 					local safeHere = evaluatePointSafety(hrp.Position)
 					local threatNear = Config.farmSafeKiller and (not safeHere)
 
-					-- Сначала всегда ищем безопасный скрап (если рядом враг — тепаем к самому дальнему от всех врагов!)
 					local scrap, part = findNextScrap(hrp.Position, threatNear)
 					if not scrap or not part then
 						enterSkySafeZone(char, hrp, hum)
-						task.wait(0.3)
+						-- Быстрая проверка каждые 0.1с: как только появится хотя бы 1 безопасный скрап — сразу летим к нему!
+						task.wait(0.1)
 					else
 						local reached, mainPos = moveToScrap(scrap, part, threatNear)
 						if reached and Config.autoFarmScrap and getVisiblePart(scrap) then
 							setFarmAim(mainPos)
-							task.wait(0.12)
+							task.wait(0.1)
 
 							local collected = false
 							for attempt = 1, 6 do
@@ -6688,14 +6729,12 @@ do
 								local _, hNow, huNow = getPlayerRoot()
 								if not hNow or not huNow or huNow.Health <= 0 then break end
 								if isCharacterIncapacitated(huNow) then
-									-- Если ударили/сбили прямо во время сбора — сразу в паузу до вставания!
 									waitUntilCharacterRecovers()
 									break
 								end
 								if Config.farmSafeKiller then
 									local stillSafe = evaluatePointSafety(hNow.Position)
 									if not stillSafe then
-										-- Враг подошёл — прерываем сбор, следующий шаг сразу уведёт на дальний скрап!
 										break
 									end
 								end
@@ -6708,7 +6747,7 @@ do
 										pcall(function() pe:FireServer() end)
 									end
 								end
-								task.wait(0.12)
+								task.wait(0.11)
 								if not getVisiblePart(scrap) then collected = true break end
 							end
 
@@ -6720,7 +6759,7 @@ do
 							if scrap and not reached then
 								failedUntil[scrap] = os.clock() + 3.5
 							end
-							task.wait(0.12)
+							task.wait(0.1)
 						end
 					end
 				end
@@ -7170,7 +7209,7 @@ do
 	bindControl("farmModeIdx", UI.MakeModeCycle(autoFarmSet, "sub_mode", FarmModes, Config.farmModeIdx, function(idx) Config.farmModeIdx = idx end))
 	bindControl("farmDelayMs", UI.MakeSlider(autoFarmSet, "sub_delay", 100, 1500, Config.farmDelayMs, "ms", function(v) Config.farmDelayMs = v end))
 	bindControl("farmSafeKiller", UI.MakeCheck(autoFarmSet, "sub_safekiller", Config.farmSafeKiller, function(v) Config.farmSafeKiller = v end))
-	bindControl("farmSafeHeight", UI.MakeSlider(autoFarmSet, "sub_safeheight", 20, 120, Config.farmSafeHeight, "m", function(v) Config.farmSafeHeight = v end))
+	bindControl("farmSafeHeight", UI.MakeSlider(autoFarmSet, "sub_safeheight", 12, 45, Config.farmSafeHeight, "m", function(v) Config.farmSafeHeight = v end))
 	bindControl("farmAimCam", UI.MakeCheck(autoFarmSet, "sub_aimcam", Config.farmAimCam, function(v) Config.farmAimCam = v end))
 
 	local stamCheck = bindControl("infStamina", UI.MakeCheck(gGame, "opt_infstam", false, function(v) setInfStamina(v) end))
@@ -7236,7 +7275,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "[v30] Press SCAN NOW or START LIVE before fight/zoom."
+	swStatus.Text = "[v31] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -7309,7 +7348,7 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== [THE HELL ON EARTH v30] ===")
+		scanLog("=== [THE HELL ON EARTH v31] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -8317,7 +8356,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw, true, auto)
-					print("[CS GUI v30] Auto-loaded config:", auto)
+					print("[CS GUI v31] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -8873,4 +8912,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v30] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v31] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
