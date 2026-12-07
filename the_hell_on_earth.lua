@@ -12,6 +12,7 @@ local Tween = game:GetService("TweenService")
 local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
+local LocalizationService = game:GetService("LocalizationService")
 
 local _getupvalues = (debug and debug.getupvalues) or getupvalues
 local _getconstants = (debug and debug.getconstants) or getconstants
@@ -55,8 +56,25 @@ local FarmModes = { "Teleport", "Tween", "Walk" }
 local ParryKeys = { "F", "RMB", "Q", "E", "R", "V" }
 local SuperTriggerModes = { "Auto", "AfterParry", "ManualKey" }
 
--- === ЛОКАЛИЗАЦИЯ (RU / EN / UA) ===
-local CurrentLang = "ru"
+-- === ЛОКАЛИЗАЦИЯ (RU / EN / UA — АВТООПРЕДЕЛЕНИЕ ПО ЯЗЫКУ ROBLOX, ИНАЧЕ EN) ===
+local function detectInitialLang()
+	local loc = ""
+	pcall(function()
+		if localPlayer and type(localPlayer.LocaleId) == "string" and localPlayer.LocaleId ~= "" then
+			loc = string.lower(localPlayer.LocaleId)
+		elseif LocalizationService and type(LocalizationService.RobloxLocaleId) == "string" then
+			loc = string.lower(LocalizationService.RobloxLocaleId)
+		end
+	end)
+	local prefix = loc:sub(1, 2)
+	if prefix == "uk" or prefix == "ua" then
+		return "uk"
+	elseif prefix == "ru" then
+		return "ru"
+	end
+	return "en"
+end
+local CurrentLang = detectInitialLang()
 
 local LangData = {
 	ru = {
@@ -102,7 +120,6 @@ local LangData = {
 		opt_nokillerzoom = "Убрать зум на киллера",
 		sub_zoom_align = "Откл. Camera.Align",
 		sub_zoom_fov = "Блок зума FOV",
-		sub_zoom_basefov = "Базовый FOV",
 		sub_zoom_antiyank = "Блок поворота камеры",
 		sub_zoom_effects = "Глушить Effects (Scream)",
 		sub_zoom_noshake = "Убрать тряску камеры",
@@ -132,9 +149,6 @@ local LangData = {
 
 		opt_instpickup = "Мгновенный сбор",
 		opt_instbandage = "Ускорение бинта (+30%)",
-		sub_bdg_anim = "Ускорение анимации",
-		sub_bdg_remote = "Прямой хил (Used)",
-		sub_bdg_revive = "Быстрый подъём",
 		opt_infinv = "Дубликаты в инвентаре",
 		opt_autocollect = "Автоподбор скрапа",
 		sub_range = "Радиус подбора",
@@ -200,7 +214,7 @@ local LangData = {
 		hud_none = "Нет",
 		limb_warn = "БЛОК / БИНТ!",
 		limb_ok = "КОНЕЧНОСТИ: OK",
-		limb_nodata = "КОНЕЧНОСТИ: скан с бинтом",
+		limb_nodata = "КОНЕЧНОСТИ: ожидание...",
 		limb_head = "Голова",
 		limb_torso = "Торс",
 		limb_larm = "Л.Рука",
@@ -228,8 +242,6 @@ local LangData = {
 		cred_copied = "✓ Скопировано: ",
 		cred_l4 = "❤️ Отдельная благодарность семпайчику (9icon) за доверие!",
 		cred_l5 = "❤️ Отдельная благодарность оппайчику (@buaag) за время и старания!",
-
-		guide_hint = "Выбери любую функцию слева, чтобы прочитать простое объяснение каждого параметра.",
 	},
 
 	en = {
@@ -275,7 +287,6 @@ local LangData = {
 		opt_nokillerzoom = "No Killer Cam Zoom",
 		sub_zoom_align = "Disable Camera.Align",
 		sub_zoom_fov = "Block FOV Zoom",
-		sub_zoom_basefov = "Base FOV",
 		sub_zoom_antiyank = "Block Camera Yank",
 		sub_zoom_effects = "Mute Effects (Scream)",
 		sub_zoom_noshake = "Remove Camera Shake",
@@ -305,9 +316,6 @@ local LangData = {
 
 		opt_instpickup = "Instant Pickup",
 		opt_instbandage = "Faster Bandage (+30%)",
-		sub_bdg_anim = "Fast Animation",
-		sub_bdg_remote = "Direct Heal (Used)",
-		sub_bdg_revive = "Fast Revive Speed",
 		opt_infinv = "Allow Item Duplicates",
 		opt_autocollect = "Auto Collect Scrap",
 		sub_range = "Pickup Range",
@@ -373,7 +381,7 @@ local LangData = {
 		hud_none = "None",
 		limb_warn = "BLOCK / BANDAGE!",
 		limb_ok = "LIMBS: OK",
-		limb_nodata = "LIMBS: scan w/ bandage",
+		limb_nodata = "LIMBS: waiting...",
 		limb_head = "Head",
 		limb_torso = "Torso",
 		limb_larm = "L.Arm",
@@ -401,8 +409,6 @@ local LangData = {
 		cred_copied = "✓ Copied: ",
 		cred_l4 = "❤️ Special thanks to senpai (9icon) for the trust!",
 		cred_l5 = "❤️ Special thanks to oppai-chik (@buaag) for the time and effort!",
-
-		guide_hint = "Pick any feature on the left to read a simple, beginner-friendly explanation.",
 	},
 
 	uk = {
@@ -448,7 +454,6 @@ local LangData = {
 		opt_nokillerzoom = "Прибрати зум на кілера",
 		sub_zoom_align = "Вимк. Camera.Align",
 		sub_zoom_fov = "Блок зуму FOV",
-		sub_zoom_basefov = "Базовий FOV",
 		sub_zoom_antiyank = "Блок повороту камери",
 		sub_zoom_effects = "Глушити Effects (Scream)",
 		sub_zoom_noshake = "Прибрати тряску камери",
@@ -478,9 +483,6 @@ local LangData = {
 
 		opt_instpickup = "Миттєвий збір",
 		opt_instbandage = "Прискорення бинта (+30%)",
-		sub_bdg_anim = "Прискорення анімації",
-		sub_bdg_remote = "Прямий хіл (Used)",
-		sub_bdg_revive = "Швидкий підйом",
 		opt_infinv = "Дублікати в інвентарі",
 		opt_autocollect = "Автопідбір скрапу",
 		sub_range = "Радіус підбору",
@@ -546,7 +548,7 @@ local LangData = {
 		hud_none = "Немає",
 		limb_warn = "БЛОК / БИНТ!",
 		limb_ok = "КІНЦІВКИ: OK",
-		limb_nodata = "КІНЦІВКИ: скан з бинтом",
+		limb_nodata = "КІНЦІВКИ: очікування...",
 		limb_head = "Голова",
 		limb_torso = "Торс",
 		limb_larm = "Л.Рука",
@@ -574,8 +576,6 @@ local LangData = {
 		cred_copied = "✓ Скопійовано: ",
 		cred_l4 = "❤️ Окрема подяка семпайчику (9icon) за довіру!",
 		cred_l5 = "❤️ Окрема подяка оппайчику (@buaag) за час і старання!",
-
-		guide_hint = "Обери будь-яку функцію зліва, щоб прочитати просте пояснення кожного параметра.",
 	},
 }
 
@@ -602,7 +602,7 @@ local GuideTopics = {
 		id = "enemies",
 		title = { ru = "Киллер, Торговец, Магазин, NPC", en = "Killer, Trader, Shop & NPCs", uk = "Кілер, Торговець, Магазин, NPC" },
 		body = {
-			ru = "Отдельные метки на всех существ и ключевые точки карты (у каждой есть «•••» с Точкой, Названием, Дистанцией и Контуром):\n\n• Башня скиллов — фиолетовая метка на башню прокачки. Запоминает координаты: не пропадает, даже если убежать далеко и башня выгрузится из памяти.\n• Киллер — главный монстр (красная метка). Работает на бесконечной дистанции отрисовки, поддерживает чтение WorldPivot и запоминает последнюю точку, если модель временно выгрузилась.\n• Торговец — бродячий торговец (Dealer). В «•••» можно сменить цвет (розовый, белый, оранжевый, голубой и др.). Показывает текущую или последнюю известную позицию днём (плюс ориентир DealerPos).\n• Магазин (Спавн) — стационарный магазин на спавне (изумрудный по умолчанию, цвет меняется в «•••»). Всегда держит метку по запомненным координатам.\n• Бандиты — оранжевые метки на враждебных бандитов (мирные NPC вроде квестодателя, Shopkeeper и ботов-выживших игнорируются).\n• Мимики — розовые метки на двойников игроков во время ивента Mimic.\n• Редкий моб (25%) — ловит Delusion и ночные ивенты. В «•••» есть «Уведомление» (верхний баннер при появлении).",
+			ru = "Отдельные метки на всех существ и ключевые точки карты (у каждой есть «•••» с Точкой, Названием, Дистанцией и Контуром):\n\n• Башня скиллов — фиолетовая метка на башню прокачки. С первой секунды берет точные координаты из MapLandmarks и не пропадает на любой дистанции.\n• Киллер — главный монстр (красная метка). Работает на бесконечной дистанции отрисовки, поддерживает чтение WorldPivot и запоминает последнюю точку, если модель временно выгрузилась.\n• Торговец — бродячий торговец (Dealer). В «•••» можно сменить цвет (розовый, белый, оранжевый, голубой и др.). Показывает текущую или последнюю известную позицию днём (плюс ориентир DealerPos).\n• Магазин (Спавн) — стационарный магазин на спавне (изумрудный по умолчанию, цвет меняется в «•••»). С первой секунды берет координаты из MapLandmarks и виден с любого конца карты.\n• Бандиты — оранжевые метки на враждебных бандитов (мирные NPC вроде квестодателя, Shopkeeper и ботов-выживших игнорируются).\n• Мимики — розовые метки на двойников игроков во время ивента Mimic.\n• Редкий моб (25%) — ловит Delusion и ночные ивенты. В «•••» есть «Уведомление» (верхний баннер при появлении).",
 			en = "Dedicated trackers for all NPCs and landmarks (each has '•••' for Dot, Names, Distance, Glow Body):\n\n• Skill Tower — purple marker with cached coordinates so it never disappears when streamed out.\n• Killer — red marker on Monster with infinite Billboard range, WorldPivot fallback, and brief last-known memory.\n• Trader — roaming Dealer NPC with customizable color inside '•••' and cached daytime position.\n• Shop (Spawn) — spawn shop marker with customizable color and permanent coordinate cache.\n• Bandits — orange markers on hostile bandits (friendly NPCs and survivor bots are ignored).\n• Mimics — highlights player clones during the Mimic event.\n• Rare Entity (25%) — tracks Delusion and night events, with a 'Spawn Alert' banner toggle inside '•••'.",
 			uk = "Окремі мітки на всіх істот і ключові точки мапи (у кожної є «•••» з Крапкою, Назвою, Дистанцією та Контуром):\n\n• Вежа скілів — фіолетова мітка із запам'ятовуванням координат.\n• Кілер — червона мітка на монстра з нескінченною дальністю відмальовки, підтримкою WorldPivot та пам'яттю останньої точки.\n• Торговець — мандрівний Dealer зі зміною кольору в «•••» та кешем позиції вдень.\n• Магазин (Спавн) — стаціонарний магазин на спавні зі зміною кольору та постійним кешем координат.\n• Бандити — помаранчеві мітки на ворожих бандитів (мирні NPC та боти-виживші ігноруються).\n• Міміки — рожеві мітки на двійників під час івенту Mimic.\n• Рідкісний моб (25%) — ловить Delusion та нічні івенти, має банер сповіщення в «•••».",
 		},
@@ -611,9 +611,9 @@ local GuideTopics = {
 		id = "tablet_world",
 		title = { ru = "Радар, Зум, Музыка, Конечности", en = "Radar, Zoom, Music & Limbs", uk = "Радар, Зум, Музика, Кінцівки" },
 		body = {
-			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка времени, фазы (СПОКОЙНО / ОХОТА), дистанции до киллера со стрелкой (▲ к тебе, ▼ от тебя) и активных ивентов / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и убирает принудительный зум/поворот при встрече с монстром (без поломки супер-удара и Glory Kill). В «•••»:\n  - Откл. Camera.Align: отключает скрипт наводки CameraModule.Align (держи выкл., если в 1-м лице видно своё тело при беге).\n  - Блок зума FOV: автоматически берёт твой родной FOV игры (FovMultiplier) и не даёт камере сжиматься при встрече с киллером (без рывков и конфликтов).\n  - Блок поворота камеры: не даёт игре принудительно дёргать взгляд на монстра.\n  - Глушить Effects (Scream): отключает ивенты Seen/PreChase/Peak/Scream (не трогая Cutscene и UnSeen).\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и CameraModule.Shaking.\n  - Убрать звук скримера: глушит противный звук обнаружения/зума киллера (Character.Head.Spotted, Character.Client.seen, PartForSounds.In/Out, Effects.Focus/SFX/Sound), сохраняя все боевые звуки ударов, парирования и супер-ударов.\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter, убирает красного чёрта (25%) и его FOV-эффекты.\n• Убрать музыку погони — напрямую перехватывает игровой модуль Music (Start/Chase/Stop) и глушит музыку погони, когда ты не дерёшься с киллером. В «•••»:\n  - Оставлять в бою: возвращает музыку, когда ты сам подошёл к киллеру.\n  - Дистанция боя (15–150м): радиус, в котором музыка включается для боя.\n• Тревога конечностей — всегда показывает ВСЕ 6 частей тела (HD, TR, LA, RA, LL, RL) с индивидуальной подсветкой цветом (белый 100%, жёлтый <100%, оранжевый <=60%, жирный красный <=порога/0%). Если какая-то конечность пробита (даже если это оторванная нога 0%), плашка мигает «⚠ БЛОК / БИНТ!», но все остальные 5 конечностей остаются полностью видны.\n  - Порог тревоги (%) и Показывать всегда в «•••».",
-			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active events / Delusion. Includes Danger Distance slider inside '•••'.\n• Fullbright & No Fog — clear night visibility without map-loading lag.\n• No Killer Cam Zoom — enables Fearless and blocks forced killer zoom/yank without breaking Super Attacks or Glory Kill. Inside '•••':\n  - Disable Camera.Align (keep OFF if first-person body shows while sprinting).\n  - Block FOV Zoom: auto-tracks your native game FOV and prevents forced zoom-in without jitter.\n  - Block Camera Yank, Mute Effects (Scream), Remove Camera Shake, Mute Scare Sound (silences zoom/scare SFX while keeping all hit/parry/super sounds).\n• Anti-Delusion (25%) — disables DelusionClient, blocks DelusionEncounter, and removes the 25% red demon.\n• Mute Chase Music — hooks RS.Modules.Music directly to silence chase music when far, with 'Keep When Fighting' & 'Fight Distance' inside '•••'.\n• Limb Health Alert — always displays ALL 6 limbs (HD, TR, LA, RA, LL, RL) color-coded (white 100%, yellow <100%, orange <=60%, bold red <=threshold/0%). Flashes when any limb is low without hiding the other limbs.",
-			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка часу, фази, дистанції до кілера зі стрілкою та активних івентів / Delusion.\n• Повна яскравість та Прибрати туман — чиста видимість вночі без лагів.\n• Прибрати зум на кілера — вмикає Fearless і блокує примусовий зум/поворот без поломки супер-удару й Glory Kill. У «•••»:\n  - Вимк. Camera.Align (тримай вимк., якщо в 1-й особі видно власне тіло на бігу).\n  - Блок зуму FOV: автоматично читає базовий FOV гри без ривків.\n  - Блок повороту камери, Глушити Effects (Scream), Прибрати тряску, Прибрати звук скрімера (глушить лише звук зуму/виявлення, зберігаючи звуки ударів і парі).\n• Анти-Delusion (25%) — вимикає DelusionClient, глушить DelusionEncounter і прибирає червоного чорта (25%).\n• Прибрати музику погоні — напряму перехоплює RS.Modules.Music і глушить музику вдалині, залишаючи її в бою (налаштовується в «•••»).\n• Тривога кінцівок — завжди показує ВСІ 6 кінцівок з кольоровою підсвіткою кожної; при просіданні блимає, не ховаючи решту кінцівок.",
+			ru = "Вкладка «Визуал → Мир и радар»:\n\n• Радар (как Tablet) — перетаскиваемая плашка времени, фазы (СПОКОЙНО / ОХОТА), дистанции до киллера со стрелкой (▲ к тебе, ▼ от тебя) и активных ивентов / Delusion.\n  - Тревога (метры) в «•••»: если киллер ближе этого расстояния (по умолчанию 150м), рамка краснеет, а АФК-фарм избегает эту зону.\n• Полная яркость — убирает темноту ночью без пролагов.\n• Убрать туман — очищает видимость по всей карте.\n• Убрать зум на киллера — включает Fearless и убирает принудительный зум/поворот при встрече с монстром (без поломки супер-удара и Glory Kill). В «•••»:\n  - Откл. Camera.Align: отключает скрипт наводки CameraModule.Align (держи выкл., если в 1-м лице видно своё тело при беге).\n  - Блок зума FOV: автоматически берёт твой родной FOV игры (FovMultiplier) и не даёт камере сжиматься при встрече с киллером (без рывков и конфликтов).\n  - Блок поворота камеры: не даёт игре принудительно дёргать взгляд на монстра.\n  - Глушить Effects (Scream): отключает ивенты Seen/PreChase/Peak/Scream (не трогая Cutscene и UnSeen).\n  - Убрать тряску камеры: отключает CameraShaker, Shaker и CameraModule.Shaking.\n  - Убрать звук скримера: глушит противный звук обнаружения/зума киллера (Character.Head.Spotted, Character.Client.seen, PartForSounds.In/Out, Effects.Focus/SFX/Sound), сохраняя все боевые звуки ударов, парирования и супер-ударов.\n• Анти-Delusion (25%) — отключает DelusionClient, глушит DelusionEncounter, убирает красного чёрта (25%) и его FOV-эффекты.\n• Убрать музыку погони — напрямую перехватывает игровой модуль Music (Start/Chase/Stop) и глушит музыку погони, когда ты не дерёшься с киллером. В «•••»:\n  - Оставлять в бою: возвращает музыку, когда ты сам подошёл к киллеру.\n  - Дистанция боя (15–150м): радиус, в котором музыка включается для боя.\n• Тревога конечностей — показывает ВСЕ 6 частей тела (HD, TR, LA, RA, LL, RL) с цветовой индикацией (белый 100%, жёлтый <100%, оранжевый <=60%, жирный мигающий красный <=порога).\n  - Умная проверка на отрубленные конечности (0%): если конечность уже оторвана (0%), её невозможно восстановить бинтом, поэтому она спокойно выделяется отдельным приглушённым бордово-сиреневым цветом (0%) и НЕ вызывает бесконечное мигание плашки. Тревога «⚠ БЛОК / БИНТ!» мигает только для живых конечностей (>0%), которые ещё можно спасти.\n  - Порог тревоги (%) и Показывать всегда в «•••».",
+			en = "Found in 'Visuals → World & Radar':\n\n• Tablet Radar HUD — draggable timer, phase (CALM / HUNT), Killer distance + arrow (▲ approaching, ▼ moving away), and active events / Delusion. Includes Danger Distance slider inside '•••'.\n• Fullbright & No Fog — clear night visibility without map-loading lag.\n• No Killer Cam Zoom — enables Fearless and blocks forced killer zoom/yank without breaking Super Attacks or Glory Kill. Inside '•••':\n  - Disable Camera.Align (keep OFF if first-person body shows while sprinting).\n  - Block FOV Zoom: auto-tracks your native game FOV and prevents forced zoom-in without jitter.\n  - Block Camera Yank, Mute Effects (Scream), Remove Camera Shake, Mute Scare Sound (silences zoom/scare SFX while keeping all hit/parry/super sounds).\n• Anti-Delusion (25%) — disables DelusionClient, blocks DelusionEncounter, and removes the 25% red demon.\n• Mute Chase Music — hooks RS.Modules.Music directly to silence chase music when far, with 'Keep When Fighting' & 'Fight Distance' inside '•••'.\n• Limb Health Alert — shows ALL 6 limbs (HD, TR, LA, RA, LL, RL) color-coded (white 100%, yellow <100%, orange <=60%, bold flashing red <=threshold). Severed limbs (0%) are shown calmly in muted crimson-pink and NEVER trigger endless flashing — only living limbs (>0%) below your threshold flash the warning.",
+			uk = "Вкладка «Візуал → Світ і радар»:\n\n• Радар (як Tablet) — перетягувана плашка часу, фази, дистанції до кілера зі стрілкою та активних івентів / Delusion.\n• Повна яскравість та Прибрати туман — чиста видимість вночі без лагів.\n• Прибрати зум на кілера — вмикає Fearless і блокує примусовий зум/поворот без поломки супер-удару й Glory Kill. У «•••»:\n  - Вимк. Camera.Align (тримай вимк., якщо в 1-й особі видно власне тіло на бігу).\n  - Блок зуму FOV: автоматично читає базовий FOV гри без ривків.\n  - Блок повороту камери, Глушити Effects (Scream), Прибрати тряску, Прибрати звук скрімера (глушить лише звук зуму/виявлення, зберігаючи звуки ударів і парі).\n• Анти-Delusion (25%) — вимикає DelusionClient, глушить DelusionEncounter і прибирає червоного чорта (25%).\n• Прибрати музику погоні — напряму перехоплює RS.Modules.Music і глушить музику вдалині, залишаючи її в бою (налаштовується в «•••»).\n• Тривога кінцівок — показує ВСІ 6 кінцівок з кольоровою підсвіткою. Відірвані кінцівки (0%) спокійно виділяються приглушеним бордово-бузковим кольором і НЕ змушують плашку нескінченно блимати; тривога спрацьовує лише для живих кінцівок (>0%), які ще можна перев'язати.",
 		},
 	},
 	{
@@ -629,24 +629,33 @@ local GuideTopics = {
 		id = "autofarm",
 		title = { ru = "Бинт, Дубликаты, Автосбор, Фарм", en = "Bandage, Duplicates & Farm", uk = "Бинт, Дублікати, Автозбір, Фарм" },
 		body = {
-			ru = "• Мгновенный сбор — обнуляет 3-секундное удержание на скрапе (CollectionHoldTime = 0).\n• Ускорение бинта (+30%) — ускоряет перевязку примерно на 20–40% за счёт ускорения анимации (Viewmodel + Character), BandageReviveSpeed и ранней отправки Used (быстрее ~60–70% не пропускает серверный таймер игры). В «•••» можно отдельно включать/выключать Ускорение анимации, Прямой хил (Used) и Быстрый подъём.\n• Дубликаты в инвентаре — снимает клиентский запрет и замок Locked на одинаковые предметы (можно носить по 2+ бинта, 2+ биты и т.д.). Важно: само число слотов (3/5 или 4/6 с пассом) жёстко проверяется на сервере (PromptServer) и расширить его с клиента невозможно.\n\n• Автоподбор скрапа — сам жмёт E при пробегании мимо скрапа. В «•••»: Радиус подбора (3–15m), Интервал E (25–250ms), Зажатие E (10–100ms), По промпту игры (ActivePrompts), Только на экране.\n• АФК фарм скрапа — умный автофарм с защитой от падений (FallHit/Ragdoll) и от всех врагов:\n  - Анти-падение (Anti-FallDamage): на время Teleport/Tween отключает состояние Freefall/FallingDown у персонажа и обнуляет скорость, чтобы перепад высоты между холмами/небом и скрапом никогда не вызывал урон от падения (FallHit/Crack) и случайный рэгдолл.\n  - Анти-рэгдолл (пауза и автопродолжение): если тебя всё-таки сбили с ног (Ragdolled / Downed / Stunned), фарм мгновенно встаёт на паузу, не телепортирует и не дёргает тело (конечности остаются целы), ждёт пока персонаж полностью встанет на ноги и автоматически продолжает сбор.\n  - Бояться врагов (Киллер + Бандиты + Мимики): избегает не только Киллера (радиус Тревоги), но и Бандитов (40м) и Мимиков (60м). Если враг подошёл близко — сначала телепортирует к безопасному скрапу максимально далеко от врагов, не прерывая фарм даже на соло-сервере.\n  - Режимы: Teleport (вертикальная постановка над скрапом без заморозки), Tween (плавный вертикальный полёт над рельефом), Walk (бег ногами с автопрыжком).\n  - Небесная сейв-зона (+18м по умолчанию, настраивается в «•••» → Высота сейв-зоны 12–45м): удерживает тебя в воздухе (Anchored = true — упасть метеором невозможно) ТОЛЬКО когда на карте нет безопасного скрапа. Мгновенно (раз в 0.1с) ловит первый появившийся скрап, плавно ступенчато спускается без урона от падения и только на месте снимает фиксацию для сбора.",
-			en = "• Instant Pickup — removes the 3s hold timer on scrap.\n• Faster Bandage (+30%) — speeds up bandaging by ~20–40% via animation speedup, BandageReviveSpeed, and early Used probe (the server enforces its own minimum heal time).\n• Allow Item Duplicates — removes client-side duplicate locks so you can carry multiple Bandages, Bats, etc. within your slot limit (slot count 3/5 or 4/6 is server-enforced).\n• Auto Collect Scrap & AFK Farm Scrap — automatic scrap pickup while running or full-map farming with Killer avoidance.",
-			uk = "• Миттєвий збір — прибирає 3-секундне утримання на скрапі.\n• Прискорення бинта (+30%) — прискорює перев'язку на ~20–40% (швидше не дає серверний таймер гри).\n• Дублікати в інвентарі — дозволяє носити однакові предмети (2+ бинти, бити тощо) в межах твоїх слотів (ліміт слотів 3/5 або 4/6 перевіряє сервер).\n• Автопідбір та АФК фарм скрапу — автоматичний збір на бігу або по всій мапі з обходом кілера.",
+			ru = "• Мгновенный сбор — обнуляет 3-секундное удержание на скрапе (CollectionHoldTime = 0).\n• Ускорение бинта (+30%) — разгоняет анимацию перевязки (Viewmodel + Character + ToolAnimationCompletion), сокращая время хила примерно на 20–30% (быстрее не пропускает серверный таймер игры).\n• Дубликаты в инвентаре — снимает клиентский запрет и замок Locked на одинаковые предметы (можно носить по 2+ бинта, 2+ биты и т.д. в рамках твоих слотов). Само количество слотов (3/5 или 4/6 с пассом) проверяется сервером и расширить его с клиента нельзя.\n\n• Автоподбор скрапа — сам жмёт E при пробегании мимо скрапа. В «•••»: Радиус подбора (3–15m), Интервал E (25–250ms), Зажатие E (10–100ms), По промпту игры (ActivePrompts), Только на экране.\n• АФК фарм скрапа — умный автофарм с защитой от падений (FallHit/Ragdoll) и от всех врагов:\n  - Анти-падение: на время Teleport/Tween отключает Freefall/FallingDown и ступенчато спускает персонажа без урона от падения.\n  - Анти-рэгдолл: если тебя сбили с ног (Ragdolled / Downed / Stunned), фарм сразу встаёт на паузу, не дёргает тело (конечности остаются целы), ждёт пока персонаж встанет и продолжает сбор сам.\n  - Бояться врагов (Киллер + Бандиты 40м + Мимики 60м): если враг подошёл близко — сначала телепортирует к безопасному скрапу максимально далеко от врагов, не прерывая фарм даже на соло-сервере.\n  - Режимы: Teleport (вертикальная постановка над скрапом без заморозки), Tween (плавный вертикальный полёт над рельефом), Walk (бег ногами с автопрыжком).\n  - Небесная сейв-зона (+18м по умолчанию, 12–45м в «•••»): удерживает в воздухе ТОЛЬКО когда на карте нет безопасного скрапа; каждые 0.1с проверяет новый скрап, плавно спускается и сразу продолжает сбор.",
+			en = "• Instant Pickup — removes the 3s hold timer on scrap (CollectionHoldTime = 0).\n• Faster Bandage (+30%) — speeds up bandage animations (Viewmodel + Character + ToolAnimationCompletion) for ~20–30% faster healing (the server enforces its own minimum heal timer).\n• Allow Item Duplicates — removes client duplicate locks so you can carry multiple Bandages, Bats, etc. within your slot limit (slot count 3/5 or 4/6 is server-enforced).\n\n• Auto Collect Scrap — automatically presses E as you run past scrap. Inside '•••': Pickup Range (3–15m), E Interval, E Hold Time, Use Game Prompt (ActivePrompts), Only On Screen.\n• AFK Farm Scrap — full-map scrap farm with Anti-Fall, Anti-Ragdoll, and All-Enemy avoidance:\n  - Anti-Fall: disables Freefall/FallingDown during Teleport/Tween and uses stepped descent so height changes never cause FallHit/Ragdoll.\n  - Anti-Ragdoll: pauses immediately if knocked down (Ragdolled / Downed / Stunned) without tearing limbs, waits until you get back up, then resumes automatically.\n  - Avoid Enemies (Killer + Bandits 40m + Mimics 60m): teleports to the safest scrap furthest from threats first, keeping solo farming uninterrupted.\n  - Modes: Teleport (upright placement without freezing), Tween (smooth upright flight above terrain), Walk (normal running with auto-jump).\n  - Sky Safe Zone (+18m default, 12–45m in '•••'): holds you safely in the air ONLY when no safe scrap exists, checks every 0.1s, and smoothly descends when scrap spawns.",
+			uk = "• Миттєвий збір — прибирає 3-секундне утримання на скрапі (CollectionHoldTime = 0).\n• Прискорення бинта (+30%) — прискорює анімацію перев'язки (Viewmodel + Character + ToolAnimationCompletion) приблизно на 20–30% (швидше не дає серверний таймер гри).\n• Дублікати в інвентарі — знімає клієнтську заборону й замок Locked на однакові предмети (можна носити 2+ бинти, бити тощо в межах твоїх слотів; кількість слотів 3/5 або 4/6 перевіряє сервер).\n\n• Автопідбір скрапу — сам тисне E, коли ти пробігаєш повз скрап (налаштування в «•••»).\n• АФК фарм скрапу — розумний автофарм із захистом від падінь і всіх ворогів:\n  - Анти-падіння: вимикає Freefall/FallingDown під час Teleport/Tween і спускає ступінчасто без шкоди від падіння.\n  - Анти-регдол: якщо тебе збили з ніг (Ragdolled / Downed / Stunned), фарм одразу стає на паузу, не смикає тіло, чекає поки встанеш і сам продовжує збір.\n  - Уникати ворогів (Кілер + Бандити 40м + Міміки 60м): спочатку телепортує до безпечного скрапу максимально далеко від ворогів.\n  - Режими: Teleport, Tween, Walk.\n  - Небесна сейв-зона (+18м за замовчуванням, 12–45м у «•••»): тримає в повітрі ЛИШЕ коли на мапі немає безпечного скрапу, перевіряє кожні 0.1с і плавно спускається за новим скрапом.",
 		},
 	},
 	{
-		id = "configs_layout",
+	id = "configs_layout",
 		title = { ru = "Сетапы, Позиции плашек, Стамина", en = "Configs, Window Layout & Stamina", uk = "Сетапи, Позиції вікон, Стаміна" },
 		body = {
-			ru = "• Беск. стамина — напрямую работает с RS.Statistics.<Игрок>.Stamina. В «•••» можно отдельно отключать трату на Бег, Прыжки (2 вида), Удары оружием, Блок/Парирование или включить «Держать 100% всегда».\n\n• Сетапы (Конфиги) — хранятся в папке экзекутора workspace/CsGuiConfigs:\n  - Сохранить: записывает ВСЕ галочки, слайдеры, цвета, клавиши, чёрный список, язык И позиции всех 6 плашек.\n  - Загрузить: мгновенно применяет сетап вместе с сохранёнными позициями плашек.\n  - ★ (Автозагрузка): автоматически загружает этот сетап при каждом запуске скрипта.\n  - Копир.: копирует JSON сетапа в буфер обмена.\n\n• Запоминание ВСЕХ плашек (автоматически):\n  Запоминаются ВСЕ 6 окон: Кнопка CS, Главное меню, Плашка времени и ивентов (Радар), Плашка конечностей, Плашка логов (Сканер) и Окно сетапов. Как только ты перетащил и отпустил любую плашку — её координаты сразу сохраняются в _layout.json И автоматически обновляются внутри твоего активного/автозагруженного сетапа, чтобы при следующем заходе все плашки сами встали ровно по своим местам! Кнопка «Сбросить позиции окон» возвращает их по умолчанию.\n\n• Встроенный сканер — диагностика: SCAN NOW делает снимок состояния игры (включая RecentSounds и MusicUpvals), START LIVE ловит события и звуки в реальном времени, COPY LOG копирует лог.\n• Клавиша меню / Кнопка CS / Выгрузить скрипт — управление меню и чистый выход с возвратом всех настроек игры.",
-			en = "• Infinite Stamina — configurable zero drain for Sprint, Jumps, Swings, Parry, or Lock 100%.\n• Configs (Setups) — saved in workspace/CsGuiConfigs with Save, Load, Copy JSON, Delete, and ★ Auto-Load.\n• Automatic Window Position Saving — remembers ALL 6 panels (CS button, Main menu, Tablet Radar, Limbs HUD, Scanner/Logs, Configs) in _layout.json AND auto-syncs them into your active/auto-loaded preset whenever you drag any panel. Use 'Reset Window Positions' to restore defaults.\n• Built-in Scanner — SCAN NOW, START LIVE, and COPY LOG for diagnostics.",
-			uk = "• Нескінч. стаміна — вибіркове вимкнення витрати на Біг, Стрибки, Удари, Блок або фіксація 100%.\n• Сетапи (Конфіги) — зберігаються у workspace/CsGuiConfigs (Зберегти, Завантажити, ★ Автозавантаження, Копія, Видалити).\n• Автозбереження позицій ВСІХ 6 плашок — Кнопка CS, Меню, Радар (час/івенти), Кінцівки, Сканер (логи) та Сетапи автоматично зберігаються у _layout.json і синхронізуються в активний сетап після кожного перетягування.\n• Вбудований сканер — SCAN NOW, START LIVE та COPY LOG для діагностики.",
+			ru = "• Беск. стамина — напрямую работает с RS.Statistics.<Игрок>.Stamina. В «•••» можно отдельно отключать трату на Бег, Прыжки (2 вида), Удары оружием, Блок/Парирование или включить «Держать 100% всегда».\n\n• Сетапы (Конфиги) — хранятся в папке экзекутора workspace/CsGuiConfigs:\n  - Сохранить: записывает ВСЕ галочки, слайдеры, цвета, клавиши, чёрный список, язык И позиции всех 6 плашек.\n  - Загрузить: мгновенно применяет сетап вместе с сохранёнными позициями плашек.\n  - ★ (Автозагрузка): автоматически загружает этот сетап при каждом запуске скрипта.\n  - Копир.: копирует JSON сетапа в буфер обмена.\n\n• Запоминание ВСЕХ плашек (автоматически):\n  Запоминаются ВСЕ 6 окон: Кнопка CS, Главное меню, Плашка времени и ивентов (Радар), Плашка конечностей, Плашка логов (Сканер) и Окно сетапов. Как только ты перетащил и отпустил любую плашку — её координаты сразу сохраняются в _layout.json И автоматически обновляются внутри твоего активного/автозагруженного сетапа, чтобы при следующем заходе все плашки сами встали ровно по своим местам! Кнопка «Сбросить позиции окон» возвращает их по умолчанию.\n\n• Автоопределение языка — при первом запуске скрипт сам определяет язык Roblox игрока (RU / UA, для всех остальных — EN); переключить язык вручную можно в любой момент внизу слева.\n• Клавиша меню / Кнопка CS / Выгрузить скрипт — управление меню и чистый выход с возвратом всех настроек игры.",
+			en = "• Infinite Stamina — configurable zero drain for Sprint, Jumps, Swings, Parry, or Lock 100%.\n• Configs (Setups) — saved in workspace/CsGuiConfigs with Save, Load, Copy JSON, Delete, and ★ Auto-Load.\n• Automatic Window Position Saving — remembers ALL 6 panels (CS button, Main menu, Tablet Radar, Limbs HUD, Scanner/Logs, Configs) in _layout.json AND auto-syncs them into your active/auto-loaded preset whenever you drag any panel. Use 'Reset Window Positions' to restore defaults.\n• Auto Language Detection — automatically picks EN / RU / UA on first launch based on your Roblox locale (and can be switched anytime at the bottom-left).",
+			uk = "• Нескінч. стаміна — вибіркове вимкнення витрати на Біг, Стрибки, Удари, Блок або фіксація 100%.\n• Сетапи (Конфіги) — зберігаються у workspace/CsGuiConfigs (Зберегти, Завантажити, ★ Автозавантаження, Копія, Видалити).\n• Автовизначення мови — при першому запуску скрипт сам підбирає мову (UA / RU / EN за замовчуванням), а внизу зліва її завжди можна перемкнути.\n• Автозбереження позицій ВСІХ 6 плашок — Кнопка CS, Меню, Радар (час/івенти), Кінцівки, Сканер (логи) та Сетапи автоматично зберігаються у _layout.json і синхронізуються в активний сетап після кожного перетягування.",
+		},
+	},
+	{
+		id = "bug_report",
+		title = { ru = "Нашли баг? (Встроенный сканер)", en = "Found a Bug? (Built-in Scanner)", uk = "Знайшли баг? (Вбудований сканер)" },
+		body = {
+			ru = "В скрипт встроен диагностический сканер, который помогает быстро находить и чинить любые баги после обновлений игры.\n\nКак отправить баг-репорт разработчику (@mi_sonik в Telegram):\n1. Открой вкладку «Разное → Интерфейс» и нажми «Встроенный сканер».\n2. Выбери нужный режим:\n  • SCAN NOW — если баг уже виден прямо сейчас (например, не подсвечивается предмет/моб, сломались конечности, стамина или ESP). Нажми и дождись надписи «Scan done!».\n  • START LIVE — если баг происходит в действии (например, дёрнулась камера на киллере, прошёл лишний звук скримера, не сработало парирование или супер-удар). Нажми START LIVE, поймай этот момент в игре и сразу переходи к шагу 3.\n3. Нажми «COPY LOG» — полный лог автоматически скопируется в буфер обмена (и сохранится в workspace/cs_combat_log.txt).\n4. Отправь этот лог и пару слов о том, что случилось, в Telegram: @mi_sonik (ссылка есть во вкладке «Авторы»).\n\nЧем точнее лог, тем быстрее выйдет фикс!",
+			en = "The script includes a built-in diagnostic scanner so we can quickly track down and fix any bugs after game updates.\n\nHow to submit a bug report (Telegram: @mi_sonik):\n1. Go to 'Misc → Interface' and click 'Built-in Scanner'.\n2. Pick the right mode:\n  • SCAN NOW — if the bug is already happening right now (missing ESP target, broken limbs HUD, stamina, or new game items). Wait until it says 'Scan done!'.\n  • START LIVE — if the bug happens during an action (camera yank/zoom, scare sound, missed parry, or super finisher). Press START LIVE, reproduce the issue once in-game, then go to step 3.\n3. Click 'COPY LOG' — the full log is copied to your clipboard (and saved to workspace/cs_combat_log.txt).\n4. Send the log + a short note about what happened to @mi_sonik on Telegram (link is in the Credits tab).\n\nLogs make fixing bugs 10x faster!",
+			uk = "У скрипт вбудовано діагностичний сканер, який дозволяє швидко знаходити й виправляти будь-які баги після оновлень гри.\n\nЯк надіслати баг-репорт розробнику (Telegram: @mi_sonik):\n1. Відкрий вкладку «Різне → Інтерфейс» і натисни «Вбудований сканер».\n2. Обери режим:\n  • SCAN NOW — якщо баг видно прямо зараз (не підсвічується предмет/моб, зламалися кінцівки, стаміна або ESP). Дочекайся напису «Scan done!».\n  • START LIVE — якщо баг трапляється під час дії (смикнулась камера, пробився звук скрімера, не спрацювало парі або супер-удар). Натисни START LIVE, відтвори момент у грі й переходь до кроку 3.\n3. Натисни «COPY LOG» — повний лог автоматично скопіюється в буфер обміну (та збережеться у workspace/cs_combat_log.txt).\n4. Надішли цей лог і короткий опис проблеми в Telegram: @mi_sonik (посилання є у вкладці «Автори»).\n\nЗ логом ми пофіксимо баг у рази швидше!",
 		},
 	},
 }
 
 local function T(key)
-	local pack = LangData[CurrentLang] or LangData.ru
+	local pack = LangData[CurrentLang] or LangData.en
 	return pack[key] or LangData.en[key] or key
 end
 
@@ -735,7 +744,6 @@ local Config = {
 	noKillerZoom = false,
 	noZoomDisableAlign = false,
 	noZoomLockFov = true,
-	noZoomBaseFov = 70,
 	noZoomAntiYank = true,
 	noZoomMuteEffects = true,
 	noZoomNoShake = true,
@@ -765,9 +773,6 @@ local Config = {
 
 	instantPickup = false,
 	instantBandage = false,
-	bandageFastAnim = true,
-	bandageDirectRemote = true,
-	bandageFastRevive = true,
 	infInventory = false,
 	autoCollectScrap = false,
 	autoCollectRange = 6,
@@ -811,6 +816,7 @@ local State = {
 	delusionUntil = 0,
 	lastRareAlertTime = 0,
 	cachedShopPos = nil,
+	cachedSkillTowerPos = nil,
 	shopAnchorPart = nil,
 }
 
@@ -2554,14 +2560,13 @@ local function createLootEsp(opts)
 		if not isActive then return end
 		for _, folder in ipairs(opts.getFolders()) do
 			if folder then
-				for _, child in ipairs(folder:GetChildren()) do attach(child, folder) end
 				table.insert(folderConns, folder.ChildAdded:Connect(function(child)
 					task.defer(function() if isActive then attach(child, folder) end end)
 				end))
 				table.insert(folderConns, folder.ChildRemoved:Connect(function(child) remove(child) end))
 			end
 		end
-		refreshVisuals()
+		sync()
 		local myToken = token
 		task.spawn(function()
 			while isActive and token == myToken and not State.unloaded do
@@ -2977,7 +2982,6 @@ ESP.mimics = createEntityEsp({
 })
 
 local alertedRare = setmetatable({}, { __mode = "k" })
-local lastRareGuiAlert = 0
 
 local function checkRareGuiText(txt)
 	if not (Config.espEnabled and Config.rareEnabled and Config.rareAlert) then return end
@@ -3315,19 +3319,19 @@ local LimbDefs = {
 	{ code = "RL", lang = "limb_rleg", short = "RL", part = "Right Leg" },
 }
 
-local function formatLimbRichTag(shortName, pct, alertPct, blinkOn)
+local function formatLimbRichTag(shortName, pct, alertPct, blinkOn, isSevered)
+	if isSevered or pct <= 0 then
+		-- Оторванная конечность (0%): спокойный приглушённый бордово-сиреневый цвет, НИКОГДА не мигает!
+		return string.format('<font color="#B85C7E">%s:0%%</font>', shortName)
+	end
 	local hex = "#E8E8EE"
-	if pct <= 0 then
-		hex = blinkOn and "#FF3030" or "#FF6E6E"
-	elseif pct <= alertPct then
+	if pct <= alertPct then
 		hex = blinkOn and "#FF4A4A" or "#FF9233"
+		return string.format('<font color="%s"><b>%s:%d%%</b></font>', hex, shortName, pct)
 	elseif pct <= 60 then
 		hex = "#FFA940"
 	elseif pct < 100 then
 		hex = "#FFE066"
-	end
-	if pct <= alertPct then
-		return string.format('<font color="%s"><b>%s:%d%%</b></font>', hex, shortName, pct)
 	end
 	return string.format('<font color="%s">%s:%d%%</font>', hex, shortName, pct)
 end
@@ -3345,6 +3349,7 @@ local function readAllLimbsHealth()
 
 	for _, def in ipairs(LimbDefs) do
 		local pct = nil
+		local rawVal = nil
 		if limbStats then
 			local vObj = limbStats:FindFirstChild(def.code)
 			if vObj and (vObj:IsA("NumberValue") or vObj:IsA("IntValue")) then
@@ -3352,14 +3357,15 @@ local function readAllLimbsHealth()
 				if type(maxHp) ~= "number" or maxHp <= 0 then
 					maxHp = defaultMax
 				end
+				rawVal = vObj.Value
 				pct = math.clamp(math.floor((vObj.Value / maxHp) * 100 + 0.5), 0, 100)
 				foundAnyData = true
 			end
 		end
+		local part = char:FindFirstChild(def.part)
 		-- Запасной вариант по Status-биллборду, если LimbStats ещё не создалась
-		if pct == nil then
-			local part = char:FindFirstChild(def.part)
-			local stBB = part and part:FindFirstChild("Status")
+		if pct == nil and part then
+			local stBB = part:FindFirstChild("Status")
 			if stBB then
 				local lbl = stBB:FindFirstChildWhichIsA("TextLabel", true)
 				if lbl and lbl.Text ~= "" then
@@ -3371,7 +3377,9 @@ local function readAllLimbsHealth()
 				end
 			end
 		end
-		table.insert(results, { def = def, pct = pct })
+		local isSevered = (rawVal ~= nil and rawVal <= 0) or (pct ~= nil and pct <= 0) or (foundAnyData and part == nil)
+		if isSevered then pct = 0 end
+		table.insert(results, { def = def, pct = pct, severed = isSevered })
 	end
 
 	return results, foundAnyData
@@ -3392,8 +3400,9 @@ do
 					local hasLow = false
 					local hasDamaged = false
 					for _, item in ipairs(results) do
-						if item.pct ~= nil then
-							if item.pct <= Config.limbAlertPct then hasLow = true end
+						if item.pct ~= nil and not item.severed then
+							-- Тревога и мигание ТОЛЬКО по живым конечностям (> 0%), которые ещё можно защитить или перевязать!
+							if item.pct > 0 and item.pct <= Config.limbAlertPct then hasLow = true end
 							if item.pct < 100 then hasDamaged = true end
 						end
 					end
@@ -3403,7 +3412,7 @@ do
 						local richList = {}
 						for _, item in ipairs(results) do
 							if item.pct ~= nil then
-								table.insert(richList, formatLimbRichTag(item.def.short, item.pct, Config.limbAlertPct, blinkTick))
+								table.insert(richList, formatLimbRichTag(item.def.short, item.pct, Config.limbAlertPct, blinkTick, item.severed))
 							end
 						end
 						limbFrame.Visible = true
@@ -3416,7 +3425,7 @@ do
 						local richList = {}
 						for _, item in ipairs(results) do
 							if item.pct ~= nil then
-								table.insert(richList, formatLimbRichTag(item.def.short, item.pct, Config.limbAlertPct, false))
+								table.insert(richList, formatLimbRichTag(item.def.short, item.pct, Config.limbAlertPct, false, item.severed))
 							end
 						end
 						limbFrame.Visible = true
@@ -3495,7 +3504,6 @@ local function triggerParryInput()
 
 	-- Снимаем флаги Attacking/Using/ParryingKD в RS.Statistics, чтобы блок срабатывал даже во время твоего удара
 	local st = clearParryBlockers()
-	local parryingVal = st and st:FindFirstChild("Parrying")
 
 	if VIM then
 		pcall(function() VIM:SendMouseButtonEvent(cx, cy, 0, false, game, 1) end)
@@ -4518,7 +4526,6 @@ local function hookFovControllerOnce()
 			fc.setOverride = function(...)
 				local args = { ... }
 				local off = (args[1] == fc) and 1 or 0
-				local val = args[1 + off]
 				if LiveFovLogFn then
 					local argStrs = {}
 					for idx = 1 + off, #args do table.insert(argStrs, tostring(args[idx])) end
@@ -4796,7 +4803,6 @@ local function updateFovLockLoop()
 						local dotMid = math.clamp(afterMouseLook:Dot(curLook), -1, 1)
 						local angMid = math.deg(math.acos(dotMid))
 						local _, _, rz = c.CFrame:ToOrientation()
-						local hasRoll = math.abs(rz) > 0.005
 
 						local needReset = false
 						local rPos = curPos
@@ -5132,8 +5138,7 @@ local Extras = (function()
 		end
 	end
 
-	-- === 2) INSTANT BANDAGE (МГНОВЕННЫЙ БИНТ: VIEWMODEL + HUMANOID + USING + TOOLANIMATIONCOMPLETION) ===
-	local origBandageRevive = localPlayer and localPlayer:GetAttribute("BandageReviveSpeed")
+	-- === 2) FASTER BANDAGE (+30% — УСКОРЕНИЕ АНИМАЦИИ ПЕРЕВЯЗКИ: VIEWMODEL + CHARACTER + ToolAnimationCompletion) ===
 	local tacModOrig = {}
 	local tacHooked = false
 	local bandageToolConns = setmetatable({}, { __mode = "k" })
@@ -5160,7 +5165,7 @@ local Extras = (function()
 	end
 
 	local function speedUpTrackIfBandage(tr)
-		if not (Config.instantBandage and Config.bandageFastAnim) then return end
+		if not Config.instantBandage then return end
 		if not tr or tr.Looped or isLocomotionAnim(tr) then return end
 		if not isHoldingBandage() then return end
 		pcall(function()
@@ -5181,7 +5186,7 @@ local Extras = (function()
 	end
 
 	local function speedUpAllBandageAnims()
-		if not (Config.instantBandage and Config.bandageFastAnim) then return end
+		if not Config.instantBandage then return end
 		local pools = {}
 		local char = localPlayer and localPlayer.Character
 		if char then table.insert(pools, char) end
@@ -5203,68 +5208,20 @@ local Extras = (function()
 		end
 	end
 
-	local function fireBandageBoost(tool)
+	local function fireBandageBoost()
 		if State.unloaded or not Config.instantBandage then return end
 		local now = os.clock()
 		if (now - bandageLastFire) < 0.3 then return end
 		bandageLastFire = now
 
-		if Config.bandageFastAnim then
-			speedUpAllBandageAnims()
-			task.spawn(function()
-				local t0 = os.clock()
-				while Config.instantBandage and Config.bandageFastAnim and not State.unloaded and (os.clock() - t0) < 1.2 do
-					speedUpAllBandageAnims()
-					RunService.Heartbeat:Wait()
-				end
-			end)
-		end
-
-		if Config.bandageDirectRemote and tool and tool.Parent then
-			task.spawn(function()
-				local usedRem = tool:FindFirstChild("Used")
-				local endRem = tool:FindFirstChild("End")
-				local usesObj = tool:FindFirstChild("Uses")
-				local durObj = tool:FindFirstChild("Durability")
-				if not (usedRem and usedRem:IsA("RemoteEvent")) then return end
-
-				local initUses = (usesObj and usesObj:IsA("ValueBase")) and usesObj.Value or nil
-				local initDur = (durObj and durObj:IsA("ValueBase")) and durObj.Value or nil
-				local healed = false
-
-				local function hasHealed()
-					if not (tool and tool.Parent) then return true end
-					if initUses ~= nil and usesObj and usesObj.Value ~= initUses then return true end
-					if initDur ~= nil and durObj and math.abs(durObj.Value - initDur) > 0.5 then return true end
-					return false
-				end
-
-				-- Пробуем применить хил сразу и далее каждые 0.14с, пока сервер не примет (сразу стопаемся при трате заряда!)
-				local t0 = os.clock()
-				task.wait(0.04)
-				while Config.instantBandage and Config.bandageDirectRemote and not State.unloaded and (os.clock() - t0) < 2.6 do
-					if hasHealed() then
-						healed = true
-						break
-					end
-					local holdingNow, curEq = isHoldingBandage()
-					if not holdingNow or curEq ~= tool then break end
-					pcall(function() usedRem:FireServer() end)
-					task.wait(0.14)
-				end
-
-				if healed then
-					if endRem and endRem.Parent and endRem:IsA("RemoteEvent") then
-						pcall(function() endRem:FireServer() end)
-					end
-					local st = getPlayerStatsFolder()
-					local usingVal = st and st:FindFirstChild("Using")
-					if usingVal and usingVal:IsA("BoolValue") and usingVal.Value == true then
-						pcall(function() usingVal.Value = false end)
-					end
-				end
-			end)
-		end
+		speedUpAllBandageAnims()
+		task.spawn(function()
+			local t0 = os.clock()
+			while Config.instantBandage and not State.unloaded and (os.clock() - t0) < 1.2 do
+				speedUpAllBandageAnims()
+				RunService.Heartbeat:Wait()
+			end
+		end)
 	end
 
 	local function hookToolAnimCompletionOnce()
@@ -5282,7 +5239,7 @@ local Extras = (function()
 					tacModOrig[tbl][k] = fn
 					tbl[k] = function(...)
 						local args = { ... }
-						if Config.instantBandage and Config.bandageFastAnim and isHoldingBandage() then
+						if Config.instantBandage and isHoldingBandage() then
 							for _, a in ipairs(args) do
 								if typeof(a) == "Instance" and a:IsA("AnimationTrack") then
 									pcall(function() a:AdjustSpeed(25) end)
@@ -5309,19 +5266,6 @@ local Extras = (function()
 		tacHooked = false
 	end
 
-	local function applyBandageReviveAttr()
-		if not localPlayer then return end
-		if Config.instantBandage and Config.bandageFastRevive then
-			local cur = localPlayer:GetAttribute("BandageReviveSpeed")
-			if type(cur) == "number" and cur < 8 then origBandageRevive = cur end
-			pcall(function() localPlayer:SetAttribute("BandageReviveSpeed", 15) end)
-		else
-			if origBandageRevive ~= nil then
-				pcall(function() localPlayer:SetAttribute("BandageReviveSpeed", origBandageRevive) end)
-			end
-		end
-	end
-
 	local function boostBandageTool(tool)
 		if not isBandageTool(tool) then return end
 		local ht = tool:FindFirstChild("HoldTime", true)
@@ -5331,7 +5275,7 @@ local Extras = (function()
 		if bandageToolConns[tool] then return end
 		bandageToolConns[tool] = true
 		addConn(tool.Activated:Connect(function()
-			fireBandageBoost(tool)
+			fireBandageBoost()
 		end))
 	end
 
@@ -5342,9 +5286,8 @@ local Extras = (function()
 		if usingVal and usingVal:IsA("BoolValue") then
 			bandageUsingConn = usingVal:GetPropertyChangedSignal("Value"):Connect(function()
 				if usingVal.Value == true and Config.instantBandage and not State.unloaded then
-					local holding, tool = isHoldingBandage()
-					if holding then
-						fireBandageBoost(tool)
+					if isHoldingBandage() then
+						fireBandageBoost()
 					end
 				end
 			end)
@@ -5382,7 +5325,6 @@ local Extras = (function()
 
 	local function setInstantBandage(enabled)
 		Config.instantBandage = enabled == true
-		applyBandageReviveAttr()
 		if Config.instantBandage then
 			hookToolAnimCompletionOnce()
 			bindBandageUsingSignal()
@@ -5401,23 +5343,13 @@ local Extras = (function()
 	addConn(UIS.InputBegan:Connect(function(input, gp)
 		if gp or State.unloaded or not Config.instantBandage then return end
 		if input.UserInputType == Enum.UserInputType.MouseButton1 then
-			local holding, tool = isHoldingBandage()
-			if holding then
-				fireBandageBoost(tool)
+			if isHoldingBandage() then
+				fireBandageBoost()
 			end
 		end
 	end))
 
 	if localPlayer then
-		addConn(localPlayer:GetAttributeChangedSignal("BandageReviveSpeed"):Connect(function()
-			if Config.instantBandage and Config.bandageFastRevive then
-				local cur = localPlayer:GetAttribute("BandageReviveSpeed")
-				if type(cur) == "number" and cur < 8 then
-					origBandageRevive = cur
-					pcall(function() localPlayer:SetAttribute("BandageReviveSpeed", 15) end)
-				end
-			end
-		end))
 		local bp = localPlayer:FindFirstChildOfClass("Backpack")
 		if bp then
 			addConn(bp.ChildAdded:Connect(function(ch)
@@ -5429,12 +5361,10 @@ local Extras = (function()
 		end
 	end
 
-	-- === 3) INFINITE INVENTORY / DUPLICATE ITEM BYPASS (CLIENT-SIDE: InventoryCapacity.Get + ActivePrompts UNLOCK) ===
+	-- === 3) ALLOW ITEM DUPLICATES (СНИМАЕТ КЛИЕНТСКИЙ ЗАПРЕТ НА ОДИНАКОВЫЕ ПРЕДМЕТЫ В РАМКАХ ТВОИХ СЛОТОВ) ===
 	local invModOrig = {}
 	local invHooked = false
 	local disabledInvFullConns = {}
-	local origHasSack = nil
-	local origPocketSlot = nil
 
 	local function boostCapTable(res)
 		if type(res) == "number" then return 99 end
@@ -5535,7 +5465,6 @@ local Extras = (function()
 		end
 	end
 
-	-- Прямой обход клиентской блокировки Locked на промптах предметов (дубликатов) при нажатии E
 	local function tryForcePickupNearestLockedPrompt()
 		local pPos = getPlayerPos()
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -5599,33 +5528,13 @@ local Extras = (function()
 	local function setInfInventory(enabled)
 		Config.infInventory = enabled == true
 		toggleInvFullRemotes(false)
-		local st = getPlayerStatsFolder()
-		local sack = st and st:FindFirstChild("HasSack")
-
 		if Config.infInventory then
 			hookInventoryModulesOnce()
 			toggleInvFullRemotes(true)
-			if sack and sack:IsA("BoolValue") then
-				if origHasSack == nil then origHasSack = sack.Value end
-				pcall(function() sack.Value = true end)
-			end
-			if st then
-				if origPocketSlot == nil then origPocketSlot = st:GetAttribute("PocketSlot") end
-				pcall(function() st:SetAttribute("PocketSlot", true) end)
-			end
-		else
-			if sack and sack:IsA("BoolValue") and origHasSack ~= nil then
-				pcall(function() sack.Value = origHasSack end)
-				origHasSack = nil
-			end
-			if st and origPocketSlot ~= nil then
-				pcall(function() st:SetAttribute("PocketSlot", origPocketSlot) end)
-				origPocketSlot = nil
-			end
 		end
 	end
 
-	-- Снимаем визуальный замок .Locked с промптов дубликатов, пока включён обход инвентаря
+	-- Снимаем визуальный замок .Locked с промптов дубликатов, пока включён обход
 	task.spawn(function()
 		while not State.unloaded do
 			task.wait(0.35)
@@ -5916,11 +5825,9 @@ local Extras = (function()
 		setMuteChaseMusic = setMuteChaseMusic,
 		syncChaseMusic = syncChaseMusicNow,
 		setInstantBandage = setInstantBandage,
-		applyBandageRevive = applyBandageReviveAttr,
 		setInfInventory = setInfInventory,
 		onRespawn = function(char)
 			if Config.instantBandage then
-				applyBandageReviveAttr()
 				hookCharacterBandageSpeed(char)
 			end
 			if Config.antiDelusion then
@@ -7185,11 +7092,7 @@ do
 
 	bindControl("instantPickup", UI.MakeCheck(gGame, "opt_instpickup", false, function(v) Config.instantPickup = v end))
 
-	local bdgCheck = bindControl("instantBandage", UI.MakeCheck(gGame, "opt_instbandage", false, function(v) Extras.setInstantBandage(v) end))
-	local bdgSet = UI.MakeBooleanSettings(bdgCheck.Frame)
-	bindControl("bandageFastAnim", UI.MakeCheck(bdgSet, "sub_bdg_anim", Config.bandageFastAnim, function(v) Config.bandageFastAnim = v end))
-	bindControl("bandageDirectRemote", UI.MakeCheck(bdgSet, "sub_bdg_remote", Config.bandageDirectRemote, function(v) Config.bandageDirectRemote = v end))
-	bindControl("bandageFastRevive", UI.MakeCheck(bdgSet, "sub_bdg_revive", Config.bandageFastRevive, function(v) Config.bandageFastRevive = v Extras.applyBandageRevive() end))
+	bindControl("instantBandage", UI.MakeCheck(gGame, "opt_instbandage", false, function(v) Extras.setInstantBandage(v) end))
 
 	bindControl("infInventory", UI.MakeCheck(gGame, "opt_infinv", false, function(v) Extras.setInfInventory(v) end))
 
@@ -7275,7 +7178,7 @@ do
 	swStatus.TextSize = 11
 	swStatus.TextXAlignment = Enum.TextXAlignment.Left
 	swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-	swStatus.Text = "[v31] Press SCAN NOW or START LIVE before fight/zoom."
+	swStatus.Text = "[v33] Press SCAN NOW or START LIVE before fight/zoom."
 	swStatus.ZIndex = 131
 	swStatus.Parent = scanWin
 
@@ -7348,7 +7251,7 @@ do
 	end
 
 	local function runEmbeddedScan()
-		scanLog("=== [THE HELL ON EARTH v31] ===")
+		scanLog("=== [THE HELL ON EARTH v33] ===")
 		scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 		pcall(function()
 			local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -8356,7 +8259,7 @@ do
 				local okR, raw = pcall(readfile, path)
 				if okR and raw then
 					applyLoadedConfig(raw, true, auto)
-					print("[CS GUI v31] Auto-loaded config:", auto)
+					print("[CS GUI v33] Auto-loaded config:", auto)
 				end
 			end
 		end
@@ -8449,14 +8352,14 @@ do
 
 	local function refreshGuideView()
 		local topic = GuideTopics[selectedTopicIdx] or GuideTopics[1]
-		guideTitleLbl.Text = topic.title[CurrentLang] or topic.title.ru
-		guideBodyLbl.Text = topic.body[CurrentLang] or topic.body.ru
+		guideTitleLbl.Text = topic.title[CurrentLang] or topic.title.en or topic.title.ru
+		guideBodyLbl.Text = topic.body[CurrentLang] or topic.body.en or topic.body.ru
 
 		for i, info in ipairs(topicBtns) do
 			local active = (i == selectedTopicIdx)
 			info.btn.BackgroundColor3 = active and Color3.fromRGB(34, 34, 40) or Theme.Child
 			info.lbl.TextColor3 = active and Theme.White or Theme.Dim
-			info.lbl.Text = GuideTopics[i].title[CurrentLang] or GuideTopics[i].title.ru
+			info.lbl.Text = GuideTopics[i].title[CurrentLang] or GuideTopics[i].title.en or GuideTopics[i].title.ru
 			info.stroke.Color = active and Color3.fromRGB(80, 80, 95) or Color3.fromRGB(30, 30, 30)
 		end
 	end
@@ -8912,4 +8815,4 @@ _G.__CsGuiCleanup = function()
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 end
 
-print("[CS GUI v31] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[CS GUI v33] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
