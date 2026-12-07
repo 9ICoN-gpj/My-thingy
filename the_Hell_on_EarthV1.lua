@@ -4398,110 +4398,7 @@ local Extras = (function()
 		end
 	end
 
-	-- === 3) ALLOW ITEM DUPLICATES (СНИМАЕТ КЛИЕНТСКИЙ ЗАПРЕТ НА ОДИНАКОВЫЕ ПРЕДМЕТЫ В РАМКАХ ТВОИХ СЛОТОВ) ===
-	local invModOrig = {}
-	local invHooked = false
-	local disabledInvFullConns = {}
-
-	local function boostCapTable(res)
-		if type(res) == "number" then return 99 end
-		if type(res) ~= "table" then return res end
-		local copy = {}
-		for k, v in pairs(res) do
-			local lk = string.lower(tostring(k))
-			if type(v) == "number" and (lk:find("max", 1, true) or lk:find("cap", 1, true) or lk:find("slot", 1, true) or lk:find("limit", 1, true) or lk:find("total", 1, true)) then
-				copy[k] = 99
-			elseif type(v) == "boolean" and (lk:find("full", 1, true) or lk:find("lock", 1, true) or lk:find("dup", 1, true)) then
-				copy[k] = false
-			else
-				copy[k] = v
-			end
-		end
-		return copy
-	end
-
-	local function hookInventoryModulesOnce()
-		if invHooked then return end
-		invHooked = true
-		pcall(function()
-			local mods = ReplicatedStorage:FindFirstChild("Modules")
-			if not mods then return end
-
-			local capMs = mods:FindFirstChild("InventoryCapacity")
-			if capMs and capMs:IsA("ModuleScript") then
-				local okR, tbl = pcall(require, capMs)
-				if okR and type(tbl) == "table" then
-					invModOrig[tbl] = {}
-					for k, v in pairs(tbl) do
-						if type(v) == "function" then
-							invModOrig[tbl][k] = v
-							tbl[k] = function(...)
-								if Config.infInventory and not State.unloaded then
-									local okC, r1, r2, r3 = pcall(v, ...)
-									if okC then
-										return boostCapTable(r1), r2, r3
-									end
-									return 99
-								end
-								return v(...)
-							end
-						end
-					end
-				end
-			end
-
-			local notMs = mods:FindFirstChild("InventoryNotice")
-			if notMs and notMs:IsA("ModuleScript") then
-				local okR, tbl = pcall(require, notMs)
-				if okR and type(tbl) == "table" then
-					invModOrig[tbl] = {}
-					for k, fn in pairs(tbl) do
-						if type(fn) == "function" then
-							invModOrig[tbl][k] = fn
-							tbl[k] = function(...)
-								if Config.infInventory and not State.unloaded then return end
-								return fn(...)
-							end
-						end
-					end
-				end
-			end
-		end)
-	end
-
-	local function restoreInventoryModules()
-		for tbl, origs in pairs(invModOrig) do
-			for k, origV in pairs(origs) do
-				pcall(function() tbl[k] = origV end)
-			end
-		end
-		table.clear(invModOrig)
-		invHooked = false
-	end
-
-	local function toggleInvFullRemotes(disable)
-		if not getconnections then return end
-		if disable then
-			local remotes = ReplicatedStorage:FindFirstChild("Remotes")
-			local rem = remotes and remotes:FindFirstChild("InventoryFull")
-			if rem and rem:IsA("RemoteEvent") then
-				pcall(function()
-					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
-						if conn and conn.Enabled and conn.Disable then
-							pcall(function() conn:Disable() end)
-							table.insert(disabledInvFullConns, conn)
-						end
-					end
-				end)
-			end
-		else
-			for _, conn in ipairs(disabledInvFullConns) do
-				pcall(function() if conn and conn.Enable then conn:Enable() end end)
-			end
-			table.clear(disabledInvFullConns)
-		end
-	end
-
+	-- === 3) ALLOW ITEM DUPLICATES (СНИМАЕТ ЗАМОК НА ДУБЛИКАТЫ БЕЗ ПОДМЕНЫ РЕАЛЬНОГО ЛИМИТА СЛОТОВ 3/5 ИЛИ 4/6) ===
 	local function tryForcePickupNearestLockedPrompt()
 		local pPos = getPlayerPos()
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -4520,7 +4417,7 @@ local Extras = (function()
 							or (ad.Parent and ad.Parent:FindFirstChild("PromptEvent", true))
 						if rem and rem:IsA("RemoteEvent") then
 							local lockedUI = bb:FindFirstChild("Locked", true)
-							if lockedUI and lockedUI:IsA("GuiObject") and lockedUI.Visible then
+							if (lockedUI and lockedUI:IsA("GuiObject") and lockedUI.Visible) or bb:GetAttribute("CsDupUnlocked") == true then
 								bestDist = d
 								bestRem = rem
 							end
@@ -4564,14 +4461,9 @@ local Extras = (function()
 
 	local function setInfInventory(enabled)
 		Config.infInventory = enabled == true
-		toggleInvFullRemotes(false)
-		if Config.infInventory then
-			hookInventoryModulesOnce()
-			toggleInvFullRemotes(true)
-		end
 	end
 
-	-- Снимаем визуальный замок .Locked с промптов дубликатов, пока включён обход
+	-- Снимаем визуальный замок .Locked с промптов дубликатов, не трогая InventoryCapacity (реальные 3/5 или 4/6 слотов сохраняются)
 	task.spawn(function()
 		while not State.unloaded do
 			task.wait(0.35)
@@ -4583,6 +4475,7 @@ local Extras = (function()
 						if bb:IsA("BillboardGui") then
 							local lk = bb:FindFirstChild("Locked", true)
 							if lk and lk:IsA("GuiObject") and lk.Visible then
+								bb:SetAttribute("CsDupUnlocked", true)
 								lk.Visible = false
 							end
 						end
@@ -4904,7 +4797,6 @@ local Extras = (function()
 			setInstantBandage(false)
 			restoreToolAnimCompletion()
 			setInfInventory(false)
-			restoreInventoryModules()
 		end,
 	}
 end)()
@@ -6139,7 +6031,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Public v1.2] Press SCAN NOW or START LIVE before fight/zoom."
+swStatus.Text = "[Public v1.3] Press SCAN NOW or START LIVE before fight/zoom."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -6219,7 +6111,7 @@ local function scanSetCompact(c)
 end
 
 local function runEmbeddedScan()
-	scanLog("=== [THE HELL ON EARTH Public v1.2 | WindUI] ===")
+	scanLog("=== [THE HELL ON EARTH Public v1.3 | WindUI] ===")
 	scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 	pcall(function()
 		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -7382,7 +7274,7 @@ rebuildWindUI = function(silent)
 
 	pcall(function()
 		Window:Tag({
-			Title = "v1.2 Public",
+			Title = "v1.3 Public",
 			Color = Color3.fromHex("#30ff6a"),
 		})
 	end)
@@ -8208,4 +8100,4 @@ do
 	rebuildWindUI(false)
 end
 
-print("[The Hell On Earth Public v1.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[The Hell On Earth Public v1.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
