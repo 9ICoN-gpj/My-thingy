@@ -275,13 +275,13 @@ local LangData = {
 
 		cred_for = "Разработан для",
 		cred_by = "Разработали",
-		cred_l1 = "Данный скрипт разработан мощной командой из двух человек — @buaag и 9icon.",
+		cred_l1 = "Данный скрипт разработан мощной командой из двух человек — dirol014 и 9icon.",
 		cred_l2 = "В проект вложены время, старания и немного нервных клеток.",
 		cred_l3 = "А в качестве оплаты мы всегда рады вашим комплиментам и отзывам о том, какие же мы молодцы!",
 		cred_contact_hint = "Оставить комплимент / связь",
 		cred_copied = "✓ Скопировано: ",
 		cred_l4 = "❤️ Отдельная благодарность семпайчику (9icon) за доверие!",
-		cred_l5 = "❤️ Отдельная благодарность оппайчику (@buaag) за время и старания!",
+		cred_l5 = "❤️ Отдельная благодарность оппайчику (dirol014) за время и старания!",
 	},
 
 	en = {
@@ -466,13 +466,13 @@ local LangData = {
 
 		cred_for = "Developed for",
 		cred_by = "Developed by",
-		cred_l1 = "This script was built by a mighty team of two — @buaag and 9icon.",
+		cred_l1 = "This script was built by a mighty team of two — dirol014 and 9icon.",
 		cred_l2 = "Time, effort, and a few brain cells went into this project.",
 		cred_l3 = "As payment, we are always happy to receive your compliments and feedback on how great we did!",
 		cred_contact_hint = "Leave a compliment / contact",
 		cred_copied = "✓ Copied: ",
 		cred_l4 = "❤️ Special thanks to senpai (9icon) for the trust!",
-		cred_l5 = "❤️ Special thanks to oppai-chik (@buaag) for the time and effort!",
+		cred_l5 = "❤️ Special thanks to oppai-chik (dirol014) for the time and effort!",
 	},
 
 	uk = {
@@ -657,13 +657,13 @@ local LangData = {
 
 		cred_for = "Розроблено для",
 		cred_by = "Розробили",
-		cred_l1 = "Цей скрипт розроблено потужною командою з двох людей — @buaag та 9icon.",
+		cred_l1 = "Цей скрипт розроблено потужною командою з двох людей — dirol014 та 9icon.",
 		cred_l2 = "У проєкт вкладені час, старання та трохи нервових клітин.",
 		cred_l3 = "А як оплату ми завжди раді вашим компліментам та відгукам про те, які ж ми молодці!",
 		cred_contact_hint = "Залишити комплімент / зв'язок",
 		cred_copied = "✓ Скопійовано: ",
 		cred_l4 = "❤️ Окрема подяка семпайчику (9icon) за довіру!",
-		cred_l5 = "❤️ Окрема подяка оппайчику (@buaag) за час і старання!",
+		cred_l5 = "❤️ Окрема подяка оппайчику (dirol014) за час і старання!",
 	},
 }
 
@@ -7237,7 +7237,7 @@ rebuildWindUI = function(silent)
 	local Window = WindUI:CreateWindow({
 		Title = "The Hell On Earth",
 		Icon = "flame",
-		Author = "9icon & @buaag",
+		Author = "9icon & dirol014",
 		Folder = PUBLIC_DIR,
 		Size = UDim2.fromOffset(600, 440),
 		Transparent = true,
@@ -8010,7 +8010,7 @@ rebuildWindUI = function(silent)
 	local tabCredits = Window:Tab({ Title = T("tab_credits"), Icon = "heart" })
 	do
 		tabCredits:Paragraph({
-			Title = T("cred_by") .. ": 9icon & @buaag",
+			Title = T("cred_by") .. ": 9icon & dirol014",
 			Desc = table.concat({
 				T("cred_l1"),
 				T("cred_l2"),
