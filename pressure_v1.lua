@@ -160,7 +160,6 @@ local LangData = {
 
 		opt_inst_med_syr = "Мгновенные Медкиты и Шприцы",
 		opt_painless_syr = "Безболезненный Шприц (без урона 1–6 HP)",
-		opt_inf_inv = "Снятие лимита стопок (Эксперимент)",
 		opt_give_item = "Выдать / Подобрать предмет с карты",
 		opt_give_btn = "Получить выбранный предмет",
 
@@ -239,7 +238,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v2.1 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.2 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -322,7 +321,6 @@ local LangData = {
 
 		opt_inst_med_syr = "Instant Medkits & Syringes",
 		opt_painless_syr = "Painless Syringe (No 1–6 HP Self-Damage)",
-		opt_inf_inv = "Bypass Stack Limits (Experimental)",
 		opt_give_item = "Grab / Pull Item From Map",
 		opt_give_btn = "Get Selected Item",
 
@@ -401,7 +399,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v2.1 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.2 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -484,7 +482,6 @@ local LangData = {
 
 		opt_inst_med_syr = "Миттєві Медкіти та Шприци",
 		opt_painless_syr = "Безболісний Шприц (без шкоди 1–6 HP)",
-		opt_inf_inv = "Зняття ліміту стопок (Експеримент)",
 		opt_give_item = "Видати / Підібрати предмет з мапи",
 		opt_give_btn = "Отримати обраний предмет",
 
@@ -563,7 +560,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v2.1 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.2 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -654,7 +651,6 @@ local Config = {
 
 	instantMedSyringe = false,
 	painlessSyringe = true,
-	infInventory = false,
 	selectedGiveItem = "Medkit",
 
 	instantPrompts = false,
@@ -709,6 +705,8 @@ local State = {
 	espEntries = {},
 	modifiedPrompts = {},
 	interactedCooldown = setmetatable({}, { __mode = "k" }),
+	lockCooldown = setmetatable({}, { __mode = "k" }),
+	lastToyRemoteAt = 0,
 	knownMonsters = {},
 	activeRushers = {},
 	activeA200 = {},
@@ -964,7 +962,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v2.1] Press START LIVE to record actions/prompts/sounds."
+swStatus.Text = "[Hadal Pressure v2.2] Press START LIVE to record actions/prompts/sounds."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -993,7 +991,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v2.1] Click START LIVE before playing, then COPY LOG."
+swBox.Text = "[Hadal Pressure v2.2] Click START LIVE before playing, then COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1034,7 +1032,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v2.1 DIAGNOSTIC ===",
+		"=== HADAL PRESSURE v2.2 DIAGNOSTIC ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1744,19 +1742,31 @@ local function isGeneratorUnfixed(inst)
 	return true
 end
 
+local function isGreenColor3(c)
+	return c.G > 0.52 and c.G > (c.R * 1.35) and c.G > (c.B * 1.25)
+end
+
 local function isGreenBossExitDoor(inst)
 	local ov = inst:FindFirstChild("OpenValue")
 	if ov and ov.Value then return false end
+	if inst:GetAttribute("BossExit") == true or inst:GetAttribute("GreenLight") == true or inst:GetAttribute("ExitOpen") == true then
+		return true, getAnyPart(inst)
+	end
 	for _, d in ipairs(inst:GetDescendants()) do
 		if d:IsA("BasePart") then
-			local c = d.Color
-			local isGreenCol = (c.G > 0.65 and c.G > c.R * 1.6 and c.G > c.B * 1.4)
-			if isGreenCol and (d.Material == Enum.Material.Neon or string.lower(d.Name):find("light") or string.lower(d.Name):find("ind")) then
+			local low = string.lower(d.Name)
+			local isGreen = isGreenColor3(d.Color)
+			if not isGreen and d.BrickColor then
+				local bLow = string.lower(d.BrickColor.Name)
+				if bLow:find("green") or bLow:find("lime") or bLow:find("mint") then
+					isGreen = true
+				end
+			end
+			if isGreen and (d.Material == Enum.Material.Neon or low:find("light") or low:find("ind") or low:find("sign") or low:find("lamp") or low:find("exit")) then
 				return true, d
 			end
 		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
-			local c = d.Color
-			if d.Enabled and c.G > 0.65 and c.G > c.R * 1.6 then
+			if d.Enabled and isGreenColor3(d.Color) then
 				return true, d.Parent
 			end
 		end
@@ -1994,6 +2004,27 @@ if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "functi
 				liveLog(string.format("REMOTE_FIRE: %s (%s)", self:GetFullName(), table.concat(parts, ", ")))
 			end
 
+			if typeof(self) == "Instance" then
+				if Config.noImaginary and (self.Name == "FriendInteraction" or string.lower(self.Name):find("imaginary") or string.lower(self.Name):find("friend")) then
+					return nil
+				end
+				if (Config.noTurrets or Config.godMode or Config.enemyImmunity) then
+					if self.Name == "DesiredLocation" and self.Parent and self.Parent.Name == "TurretSpawn" then
+						local a1, a2 = ...
+						if a1 == true and a2 == nil then return nil end
+					elseif self.Name == "RemoteEvent" or self.Name == "TurretRemote" or self.Name == "Shoot" or self.Name == "Fire" then
+						local cur = self.Parent
+						for _ = 1, 4 do
+							if not cur or cur == Workspace then break end
+							local it = GetAttribute(cur, "InteractionType")
+							if it == "Turret" or it == "CustomTurret" or string.lower(cur.Name):find("turret") then
+								return nil
+							end
+							cur = cur.Parent
+						end
+					end
+				end
+			end
 			if Events then
 				local inSyringeWindow = Config.painlessSyringe and (os.clock() < State.painlessUntil)
 				if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("LocalDamage") then
@@ -2012,14 +2043,6 @@ if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "functi
 					if it == "Searchlight" or it == "SearchlightBezier" then
 						local _, spotted = ...
 						if spotted == true then return nil end
-					end
-				end
-				if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and self.Parent then
-					if self.Name == "DesiredLocation" and self.Parent.Name == "TurretSpawn" then
-						local a1, a2 = ...
-						if a1 == true and a2 == nil then return nil end
-					elseif self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Turret" then
-						return nil
 					end
 				end
 				if (Config.godMode or Config.enemyImmunity) and self.Parent then
@@ -2060,6 +2083,9 @@ local function isExtraMutedSoundName(name)
 	local low = string.lower(tostring(name or ""))
 	return low:find("whisper", 1, true) ~= nil
 		or low:find("imaginary", 1, true) ~= nil
+		or low:find("notsoimaginary", 1, true) ~= nil
+		or low:find("friend", 1, true) ~= nil
+		or low:find("scream", 1, true) ~= nil
 		or low:find("pickup", 1, true) ~= nil
 		or low:find("collect", 1, true) ~= nil
 		or low:find("coin", 1, true) ~= nil
@@ -2314,10 +2340,30 @@ local function isMedkitName(nm)
 	return low:find("medkit", 1, true) ~= nil or low:find("bandage", 1, true) ~= nil
 end
 
+local function isToyRemoteName(nm)
+	local low = string.lower(tostring(nm or ""))
+	return low:find("remote", 1, true) ~= nil or low:find("imaginary", 1, true) ~= nil or low:find("friend", 1, true) ~= nil
+end
+
 local function hookConsumableTool(tool)
 	if not (tool and tool:IsA("Tool")) then return end
 	if tool:GetAttribute("CsConsumableHooked") then return end
 	tool:SetAttribute("CsConsumableHooked", true)
+
+	if isToyRemoteName(tool.Name) then
+		addConn(tool.Activated:Connect(function()
+			if State.unloaded then return end
+			local now = os.clock()
+			if Config.noImaginary or (now - State.lastToyRemoteAt) < 2.0 then
+				tool.Enabled = false
+				task.delay(2.0, function()
+					if tool and tool.Parent then tool.Enabled = true end
+				end)
+				return
+			end
+			State.lastToyRemoteAt = now
+		end))
+	end
 
 	addConn(tool.Activated:Connect(function()
 		if State.unloaded then return end
@@ -2553,15 +2599,16 @@ local function tryCollectNearbyLoot(rootPos, range)
 						if pr and pr.Enabled then
 							State.interactedCooldown[inst] = now
 							pr.HoldDuration = 0
+							pr.RequiresLineOfSight = false
+							if pr.MaxActivationDistance < 24 then pr.MaxActivationDistance = 24 end
 							pcall(fireproximityprompt, pr)
 							picked = true
-						else
-							local rem = inst:FindFirstChild("RemoteEvent", true)
-							if rem and rem:IsA("RemoteEvent") then
-								State.interactedCooldown[inst] = now
-								pcall(function() rem:FireServer() end)
-								picked = true
-							end
+						end
+						local rem = inst:FindFirstChild("RemoteEvent", true)
+						if rem and rem:IsA("RemoteEvent") then
+							State.interactedCooldown[inst] = now
+							pcall(function() rem:FireServer() end)
+							picked = true
 						end
 					end
 				end
@@ -2600,6 +2647,47 @@ local function resolveDoorKeypadCode(inst)
 	return nil
 end
 
+local function playerHasAnyUnlockItem(preferInner)
+	local tools = getInventoryToolsAndCount()
+	local hasNormal, hasInner, hasBreacher = false, false, false
+	for _, t in ipairs(tools) do
+		local low = string.lower(t.Name)
+		if low:find("codebreacher", 1, true) or low:find("code breacher", 1, true) then
+			hasBreacher = true
+		elseif low:find("inner", 1, true) or low:find("purple", 1, true) then
+			hasInner = true
+		elseif low:find("keycard", 1, true) or low:find("key card", 1, true) then
+			hasNormal = true
+		end
+	end
+	if preferInner then
+		return hasInner or hasBreacher or hasNormal
+	end
+	return hasNormal or hasInner or hasBreacher
+end
+
+local function triggerSwipePromptSafely(inst, pr)
+	if not (pr and pr.Enabled) then return false end
+	local now = os.clock()
+	local last = State.lockCooldown[inst]
+	if last and (now - last) < 2.45 then return false end
+	State.lockCooldown[inst] = now
+	pr.RequiresLineOfSight = false
+	if pr.MaxActivationDistance < 20 then pr.MaxActivationDistance = 20 end
+	local holdTime = pr.HoldDuration or 0
+	if holdTime > 0.1 and pr.InputHoldBegin and pr.InputHoldEnd then
+		task.spawn(function()
+			pcall(function() pr:InputHoldBegin() end)
+			if fireproximityprompt then pcall(fireproximityprompt, pr) end
+			task.wait(math.min(holdTime + 0.12, 2.35))
+			pcall(function() pr:InputHoldEnd() end)
+		end)
+	else
+		if fireproximityprompt then pcall(fireproximityprompt, pr) end
+	end
+	return true
+end
+
 local function tryOpenDoorInstance(inst, rootPos, maxDist)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
 	local it = inst:GetAttribute("InteractionType")
@@ -2608,20 +2696,21 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 		if ov and ov.Value then return false end
 		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
 			local lockMain = inst.Lock:FindFirstChild("Main") or getAnyPart(inst.Lock)
-			if lockMain and (rootPos - lockMain.Position).Magnitude <= (maxDist or 12) then
+			if lockMain and (rootPos - lockMain.Position).Magnitude <= (maxDist or 13) then
 				local code = resolveDoorKeypadCode(inst)
 				local rf = lockMain:FindFirstChild("RemoteFunction") or inst.Lock:FindFirstChildWhichIsA("RemoteFunction", true)
 				if code and rf then
-					task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
+					local now = os.clock()
+					local last = State.lockCooldown[inst]
+					if not last or (now - last) > 1.2 then
+						State.lockCooldown[inst] = now
+						task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
+					end
 					return true
 				end
 				local pr = lockMain:FindFirstChildOfClass("ProximityPrompt") or inst.Lock:FindFirstChildWhichIsA("ProximityPrompt", true)
-				local pf = localPlayer:FindFirstChild("PlayerFolder")
-				local inv = pf and pf:FindFirstChild("Inventory")
-				if pr and pr.Enabled and inv and (inv:FindFirstChild("NormalKeyCard") or inv:FindFirstChild("CodeBreacher")) and fireproximityprompt then
-					pr.HoldDuration = 0
-					pcall(fireproximityprompt, pr)
-					return true
+				if pr and pr.Enabled and playerHasAnyUnlockItem(false) then
+					return triggerSwipePromptSafely(inst, pr)
 				end
 			end
 		else
@@ -2650,14 +2739,11 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 	elseif it == "InnerLock" then
 		local hl = inst:FindFirstChild("HighLight")
 		local lm = (hl and hl:FindFirstChild("Main")) or getAnyPart(inst)
-		if lm and (rootPos - lm.Position).Magnitude <= (maxDist or 11) then
-			local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
-			local pf = localPlayer:FindFirstChild("PlayerFolder")
-			local inv = pf and pf:FindFirstChild("Inventory")
-			if pr and pr.Enabled and inv and inv:FindFirstChild("InnerKeyCard") and fireproximityprompt then
-				pr.HoldDuration = 0
-				pcall(fireproximityprompt, pr)
-				return true
+		if lm and (rootPos - lm.Position).Magnitude <= (maxDist or 13) then
+			local pr = (hl and hl:FindFirstChild("ProxyPart") and hl.ProxyPart:FindFirstChildOfClass("ProximityPrompt"))
+				or inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if pr and pr.Enabled and playerHasAnyUnlockItem(true) then
+				return triggerSwipePromptSafely(inst, pr)
 			end
 		end
 	end
@@ -2964,8 +3050,8 @@ do
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 		end
 
-		-- Remove Imaginary Friends
-		if Config.noImaginary and (now - lastImmunityTick) >= 0.3 then
+		-- Remove Imaginary Friends (Models, Screams, UI & Remote)
+		if Config.noImaginary and (now - lastImmunityTick) >= 0.25 then
 			if mc and mc.ImaginaryFriend then
 				pcall(function()
 					if mc.ImaginaryFriend.Despawn then mc.ImaginaryFriend.Despawn() end
@@ -2975,14 +3061,31 @@ do
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			if pg then
 				for _, g in ipairs(pg:GetChildren()) do
-					if string.lower(g.Name):find("imaginary") or string.lower(g.Name):find("friend") then
+					local low = string.lower(g.Name)
+					if low:find("imaginary") or low:find("friend") then
 						if g:IsA("ScreenGui") then g.Enabled = false end
 					end
 				end
 			end
-			for _, ch in ipairs(Workspace:GetChildren()) do
-				if ch:IsA("Model") and string.lower(ch.Name):find("imaginary") then
-					pcall(function() ch:Destroy() end)
+			for _, container in ipairs({ Workspace, Workspace:FindFirstChild("GameplayFolder"), Workspace.CurrentCamera }) do
+				if container then
+					for _, ch in ipairs(container:GetChildren()) do
+						local low = string.lower(ch.Name)
+						if (low:find("imaginary") or low:find("notsoimaginary") or low == "friend" or low == "redfriend") and not ch:IsA("Player") then
+							pcall(function() ch:Destroy() end)
+						end
+					end
+				end
+			end
+		end
+
+		-- Disable active Turret attributes & client turret tracking when noTurrets is ON
+		if Config.noTurrets and (now - lastImmunityTick) >= 0.25 then
+			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+				local it = inst:GetAttribute("InteractionType")
+				if it == "Turret" or it == "CustomTurret" then
+					if inst:GetAttribute("Active") then pcall(function() inst:SetAttribute("Active", false) end) end
+					if inst:GetAttribute("Target") ~= nil then pcall(function() inst:SetAttribute("Target", nil) end) end
 				end
 			end
 		end
@@ -3650,7 +3753,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.1 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.2 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -3756,20 +3859,6 @@ rebuildWindUI = function(silent)
 		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = true })
 		secItems:Toggle({ Title = T("opt_inst_med_syr"), Value = Config.instantMedSyringe, Callback = function(v) Config.instantMedSyringe = v end })
 		secItems:Toggle({ Title = T("opt_painless_syr"), Value = Config.painlessSyringe, Callback = function(v) Config.painlessSyringe = v end })
-		secItems:Toggle({
-			Title = T("opt_inf_inv"),
-			Value = Config.infInventory,
-			Callback = function(v)
-				Config.infInventory = v
-				local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
-				if pf and v then
-					local mb = pf:FindFirstChild("MaxBatteries")
-					local mn = pf:FindFirstChild("MaxNeoStyk")
-					if mb then pcall(function() mb.Value = 99 end) end
-					if mn then pcall(function() mn.Value = 99 end) end
-				end
-			end,
-		})
 		secItems:Dropdown({
 			Title = T("opt_give_item"),
 			Values = { "Medkit", "SPRINT", "NeoStyk", "CodeBreacher", "NormalKeyCard", "InnerKeyCard", "Flashlight" },
@@ -4183,4 +4272,4 @@ do
 	rebuildWindUI(false)
 end
 
-print("[Hadal Pressure v2.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
