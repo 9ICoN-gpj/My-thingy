@@ -238,7 +238,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v2.2 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.3 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -399,7 +399,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v2.2 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.3 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -560,7 +560,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v2.2 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.3 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -601,11 +601,11 @@ local GuideTopics = {
 	},
 	{
 		id = "g_scanner",
-		title = { ru = "Как пользоваться LIVE-сканером действий", en = "Using the LIVE Action Scanner", uk = "Як користуватися LIVE-сканером дій" },
+		title = { ru = "Бесконечный LIVE-сканер с авто-вырезкой повторов", en = "Infinite Deduplicated LIVE Scanner", uk = "Нескінченний LIVE-сканер з авто-вирізкою повторів" },
 		body = {
-			ru = "Во вкладке «Настройки → Встроенный LIVE-сканер действий» есть кнопка START LIVE:\n\n1. Нажми START LIVE — окно меню закроется, а сканер свернётся в тонкую полоску сверху экрана.\n2. Сделай нужные действия в игре: присядь и пройдись, открой вентиляцию, поверни газовый кран, выключи турель, подбери лампу / $25 / $50–$500 Research или дойди до нужного момента.\n3. Нажми COPY LOG — запись остановится, весь лог (промпты, ремоуты, звуки, параметры скорости и ошибки консоли) скопируется в буфер обмена и сохранится в workspace/pressure_diag.txt.",
-			en = "In 'Settings → Built-in LIVE Action Scanner', press START LIVE:\n\n1. Press START LIVE — the menu closes and the scanner docks as a compact bar at the top.\n2. Perform the actions in-game: crouch-walk, open vents, turn gas valves, flip turret switches, pick up lamps / $25 / $50–$500 Research.\n3. Click COPY LOG — stops recording, copies all captured prompts, remotes, sounds, speed states, and console errors to your clipboard, and writes workspace/pressure_diag.txt.",
-			uk = "У вкладці «Налаштування → Вбудований LIVE-сканер дій» натисни START LIVE:\n\n1. Натисни START LIVE — меню закриється, а сканер згорнеться в тонку смужку зверху.\n2. Виконай потрібні дії у грі: присядь, відкрий вентиляцію, поверни кран, вимкни турель, підбери лампу / $25 / $50–$500 Research.\n3. Натисни COPY LOG — запис зупиниться, лог скопіюється в буфер обміну та збережеться у workspace/pressure_diag.txt.",
+			ru = "Во вкладке «Настройки → Встроенный LIVE-сканер действий» есть кнопка START LIVE:\n\n1. Нажми START LIVE — меню закроется, сканер свернётся в верхнюю полоску и будет писать лог БЕЗ ЛИМИТА СТРОК на протяжении всего забега.\n2. Все повторяющиеся события (одинаковые ремоуты, звуки, промпты, ошибки) вырезаются автоматически и помечаются счётчиком [xN], поэтому лог остаётся чистым даже за 125 комнат, а файл workspace/pressure_diag.txt авто-сохраняется каждые 15 секунд.\n3. В конце забега нажми COPY LOG — полный лог без обрезки скопируется в буфер обмена и запишется в workspace/pressure_diag.txt.",
+			en = "In 'Settings → Built-in LIVE Action Scanner', press START LIVE:\n\n1. Press START LIVE — the menu closes, the scanner docks at the top, and records with NO LINE LIMIT across the entire run.\n2. Duplicate remotes, sounds, prompts, and errors are automatically deduplicated with a [xN] counter, and workspace/pressure_diag.txt auto-flushes every 15 seconds.\n3. At the end of the run click COPY LOG to copy the entire untrimmed log and save workspace/pressure_diag.txt.",
+			uk = "У вкладці «Налаштування → Вбудований LIVE-сканер дій» натисни START LIVE:\n\n1. Натисни START LIVE — меню закриється, сканер згорнеться у верхню смужку і писатиме лог БЕЗ ЛІМІТУ РЯДКІВ протягом усього забігу.\n2. Усі повторювані події вирізаються автоматично з лічильником [xN], а файл workspace/pressure_diag.txt авто-зберігається кожні 15 секунд.\n3. Наприкінці забігу натисни COPY LOG — повний лог без обрізки скопіюється в буфер обміну та збережеться у workspace/pressure_diag.txt.",
 		},
 	},
 }
@@ -725,7 +725,11 @@ local State = {
 	ldmHidden = {},
 	painlessUntil = 0,
 	errorLog = {},
+	errorCounts = {},
 	liveLogs = {},
+	liveIndexByKey = {},
+	liveCounts = {},
+	liveDupesTotal = 0,
 	liveActive = false,
 	liveConns = {},
 	origLighting = {
@@ -809,16 +813,22 @@ local function getEntityPos(inst)
 	return nil
 end
 
--- === CAPTURE CONSOLE ERRORS AUTOMATICALLY (NO F9 NEEDED!) ===
+-- === CAPTURE CONSOLE ERRORS AUTOMATICALLY (DEDUPLICATED, NO F9 NEEDED!) ===
+local liveLog -- forward declaration
 addConn(LogService.MessageOut:Connect(function(msg, msgType)
 	if State.unloaded then return end
 	if msgType == Enum.MessageType.MessageError or msgType == Enum.MessageType.MessageWarning then
-		if #State.errorLog >= 40 then table.remove(State.errorLog, 1) end
-		local line = string.format("[%.1f][%s] %s", os.clock() % 1000, msgType == Enum.MessageType.MessageError and "ERR" or "WARN", tostring(msg))
-		table.insert(State.errorLog, line)
-		if State.liveActive then
-			if #State.liveLogs >= 500 then table.remove(State.liveLogs, 1) end
-			table.insert(State.liveLogs, line)
+		local kind = msgType == Enum.MessageType.MessageError and "ERR" or "WARN"
+		local rawMsg = tostring(msg)
+		local sig = kind .. ":" .. rawMsg:gsub(":%d+:", ":N:")
+		if not State.errorCounts[sig] then
+			State.errorCounts[sig] = 1
+			table.insert(State.errorLog, string.format("[%.1f][%s] %s", os.clock() % 1000, kind, rawMsg))
+		else
+			State.errorCounts[sig] = State.errorCounts[sig] + 1
+		end
+		if State.liveActive and liveLog then
+			liveLog(string.format("[%s] %s", kind, rawMsg), sig)
 		end
 	end
 end))
@@ -962,7 +972,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v2.2] Press START LIVE to record actions/prompts/sounds."
+swStatus.Text = "[Hadal Pressure v2.3] Press START LIVE to record actions/prompts/sounds."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -991,7 +1001,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v2.2] Click START LIVE before playing, then COPY LOG."
+swBox.Text = "[Hadal Pressure v2.3] Click START LIVE before playing, then COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1018,9 +1028,23 @@ local function fmtInstAttrs(inst)
 	return #parts > 0 and (" {" .. table.concat(parts, ", ") .. "}") or ""
 end
 
-local function liveLog(msg)
-	if #State.liveLogs >= 600 then table.remove(State.liveLogs, 1) end
-	table.insert(State.liveLogs, string.format("[%.1f] %s", os.clock() % 1000, tostring(msg)))
+liveLog = function(msg, customSig)
+	local text = tostring(msg)
+	local sig = customSig or text:gsub("%d+%.?%d*", "N")
+	local existingIdx = State.liveIndexByKey[sig]
+	if existingIdx then
+		State.liveCounts[sig] = (State.liveCounts[sig] or 1) + 1
+		State.liveDupesTotal = State.liveDupesTotal + 1
+		return
+	end
+	local entry = {
+		t = string.format("%.1f", os.clock() % 10000),
+		text = text,
+		sig = sig,
+	}
+	table.insert(State.liveLogs, entry)
+	State.liveIndexByKey[sig] = #State.liveLogs
+	State.liveCounts[sig] = 1
 end
 
 local function stopLiveScanner()
@@ -1032,7 +1056,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v2.2 DIAGNOSTIC ===",
+		"=== HADAL PRESSURE v2.3 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1064,32 +1088,42 @@ local function buildSnapshotLines()
 		table.insert(out, string.format("DoorsOpened=%s | Health=%s | Inv(%d)=[%s]",
 			tostring(doors and doors.Value), tostring(hp and hp.Value), #invNames, table.concat(invNames, ", ")))
 	end
-	-- Sample Interact types in current rooms
 	local seenTypes = {}
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		local it = tostring(inst:GetAttribute("InteractionType") or "nil")
-		local key = it .. ":" .. inst.Name
+		local key = it .. ":" .. inst.Name .. fmtInstAttrs(inst)
 		if not seenTypes[key] then
 			seenTypes[key] = true
 			table.insert(out, "  InteractSample: " .. inst:GetFullName() .. fmtInstAttrs(inst))
 		end
 	end
 	if #State.errorLog > 0 then
-		table.insert(out, "\n[Console Warnings/Errors (" .. #State.errorLog .. ")]")
+		table.insert(out, "\n[Console Warnings/Errors (" .. #State.errorLog .. " unique)]")
 		for _, line in ipairs(State.errorLog) do table.insert(out, "  " .. line) end
 	end
 	return out
 end
 
-local function runPressureScan()
+local function buildFullDiagnosticText()
 	local lines = buildSnapshotLines()
 	if #State.liveLogs > 0 then
-		table.insert(lines, "\n=== LIVE ACTION RECORDING (" .. #State.liveLogs .. " events) ===")
-		for _, l in ipairs(State.liveLogs) do table.insert(lines, l) end
+		table.insert(lines, string.format("\n=== LIVE RECORDING (%d unique | %d dupes removed) ===", #State.liveLogs, State.liveDupesTotal))
+		for _, entry in ipairs(State.liveLogs) do
+			local cnt = State.liveCounts[entry.sig] or 1
+			if cnt > 1 then
+				table.insert(lines, string.format("[%s] %s [x%d]", entry.t, entry.text, cnt))
+			else
+				table.insert(lines, string.format("[%s] %s", entry.t, entry.text))
+			end
+		end
 	end
-	local full = table.concat(lines, "\n")
-	swBox.Text = #full > 14000 and ("...(top trimmed, full in clipboard/file)...\n" .. string.sub(full, -13500)) or full
-	swStatus.Text = "Scan ready! Lines: " .. tostring(#lines) .. " (press COPY LOG)"
+	return table.concat(lines, "\n"), #lines
+end
+
+local function runPressureScan()
+	local full, lineCount = buildFullDiagnosticText()
+	swBox.Text = #full > 12000 and ("...(preview shows tail; full " .. lineCount .. " lines in clipboard & pressure_diag.txt)...\n" .. string.sub(full, -11500)) or full
+	swStatus.Text = string.format("Ready: %d unique (%d dupes cut) -> COPY LOG", #State.liveLogs, State.liveDupesTotal)
 	return full
 end
 
@@ -1155,12 +1189,15 @@ end
 local function startLiveScanner()
 	stopLiveScanner()
 	table.clear(State.liveLogs)
+	table.clear(State.liveIndexByKey)
+	table.clear(State.liveCounts)
+	State.liveDupesTotal = 0
 	State.liveActive = true
 	setScannerCompact(true)
 	setMenuOpen(false)
-	swStatus.Text = "LIVE RECORDING! Do actions (crouch, vents, valves, loot), then COPY LOG."
+	swStatus.Text = "LIVE ON (Infinite + Auto-Dedup) | 0 events"
 
-	-- 1. Record every ProximityPrompt triggered or held
+	-- 1. Record every ProximityPrompt triggered or held (deduplicated by target signature)
 	table.insert(State.liveConns, ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 		if not State.liveActive or plr ~= localPlayer then return end
 		local parent = prompt.Parent
@@ -1176,29 +1213,36 @@ local function startLiveScanner()
 				end
 			end
 		end
+		local tName = target and target.Name or "?"
+		local tAttrs = fmtInstAttrs(target)
+		local sig = string.format("PTRIG|%s|%s|%s|%s", tostring(prompt.ActionText), tostring(prompt.ObjectText), tName, tAttrs)
 		liveLog(string.format("PROMPT_TRIG: %s | Act='%s' Obj='%s' | Target=%s%s | Children=[%s]",
 			prompt:GetFullName(), tostring(prompt.ActionText), tostring(prompt.ObjectText),
-			target and target.Name or "?", fmtInstAttrs(target), table.concat(childrenInfo, ", ")))
+			tName, tAttrs, table.concat(childrenInfo, ", ")), sig)
 	end))
 
 	table.insert(State.liveConns, ProximityPromptService.PromptButtonHoldBegan:Connect(function(prompt, plr)
 		if not State.liveActive or plr ~= localPlayer then return end
 		local target = prompt.Parent and (prompt.Parent:FindFirstAncestorOfClass("Model") or prompt.Parent)
+		local tName = target and target.Name or "?"
+		local tAttrs = fmtInstAttrs(target)
+		local sig = string.format("PHOLD|%.1f|%s|%s|%s", prompt.HoldDuration, tostring(prompt.ActionText), tName, tAttrs)
 		liveLog(string.format("PROMPT_HOLD(%.1fs): %s | Target=%s%s",
-			prompt.HoldDuration, prompt:GetFullName(), target and target.Name or "?", fmtInstAttrs(target)))
+			prompt.HoldDuration, prompt:GetFullName(), tName, tAttrs), sig)
 	end))
 
-	-- 2. Record sounds played (excluding footsteps)
+	-- 2. Record sounds played (deduplicated by SoundName + SoundId)
 	local function watchLiveSound(snd)
 		if not (snd and snd:IsA("Sound")) then return end
 		local low = string.lower(snd.Name)
 		if low:find("foot") or low:find("step") or low:find("rain") or low:find("ambien") then return end
+		local sig = "SND|" .. snd.Name .. "|" .. tostring(snd.SoundId)
 		if snd.IsPlaying then
-			liveLog(string.format("SOUND: %s | id=%s vol=%.2f", snd:GetFullName(), tostring(snd.SoundId), snd.Volume))
+			liveLog(string.format("SOUND: %s | id=%s vol=%.2f", snd:GetFullName(), tostring(snd.SoundId), snd.Volume), sig)
 		end
 		table.insert(State.liveConns, snd.Played:Connect(function()
 			if State.liveActive then
-				liveLog(string.format("SOUND: %s | id=%s vol=%.2f", snd:GetFullName(), tostring(snd.SoundId), snd.Volume))
+				liveLog(string.format("SOUND: %s | id=%s vol=%.2f", snd:GetFullName(), tostring(snd.SoundId), snd.Volume), sig)
 			end
 		end))
 	end
@@ -1210,15 +1254,17 @@ local function startLiveScanner()
 		end
 	end
 
-	-- 3. Record Crouch & WalkSpeed changes
+	-- 3. Record Crouch & WalkSpeed states
 	local crouchVal = localPlayer and localPlayer:FindFirstChild("Crouching")
 	if crouchVal and crouchVal:IsA("BoolValue") then
 		table.insert(State.liveConns, crouchVal:GetPropertyChangedSignal("Value"):Connect(function()
 			if State.liveActive then
 				local _, _, hum = getRoot()
 				local mc = resolveMainClient()
-				liveLog(string.format("CROUCH=%s | HumWS=%s | CamModWS=%s",
-					tostring(crouchVal.Value), tostring(hum and hum.WalkSpeed), tostring(mc and mc.CameraModule and mc.CameraModule.WalkSpeed)))
+				local ws = hum and math.floor(hum.WalkSpeed * 10 + 0.5) / 10 or -1
+				local cmWs = mc and mc.CameraModule and mc.CameraModule.WalkSpeed or -1
+				local sig = string.format("CROUCH|%s|%.1f|%s", tostring(crouchVal.Value), ws, tostring(cmWs))
+				liveLog(string.format("CROUCH=%s | HumWS=%.1f | CamModWS=%s", tostring(crouchVal.Value), ws, tostring(cmWs)), sig)
 			end
 		end))
 	end
@@ -1227,22 +1273,60 @@ local function startLiveScanner()
 		table.insert(State.liveConns, humNow:GetPropertyChangedSignal("WalkSpeed"):Connect(function()
 			if State.liveActive then
 				local cObj = localPlayer and localPlayer:FindFirstChild("Crouching")
-				liveLog(string.format("HUM_WS=%.2f (Crouching=%s)", humNow.WalkSpeed, tostring(cObj and cObj.Value)))
+				local ws = math.floor(humNow.WalkSpeed * 10 + 0.5) / 10
+				local sig = string.format("HUMWS|%.1f|%s", ws, tostring(cObj and cObj.Value))
+				liveLog(string.format("HUM_WS=%.1f (Crouching=%s)", ws, tostring(cObj and cObj.Value)), sig)
 			end
 		end))
 	end
 
-	-- 4. Record new Interact tags & Monster spawns
+	-- 4. Record new Interact objects, Room spawns, and Monster spawns (deduplicated by type + name + attributes)
 	table.insert(State.liveConns, CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(inst)
 		if State.liveActive then
-			liveLog("NEW_INTERACT: " .. inst:GetFullName() .. fmtInstAttrs(inst))
+			local at = fmtInstAttrs(inst)
+			local sig = "INT|" .. inst.Name .. "|" .. at
+			liveLog("NEW_INTERACT: " .. inst:GetFullName() .. at, sig)
 		end
 	end))
 	table.insert(State.liveConns, Workspace.ChildAdded:Connect(function(ch)
 		if State.liveActive and not IGNORE_WS[ch.Name] then
-			liveLog("WS_SPAWN: " .. ch.Name .. " [" .. ch.ClassName .. "]" .. fmtInstAttrs(ch))
+			local at = fmtInstAttrs(ch)
+			local sig = "WSSPAWN|" .. ch.ClassName .. "|" .. ch.Name .. "|" .. at
+			liveLog("WS_SPAWN: " .. ch.Name .. " [" .. ch.ClassName .. "]" .. at, sig)
 		end
 	end))
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local roomsFolder = gf and gf:FindFirstChild("Rooms")
+	if roomsFolder then
+		table.insert(State.liveConns, roomsFolder.ChildAdded:Connect(function(rm)
+			if State.liveActive then
+				local at = fmtInstAttrs(rm)
+				liveLog("ROOM_ADDED: " .. rm.Name .. at, "ROOM|" .. rm.Name .. "|" .. at)
+			end
+		end))
+	end
+	if localPlayer then
+		table.insert(State.liveConns, localPlayer.AttributeChanged:Connect(function(attrName)
+			if State.liveActive then
+				local val = tostring(localPlayer:GetAttribute(attrName))
+				liveLog(string.format("LP_ATTR: %s=%s", attrName, val), "LPATTR|" .. attrName .. "|" .. val)
+			end
+		end))
+	end
+
+	-- 5. Background status updater + auto-save to pressure_diag.txt every 15s
+	task.spawn(function()
+		local lastFlush = os.clock()
+		while State.liveActive and not State.unloaded do
+			swStatus.Text = string.format("LIVE ON | Unique: %d (Dupes cut: %d) | COPY LOG", #State.liveLogs, State.liveDupesTotal)
+			if writefile and (os.clock() - lastFlush) >= 15 then
+				lastFlush = os.clock()
+				local full = buildFullDiagnosticText()
+				pcall(writefile, "pressure_diag.txt", full)
+			end
+			task.wait(0.6)
+		end
+	end)
 end
 
 addConn(swBtnLive.MouseButton1Click:Connect(function() startLiveScanner() end))
@@ -2001,7 +2085,9 @@ if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "functi
 				for idx = 1, math.min(#args, 4) do
 					table.insert(parts, tostring(args[idx]))
 				end
-				liveLog(string.format("REMOTE_FIRE: %s (%s)", self:GetFullName(), table.concat(parts, ", ")))
+				local argStr = table.concat(parts, ", ")
+				local pName = self.Parent and self.Parent.Name or "?"
+				liveLog(string.format("REMOTE_FIRE: %s (%s)", self:GetFullName(), argStr), "RFIRE|" .. pName .. "." .. self.Name .. "|" .. argStr)
 			end
 
 			if typeof(self) == "Instance" then
@@ -2065,7 +2151,9 @@ if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "functi
 					for idx = 1, math.min(#args, 4) do
 						table.insert(parts, tostring(args[idx]))
 					end
-					liveLog(string.format("REMOTE_INVOKE: %s (%s)", self:GetFullName(), table.concat(parts, ", ")))
+					local argStr = table.concat(parts, ", ")
+					local pName = self.Parent and self.Parent.Name or "?"
+					liveLog(string.format("REMOTE_INVOKE: %s (%s)", self:GetFullName(), argStr), "RINV|" .. pName .. "." .. self.Name .. "|" .. argStr)
 				end
 			end
 		end
@@ -2412,25 +2500,39 @@ end))
 -- === SMART AUTO-LOOT (STRICT LIGHT FILTER, ONE-SHOT CONTAINERS, 7-SLOT CAP) ===
 local function getInventoryToolsAndCount()
 	local tools = {}
+	local seenNames = {}
+	local slotCount = 0
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 	local inv = pf and pf:FindFirstChild("Inventory")
 	if inv then
 		for _, ch in ipairs(inv:GetChildren()) do
 			table.insert(tools, ch)
+			seenNames[ch.Name] = true
+			slotCount = slotCount + 1
 		end
 	end
-	if #tools == 0 then
-		local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
-		if bp then
-			for _, ch in ipairs(bp:GetChildren()) do
-				if ch:IsA("Tool") then table.insert(tools, ch) end
+	local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+	if bp then
+		for _, ch in ipairs(bp:GetChildren()) do
+			if ch:IsA("Tool") then
+				table.insert(tools, ch)
+				if not seenNames[ch.Name] then
+					seenNames[ch.Name] = true
+					slotCount = slotCount + 1
+				end
 			end
 		end
-		local char = localPlayer and localPlayer.Character
-		local eq = char and char:FindFirstChildOfClass("Tool")
-		if eq then table.insert(tools, eq) end
 	end
-	return tools, #tools
+	local char = localPlayer and localPlayer.Character
+	local eq = char and char:FindFirstChildOfClass("Tool")
+	if eq then
+		table.insert(tools, eq)
+		if not seenNames[eq.Name] then
+			seenNames[eq.Name] = true
+			slotCount = slotCount + 1
+		end
+	end
+	return tools, slotCount
 end
 
 local function isShopItem(inst)
@@ -2511,14 +2613,32 @@ local function shouldAutoCollectInstance(inst)
 		return Config.lootHeals
 	end
 
-	-- 3. Keys / Passwords / CodeBreacher (no duplicates!)
+	-- 3. Keys / Passwords / CodeBreacher (strict duplicate check across Inventory + Backpack + Character)
 	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or combined:find("codebreacher", 1, true) or combined:find("code breacher", 1, true) then
 		if not Config.lootKeys then return false end
-		if it == "PasswordPaper" and localPlayer:GetAttribute("Code") ~= nil then
+		local isInnerPickup = (it == "InnerKeyCard") or combined:find("inner", 1, true) ~= nil or combined:find("purple", 1, true) ~= nil
+		local isBreacherPickup = combined:find("breacher", 1, true) ~= nil
+		local isPassPickup = (it == "PasswordPaper") or combined:find("password", 1, true) ~= nil
+		if isPassPickup and localPlayer:GetAttribute("Code") ~= nil and tostring(localPlayer:GetAttribute("Code")) ~= "" then
 			return false
 		end
 		for _, t in ipairs(tools) do
-			if t.Name == inst.Name or t.Name == dName or (it == "KeyCard" and string.lower(t.Name):find("keycard")) then
+			local tLow = string.lower(tostring(t.Name) .. " " .. tostring(t:GetAttribute("DisplayName") or ""))
+			if t.Name == inst.Name or t.Name == dName then
+				return false
+			end
+			if isInnerPickup and (tLow:find("inner", 1, true) or tLow:find("purple", 1, true)) then
+				return false
+			end
+			if isBreacherPickup and tLow:find("breacher", 1, true) then
+				return false
+			end
+			if isPassPickup and (tLow:find("password", 1, true) or tLow:find("paper", 1, true)) then
+				return false
+			end
+			if (not isInnerPickup and not isBreacherPickup and not isPassPickup)
+				and (tLow:find("keycard", 1, true) or tLow:find("key card", 1, true))
+				and not tLow:find("inner", 1, true) and not tLow:find("purple", 1, true) then
 				return false
 			end
 		end
@@ -2651,12 +2771,12 @@ local function playerHasAnyUnlockItem(preferInner)
 	local tools = getInventoryToolsAndCount()
 	local hasNormal, hasInner, hasBreacher = false, false, false
 	for _, t in ipairs(tools) do
-		local low = string.lower(t.Name)
+		local low = string.lower(tostring(t.Name) .. " " .. tostring(t:GetAttribute("DisplayName") or ""))
 		if low:find("codebreacher", 1, true) or low:find("code breacher", 1, true) then
 			hasBreacher = true
 		elseif low:find("inner", 1, true) or low:find("purple", 1, true) then
 			hasInner = true
-		elseif low:find("keycard", 1, true) or low:find("key card", 1, true) then
+		elseif low:find("keycard", 1, true) or low:find("key card", 1, true) or low:find("card", 1, true) then
 			hasNormal = true
 		end
 	end
@@ -2666,24 +2786,17 @@ local function playerHasAnyUnlockItem(preferInner)
 	return hasNormal or hasInner or hasBreacher
 end
 
-local function triggerSwipePromptSafely(inst, pr)
+local function fireLockInstant(inst, pr)
 	if not (pr and pr.Enabled) then return false end
 	local now = os.clock()
 	local last = State.lockCooldown[inst]
-	if last and (now - last) < 2.45 then return false end
+	if last and (now - last) < 0.3 then return false end
 	State.lockCooldown[inst] = now
+	pr.HoldDuration = 0
 	pr.RequiresLineOfSight = false
 	if pr.MaxActivationDistance < 20 then pr.MaxActivationDistance = 20 end
-	local holdTime = pr.HoldDuration or 0
-	if holdTime > 0.1 and pr.InputHoldBegin and pr.InputHoldEnd then
-		task.spawn(function()
-			pcall(function() pr:InputHoldBegin() end)
-			if fireproximityprompt then pcall(fireproximityprompt, pr) end
-			task.wait(math.min(holdTime + 0.12, 2.35))
-			pcall(function() pr:InputHoldEnd() end)
-		end)
-	else
-		if fireproximityprompt then pcall(fireproximityprompt, pr) end
+	if fireproximityprompt then
+		pcall(fireproximityprompt, pr)
 	end
 	return true
 end
@@ -2702,7 +2815,7 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 				if code and rf then
 					local now = os.clock()
 					local last = State.lockCooldown[inst]
-					if not last or (now - last) > 1.2 then
+					if not last or (now - last) > 0.6 then
 						State.lockCooldown[inst] = now
 						task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
 					end
@@ -2710,7 +2823,7 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 				end
 				local pr = lockMain:FindFirstChildOfClass("ProximityPrompt") or inst.Lock:FindFirstChildWhichIsA("ProximityPrompt", true)
 				if pr and pr.Enabled and playerHasAnyUnlockItem(false) then
-					return triggerSwipePromptSafely(inst, pr)
+					return fireLockInstant(inst, pr)
 				end
 			end
 		else
@@ -2743,7 +2856,7 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 			local pr = (hl and hl:FindFirstChild("ProxyPart") and hl.ProxyPart:FindFirstChildOfClass("ProximityPrompt"))
 				or inst:FindFirstChildWhichIsA("ProximityPrompt", true)
 			if pr and pr.Enabled and playerHasAnyUnlockItem(true) then
-				return triggerSwipePromptSafely(inst, pr)
+				return fireLockInstant(inst, pr)
 			end
 		end
 	end
@@ -3753,7 +3866,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.2 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.3 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4272,4 +4385,4 @@ do
 	rebuildWindUI(false)
 end
 
-print("[Hadal Pressure v2.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
