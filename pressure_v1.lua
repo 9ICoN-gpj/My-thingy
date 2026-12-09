@@ -12,8 +12,10 @@ local CoreGui = game:GetService("CoreGui")
 local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local LocalizationService = game:GetService("LocalizationService")
+local SoundService = game:GetService("SoundService")
+local LogService = game:GetService("LogService")
+local StarterGui = game:GetService("StarterGui")
 
-local _getfenv = getfenv
 local GetAttribute = game.GetAttribute
 local FindFirstChild = game.FindFirstChild
 
@@ -26,7 +28,7 @@ local CONTACT_URL = "https://t.me/mi_sonik"
 local localPlayer = Players.LocalPlayer
 local Events = ReplicatedStorage:FindFirstChild("Events")
 
--- === RESOLVE MAINCLIENT (LOBBY & IN-RUN) ===
+-- === RESOLVE MAINCLIENT ===
 local MainClient = nil
 local function resolveMainClient()
 	if MainClient then return MainClient end
@@ -53,7 +55,19 @@ local function isInRun()
 	return Workspace:FindFirstChild("GameplayFolder") ~= nil or game.PlaceId == 12552538292
 end
 
--- === ЛОКАЛИЗАЦИЯ (RU / EN / UA — АВТООПРЕДЕЛЕНИЕ ПО ROBLOX) ===
+-- === COLOR PALETTE FOR ESP ===
+local EspPalette = {
+	{ Key = "col_red", Col = Color3.fromRGB(255, 65, 65) },
+	{ Key = "col_green", Col = Color3.fromRGB(80, 255, 145) },
+	{ Key = "col_cyan", Col = Color3.fromRGB(70, 225, 255) },
+	{ Key = "col_yellow", Col = Color3.fromRGB(255, 220, 65) },
+	{ Key = "col_orange", Col = Color3.fromRGB(255, 135, 45) },
+	{ Key = "col_pink", Col = Color3.fromRGB(255, 95, 215) },
+	{ Key = "col_purple", Col = Color3.fromRGB(185, 125, 255) },
+	{ Key = "col_white", Col = Color3.fromRGB(245, 245, 250) },
+}
+
+-- === LOCALIZATION (RU / EN / UA) ===
 local function detectInitialLang()
 	if isfile and readfile then
 		local okE, ex = pcall(isfile, LANG_FILE)
@@ -90,69 +104,108 @@ local LangData = {
 		tab_settings = "Настройки",
 		tab_credits = "Авторы",
 
-		sec_esp_main = "Основные настройки ESP",
-		sec_esp_cats = "Категории подсветки",
+		sec_esp_main = "Общие настройки ESP",
+		sec_esp_enemies = "Монстры, Кролики и Выход Босса",
+		sec_esp_objects = "Двери, Генераторы, Ключи и Лут",
 		sec_survival = "Неуязвимость и Иммунитет",
-		sec_evasion = "Уклонение от монстров",
-		sec_doors_loot = "Двери, Коды и Лут",
-		sec_qte = "Авто-решение мини-игр (QTE)",
+		sec_evasion = "Уклонение от монстров и A-200",
+		sec_items_use = "Предметы, Медкиты и Шприцы",
+		sec_autoloot = "Умный авто-сбор и Ящики",
+		sec_doors_qte = "Двери, Переключатели и QTE",
 		sec_speedrun = "4★ / 350%+ Автопрохождение комнат",
-		sec_movement = "Скорость и Ноуклип",
-		sec_world_hud = "Освещение и Радар HUD",
+		sec_movement = "Полёт (Fly), Скорость и Ноуклип",
+		sec_world_ldm = "Освещение, Low Detail и Звуки",
 		sec_appearance = "Внешний вид и язык",
 		sec_configs = "Сетапы (Конфиги)",
-		sec_tools = "Диагностика и выход",
+		sec_tools = "Диагностика, Консоль и Выход",
 
 		opt_esp_master = "Включить ESP",
-		opt_esp_dist = "Показать дистанцию",
+		opt_esp_fade = "Тускнеть вдали",
 		opt_esp_maxdist = "Макс. дальность (1000 = ∞)",
-		opt_esp_monsters = "Монстры и угрозы",
-		opt_esp_keys = "Ключ-карты, Коды и Breacher",
-		opt_esp_traps = "Фейк-двери и Ловушки",
-		opt_esp_lockers = "Безопасные шкафы и Кровати",
-		opt_esp_doors = "Прогресс-двери (Номера комнат)",
-		opt_esp_research = "Валюта (Research $)",
-		opt_esp_items = "Предметы и Батарейки",
-		opt_esp_chams = "Контур (Highlight) на монстров/ключи",
+		sub_dot = "Точка",
+		sub_name = "Название",
+		sub_dist = "Метраж",
+		sub_chams = "Контур (Highlight)",
+		sub_color = "Цвет",
+
+		esp_cat_monsters = "Монстры и Угрозы",
+		esp_cat_bunnies = "Deep Sea Bunnies (Кролики)",
+		esp_cat_bossexit = "Реальный выход Босса (Зелёный свет)",
+		esp_cat_generators = "Генераторы (Непочиненные)",
+		esp_cat_keys = "Ключ-карты, Коды и Breacher",
+		esp_cat_doors = "Прогресс-двери",
+		esp_cat_traps = "Фейк-двери и Ловушки",
+		esp_cat_lockers = "Безопасные шкафы и Кровати",
+		esp_cat_research = "Валюта (Research $)",
+		esp_cat_items = "Предметы и Батарейки",
 
 		opt_godmode = "Режим Бога (God Mode)",
+		opt_antivoid = "Анти-смерть при падении в бездну",
 		opt_autoresist = "Авто-отпор (Призрак / Dozer / Паразиты)",
-		opt_immunity = "Иммунитет к статуям, сквидлам и др.",
+		opt_immunity = "Заморозка Статуй, Сквидлов и Двеллеров",
+		opt_noturrets = "Анти-обнаружение от Турелей",
 		opt_noeyefest = "Анти-Eyefestation (без притягивания)",
-		opt_nosearch = "Анти-Searchlights (невид. для прожекторов)",
+		opt_nosearch = "Анти-Searchlights (стелс от лучей)",
+		opt_noimag = "Удалять Imaginary Friends (экран + звук)",
 		opt_infoxygen = "Бесконечный кислород",
 
-		opt_mon_alert = "Уведомления о спавне монстров",
-		opt_autohide = "Авто-прятаться в шкаф",
-		opt_avoid_sky = "Улетать в сейв-зону (при раше)",
-		opt_trigger_dist = "Дистанция реакции (студы)",
+		opt_mon_alert = "Уведомления о монстрах",
+		opt_autohide = "Авто-шкаф при раше и A-200",
+		opt_a200_dist = "Дистанция шкафа для A-200 (студы)",
+		opt_avoid_sky = "Небесная сейв-зона (от обычных рашеров)",
+		opt_trigger_dist = "Дистанция сейв-зоны (студы)",
 		opt_safe_height = "Высота сейв-зоны",
-		opt_unstuck_btn = "Вернуться в комнату (Unstuck)",
+		opt_unstuck_btn = "Вернуться на пол комнаты (Unstuck)",
+
+		opt_inst_med_syr = "Мгновенные Медкиты и Шприцы",
+		opt_painless_syr = "Безболезненный Шприц (без урона 1–6 HP)",
+		opt_inf_inv = "Снятие лимита стопок (Эксперимент)",
+		opt_give_item = "Выдать / Подобрать предмет с карты",
+		opt_give_btn = "Получить выбранный предмет",
 
 		opt_inst_prompts = "Мгновенное нажатие (Hold = 0)",
-		opt_auto_doors = "Авто-открытие дверей и замков",
-		opt_auto_loot = "Авто-сбор Research, ключей и батареек",
-		opt_loot_range = "Радиус авто-сбора",
+		opt_auto_loot = "Умный авто-сбор (до 7 слотов, без магазина)",
+		opt_loot_crates = "Авто-открытие ящиков и тумбочек",
+		opt_smart_flash = "Умная замена фонарика (только если заряд выше)",
+		opt_loot_research = "Собирать Research ($15 / $25 / $50–$500)",
+		opt_loot_keys = "Собирать ключи и пароли (без дублей)",
+		opt_loot_heals = "Собирать Медкиты, Шприцы и Батарейки",
+		opt_loot_lights = "Собирать Фонарики (выкл. для ачивки без света)",
+		opt_loot_defib = "Собирать Дефибрилляторы (выкл. для соло)",
+
+		opt_auto_doors = "Авто-открытие дверей и кодовых замков",
+		opt_auto_switches = "Авто-нажатие рубильников турелей, вентиляции и кранов",
 		opt_auto_qte = "Авто-решение всех QTE и генераторов",
 
 		opt_auto_rush = "Автопрохождение комнат (4★ / 350%+)",
 		opt_rush_delay = "Задержка между комнатами (сек)",
-		opt_rush_collect = "Подбирать ключи и деньги по пути",
-		opt_rush_safe = "Ждать в сейв-зоне при раше монстра",
+		opt_rush_collect = "Собирать ключи, коды и деньги по пути",
+		opt_rush_safe = "Пережидать раш монстра в сейв-зоне / шкафу",
 
+		opt_fly = "Полёт (Fly — WASD + Space / Ctrl)",
+		opt_fly_key = "Клавиша быстрого полёта",
+		opt_fly_speed = "Скорость полёта",
 		opt_walkspeed = "Ускорение ходьбы",
 		opt_walk_val = "Скорость ходьбы",
+		opt_crouchspeed = "Ускорение в присяде",
+		opt_crouch_val = "Скорость в присяде",
 		opt_swimspeed = "Ускорение плавания",
 		opt_swim_val = "Скорость плавания",
 		opt_noclip = "Ноуклип (сквозь стены)",
 
 		opt_fullbright = "Полная яркость + Без тумана",
-		opt_radar_hud = "HUD Радар (Комната / Монстр / Шкаф)",
+		opt_ldm_master = "Low Detail Mode (Поднять FPS)",
+		opt_ldm_bosses = "Скрывать модели Боссов (Searchlights / Abom.)",
+		opt_ldm_turrets = "Скрывать Турели и лазерные лучи",
+		opt_ldm_fx = "Убрать тени, частицы и лишние эффекты",
+		opt_mute_extra_sfx = "Глушить лишние звуки подбора / шёпот",
+		opt_radar_hud = "HUD Радар (Комната / Угроза / Шкаф)",
 
 		opt_language = "Язык интерфейса",
 		opt_theme = "Тема оформления",
 		opt_menukey = "Клавиша меню",
-		opt_scanner = "Встроенный сканер логов",
+		opt_scanner = "Встроенный сканер (+ авто-ошибки)",
+		opt_devconsole = "Открыть консоль Roblox (без F9)",
 		opt_resetui = "Сбросить позиции окон",
 		opt_unload = "Выгрузить скрипт",
 
@@ -173,22 +226,31 @@ local LangData = {
 		cfg_auto_on = "Автозагрузка: ",
 		cfg_auto_off = "Автозагрузка снята",
 
+		col_red = "Красный",
+		col_green = "Зелёный",
+		col_cyan = "Голубой",
+		col_yellow = "Жёлтый",
+		col_orange = "Оранжевый",
+		col_pink = "Розовый",
+		col_purple = "Фиолетовый",
+		col_white = "Белый",
+
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v1.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.0 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
 		hud_safe = "Чисто",
 		hud_lobby = "ЛОББИ",
 		alert_mon = "ВНИМАНИЕ: МОНСТР!",
-		unstuck_ok = "Возврат на пол комнаты выполнен.",
+		unstuck_ok = "Возврат на безопасный пол выполнен.",
+		void_rescued = "Анти-смерть: возврат из бездны!",
 
-		cred_by = "Разработали",
-		cred_l1 = "Скрипт создан с нуля командой из двух человек — 9icon и dirol014.",
-		cred_l2 = "Сделано с душой для комфортного прохождения и 4★ фарма в Pressure.",
-		cred_l3 = "Будем рады вашим отзывам и баг-репортам!",
-		cred_l4 = "❤️ Спасибо 9icon за идею, тесты и доверие!",
-		cred_l5 = "❤️ Спасибо dirol014 за время и старания!",
+		cred_by = "Разработчик",
+		cred_l1 = "Скрипт создан с нуля разработчиком 9icon.",
+		cred_l2 = "Сделано для комфортного прохождения, анти-смерти и 4★ фарма в Pressure.",
+		cred_l3 = "Буду рад вашим отзывам и баг-репортам в Telegram!",
+		cred_l4 = "Спасибо dirol014 за поддержку и то, что ты рядом!",
 		cred_copy_tg = "Скопировать Telegram (@mi_sonik)",
 		cred_copied = "Скопировано: ",
 	},
@@ -202,69 +264,108 @@ local LangData = {
 		tab_settings = "Settings",
 		tab_credits = "Credits",
 
-		sec_esp_main = "ESP Master Controls",
-		sec_esp_cats = "ESP Categories",
+		sec_esp_main = "Master ESP Controls",
+		sec_esp_enemies = "Monsters, Bunnies & Boss Exit",
+		sec_esp_objects = "Doors, Generators, Keys & Loot",
 		sec_survival = "Survival & Immunities",
-		sec_evasion = "Monster Evasion & Alerts",
-		sec_doors_loot = "Doors, Codes & Loot",
-		sec_qte = "Auto-Solve Minigames (QTE)",
+		sec_evasion = "Monster Evasion & A-200",
+		sec_items_use = "Items, Medkits & Syringes",
+		sec_autoloot = "Smart Auto-Loot & Containers",
+		sec_doors_qte = "Doors, Switches & QTEs",
 		sec_speedrun = "4★ / 350%+ Auto Room Runner",
-		sec_movement = "Speed & NoClip",
-		sec_world_hud = "Lighting & Radar HUD",
+		sec_movement = "Fly, Speed & NoClip",
+		sec_world_ldm = "Lighting, Low Detail & Audio",
 		sec_appearance = "Appearance & Language",
 		sec_configs = "Configs (Setups)",
-		sec_tools = "Diagnostics & Exit",
+		sec_tools = "Diagnostics, Console & Exit",
 
 		opt_esp_master = "Enable ESP",
-		opt_esp_dist = "Show Distance",
+		opt_esp_fade = "Fade When Far",
 		opt_esp_maxdist = "Max Distance (1000 = ∞)",
-		opt_esp_monsters = "Monsters & Entities",
-		opt_esp_keys = "Keycards, Passwords & Breachers",
-		opt_esp_traps = "Fake Doors & Traps",
-		opt_esp_lockers = "Safe Lockers & Beds",
-		opt_esp_doors = "Progression Doors (Room Numbers)",
-		opt_esp_research = "Currency (Research $)",
-		opt_esp_items = "Items & Batteries",
-		opt_esp_chams = "Glow Highlight (Monsters & Keys)",
+		sub_dot = "Dot",
+		sub_name = "Name",
+		sub_dist = "Distance",
+		sub_chams = "Glow (Highlight)",
+		sub_color = "Color",
+
+		esp_cat_monsters = "Monsters & Threats",
+		esp_cat_bunnies = "Deep Sea Bunnies",
+		esp_cat_bossexit = "Boss Real Exit (Green Light)",
+		esp_cat_generators = "Generators (Unrepaired)",
+		esp_cat_keys = "Keycards, Codes & Breachers",
+		esp_cat_doors = "Progression Doors",
+		esp_cat_traps = "Fake Doors & Traps",
+		esp_cat_lockers = "Safe Lockers & Beds",
+		esp_cat_research = "Currency (Research $)",
+		esp_cat_items = "Items & Batteries",
 
 		opt_godmode = "God Mode",
+		opt_antivoid = "Anti-Void / Fall Rescue",
 		opt_autoresist = "Auto Resist (Ghost / Dozer / Parasites)",
 		opt_immunity = "Freeze Statues, Squiddles & Dwellers",
+		opt_noturrets = "Turret Anti-Detection",
 		opt_noeyefest = "No Eyefestation (Block Gaze Pull)",
-		opt_nosearch = "No Searchlights (Stealth)",
+		opt_nosearch = "No Searchlights (Beam Stealth)",
+		opt_noimag = "Remove Imaginary Friends (Visual + Audio)",
 		opt_infoxygen = "Infinite Oxygen",
 
 		opt_mon_alert = "Monster Spawn Alerts",
-		opt_autohide = "Auto Hide in Locker",
-		opt_avoid_sky = "Sky Safe Zone on Rush",
-		opt_trigger_dist = "Trigger Distance (studs)",
+		opt_autohide = "Auto Locker Hide (Rush & A-200)",
+		opt_a200_dist = "A-200 Locker Trigger Distance",
+		opt_avoid_sky = "Sky Safe Zone (Standard Rushers)",
+		opt_trigger_dist = "Safe Zone Trigger Distance",
 		opt_safe_height = "Safe Zone Height",
 		opt_unstuck_btn = "Return to Room Floor (Unstuck)",
 
+		opt_inst_med_syr = "Instant Medkits & Syringes",
+		opt_painless_syr = "Painless Syringe (No 1–6 HP Self-Damage)",
+		opt_inf_inv = "Bypass Stack Limits (Experimental)",
+		opt_give_item = "Grab / Pull Item From Map",
+		opt_give_btn = "Get Selected Item",
+
 		opt_inst_prompts = "Instant Prompts (Hold = 0)",
-		opt_auto_doors = "Auto Open Doors & Locks",
-		opt_auto_loot = "Auto Collect Research, Keys & Batteries",
-		opt_loot_range = "Auto Collect Range",
+		opt_auto_loot = "Smart Auto-Loot (7-Slot Cap, Skip Shop)",
+		opt_loot_crates = "Auto Open Crates & Drawers",
+		opt_smart_flash = "Smart Flashlight Upgrade (Only Higher %)",
+		opt_loot_research = "Collect Research ($15 / $25 / $50–$500)",
+		opt_loot_keys = "Collect Keys & Passwords (No Dupes)",
+		opt_loot_heals = "Collect Medkits, Syringes & Batteries",
+		opt_loot_lights = "Collect Flashlights (Off for Lightless Badge)",
+		opt_loot_defib = "Collect Defibrillators (Off for Solo)",
+
+		opt_auto_doors = "Auto Open Doors & Keypad Locks",
+		opt_auto_switches = "Auto Flip Turret Switches, Vents & Gas Valves",
 		opt_auto_qte = "Auto-Solve All QTEs & Generators",
 
 		opt_auto_rush = "Auto Advance Rooms (4★ / 350%+)",
 		opt_rush_delay = "Delay Between Rooms (sec)",
-		opt_rush_collect = "Grab Keys & Research on the Way",
-		opt_rush_safe = "Wait in Safe Zone During Monster Rush",
+		opt_rush_collect = "Grab Keys, Codes & Research on Way",
+		opt_rush_safe = "Wait Out Monster Rush in Safe Zone / Locker",
 
+		opt_fly = "Fly (WASD + Space / Ctrl)",
+		opt_fly_key = "Quick Fly Toggle Key",
+		opt_fly_speed = "Fly Speed",
 		opt_walkspeed = "WalkSpeed Boost",
 		opt_walk_val = "WalkSpeed",
+		opt_crouchspeed = "Crouch Speed Boost",
+		opt_crouch_val = "Crouch Speed",
 		opt_swimspeed = "Swim Speed Boost",
 		opt_swim_val = "Swim Speed",
 		opt_noclip = "NoClip (Through Walls)",
 
 		opt_fullbright = "Fullbright + No Fog",
+		opt_ldm_master = "Low Detail Mode (FPS Boost)",
+		opt_ldm_bosses = "Hide Boss Models (Searchlights / Abom.)",
+		opt_ldm_turrets = "Hide Turrets & Laser Beams",
+		opt_ldm_fx = "Disable Shadows, Particles & Heavy FX",
+		opt_mute_extra_sfx = "Mute Extra Pickup / Whisper SFX",
 		opt_radar_hud = "HUD Radar (Room / Threat / Locker)",
 
 		opt_language = "Interface Language",
 		opt_theme = "UI Theme",
 		opt_menukey = "Menu Hotkey",
-		opt_scanner = "Built-in Log Scanner",
+		opt_scanner = "Built-in Log Scanner (+ Auto Errors)",
+		opt_devconsole = "Open Roblox DevConsole (No F9 Needed)",
 		opt_resetui = "Reset HUD Positions",
 		opt_unload = "Unload Script",
 
@@ -285,8 +386,17 @@ local LangData = {
 		cfg_auto_on = "Auto-load: ",
 		cfg_auto_off = "Auto-load cleared",
 
+		col_red = "Red",
+		col_green = "Green",
+		col_cyan = "Cyan",
+		col_yellow = "Yellow",
+		col_orange = "Orange",
+		col_pink = "Pink",
+		col_purple = "Purple",
+		col_white = "White",
+
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v1.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.0 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -294,13 +404,13 @@ local LangData = {
 		hud_lobby = "LOBBY",
 		alert_mon = "MONSTER ALERT!",
 		unstuck_ok = "Returned safely to room floor.",
+		void_rescued = "Anti-Void: rescued back to floor!",
 
-		cred_by = "Developed by",
-		cred_l1 = "Built from scratch by a team of two — 9icon & dirol014.",
-		cred_l2 = "Crafted for smooth runs and 4★ modifier farming in Pressure.",
-		cred_l3 = "Feedback and bug reports are always welcome!",
-		cred_l4 = "❤️ Special thanks to 9icon for the vision, testing, and trust!",
-		cred_l5 = "❤️ Special thanks to dirol014 for time and effort!",
+		cred_by = "Developer",
+		cred_l1 = "Built from scratch by 9icon.",
+		cred_l2 = "Designed for smooth runs, anti-void safety, and 4★ farming in Pressure.",
+		cred_l3 = "Feedback and bug reports are always welcome on Telegram!",
+		cred_l4 = "Thanks to dirol014 for the support and being there!",
 		cred_copy_tg = "Copy Telegram (@mi_sonik)",
 		cred_copied = "Copied: ",
 	},
@@ -314,69 +424,108 @@ local LangData = {
 		tab_settings = "Налаштування",
 		tab_credits = "Автори",
 
-		sec_esp_main = "Основні налаштування ESP",
-		sec_esp_cats = "Категорії підсвітки",
+		sec_esp_main = "Загальні налаштування ESP",
+		sec_esp_enemies = "Монстри, Кролики та Вихід Боса",
+		sec_esp_objects = "Двері, Генератори, Ключі та Лут",
 		sec_survival = "Невразливість та Імунітет",
-		sec_evasion = "Ухилення від монстрів",
-		sec_doors_loot = "Двері, Коди та Лут",
-		sec_qte = "Авто-рішення міні-ігор (QTE)",
+		sec_evasion = "Ухилення від монстрів і A-200",
+		sec_items_use = "Предмети, Медкіти та Шприци",
+		sec_autoloot = "Розумний авто-збір і Ящики",
+		sec_doors_qte = "Двері, Перемикачі та QTE",
 		sec_speedrun = "4★ / 350%+ Автопроходження кімнат",
-		sec_movement = "Швидкість і Ноукліп",
-		sec_world_hud = "Освітлення та Радар HUD",
+		sec_movement = "Політ (Fly), Швидкість і Ноукліп",
+		sec_world_ldm = "Освітлення, Low Detail та Звуки",
 		sec_appearance = "Вигляд і мова",
 		sec_configs = "Сетапи (Конфіги)",
-		sec_tools = "Діагностика та вихід",
+		sec_tools = "Діагностика, Консоль і Вихід",
 
 		opt_esp_master = "Увімкнути ESP",
-		opt_esp_dist = "Показати дистанцію",
+		opt_esp_fade = "Тьмяніти вдалині",
 		opt_esp_maxdist = "Макс. дальність (1000 = ∞)",
-		opt_esp_monsters = "Монстри та загрози",
-		opt_esp_keys = "Ключ-карти, Коди та Breacher",
-		opt_esp_traps = "Фейк-двері та Пастки",
-		opt_esp_lockers = "Безпечні шафи та Ліжка",
-		opt_esp_doors = "Прогрес-двері (Номери кімнат)",
-		opt_esp_research = "Валюта (Research $)",
-		opt_esp_items = "Предмети та Батарейки",
-		opt_esp_chams = "Контур (Highlight) на монстрів/ключі",
+		sub_dot = "Крапка",
+		sub_name = "Назва",
+		sub_dist = "Метраж",
+		sub_chams = "Контур (Highlight)",
+		sub_color = "Колір",
+
+		esp_cat_monsters = "Монстри та Загрози",
+		esp_cat_bunnies = "Deep Sea Bunnies (Кролики)",
+		esp_cat_bossexit = "Реальний вихід Боса (Зелене світло)",
+		esp_cat_generators = "Генератори (Неполагоджені)",
+		esp_cat_keys = "Ключ-карти, Коди та Breacher",
+		esp_cat_doors = "Прогрес-двері",
+		esp_cat_traps = "Фейк-двері та Пастки",
+		esp_cat_lockers = "Безпечні шафи та Ліжка",
+		esp_cat_research = "Валюта (Research $)",
+		esp_cat_items = "Предмети та Батарейки",
 
 		opt_godmode = "Режим Бога (God Mode)",
+		opt_antivoid = "Анти-смерть при падінні в безодню",
 		opt_autoresist = "Авто-відсіч (Привид / Dozer / Паразити)",
-		opt_immunity = "Імунітет до статуй, сквідлів та ін.",
+		opt_immunity = "Заморозка Статуй, Сквідлів і Двеллерів",
+		opt_noturrets = "Анти-виявлення від Турелей",
 		opt_noeyefest = "Анти-Eyefestation (без притягування)",
-		opt_nosearch = "Анти-Searchlights (невид. для прожекторів)",
+		opt_nosearch = "Анти-Searchlights (стелс від променів)",
+		opt_noimag = "Видаляти Imaginary Friends (екран + звук)",
 		opt_infoxygen = "Нескінченний кисень",
 
-		opt_mon_alert = "Сповіщення про спавн монстрів",
-		opt_autohide = "Авто-ховатися в шафу",
-		opt_avoid_sky = "Летіти в сейв-зону (при раші)",
-		opt_trigger_dist = "Дистанція реакції (студи)",
+		opt_mon_alert = "Сповіщення про монстрів",
+		opt_autohide = "Авто-шафа при раші та A-200",
+		opt_a200_dist = "Дистанція шафи для A-200 (студи)",
+		opt_avoid_sky = "Небесна сейв-зона (від звичайних рашерів)",
+		opt_trigger_dist = "Дистанція сейв-зони (студи)",
 		opt_safe_height = "Висота сейв-зони",
-		opt_unstuck_btn = "Повернутися в кімнату (Unstuck)",
+		opt_unstuck_btn = "Повернутися на підлогу кімнати (Unstuck)",
+
+		opt_inst_med_syr = "Миттєві Медкіти та Шприци",
+		opt_painless_syr = "Безболісний Шприц (без шкоди 1–6 HP)",
+		opt_inf_inv = "Зняття ліміту стопок (Експеримент)",
+		opt_give_item = "Видати / Підібрати предмет з мапи",
+		opt_give_btn = "Отримати обраний предмет",
 
 		opt_inst_prompts = "Миттєве натискання (Hold = 0)",
-		opt_auto_doors = "Авто-відкриття дверей і замків",
-		opt_auto_loot = "Авто-збір Research, ключів і батарейок",
-		opt_loot_range = "Радіус авто-збору",
+		opt_auto_loot = "Розумний авто-збір (до 7 слотів, без магазину)",
+		opt_loot_crates = "Авто-відкриття ящиків і шухляд",
+		opt_smart_flash = "Розумна заміна ліхтарика (тільки якщо заряд вищий)",
+		opt_loot_research = "Збирати Research ($15 / $25 / $50–$500)",
+		opt_loot_keys = "Збирати ключі та паролі (без дублів)",
+		opt_loot_heals = "Збирати Медкіти, Шприци та Батарейки",
+		opt_loot_lights = "Збирати Ліхтарики (вимк. для ачівки без світла)",
+		opt_loot_defib = "Збирати Дефібрилятори (вимк. для соло)",
+
+		opt_auto_doors = "Авто-відкриття дверей і кодових замків",
+		opt_auto_switches = "Авто-натискання рубильників турелей, вентиляції та кранів",
 		opt_auto_qte = "Авто-рішення всіх QTE і генераторів",
 
 		opt_auto_rush = "Автопроходження кімнат (4★ / 350%+)",
 		opt_rush_delay = "Затримка між кімнатами (сек)",
-		opt_rush_collect = "Підбирати ключі та гроші по дорозі",
-		opt_rush_safe = "Чекати в сейв-зоні під час рашу монстра",
+		opt_rush_collect = "Збирати ключі, коди та гроші по дорозі",
+		opt_rush_safe = "Перечікувати раш монстра в сейв-зоні / шафі",
 
+		opt_fly = "Політ (Fly — WASD + Space / Ctrl)",
+		opt_fly_key = "Клавіша швидкого польоту",
+		opt_fly_speed = "Швидкість польоту",
 		opt_walkspeed = "Прискорення ходьби",
 		opt_walk_val = "Швидкість ходьби",
+		opt_crouchspeed = "Прискорення в присяді",
+		opt_crouch_val = "Швидкість у присяді",
 		opt_swimspeed = "Прискорення плавання",
 		opt_swim_val = "Швидкість плавання",
 		opt_noclip = "Ноукліп (крізь стіни)",
 
 		opt_fullbright = "Повна яскравість + Без туману",
-		opt_radar_hud = "HUD Радар (Кімната / Монстр / Шафа)",
+		opt_ldm_master = "Low Detail Mode (Підняти FPS)",
+		opt_ldm_bosses = "Приховувати моделі Босів (Searchlights / Abom.)",
+		opt_ldm_turrets = "Приховувати Турелі та лазерні промені",
+		opt_ldm_fx = "Прибрати тіні, частинки та зайві ефекти",
+		opt_mute_extra_sfx = "Глушити зайві звуки підбору / шепіт",
+		opt_radar_hud = "HUD Радар (Кімната / Загроза / Шафа)",
 
 		opt_language = "Мова інтерфейсу",
 		opt_theme = "Тема оформлення",
 		opt_menukey = "Клавіша меню",
-		opt_scanner = "Вбудований сканер логів",
+		opt_scanner = "Вбудований сканер (+ авто-помилки)",
+		opt_devconsole = "Відкрити консоль Roblox (без F9)",
 		opt_resetui = "Скинути позиції вікон",
 		opt_unload = "Вивантажити скрипт",
 
@@ -397,22 +546,31 @@ local LangData = {
 		cfg_auto_on = "Автозавантаження: ",
 		cfg_auto_off = "Автозавантаження знято",
 
+		col_red = "Червоний",
+		col_green = "Зелений",
+		col_cyan = "Блакитний",
+		col_yellow = "Жовтий",
+		col_orange = "Помаранчевий",
+		col_pink = "Рожевий",
+		col_purple = "Фіолетовий",
+		col_white = "Білий",
+
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v1.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.0 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
 		hud_safe = "Чисто",
 		hud_lobby = "ЛОБІ",
 		alert_mon = "УВАГА: МОНСТР!",
-		unstuck_ok = "Повернення на підлогу кімнати виконано.",
+		unstuck_ok = "Повернення на безпечну підлогу виконано.",
+		void_rescued = "Анти-смерть: повернення з безодні!",
 
-		cred_by = "Розробили",
-		cred_l1 = "Скрипт створено з нуля командою з двох людей — 9icon та dirol014.",
-		cred_l2 = "Зроблено з душею для комфортного проходження та 4★ фарму в Pressure.",
-		cred_l3 = "Будемо раді вашим відгукам та баг-репортам!",
-		cred_l4 = "❤️ Дякуємо 9icon за ідею, тести та довіру!",
-		cred_l5 = "❤️ Дякуємо dirol014 за час і старання!",
+		cred_by = "Розробник",
+		cred_l1 = "Скрипт створено з нуля розробником 9icon.",
+		cred_l2 = "Зроблено для комфортного проходження, анти-смерті та 4★ фарму в Pressure.",
+		cred_l3 = "Буду радий вашим відгукам і баг-репортам у Telegram!",
+		cred_l4 = "Дякую dirol014 за підтримку і те, що ти поруч!",
 		cred_copy_tg = "Скопіювати Telegram (@mi_sonik)",
 		cred_copied = "Скопійовано: ",
 	},
@@ -420,21 +578,30 @@ local LangData = {
 
 local GuideTopics = {
 	{
-		id = "pressure_overview",
-		title = { ru = "Как пользоваться хабом в Лобби и в Забеге", en = "Lobby vs In-Run Usage", uk = "Як користуватися хабом у Лобі та в Забігу" },
+		id = "g_esp",
+		title = { ru = "Визуал (ESP) и Реальный выход Босса", en = "Visuals (ESP) & Boss Exit", uk = "Візуал (ESP) і Реальний вихід Боса" },
 		body = {
-			ru = "Скрипт работает и в лобби (PlaceId 12411473842), и внутри забега (PlaceId 12552538292):\n\n• Меню открывается и закрывается на RightShift (можно сменить в Настройках) или кнопкой на экране.\n• Пока меню или сканер открыты, курсор автоматически разблокируется, чтобы удобно кликать в 1-м лице; при закрытии управление камерой сразу возвращается.\n• Вкладка «Визуал (ESP)» использует лёгкие точки и подписи без лимита в 31 Highlight, поэтому не лагает даже при сотнях ящиков и шкафов.",
-			en = "Works in both the Lobby (12411473842) and inside a Run (12552538292):\n\n• Toggle the menu anytime with RightShift (rebindable in Settings) or the on-screen button.\n• Cursor automatically unlocks while the menu or scanner is open and restores first-person camera lock when closed.\n• Visuals (ESP) uses lightweight dots + labels so it never hits Roblox's 31-Highlight limit or drops FPS.",
-			uk = "Скрипт працює і в лобі (12411473842), і всередині забігу (12552538292):\n\n• Меню відкривається й закривається на RightShift (можна змінити в Налаштуваннях) або кнопкою на екрані.\n• Поки меню або сканер відкриті, курсор автоматично розблоковується, а при закритті керування камерою одразу повертається.",
+			ru = "Вкладка «Визуал (ESP)» построена на лёгких Billboard-метках без ограничения движка в 31 Highlight:\n\n• Для каждой из 10 категорий отдельно настраиваются: Вкл/Выкл, Точка, Название, Метраж, Контур (Highlight) и Цвет.\n• Генераторы: подсвечиваются только те генераторы, которые ещё не починены. Как только генератор заведён — метка исчезает сама.\n• Реальный выход Босса (Зелёный свет): в комнате Searchlights отслеживает зелёный индикатор над дверью выхода — как только все генераторы готовы, показывает «ВЫХОД БОССА (ЗЕЛЁНЫЙ)».\n• Deep Sea Bunnies: находит морских кроликов на карте и отмечает аккуратной точкой/подписью.",
+			en = "The Visuals (ESP) tab uses lightweight Billboard markers without hitting Roblox's 31-Highlight cap:\n\n• Every one of the 10 categories has individual toggles for Enable, Dot, Name, Distance, Glow (Highlight), and Color.\n• Generators: highlights only unrepaired generators and hides them automatically once fixed.\n• Boss Real Exit (Green Light): tracks the green exit indicator in Searchlights arenas so you immediately see which exit opened.\n• Deep Sea Bunnies: highlights sea bunnies across rooms.",
+			uk = "Вкладка «Візуал (ESP)» побудована на легких Billboard-мітках без ліміту в 31 Highlight:\n\n• Для кожної з 10 категорій окремо налаштовуються: Увімк/Вимк, Крапка, Назва, Метраж, Контур і Колір.\n• Генератори: підсвічуються лише неполагоджені генератори.\n• Реальний вихід Боса: відстежує зелене світло над дверима виходу після ремонту генераторів.\n• Deep Sea Bunnies: знаходить морських кроликів на мапі.",
 		},
 	},
 	{
-		id = "pressure_4star",
-		title = { ru = "4★ (350%+) Автопрохождение и фарм", en = "4★ (350%+) Auto Room Runner", uk = "4★ (350%+) Автопроходження і фарм" },
+		id = "g_safety",
+		title = { ru = "Защита, Анти-смерть и A-200 в шкафу", en = "Safety, Anti-Void & A-200 Locker", uk = "Захист, Анти-смерть і A-200 у шафі" },
 		body = {
-			ru = "На забегах с модификаторами (4 звезды / 350%+, где нет боссов, а идут ~100–125 чистых комнат):\n\n1. Включи «Режим Бога», «Авто-отпор», «Авто-открытие дверей» и «Авто-решение QTE».\n2. Во вкладке «Авто и 4★ Раш» включи «Автопрохождение комнат» и подбери задержку (по умолчанию 0.75с — оптимально, чтобы сервер не кикнул за слишком быстрое открытие дверей).\n3. Если дверь заперта на ключ-карту или кодовый замок, скрипт сам подберёт ключ/записку в комнате и откроет проход, а при спавне Angler/Pandemonium/Blitz переждёт их в небесной сейв-зоне.",
-			en = "For 4-Star (350%+) modifier runs with ~100–125 pure rooms and no bosses:\n\n1. Enable God Mode, Auto Resist, Auto Open Doors, and Auto-Solve QTEs.\n2. In 'Auto & 4★ Rush', enable 'Auto Advance Rooms' and tune the step delay (0.75s default avoids door-rate kicks).\n3. Locked doors are automatically unlocked via local keycards/password papers, and rushing monsters are safely waited out in the Sky Safe Zone.",
-			uk = "На забігах із модифікаторами (4 зірки / 350%+, де немає босів, а йдуть ~100–125 чистих кімнат):\n\n1. Увімкни «Режим Бога», «Авто-відсіч», «Авто-відкриття дверей» і «Авто-рішення QTE».\n2. У вкладці «Авто і 4★ Раш» увімкни «Автопроходження кімнат» та підбери затримку (0.75с за замовчуванням).\n3. Замкнені двері відкриваються автоматично через ключ-карти/записки в кімнаті, а раш монстрів перечікується в сейв-зоні.",
+			ru = "• Анти-смерть при падении в бездну: если ты провалился сквозь пол/стену в первой комнате или упал в тёмную яму, скрипт мгновенно возвращает тебя на последнюю твёрдую точку комнаты с обнулением скорости.\n• Полёт (Fly): включается тумблером или одной клавишей (по умолчанию X) — удобно мгновенно вылететь наверх, если застрял в геометрии.\n• A-200 / A-80 против обычных рашеров: обычных монстров (Angler, Blitz, Pinkie, Froger, Pandemonium) можно переждать в небесной сейв-зоне, но A-200 летит прямо в координаты игрока. Поэтому для A-200 скрипт на дистанции ~70 студов автоматически прячет тебя в ближайший свободный шкаф и сам выпускает через ~3.2 секунды (работает даже с модификатором на 3–5 секунд в шкафу!).\n• Турели, Статуи и Imaginary Friends: блокирует обнаружение турелей, замораживает статуи/канделябры и удаляет назойливых Imaginary Friends с экрана и звука.",
+			en = "• Anti-Void / Fall Rescue: if you clip through a floor/wall or fall into a dark pit, you are instantly teleported back to your last safe room floor.\n• Quick Fly: toggle via button or hotkey (X default) to fly straight out of wall clips.\n• A-200 / A-80 Locker Logic: standard rushers can be waited out in the Sky Safe Zone, whereas A-200 homes directly onto your position. At ~70 studs, the script auto-hides you in the nearest safe locker and exits after ~3.2s (compatible with the 3–5s locker timer modifier!).\n• Turrets, Statues & Imaginary Friends: disables turret detection, freezes Candlebearers/Statues, and removes Imaginary Friends visuals & whispers.",
+			uk = "• Анти-смерть при падінні в безодню: миттєво повертає на останню тверду точку кімнати при падінні крізь підлогу.\n• Політ (Fly): вмикається кнопкою або клавішею (за замовчуванням X).\n• A-200 / A-80: на дистанції ~70 студів автоматично ховає в найближчу шафу й випускає через ~3.2с (працює навіть із модифікатором на 3–5с у шафі!).\n• Турелі, Статуї та Imaginary Friends: вимикає виявлення турелей, заморожує статуї та прибирає Imaginary Friends.",
+		},
+	},
+	{
+		id = "g_loot_rush",
+		title = { ru = "Умный лут, Шприцы и 4★ Автопрохождение", en = "Smart Loot, Syringes & 4★ Runner", uk = "Розумний лут, Шприци і 4★ Автопроходження" },
+		body = {
+			ru = "• Безболезненный мгновенный Шприц (SPRINT / NeoStyk): убирает задержку использования и блокирует само-урон 1–6 HP от шприца — безопасно даже с модификатором, который роняет на 5 секунд и фризит экран при любом уроне!\n• Умный авто-сбор (до 7 слотов): сам открывает ящики/тумбочки, собирает Research ($15, $25 и долгие $50–$500), ключи и пароли (без бесконечного подбора дублей), не трогает товары в магазине торговца и меняет фонарик только если на полу лежит фонарик с большим зарядом (например, твой 90% -> на полу 100%).\n• Отдельные галочки на Фонарики (выключи для ачивки без света) и Дефибрилляторы (выключи в соло).\n• 4★ Автопрохождение: аккуратно открывает обычные и жёлтые парольные двери (включая Ridge после 100-й комнаты) без застревания в проёмах.",
+			en = "• Painless Instant Syringe (SPRINT / NeoStyk): removes use delay and blocks the 1–6 HP self-damage so it never triggers the 5s knockdown/freeze modifier.\n• Smart Auto-Loot (7-Slot Cap): opens drawers/crates, grabs all Research ($15, $25, and hold-type $50–$500), avoids duplicate keycard loops, skips trader shop items (preventing freezes), and only swaps flashlights if the ground one has higher charge %.\n• Separate toggles for Flashlights (disable for Lightless achievement) and Defibrillators (disable in solo).\n• 4★ Auto Room Runner: cleanly opens standard and Ridge post-100 yellow keypad doors without wedging inside doorframes.",
+			uk = "• Безболісний миттєвий Шприц (SPRINT / NeoStyk): прибирає затримку та блокує шкоду 1–6 HP від шприца.\n• Розумний авто-збір (до 7 слотів): відкриває ящики/шухляди, збирає весь Research ($15, $25 і $50–$500), не чіпає товари в магазині й міняє ліхтарик лише на більш заряджений.\n• 4★ Автопроходження: відкриває звичайні та жовті парольні двері (включно з Ridge після 100-ї кімнати) без застрягання.",
 		},
 	},
 }
@@ -444,51 +611,81 @@ local function T(key)
 	return pack[key] or LangData.en[key] or key
 end
 
--- === КОНФИГ И СОСТОЯНИЕ ===
+-- === CONFIG & STATE ===
 local Config = {
 	espEnabled = false,
-	espShowDist = true,
-	espMaxDist = 450,
-	espMonsters = true,
-	espKeys = true,
-	espTraps = true,
-	espLockers = false,
-	espDoors = true,
-	espResearch = false,
-	espItems = false,
-	espChams = true,
+	espFade = true,
+	espMaxDist = 500,
+
+	espMonstersEnabled = true, espMonstersDot = true, espMonstersName = true, espMonstersDist = true, espMonstersChams = true, espMonstersColor = 1,
+	espBunniesEnabled = true, espBunniesDot = true, espBunniesName = true, espBunniesDist = true, espBunniesChams = false, espBunniesColor = 6,
+	espBossExitEnabled = true, espBossExitDot = true, espBossExitName = true, espBossExitDist = true, espBossExitChams = true, espBossExitColor = 2,
+	espGeneratorsEnabled = true, espGeneratorsDot = true, espGeneratorsName = true, espGeneratorsDist = true, espGeneratorsChams = false, espGeneratorsColor = 4,
+	espKeysEnabled = true, espKeysDot = true, espKeysName = true, espKeysDist = true, espKeysChams = true, espKeysColor = 2,
+	espDoorsEnabled = true, espDoorsDot = false, espDoorsName = true, espDoorsDist = true, espDoorsChams = false, espDoorsColor = 3,
+	espTrapsEnabled = true, espTrapsDot = true, espTrapsName = true, espTrapsDist = true, espTrapsChams = false, espTrapsColor = 5,
+	espLockersEnabled = false, espLockersDot = true, espLockersName = false, espLockersDist = true, espLockersChams = false, espLockersColor = 3,
+	espResearchEnabled = false, espResearchDot = true, espResearchName = false, espResearchDist = true, espResearchChams = false, espResearchColor = 4,
+	espItemsEnabled = false, espItemsDot = true, espItemsName = true, espItemsDist = true, espItemsChams = false, espItemsColor = 7,
 
 	godMode = false,
+	antiVoid = true,
 	autoResist = true,
 	enemyImmunity = false,
+	noTurrets = false,
 	noEyefestation = false,
 	noSearchlights = false,
+	noImaginary = false,
 	infOxygen = false,
 
 	monsterAlert = true,
 	autoHideLocker = false,
+	a200LockerDist = 75,
 	avoidSkyZone = false,
 	triggerDist = 300,
 	safeHeight = 180,
 
+	instantMedSyringe = false,
+	painlessSyringe = true,
+	infInventory = false,
+	selectedGiveItem = "Medkit",
+
 	instantPrompts = false,
-	autoDoors = false,
 	autoLoot = false,
-	autoLootRange = 14,
+	lootOpenCrates = true,
+	smartFlashlightSwap = true,
+	lootResearch = true,
+	lootKeys = true,
+	lootHeals = true,
+	lootLights = false,
+	lootDefib = false,
+
+	autoDoors = false,
+	autoSwitches = false,
 	autoQTE = false,
 
 	autoRoomRush = false,
-	rushDelaySec = 0.75,
+	rushDelaySec = 0.85,
 	rushCollect = true,
 	rushSafeZone = true,
 
+	flyEnabled = false,
+	flyKey = Enum.KeyCode.X,
+	flySpeed = 55,
 	walkSpeedBoost = false,
 	walkSpeedVal = 24,
+	crouchSpeedBoost = false,
+	crouchSpeedVal = 20,
 	swimSpeedBoost = false,
 	swimSpeedVal = 48,
 	noClip = false,
 
 	fullbright = false,
+	ldmEnabled = false,
+	ldmHideBosses = true,
+	ldmHideTurrets = true,
+	ldmDisableFx = true,
+	muteExtraSfx = false,
 	radarHud = false,
 
 	uiTheme = "Dark",
@@ -504,15 +701,22 @@ local State = {
 	modifiedPrompts = {},
 	knownMonsters = {},
 	activeRushers = {},
+	activeA200 = {},
 	lastGroundedCF = nil,
 	avoidSavedCF = nil,
 	isAvoiding = false,
 	isReturning = false,
 	avoidSession = 0,
 	autoHidLocker = nil,
+	autoHidUntil = 0,
 	safePad = nil,
 	safeZeroVel = nil,
+	flyBV = nil,
+	flyBG = nil,
 	savedCollide = {},
+	ldmHidden = {},
+	painlessUntil = 0,
+	errorLog = {},
 	origLighting = {
 		Brightness = Lighting.Brightness,
 		Ambient = Lighting.Ambient,
@@ -594,6 +798,15 @@ local function getEntityPos(inst)
 	return nil
 end
 
+-- === CAPTURE CONSOLE ERRORS AUTOMATICALLY (NO F9 NEEDED!) ===
+addConn(LogService.MessageOut:Connect(function(msg, msgType)
+	if State.unloaded then return end
+	if msgType == Enum.MessageType.MessageError or msgType == Enum.MessageType.MessageWarning then
+		if #State.errorLog >= 40 then table.remove(State.errorLog, 1) end
+		table.insert(State.errorLog, string.format("[%.1f][%s] %s", os.clock() % 1000, msgType == Enum.MessageType.MessageError and "ERR" or "WARN", tostring(msg)))
+	end
+end))
+
 -- === SCREEN GUI + RADAR HUD + BUILT-IN SCANNER ===
 local screenGui = Instance.new("ScreenGui")
 screenGui.Name = GUI_NAME
@@ -623,9 +836,9 @@ modalUnlocker.Parent = cursorGui
 -- Radar HUD
 local radarFrame = Instance.new("Frame")
 radarFrame.Name = "HadalRadarHud"
-radarFrame.Size = UDim2.fromOffset(220, 0)
+radarFrame.Size = UDim2.fromOffset(224, 0)
 radarFrame.AutomaticSize = Enum.AutomaticSize.Y
-radarFrame.Position = UDim2.new(1, -234, 0, 56)
+radarFrame.Position = UDim2.new(1, -238, 0, 56)
 radarFrame.BackgroundColor3 = Color3.fromRGB(12, 13, 16)
 radarFrame.BackgroundTransparency = 0.12
 radarFrame.BorderSizePixel = 0
@@ -682,7 +895,7 @@ rLockerLbl.Parent = radarFrame
 -- Built-in Scanner Window
 local scanWin = Instance.new("Frame")
 scanWin.Name = "PressureScanner"
-scanWin.Size = UDim2.fromOffset(430, 270)
+scanWin.Size = UDim2.fromOffset(440, 280)
 scanWin.AnchorPoint = Vector2.new(0.5, 0)
 scanWin.Position = UDim2.new(0.5, 0, 0, 68)
 scanWin.BackgroundColor3 = Color3.fromRGB(14, 14, 18)
@@ -748,18 +961,18 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v1.0] Click SCAN NOW to dump live state."
+swBox.Text = "[Hadal Pressure v2.0] Click SCAN NOW to dump state + console errors."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
 local function runPressureScan()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v1.0 LIVE DIAGNOSTIC ===",
-		"PlaceId=" .. tostring(game.PlaceId) .. " | InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
+		"=== HADAL PRESSURE v2.0 DIAGNOSTIC ===",
+		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
-		table.insert(out, string.format("Dead=%s | Ghost=%s | Locker=%s | Minigame=%s | CurrentRoom=%s",
+		table.insert(out, string.format("Dead=%s | Ghost=%s | Locker=%s | Minigame=%s | Room=%s",
 			tostring(mc.PlayerDead), tostring(mc.IsGhost), tostring(mc.LockerState), tostring(mc.InMinigame),
 			tostring(mc.Zones and mc.Zones.CurrentRoom)))
 	end
@@ -767,7 +980,13 @@ local function runPressureScan()
 	if pf then
 		local doors = pf:FindFirstChild("DoorsOpened")
 		local hp = pf:FindFirstChild("Health")
-		table.insert(out, string.format("DoorsOpened=%s | Health=%s", tostring(doors and doors.Value), tostring(hp and hp.Value)))
+		local inv = pf:FindFirstChild("Inventory")
+		table.insert(out, string.format("DoorsOpened=%s | Health=%s | InvCount=%s",
+			tostring(doors and doors.Value), tostring(hp and hp.Value), tostring(inv and #inv:GetChildren() or 0)))
+	end
+	if #State.errorLog > 0 then
+		table.insert(out, "\n[Recent Console Warnings/Errors (" .. #State.errorLog .. ")]")
+		for _, line in ipairs(State.errorLog) do table.insert(out, "  " .. line) end
 	end
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	if gf then
@@ -775,14 +994,7 @@ local function runPressureScan()
 		if rooms then
 			table.insert(out, "\n[Rooms (" .. #rooms:GetChildren() .. ")]")
 			for _, r in ipairs(rooms:GetChildren()) do
-				table.insert(out, "  " .. r.Name .. " Locked=" .. tostring(r:GetAttribute("IsLocked")) .. " Sub=" .. tostring(r:GetAttribute("Submerged")))
-			end
-		end
-		local mons = gf:FindFirstChild("Monsters")
-		if mons then
-			table.insert(out, "\n[Monsters (" .. #mons:GetChildren() .. ")]")
-			for _, m in ipairs(mons:GetChildren()) do
-				table.insert(out, "  " .. m.Name .. " [" .. m.ClassName .. "]")
+				table.insert(out, "  " .. r.Name .. " Locked=" .. tostring(r:GetAttribute("IsLocked")))
 			end
 		end
 	end
@@ -791,18 +1003,14 @@ local function runPressureScan()
 	return full
 end
 
-addConn(swBtnScan.MouseButton1Click:Connect(function()
-	runPressureScan()
-end))
+addConn(swBtnScan.MouseButton1Click:Connect(function() runPressureScan() end))
 addConn(swBtnCopy.MouseButton1Click:Connect(function()
 	local full = runPressureScan()
 	local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
 	if clip then pcall(clip, full) end
 	if writefile then pcall(writefile, "pressure_diag.txt", full) end
 end))
-addConn(swBtnClose.MouseButton1Click:Connect(function()
-	scanWin.Visible = false
-end))
+addConn(swBtnClose.MouseButton1Click:Connect(function() scanWin.Visible = false end))
 
 -- === WINDUI LOADER & BRIDGE ===
 local activeWindow = nil
@@ -933,7 +1141,7 @@ end
 makeDraggable(radarFrame)
 makeDraggable(scanWin)
 
--- === CURSOR UNLOCKER (WORKS CLEANLY IN FIRST-PERSON) ===
+-- === CURSOR UNLOCKER ===
 local savedMouseBehavior, savedMouseIcon, cursorUnlocked = nil, nil, false
 local function restoreCursor()
 	modalUnlocker.Visible = false
@@ -967,13 +1175,77 @@ bindStep("CsPressureCursorGuard", Enum.RenderPriority.Last.Value + 120, function
 	end
 end)
 
--- === MONSTER DETECTION & SERVER-REPLICATED SAFE ZONE ===
+-- === FLY ENGINE (ONE-KEY ESCAPE FROM WALL CLIPS) ===
+local function stopFly()
+	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
+	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
+	State.flyBV, State.flyBG = nil, nil
+	local _, _, hum = getRoot()
+	if hum then pcall(function() hum.PlatformStand = false end) end
+end
+
+local function setFlyEnabled(enabled)
+	Config.flyEnabled = enabled == true
+	if not Config.flyEnabled then
+		stopFly()
+	end
+end
+
+bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function()
+	if State.unloaded or not Config.flyEnabled then return end
+	local _, hrp, hum = getRoot()
+	local cam = Workspace.CurrentCamera
+	if not (hrp and cam) then return end
+
+	if not (State.flyBV and State.flyBV.Parent == hrp) then
+		stopFly()
+		local bv = Instance.new("BodyVelocity")
+		bv.Name = "CsPressureFlyVel"
+		bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+		bv.Velocity = Vector3.zero
+		bv.Parent = hrp
+		State.flyBV = bv
+
+		local bg = Instance.new("BodyGyro")
+		bg.Name = "CsPressureFlyGyro"
+		bg.MaxTorque = Vector3.new(1e7, 1e7, 1e7)
+		bg.P = 1e5
+		bg.CFrame = cam.CFrame
+		bg.Parent = hrp
+		State.flyBG = bg
+	end
+
+	if hum then hum.PlatformStand = true end
+	local move = Vector3.zero
+	if not UIS:GetFocusedTextBox() then
+		if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + cam.CFrame.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - cam.CFrame.LookVector end
+		if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + cam.CFrame.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - cam.CFrame.RightVector end
+		if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
+		if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.C) then
+			move = move - Vector3.new(0, 1, 0)
+		end
+	end
+	State.flyBG.CFrame = cam.CFrame
+	State.flyBV.Velocity = (move.Magnitude > 0.01) and (move.Unit * Config.flySpeed) or Vector3.zero
+end)
+
+addConn(UIS.InputBegan:Connect(function(inp, gp)
+	if gp or State.unloaded or UIS:GetFocusedTextBox() then return end
+	if inp.UserInputType == Enum.UserInputType.Keyboard and Config.flyKey and inp.KeyCode == Config.flyKey then
+		setFlyEnabled(not Config.flyEnabled)
+		notifyUser("Fly", Config.flyEnabled and "ON" or "OFF", "wind", 2)
+	end
+end))
+
+-- === MONSTER DETECTION (INCLUDING A-200 / A-80 LOCKER HOMING) ===
 local RUSHER_NAMES = {
 	Angler = true, Blitz = true, Pinkie = true, Froger = true, Chainsmoker = true,
-	Pandemonium = true, Pipsqueak = true, A60 = true, A200 = true, Harbinger = true,
-	Bleach = true, Mirage = true, LightsOut = true, Anglemonium = true,
-	Blitzemonium = true, Frogermonium = true, Pinkimonium = true, Pandesmoker = true,
-	WitchingHour = true,
+	Pandemonium = true, Pipsqueak = true, A60 = true, A200 = true, A80 = true,
+	Harbinger = true, Bleach = true, Mirage = true, LightsOut = true,
+	Anglemonium = true, Blitzemonium = true, Frogermonium = true, Pinkimonium = true,
+	Pandesmoker = true, WitchingHour = true,
 }
 
 local IGNORE_WS = {
@@ -981,6 +1253,13 @@ local IGNORE_WS = {
 	EntrySubmarine = true, VisualWaypoints = true, VoxelParticles = true,
 	CsPressureSafePad = true,
 }
+
+local function isA200Monster(inst)
+	if not inst then return false end
+	local low = string.lower(inst.Name)
+	return low:find("a200", 1, true) ~= nil or low:find("a-200", 1, true) ~= nil
+		or low:find("a80", 1, true) ~= nil or low:find("a-80", 1, true) ~= nil
+end
 
 local function isRushingMonster(inst)
 	if not inst or not inst.Parent or IGNORE_WS[inst.Name] then return false end
@@ -995,7 +1274,10 @@ end
 
 local function registerMonster(inst, label)
 	if not inst or IGNORE_WS[inst.Name] then return end
-	if isRushingMonster(inst) or label == "EntityIndicator" or label == "A60" then
+	if isA200Monster(inst) then
+		State.activeA200[inst] = true
+		State.activeRushers[inst] = true
+	elseif isRushingMonster(inst) or label == "EntityIndicator" or label == "A60" then
 		State.activeRushers[inst] = true
 	end
 	if State.knownMonsters[inst] then return end
@@ -1111,7 +1393,7 @@ end
 local function findNearestSafeLocker(maxDist)
 	local _, hrp = getRoot()
 	if not hrp then return nil, nil, nil, math.huge end
-	local bestL, bestP, bestPart, bestD = nil, nil, nil, maxDist or 160
+	local bestL, bestP, bestPart, bestD = nil, nil, nil, maxDist or 200
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		if inst:IsA("Model") and inst:GetAttribute("InteractionType") == "LockerBase" and not inst:GetAttribute("OneTimeUse") then
 			local folder = inst:FindFirstChild("Folder")
@@ -1129,16 +1411,26 @@ local function findNearestSafeLocker(maxDist)
 	return bestL, bestP, bestPart, bestD
 end
 
--- === LIGHTWEIGHT ESP ENGINE (NO 31-HIGHLIGHT CAP!) ===
-local ESP_STYLES = {
-	Monster = { col = Color3.fromRGB(255, 65, 65), allowChams = true },
-	Key = { col = Color3.fromRGB(80, 255, 165), allowChams = true },
-	Trap = { col = Color3.fromRGB(255, 110, 45), allowChams = false },
-	Locker = { col = Color3.fromRGB(90, 190, 255), allowChams = false },
-	Door = { col = Color3.fromRGB(85, 255, 115), allowChams = false },
-	Research = { col = Color3.fromRGB(255, 215, 65), allowChams = false },
-	Item = { col = Color3.fromRGB(205, 140, 255), allowChams = false },
+-- === FULL CUSTOMIZABLE ESP ENGINE (10 CATEGORIES, COLOR PICKER, DOT/NAME/DIST/FADE/CHAMS) ===
+local ESP_META = {
+	Monster    = { en = "espMonstersEnabled", dot = "espMonstersDot", name = "espMonstersName", dist = "espMonstersDist", chams = "espMonstersChams", col = "espMonstersColor" },
+	Bunny      = { en = "espBunniesEnabled",  dot = "espBunniesDot",  name = "espBunniesName",  dist = "espBunniesDist",  chams = "espBunniesChams",  col = "espBunniesColor" },
+	BossExit   = { en = "espBossExitEnabled", dot = "espBossExitDot", name = "espBossExitName", dist = "espBossExitDist", chams = "espBossExitChams", col = "espBossExitColor" },
+	Generator  = { en = "espGeneratorsEnabled", dot = "espGeneratorsDot", name = "espGeneratorsName", dist = "espGeneratorsDist", chams = "espGeneratorsChams", col = "espGeneratorsColor" },
+	Key        = { en = "espKeysEnabled",     dot = "espKeysDot",     name = "espKeysName",     dist = "espKeysDist",     chams = "espKeysChams",     col = "espKeysColor" },
+	Door       = { en = "espDoorsEnabled",    dot = "espDoorsDot",    name = "espDoorsName",    dist = "espDoorsDist",    chams = "espDoorsChams",    col = "espDoorsColor" },
+	Trap       = { en = "espTrapsEnabled",    dot = "espTrapsDot",    name = "espTrapsName",    dist = "espTrapsDist",    chams = "espTrapsChams",    col = "espTrapsColor" },
+	Locker     = { en = "espLockersEnabled",  dot = "espLockersDot",  name = "espLockersName",  dist = "espLockersDist",  chams = "espLockersChams",  col = "espLockersColor" },
+	Research   = { en = "espResearchEnabled", dot = "espResearchDot", name = "espResearchName", dist = "espResearchDist", chams = "espResearchChams", col = "espResearchColor" },
+	Item       = { en = "espItemsEnabled",    dot = "espItemsDot",    name = "espItemsName",    dist = "espItemsDist",    chams = "espItemsChams",    col = "espItemsColor" },
 }
+
+local function getCatColor(cat)
+	local meta = ESP_META[cat]
+	local idx = meta and Config[meta.col] or 1
+	local entry = EspPalette[idx] or EspPalette[1]
+	return entry.Col
+end
 
 local function removeEspEntry(target)
 	local e = State.espEntries[target]
@@ -1153,20 +1445,24 @@ local function clearAllEsp()
 end
 
 local function upsertEsp(target, cat, text, partOverride)
-	local style = ESP_STYLES[cat]
-	if not style then return end
+	local meta = ESP_META[cat]
+	if not (meta and Config[meta.en]) then
+		removeEspEntry(target)
+		return
+	end
 	local part = partOverride or getAnyPart(target)
 	if not part or not part:IsDescendantOf(Workspace) then
 		removeEspEntry(target)
 		return
 	end
 
+	local col = getCatColor(cat)
 	local e = State.espEntries[target]
 	if not e then
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "CsPressureEsp"
 		bb.Adornee = part
-		bb.Size = UDim2.fromOffset(170, 30)
+		bb.Size = UDim2.fromOffset(180, 32)
 		bb.MaxDistance = 0
 		bb.AlwaysOnTop = true
 		bb.Parent = screenGui
@@ -1175,13 +1471,13 @@ local function upsertEsp(target, cat, text, partOverride)
 		dot.Size = UDim2.fromOffset(8, 8)
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
 		dot.Position = UDim2.fromScale(0.5, 0.5)
-		dot.BackgroundColor3 = style.col
+		dot.BackgroundColor3 = col
 		dot.BorderSizePixel = 0
 		dot.Parent = bb
 		Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-		local st = Instance.new("UIStroke", dot)
-		st.Color = Color3.new(0, 0, 0)
-		st.Thickness = 1
+		local stroke = Instance.new("UIStroke", dot)
+		stroke.Color = Color3.new(0, 0, 0)
+		stroke.Thickness = 1
 
 		local lbl = Instance.new("TextLabel")
 		lbl.Size = UDim2.new(1, 0, 0, 14)
@@ -1189,26 +1485,29 @@ local function upsertEsp(target, cat, text, partOverride)
 		lbl.BackgroundTransparency = 1
 		lbl.Font = Enum.Font.GothamBold
 		lbl.TextSize = 11
-		lbl.TextColor3 = style.col
+		lbl.TextColor3 = col
 		lbl.TextStrokeTransparency = 0.25
 		lbl.Parent = bb
 
-		e = { bb = bb, dot = dot, lbl = lbl, hl = nil, part = part, cat = cat, baseText = text }
+		e = { bb = bb, dot = dot, stroke = stroke, lbl = lbl, hl = nil, part = part, cat = cat, baseText = text }
 		State.espEntries[target] = e
 	else
 		e.baseText = text
 		e.cat = cat
+		e.dot.BackgroundColor3 = col
+		e.lbl.TextColor3 = col
 		if e.part ~= part then
 			e.part = part
 			e.bb.Adornee = part
 		end
 	end
 
-	local wantHl = Config.espChams and style.allowChams
+	e.dot.Visible = Config[meta.dot] == true
+	local wantHl = Config[meta.chams] == true
 	if wantHl and not e.hl then
 		local hl = Instance.new("Highlight")
 		hl.Adornee = target
-		hl.FillColor = style.col
+		hl.FillColor = col
 		hl.FillTransparency = 0.6
 		hl.OutlineColor = Color3.new(1, 1, 1)
 		hl.OutlineTransparency = 0.15
@@ -1218,7 +1517,43 @@ local function upsertEsp(target, cat, text, partOverride)
 	elseif (not wantHl) and e.hl then
 		pcall(function() e.hl:Destroy() end)
 		e.hl = nil
+	elseif e.hl then
+		e.hl.FillColor = col
 	end
+end
+
+local function isGeneratorUnfixed(inst)
+	if inst:GetAttribute("Fixed") == true or inst:GetAttribute("Repaired") == true or inst:GetAttribute("Completed") == true then
+		return false
+	end
+	local prog = inst:GetAttribute("Progress")
+	if type(prog) == "number" and prog >= 100 then return false end
+	local fixedVal = inst:FindFirstChild("Fixed", true)
+	if fixedVal and fixedVal:IsA("BoolValue") and fixedVal.Value == true then return false end
+	local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+	if pr and not pr.Enabled then return false end
+	return true
+end
+
+local function isGreenBossExitDoor(inst)
+	local ov = inst:FindFirstChild("OpenValue")
+	if ov and ov.Value then return false end
+	-- Check for green indicator light / Neon green part on exit door (Searchlights arena exit)
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("BasePart") then
+			local c = d.Color
+			local isGreenCol = (c.G > 0.65 and c.G > c.R * 1.6 and c.G > c.B * 1.4)
+			if isGreenCol and (d.Material == Enum.Material.Neon or string.lower(d.Name):find("light") or string.lower(d.Name):find("ind")) then
+				return true, d
+			end
+		elseif d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
+			local c = d.Color
+			if d.Enabled and c.G > 0.65 and c.G > c.R * 1.6 then
+				return true, d.Parent
+			end
+		end
+	end
+	return false, nil
 end
 
 local function scanAndRefreshEsp()
@@ -1237,7 +1572,11 @@ local function scanAndRefreshEsp()
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		if inst:IsDescendantOf(Workspace) then
 			local it = inst:GetAttribute("InteractionType")
-			if Config.espKeys and (it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper") then
+			if it == "RepairSystem" or it == "Generator" or string.lower(inst.Name):find("generator") then
+				if Config.espGeneratorsEnabled and isGeneratorUnfixed(inst) then
+					mark(inst, "Generator", "Generator")
+				end
+			elseif Config.espKeysEnabled and (it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper") then
 				local label = inst.Name
 				if it == "PasswordPaper" then
 					local cg = inst:FindFirstChild("Code") and inst.Code:FindFirstChild("SurfaceGui")
@@ -1245,31 +1584,36 @@ local function scanAndRefreshEsp()
 					if tl and tl.Text ~= "" then label = "Code [" .. tl.Text .. "]" end
 				end
 				mark(inst, "Key", label)
-			elseif Config.espTraps and (it == "Trickster" or it == "MonsterLocker" or it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine") then
+			elseif Config.espTrapsEnabled and (it == "Trickster" or it == "MonsterLocker" or it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine") then
 				mark(inst, "Trap", it == "Trickster" and "FAKE DOOR" or ("TRAP: " .. tostring(it)))
-			elseif Config.espLockers and (it == "LockerBase" or it == "Bed") and not inst:GetAttribute("OneTimeUse") then
+			elseif Config.espLockersEnabled and (it == "LockerBase" or it == "Bed") and not inst:GetAttribute("OneTimeUse") then
 				mark(inst, "Locker", it == "Bed" and "Bed" or "Locker")
-			elseif Config.espDoors and (it == "DoorBase" or it == "DoubleDoor" or it == "LargeRoundDoor" or it == "InnerLock") then
-				local ov = inst:FindFirstChild("OpenValue")
-				if not (ov and ov.Value) then
-					local sign = ""
-					local fr = inst:FindFirstChild("Front")
-					local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
-					local tl = sg and sg:FindFirstChild("TextLabel")
-					if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
-					local lk = inst:GetAttribute("Locked") and " (Locked)" or ""
-					mark(inst, "Door", (it == "InnerLock" and "Inner Lock" or "Door") .. sign .. lk)
+			elseif it == "DoorBase" or it == "DoubleDoor" or it == "LargeRoundDoor" or it == "InnerLock" then
+				local isGreenExit, greenPart = isGreenBossExitDoor(inst)
+				if isGreenExit and Config.espBossExitEnabled then
+					mark(inst, "BossExit", "BOSS EXIT [GREEN]", greenPart)
+				elseif Config.espDoorsEnabled then
+					local ov = inst:FindFirstChild("OpenValue")
+					if not (ov and ov.Value) then
+						local sign = ""
+						local fr = inst:FindFirstChild("Front")
+						local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
+						local tl = sg and sg:FindFirstChild("TextLabel")
+						if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
+						local lk = inst:GetAttribute("Locked") and " (Locked)" or ""
+						mark(inst, "Door", (it == "InnerLock" and "Inner Lock" or "Door") .. sign .. lk)
+					end
 				end
-			elseif Config.espResearch and it == "CurrencyBase" then
+			elseif Config.espResearchEnabled and it == "CurrencyBase" then
 				mark(inst, "Research", "Research $" .. tostring(inst:GetAttribute("Amount") or ""))
-			elseif Config.espItems and (it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "DwellerPickup") then
+			elseif it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "DwellerPickup" then
 				local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-				if dn == "CodeBreacher" and Config.espKeys then
+				if dn == "CodeBreacher" and Config.espKeysEnabled then
 					mark(inst, "Key", "Code Breacher")
-				else
+				elseif Config.espItemsEnabled then
 					mark(inst, "Item", dn)
 				end
-			elseif Config.espMonsters and (it == "Turret" or it == "CustomTurret" or it == "Searchlight" or it == "SearchlightBezier" or it == "Dweller" or it == "Fraud" or it == "FishSnake") then
+			elseif Config.espMonstersEnabled and (it == "Turret" or it == "CustomTurret" or it == "Searchlight" or it == "SearchlightBezier" or it == "Dweller" or it == "Fraud" or it == "FishSnake") then
 				if it ~= "Turret" or inst:GetAttribute("Active") then
 					mark(inst, "Monster", tostring(it))
 				end
@@ -1277,7 +1621,25 @@ local function scanAndRefreshEsp()
 		end
 	end
 
-	if Config.espMonsters then
+	-- Deep Sea Bunnies ESP
+	if Config.espBunniesEnabled then
+		local gf = Workspace:FindFirstChild("GameplayFolder")
+		for _, folderName in ipairs({ "BunnyModels", "PlayerSeaBunnies" }) do
+			local bf = gf and gf:FindFirstChild(folderName)
+			if bf then
+				for _, b in ipairs(bf:GetChildren()) do
+					mark(b, "Bunny", "Deep Sea Bunny")
+				end
+			end
+		end
+		for _, ch in ipairs(Workspace:GetChildren()) do
+			if ch:IsA("Model") and string.lower(ch.Name):find("bunny") then
+				mark(ch, "Bunny", "Deep Sea Bunny")
+			end
+		end
+	end
+
+	if Config.espMonstersEnabled then
 		for inst in pairs(State.activeRushers) do
 			if inst and inst.Parent then mark(inst, "Monster", inst.Name)
 			else State.activeRushers[inst] = nil end
@@ -1308,7 +1670,8 @@ local function scanAndRefreshEsp()
 	local unlimited = Config.espMaxDist >= 1000
 
 	for target, e in pairs(State.espEntries) do
-		if not valid[target] or not target.Parent or not e.part or not e.part.Parent then
+		local meta = ESP_META[e.cat]
+		if not meta or not Config[meta.en] or not valid[target] or not target.Parent or not e.part or not e.part.Parent then
 			removeEspEntry(target)
 		else
 			local dist = refPos and (refPos - e.part.Position).Magnitude or 0
@@ -1318,13 +1681,90 @@ local function scanAndRefreshEsp()
 			else
 				e.bb.Enabled = true
 				if e.hl then e.hl.Enabled = true end
-				e.lbl.Text = Config.espShowDist and string.format("%s [%dm]", e.baseText, math.floor(dist + 0.5)) or e.baseText
+
+				if Config.espFade then
+					local t = math.clamp(dist / math.max(unlimited and 450 or Config.espMaxDist, 60), 0, 1)
+					local px = math.floor(9 - t * 4 + 0.5)
+					e.dot.Size = UDim2.fromOffset(px, px)
+					e.dot.BackgroundTransparency = t * 0.55
+					e.stroke.Transparency = t * 0.6
+					e.lbl.TextTransparency = t * 0.5
+				else
+					e.dot.Size = UDim2.fromOffset(8, 8)
+					e.dot.BackgroundTransparency = 0
+					e.stroke.Transparency = 0
+					e.lbl.TextTransparency = 0
+				end
+
+				local showN = Config[meta.name] == true
+				local showD = Config[meta.dist] == true
+				if showN and showD then
+					e.lbl.Visible = true
+					e.lbl.Text = string.format("%s [%dm]", e.baseText, math.floor(dist + 0.5))
+				elseif showN then
+					e.lbl.Visible = true
+					e.lbl.Text = e.baseText
+				elseif showD then
+					e.lbl.Visible = true
+					e.lbl.Text = string.format("%dm", math.floor(dist + 0.5))
+				else
+					e.lbl.Visible = false
+				end
 			end
 		end
 	end
 end
 
--- === NAMECALL GUARD (WITH CLEAN UNLOAD RESTORE) ===
+-- === CONFIGURABLE LOW DETAIL MODE (BOSSES / TURRETS / FX) ===
+local function applyLowDetailMode()
+	local active = Config.ldmEnabled and not State.unloaded
+	if active and Config.ldmDisableFx then
+		Lighting.GlobalShadows = false
+	end
+
+	local function setVis(inst, hide)
+		if inst:IsA("BasePart") then
+			if hide then
+				if State.ldmHidden[inst] == nil then State.ldmHidden[inst] = inst.Transparency end
+				inst.Transparency = 1
+			elseif State.ldmHidden[inst] ~= nil then
+				inst.Transparency = State.ldmHidden[inst]
+				State.ldmHidden[inst] = nil
+			end
+		elseif inst:IsA("Beam") or inst:IsA("ParticleEmitter") or inst:IsA("Trail") or inst:IsA("PointLight") or inst:IsA("SpotLight") then
+			if hide then
+				if State.ldmHidden[inst] == nil then State.ldmHidden[inst] = inst.Enabled end
+				inst.Enabled = false
+			elseif State.ldmHidden[inst] ~= nil then
+				inst.Enabled = State.ldmHidden[inst]
+				State.ldmHidden[inst] = nil
+			end
+		end
+	end
+
+	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+		local it = inst:GetAttribute("InteractionType")
+		if it == "Turret" or it == "CustomTurret" then
+			local hide = active and Config.ldmHideTurrets
+			for _, d in ipairs(inst:GetDescendants()) do setVis(d, hide) end
+		elseif it == "Searchlight" or it == "SearchlightBezier" then
+			local hide = active and Config.ldmHideBosses
+			for _, d in ipairs(inst:GetDescendants()) do setVis(d, hide) end
+		end
+	end
+
+	local mc = resolveMainClient()
+	if mc and mc.Eyefestations then
+		for _, ef in ipairs(mc.Eyefestations) do
+			if ef.Model and ef.Model.Parent then
+				local hide = active and Config.ldmHideBosses
+				for _, d in ipairs(ef.Model:GetDescendants()) do setVis(d, hide) end
+			end
+		end
+	end
+end
+
+-- === NAMECALL GUARD (GOD MODE, PAINLESS SYRINGE, TURRETS, ANTI-CHEAT) ===
 if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
 	local oldNc
 	oldNc = hookmetamethod(game, "__namecall", function(self, ...)
@@ -1333,8 +1773,13 @@ if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "functi
 		end
 		local method = getnamecallmethod()
 		if method == "FireServer" and Events then
-			if Config.godMode and self == Events:FindFirstChild("LocalDamage") then
+			local inSyringeWindow = Config.painlessSyringe and (os.clock() < State.painlessUntil)
+			if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("LocalDamage") then
 				return nil
+			end
+			if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("ChangeHealth") then
+				local delta = ...
+				if type(delta) == "number" and delta < 0 then return nil end
 			end
 			if Config.godMode and self == Events:FindFirstChild("Rag") then
 				local a1 = (...)
@@ -1347,11 +1792,16 @@ if typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "functi
 					if spotted == true then return nil end
 				end
 			end
-			if (Config.godMode or Config.enemyImmunity) and self.Parent then
+			if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and self.Parent then
 				if self.Name == "DesiredLocation" and self.Parent.Name == "TurretSpawn" then
 					local a1, a2 = ...
 					if a1 == true and a2 == nil then return nil end
-				elseif self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Trickster" then
+				elseif self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Turret" then
+					return nil
+				end
+			end
+			if (Config.godMode or Config.enemyImmunity) and self.Parent then
+				if self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Trickster" then
 					return nil
 				end
 			end
@@ -1592,7 +2042,355 @@ addConn(Workspace.DescendantAdded:Connect(function(d)
 	end
 end))
 
--- === EVENT LISTENERS FOR MONSTERS & COUNTERS ===
+-- === INSTANT MEDKIT + INSTANT PAINLESS SYRINGE ===
+local function isSyringeName(nm)
+	local low = string.lower(tostring(nm or ""))
+	return low:find("sprint", 1, true) ~= nil or low:find("neostyk", 1, true) ~= nil
+		or low:find("syringe", 1, true) ~= nil or low:find("adrenaline", 1, true) ~= nil
+end
+
+local function isMedkitName(nm)
+	local low = string.lower(tostring(nm or ""))
+	return low:find("medkit", 1, true) ~= nil or low:find("bandage", 1, true) ~= nil
+end
+
+local function hookConsumableTool(tool)
+	if not (tool and tool:IsA("Tool")) then return end
+	if tool:GetAttribute("CsConsumableHooked") then return end
+	tool:SetAttribute("CsConsumableHooked", true)
+
+	addConn(tool.Activated:Connect(function()
+		if State.unloaded then return end
+		if isSyringeName(tool.Name) and Config.painlessSyringe then
+			State.painlessUntil = os.clock() + 2.2
+		end
+		if Config.instantMedSyringe and (isSyringeName(tool.Name) or isMedkitName(tool.Name)) then
+			local char, _, hum = getRoot()
+			local anim = hum and hum:FindFirstChildOfClass("Animator")
+			if anim then
+				for _, tr in ipairs(anim:GetPlayingAnimationTracks()) do
+					if not tr.Looped then pcall(function() tr:AdjustSpeed(25) end) end
+				end
+			end
+			local cam = Workspace.CurrentCamera
+			if cam then
+				for _, d in ipairs(cam:GetDescendants()) do
+					if d:IsA("Animator") then
+						for _, tr in ipairs(d:GetPlayingAnimationTracks()) do
+							if not tr.Looped then pcall(function() tr:AdjustSpeed(25) end) end
+						end
+					end
+				end
+			end
+		end
+	end))
+end
+
+addConn(UIS.InputBegan:Connect(function(inp, gp)
+	if gp or State.unloaded then return end
+	if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+		local char = localPlayer and localPlayer.Character
+		local eq = char and char:FindFirstChildOfClass("Tool")
+		if eq and isSyringeName(eq.Name) and Config.painlessSyringe then
+			State.painlessUntil = os.clock() + 2.2
+		end
+	elseif inp.UserInputType == Enum.UserInputType.Keyboard and Config.painlessSyringe then
+		-- Also protect NeoStyk / SPRINT quick-key activation!
+		local mc = resolveMainClient()
+		local nk = mc and mc.NeoStykBoundKey
+		if (nk and inp.KeyCode == nk) or inp.KeyCode == Enum.KeyCode.Q or inp.KeyCode == Enum.KeyCode.H then
+			State.painlessUntil = os.clock() + 2.2
+		end
+	end
+end))
+
+-- === SMART AUTO-LOOT, SHOP GUARD, 7-SLOT CAP & FLASHLIGHT UPGRADE ===
+local function getInventoryToolsAndCount()
+	local tools = {}
+	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+	local inv = pf and pf:FindFirstChild("Inventory")
+	if inv then
+		for _, ch in ipairs(inv:GetChildren()) do
+			table.insert(tools, ch)
+		end
+	end
+	if #tools == 0 then
+		local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+		if bp then
+			for _, ch in ipairs(bp:GetChildren()) do
+				if ch:IsA("Tool") then table.insert(tools, ch) end
+			end
+		end
+		local char = localPlayer and localPlayer.Character
+		local eq = char and char:FindFirstChildOfClass("Tool")
+		if eq then table.insert(tools, eq) end
+	end
+	return tools, #tools
+end
+
+local function isShopItem(inst)
+	if not inst then return true end
+	if inst:GetAttribute("Price") ~= nil or inst:GetAttribute("ShopItem") == true or inst:GetAttribute("Cost") ~= nil then
+		return true
+	end
+	local cur = inst.Parent
+	while cur and cur ~= Workspace do
+		local low = string.lower(cur.Name)
+		if low:find("shop", 1, true) or low:find("sebastian", 1, true) or low:find("store", 1, true) or low:find("vendor", 1, true) then
+			return true
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isFlashlightItem(inst, dName)
+	local low = string.lower(tostring(dName or inst.Name))
+	return low:find("flashlight", 1, true) ~= nil or low:find("lantern", 1, true) ~= nil
+		or low:find("flashbeacon", 1, true) ~= nil or low:find("gummylight", 1, true) ~= nil
+		or low:find("splorglight", 1, true) ~= nil or low:find("blacklight", 1, true) ~= nil
+		or low:find("handcrank", 1, true) ~= nil
+end
+
+local function getChargePercent(obj)
+	if not obj then return 100 end
+	for _, attr in ipairs({ "Charge", "Battery", "Durability", "Power", "Energy" }) do
+		local v = obj:GetAttribute(attr)
+		if type(v) == "number" then return v end
+	end
+	for _, d in ipairs(obj:GetDescendants()) do
+		if d:IsA("NumberValue") or d:IsA("IntValue") then
+			local ln = string.lower(d.Name)
+			if ln == "charge" or ln == "battery" or ln == "durability" or ln == "power" then
+				return d.Value
+			end
+		end
+	end
+	return 100
+end
+
+local function shouldAutoCollectInstance(inst)
+	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
+	if isShopItem(inst) then return false end
+
+	local it = inst:GetAttribute("InteractionType")
+	local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
+	local lowName = string.lower(dName)
+	local tools, slotCount = getInventoryToolsAndCount()
+
+	-- 1. Research ($15, $25, $50-$500) — does not take an inventory slot
+	if it == "CurrencyBase" then
+		return Config.lootResearch
+	end
+
+	-- 2. Batteries / NeoStyk — stacks into counters, not main tool slots
+	if it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" then
+		return Config.lootHeals
+	end
+
+	-- 3. Keys / Passwords / CodeBreacher — never pick up duplicates if already held or code known!
+	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or dName == "CodeBreacher" then
+		if not Config.lootKeys then return false end
+		if it == "PasswordPaper" and localPlayer:GetAttribute("Code") ~= nil then
+			return false
+		end
+		for _, t in ipairs(tools) do
+			if t.Name == inst.Name or t.Name == dName or (it == "KeyCard" and string.lower(t.Name):find("keycard")) then
+				return false
+			end
+		end
+		return true
+	end
+
+	-- 4. Tools / Items
+	if it == "ItemBase" or it == "DwellerPickup" then
+		if lowName:find("defib", 1, true) or lowName:find("revive", 1, true) then
+			return Config.lootDefib and slotCount < 7
+		end
+
+		if isFlashlightItem(inst, dName) then
+			if not Config.lootLights then return false end
+			local groundCharge = getChargePercent(inst)
+			local hasAnyLight = false
+			local lowestOwnedCharge = 101
+			for _, t in ipairs(tools) do
+				if isFlashlightItem(t, t.Name) then
+					hasAnyLight = true
+					lowestOwnedCharge = math.min(lowestOwnedCharge, getChargePercent(t))
+				end
+			end
+			if hasAnyLight then
+				-- Swap ONLY if our flashlight has lower charge than the one on the ground (e.g. 90% -> 100%)
+				return Config.smartFlashlightSwap and (groundCharge > lowestOwnedCharge + 1)
+			end
+			return slotCount < 7
+		end
+
+		if isMedkitName(dName) or isSyringeName(dName) then
+			return Config.lootHeals and slotCount < 7
+		end
+
+		return slotCount < 7
+	end
+
+	return false
+end
+
+local function tryCollectNearbyLoot(rootPos, range)
+	if not fireproximityprompt then return false end
+	local picked = false
+	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+		if inst:IsDescendantOf(Workspace) then
+			local it = inst:GetAttribute("InteractionType")
+			local part = getAnyPart(inst)
+			if part and (rootPos - part.Position).Magnitude <= range then
+				-- Auto-open crates & drawers so Medkits / Super Syringes / Research inside become available
+				if Config.lootOpenCrates and (it == "DrawerBase" or it == "ItemLocker") and not isShopItem(inst) then
+					local ov = inst:FindFirstChild("OpenValue")
+					if not (ov and ov.Value) then
+						local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+						if pr and pr.Enabled then
+							pr.HoldDuration = 0
+							pcall(fireproximityprompt, pr)
+						end
+					end
+				elseif shouldAutoCollectInstance(inst) then
+					local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+					if pr and pr.Enabled then
+						pr.HoldDuration = 0
+						pcall(fireproximityprompt, pr)
+						picked = true
+					else
+						local rem = inst:FindFirstChild("RemoteEvent", true)
+						if rem and rem:IsA("RemoteEvent") then
+							pcall(function() rem:FireServer() end)
+							picked = true
+						end
+					end
+				end
+			end
+		end
+	end
+	return picked
+end
+
+-- === DOORS, KEYPADS (INCLUDING RIDGE POST-100 DOORS) & SWITCHES/VALVES ===
+local function resolveDoorKeypadCode(inst)
+	local pCode = localPlayer:GetAttribute("Code")
+	if pCode ~= nil and tostring(pCode) ~= "" then return tostring(pCode) end
+
+	local dCode = inst:GetAttribute("Code") or inst:GetAttribute("Password")
+	if dCode ~= nil and tostring(dCode) ~= "" then return tostring(dCode) end
+
+	local lock = inst:FindFirstChild("Lock")
+	if lock then
+		local lCode = lock:GetAttribute("Code") or lock:GetAttribute("Password")
+		if lCode ~= nil and tostring(lCode) ~= "" then return tostring(lCode) end
+		for _, v in ipairs(lock:GetDescendants()) do
+			if (v:IsA("StringValue") or v:IsA("IntValue")) and string.lower(v.Name):find("code") and tostring(v.Value) ~= "" then
+				return tostring(v.Value)
+			end
+		end
+	end
+
+	-- Fallback: read any visible PasswordPaper code in Workspace
+	for _, pp in ipairs(CollectionService:GetTagged("Interact")) do
+		if pp:GetAttribute("InteractionType") == "PasswordPaper" then
+			local cg = pp:FindFirstChild("Code") and pp.Code:FindFirstChild("SurfaceGui")
+			local tl = cg and cg:FindFirstChild("TextLabel")
+			if tl and tl.Text ~= "" then return tl.Text end
+		end
+	end
+	return nil
+end
+
+local function tryOpenDoorInstance(inst, rootPos, maxDist)
+	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
+	local it = inst:GetAttribute("InteractionType")
+	if it == "DoorBase" or it == "DoubleDoor" then
+		local ov = inst:FindFirstChild("OpenValue")
+		if ov and ov.Value then return false end
+		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
+			local lockMain = inst.Lock:FindFirstChild("Main") or getAnyPart(inst.Lock)
+			if lockMain and (rootPos - lockMain.Position).Magnitude <= (maxDist or 12) then
+				local code = resolveDoorKeypadCode(inst)
+				local rf = lockMain:FindFirstChild("RemoteFunction") or inst.Lock:FindFirstChildWhichIsA("RemoteFunction", true)
+				if code and rf then
+					task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
+					return true
+				end
+				local pr = lockMain:FindFirstChildOfClass("ProximityPrompt") or inst.Lock:FindFirstChildWhichIsA("ProximityPrompt", true)
+				local pf = localPlayer:FindFirstChild("PlayerFolder")
+				local inv = pf and pf:FindFirstChild("Inventory")
+				if pr and pr.Enabled and inv and (inv:FindFirstChild("NormalKeyCard") or inv:FindFirstChild("CodeBreacher")) and fireproximityprompt then
+					pr.HoldDuration = 0
+					pcall(fireproximityprompt, pr)
+					return true
+				end
+			end
+		else
+			local doorRoot = inst:FindFirstChild("Root") or getAnyPart(inst)
+			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= (maxDist or 13) then
+				local rem = doorRoot:FindFirstChild("RemoteEvent") or inst:FindFirstChild("RemoteEvent")
+				if rem and (doorRoot:GetAttribute("HasEvent") or inst:GetAttribute("HasEvent")) then
+					pcall(function() rem:FireServer(true) end)
+				end
+				local pr = doorRoot:FindFirstChildOfClass("ProximityPrompt") or inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+				if pr and pr.Enabled and fireproximityprompt then
+					pr.HoldDuration = 0
+					pcall(fireproximityprompt, pr)
+					return true
+				end
+			end
+		end
+	elseif it == "LargeRoundDoor" then
+		local ov = inst:FindFirstChild("OpenValue")
+		local rem = inst:FindFirstChild("RemoteEvent")
+		local tp = inst:FindFirstChild("TouchPart") or inst.PrimaryPart
+		if rem and tp and not (ov and ov.Value) and (rootPos - tp.Position).Magnitude <= (maxDist or 16) then
+			pcall(function() rem:FireServer() end)
+			return true
+		end
+	elseif it == "InnerLock" then
+		local hl = inst:FindFirstChild("HighLight")
+		local lm = (hl and hl:FindFirstChild("Main")) or getAnyPart(inst)
+		if lm and (rootPos - lm.Position).Magnitude <= (maxDist or 11) then
+			local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+			local pf = localPlayer:FindFirstChild("PlayerFolder")
+			local inv = pf and pf:FindFirstChild("Inventory")
+			if pr and pr.Enabled and inv and inv:FindFirstChild("InnerKeyCard") and fireproximityprompt then
+				pr.HoldDuration = 0
+				pcall(fireproximityprompt, pr)
+				return true
+			end
+		end
+	end
+	return false
+end
+
+local function tryActivateSwitchesAndValves(rootPos, maxDist)
+	if not fireproximityprompt then return end
+	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+		if inst:IsDescendantOf(Workspace) and not isShopItem(inst) then
+			local it = tostring(inst:GetAttribute("InteractionType") or "")
+			local low = string.lower(it .. " " .. inst.Name)
+			if low:find("turret") or low:find("switch") or low:find("lever") or low:find("valve") or low:find("vent") or low:find("button") then
+				if it ~= "Turret" and it ~= "CustomTurret" and it ~= "DoorBase" then
+					local part = getAnyPart(inst)
+					if part and (rootPos - part.Position).Magnitude <= maxDist then
+						local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+						if pr and pr.Enabled then
+							pr.HoldDuration = 0
+							pcall(fireproximityprompt, pr)
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
+-- === EVENT LISTENERS ===
 if Events then
 	if Events:FindFirstChild("DozerStare") then
 		addConn(Events.DozerStare.OnClientEvent:Connect(function()
@@ -1665,10 +2463,7 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 				task.wait(0.22)
 				local rem = ch:FindFirstChild("RemoteEvent")
 				if rem and ch.Parent then
-					pcall(function()
-						rem:FireServer("Fire")
-						rem:FireServer("Death")
-					end)
+					pcall(function() rem:FireServer("Fire") rem:FireServer("Death") end)
 				end
 			end
 			return
@@ -1683,93 +2478,18 @@ addConn(CollectionService:GetInstanceAddedSignal("ClientNodeMonster"):Connect(fu
 	task.defer(registerMonster, inst, "NodeMonster")
 end))
 
--- === DOOR / LOCK / LOOT HELPERS ===
-local function tryOpenDoorInstance(inst, rootPos, maxDist)
-	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
-	local it = inst:GetAttribute("InteractionType")
-	if it == "DoorBase" or it == "DoubleDoor" then
-		local ov = inst:FindFirstChild("OpenValue")
-		if ov and ov.Value then return false end
-		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
-			local lockMain = inst.Lock:FindFirstChild("Main")
-			if lockMain and (rootPos - lockMain.Position).Magnitude <= (maxDist or 9) then
-				local code = localPlayer:GetAttribute("Code")
-				local rf = lockMain:FindFirstChild("RemoteFunction")
-				if code and rf then
-					task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
-					return true
-				end
-				local pr = lockMain:FindFirstChildOfClass("ProximityPrompt")
-				local pf = localPlayer:FindFirstChild("PlayerFolder")
-				local inv = pf and pf:FindFirstChild("Inventory")
-				if pr and pr.Enabled and inv and (inv:FindFirstChild("NormalKeyCard") or inv:FindFirstChild("CodeBreacher")) and fireproximityprompt then
-					pcall(fireproximityprompt, pr)
-					return true
-				end
-			end
-		else
-			local doorRoot = inst:FindFirstChild("Root") or getAnyPart(inst)
-			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= (maxDist or 11) then
-				local rem = doorRoot:FindFirstChild("RemoteEvent")
-				if rem and doorRoot:GetAttribute("HasEvent") then
-					pcall(function() rem:FireServer(true) end)
-					return true
-				end
-				local pr = doorRoot:FindFirstChildOfClass("ProximityPrompt")
-				if pr and pr.Enabled and fireproximityprompt then
-					pcall(fireproximityprompt, pr)
-					return true
-				end
-			end
-		end
-	elseif it == "LargeRoundDoor" then
-		local ov = inst:FindFirstChild("OpenValue")
-		local rem = inst:FindFirstChild("RemoteEvent")
-		local tp = inst:FindFirstChild("TouchPart") or inst.PrimaryPart
-		if rem and tp and not (ov and ov.Value) and (rootPos - tp.Position).Magnitude <= (maxDist or 15) then
-			pcall(function() rem:FireServer() end)
-			return true
-		end
-	elseif it == "InnerLock" then
-		local hl = inst:FindFirstChild("HighLight")
-		local lm = hl and hl:FindFirstChild("Main")
-		if lm and (rootPos - lm.Position).Magnitude <= (maxDist or 9) then
-			local pp = hl:FindFirstChild("ProxyPart")
-			local pr = pp and pp:FindFirstChildOfClass("ProximityPrompt")
-			local pf = localPlayer:FindFirstChild("PlayerFolder")
-			local inv = pf and pf:FindFirstChild("Inventory")
-			if pr and pr.Enabled and inv and inv:FindFirstChild("InnerKeyCard") and fireproximityprompt then
-				pcall(fireproximityprompt, pr)
-				return true
-			end
+-- Mute extra pickup / whisper SFX when enabled
+addConn(SoundService.DescendantAdded:Connect(function(d)
+	if State.unloaded or not Config.muteExtraSfx then return end
+	if d:IsA("Sound") then
+		local low = string.lower(d.Name)
+		if low:find("whisper") or low:find("imaginary") or low:find("pickup") or low:find("coin") then
+			d.Volume = 0
 		end
 	end
-	return false
-end
+end))
 
-local function tryCollectNearbyLoot(rootPos, range)
-	if not fireproximityprompt then return false end
-	local picked = false
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-		if inst:IsDescendantOf(Workspace) then
-			local it = inst:GetAttribute("InteractionType")
-			if it == "CurrencyBase" or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
-				or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "ItemBase" then
-				local part = getAnyPart(inst)
-				if part and (rootPos - part.Position).Magnitude <= range then
-					local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
-					if pr and pr.Enabled then
-						pcall(fireproximityprompt, pr)
-						picked = true
-					end
-				end
-			end
-		end
-	end
-	return picked
-end
-
--- === FAST QTE & VISUAL LOCK STEP (202) ===
+-- === FAST QTE, CANDLEBEARER FREEZE & VISUAL STEP ===
 bindStep("CsPressureFastLoop", 202, function()
 	if State.unloaded then return end
 	local mc = resolveMainClient()
@@ -1790,9 +2510,20 @@ bindStep("CsPressureFastLoop", 202, function()
 		local hanger = mc.UI:FindFirstChild("HangerMinigame")
 		if hanger and hanger.Visible and mc.Animations and mc.Animations.HangerGunAim then
 			local tr = mc.Animations.HangerGunAim
-			if tr.IsPlaying and tr.Speed == 0 then
-				tr.TimePosition = -0.02
+			if tr.IsPlaying and tr.Speed == 0 then tr.TimePosition = -0.02 end
+		end
+	end
+
+	-- Keep Candlebearer / Statue / Crooked client state locked every frame without spamming remotes
+	if isAutoResistOn() and mc and mc.LocalStatues then
+		for _, st in ipairs(mc.LocalStatues.ActiveStatues or {}) do
+			st.Looking = true
+			if st.Model and st.Model.PrimaryPart then
+				st.Model.PrimaryPart.AssemblyLinearVelocity = Vector3.zero
 			end
+		end
+		for _, cr in ipairs(mc.LocalStatues.ActiveCrookeds or {}) do
+			cr.Looking = true
 		end
 	end
 
@@ -1825,7 +2556,7 @@ addConn(RunService.Stepped:Connect(function()
 	end
 end))
 
--- === THROTTLED GAMEPLAY LOOP (ZERO 60-FPS SPAM!) ===
+-- === MAIN GAMEPLAY HEARTBEAT (ANTI-VOID, SPEEDS, A-200 LOCKER, IMMUNITIES, LOOT) ===
 do
 	local floorRay = RaycastParams.new()
 	floorRay.FilterType = Enum.RaycastFilterType.Include
@@ -1835,33 +2566,68 @@ do
 	local lastDoorLootTick = 0
 	local lastSafeSyncTick = 0
 	local lastHangerTick = 0
+	local lastVoidRescue = 0
 
 	addConn(RunService.Heartbeat:Connect(function()
 		if State.unloaded then return end
 		local now = os.clock()
 		local mc = resolveMainClient()
-		local char, hrp = getRoot()
+		local char, hrp, hum = getRoot()
+
+		if char then
+			local eq = char:FindFirstChildOfClass("Tool")
+			if eq then hookConsumableTool(eq) end
+		end
 
 		-- Track safe room floor CFrame
-		if hrp and not State.isAvoiding and not State.isReturning and mc and not mc.PlayerDead then
+		if hrp and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and mc and not mc.PlayerDead then
 			local gf = Workspace:FindFirstChild("GameplayFolder")
 			local rooms = gf and gf:FindFirstChild("Rooms")
 			if rooms then
 				floorRay.FilterDescendantsInstances = { rooms }
 				local down = Workspace:Raycast(hrp.Position, Vector3.new(0, -15, 0), floorRay)
-				local up = Workspace:Raycast(hrp.Position, Vector3.new(0, 60, 0), floorRay)
+				local up = Workspace:Raycast(hrp.Position, Vector3.new(0, 65, 0), floorRay)
 				if down and up then
 					State.lastGroundedCF = hrp.CFrame
 				end
 			end
 		end
 
-		-- Oxygen & Speeds
+		-- Anti-Void / Fall Rescue (if clipped through floor or fell into dark void)
+		if Config.antiVoid and hrp and char and not Config.flyEnabled and not State.isAvoiding and isInRun() then
+			local swimming = mc and mc.Swimming and mc.Swimming.State
+			local fellBelowRef = State.lastGroundedCF and (hrp.Position.Y < State.lastGroundedCF.Position.Y - 42)
+			local fellDeep = hrp.Position.Y < -85
+			if (fellBelowRef or fellDeep) and not swimming and (now - lastVoidRescue) > 1.0 then
+				local safeCF = getSafeRoomCFrame()
+				if safeCF then
+					lastVoidRescue = now
+					hrp.AssemblyLinearVelocity = Vector3.zero
+					hrp.AssemblyAngularVelocity = Vector3.zero
+					char:PivotTo(safeCF)
+					hrp.CFrame = safeCF
+					if Events and Events:FindFirstChild("SyncedPivot") then
+						task.spawn(function() pcall(function() Events.SyncedPivot:InvokeServer(safeCF) end) end)
+					end
+					notifyUser("Anti-Void", T("void_rescued"), "shield", 2.5)
+				end
+			end
+		end
+
+		-- Oxygen & Walk / Crouch / Swim Speeds
 		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue.Value < 100 then
 			mc.OxygenTank.TankValue.Value = 100
 		end
 		if mc then
-			if Config.walkSpeedBoost and mc.CameraModule and mc.CameraModule.WalkSpeed ~= Config.walkSpeedVal then
+			local isCrouching = (localPlayer:GetAttribute("IsCrouching") == true)
+				or (localPlayer:FindFirstChild("Crouching") and localPlayer.Crouching.Value == true)
+			if isCrouching and Config.crouchSpeedBoost then
+				if mc.CameraModule and mc.CameraModule.WalkSpeed ~= Config.crouchSpeedVal then
+					mc.CameraModule.WalkSpeed = Config.crouchSpeedVal
+					if mc.StatusEffects then pcall(function() mc.StatusEffects:RefreshSpeed(localPlayer) end) end
+				end
+				if hum and hum.WalkSpeed < Config.crouchSpeedVal then hum.WalkSpeed = Config.crouchSpeedVal end
+			elseif Config.walkSpeedBoost and mc.CameraModule and mc.CameraModule.WalkSpeed ~= Config.walkSpeedVal then
 				mc.CameraModule.WalkSpeed = Config.walkSpeedVal
 				if mc.StatusEffects then pcall(function() mc.StatusEffects:RefreshSpeed(localPlayer) end) end
 			end
@@ -1870,13 +2636,30 @@ do
 			end
 		end
 
-		-- Instant Prompts active proxy
-		if Config.instantPrompts and mc and mc.Interactions and mc.Interactions.Base and mc.Interactions.Base.Current then
-			local pr = mc.Interactions.Base.Current.Proxy
-			if pr and pr.HoldDuration > 0 then pr.HoldDuration = 0 end
+		-- Remove Imaginary Friends (Visual + Audio)
+		if Config.noImaginary and (now - lastImmunityTick) >= 0.3 then
+			if mc and mc.ImaginaryFriend then
+				pcall(function()
+					if mc.ImaginaryFriend.Despawn then mc.ImaginaryFriend.Despawn() end
+					mc.ImaginaryFriend.Active = false
+				end)
+			end
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			if pg then
+				for _, g in ipairs(pg:GetChildren()) do
+					if string.lower(g.Name):find("imaginary") or string.lower(g.Name):find("friend") then
+						if g:IsA("ScreenGui") then g.Enabled = false end
+					end
+				end
+			end
+			for _, ch in ipairs(Workspace:GetChildren()) do
+				if ch:IsA("Model") and string.lower(ch.Name):find("imaginary") then
+					pcall(function() ch:Destroy() end)
+				end
+			end
 		end
 
-		-- Auto Resist & QTEs (throttled safely)
+		-- Auto Resist & Throttled Entity Freezes
 		if isAutoResistOn() and mc then
 			if (now - lastHangerTick) > 0.35 then
 				for _, ch in ipairs(Workspace:GetChildren()) do
@@ -1889,13 +2672,11 @@ do
 					end
 				end
 			end
-
 			if (localPlayer:GetAttribute("ParasiteSwarm") or 0) > 0 and (now - lastQteTick) > 0.25 then
 				lastQteTick = now
 				if Events and Events:FindFirstChild("ParasiteShakeOff") then pcall(function() Events.ParasiteShakeOff:FireServer() end) end
 				if mc.LocalParasites then pcall(function() mc.LocalParasites.ShakeOffScreen() end) end
 			end
-
 			if mc.UI then
 				if mc.UI:FindFirstChild("Popups") and #mc.UI.Popups:GetChildren() > 0 then
 					if mc.SpecialLocalEffects and mc.SpecialLocalEffects.Effects and mc.SpecialLocalEffects.Effects.CleanPainterPopup then
@@ -1936,8 +2717,7 @@ do
 				end
 			end
 
-			-- Throttled entity freezes (every 0.35s — zero remote spam!)
-			if (now - lastImmunityTick) >= 0.35 then
+			if (now - lastImmunityTick) >= 0.32 then
 				lastImmunityTick = now
 				if mc.DistanceChecks and mc.DistanceChecks.List then
 					for part in pairs(mc.DistanceChecks.List) do
@@ -1982,9 +2762,6 @@ do
 					mc.SkinlessClient.OnLineOfSight = false
 					mc.SkinlessClient.Chase = false
 					mc.SkinlessClient.JumpscareTime = -1
-				end
-				if mc.LocalEntities and mc.LocalEntities.ActiveEntities and mc.LocalEntities.ActiveEntities.A200 then
-					mc.LocalEntities.ActiveEntities.A200.CanDetect = false
 				end
 			end
 		end
@@ -2034,28 +2811,42 @@ do
 			end
 		end
 
-		-- Auto Open Doors & Auto Collect Loot (every 0.16s)
-		if hrp and (Config.autoDoors or Config.autoLoot) and (now - lastDoorLootTick) >= 0.16 then
+		-- Doors, Switches/Valves & Smart Auto-Loot (Range capped at 14 studs)
+		if hrp and (Config.autoDoors or Config.autoLoot or Config.autoSwitches) and (now - lastDoorLootTick) >= 0.16 then
 			lastDoorLootTick = now
 			if Config.autoDoors then
 				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-					tryOpenDoorInstance(inst, hrp.Position, 12)
+					tryOpenDoorInstance(inst, hrp.Position, 13)
 				end
 			end
+			if Config.autoSwitches then
+				tryActivateSwitchesAndValves(hrp.Position, 14)
+			end
 			if Config.autoLoot then
-				tryCollectNearbyLoot(hrp.Position, Config.autoLootRange)
+				tryCollectNearbyLoot(hrp.Position, 14)
 			end
 		end
 
-		-- Monster Evasion (Auto Hide / Sky Safe Zone)
+		-- Monster Evasion: A-200/A-80 Locker Hide (~70m) + Sky Safe Zone for standard rushers
 		if (Config.autoHideLocker or Config.avoidSkyZone) and hrp and char and mc and not mc.PlayerDead and not mc.IsGhost then
 			local refOrigin = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position)
 				or (State.lastGroundedCF and State.lastGroundedCF.Position)
 				or hrp.Position
 
 			local nearestDist = math.huge
+			local nearestA200Dist = math.huge
+
 			for _, ch in ipairs(Workspace:GetChildren()) do
-				if isRushingMonster(ch) then State.activeRushers[ch] = true end
+				if isA200Monster(ch) then State.activeA200[ch] = true State.activeRushers[ch] = true
+				elseif isRushingMonster(ch) then State.activeRushers[ch] = true end
+			end
+			for inst in pairs(State.activeA200) do
+				if inst and inst.Parent then
+					local mp = getEntityPos(inst)
+					if mp then nearestA200Dist = math.min(nearestA200Dist, (refOrigin - mp).Magnitude) end
+				else
+					State.activeA200[inst] = nil
+				end
 			end
 			for inst in pairs(State.activeRushers) do
 				if inst and inst.Parent then
@@ -2065,20 +2856,13 @@ do
 					State.activeRushers[inst] = nil
 				end
 			end
-			local gf = Workspace:FindFirstChild("GameplayFolder")
-			local mons = gf and gf:FindFirstChild("Monsters")
-			if mons then
-				for _, m in ipairs(mons:GetChildren()) do
-					if isRushingMonster(m) then
-						local mp = getEntityPos(m)
-						if mp then nearestDist = math.min(nearestDist, (refOrigin - mp).Magnitude) end
-					end
-				end
-			end
 
-			if nearestDist <= Config.triggerDist then
-				if Config.autoHideLocker and not mc.LockerState and not State.isAvoiding then
-					local locker, prompt, startPart = findNearestSafeLocker(160)
+			-- Priority 1: A-200 / A-80 homes directly on player -> hide in locker when <= a200LockerDist (~75 studs) and exit after 3.2s
+			if Config.autoHideLocker and nearestA200Dist <= Config.a200LockerDist then
+				if State.isAvoiding then
+					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
+				elseif not mc.LockerState then
+					local locker, prompt, startPart = findNearestSafeLocker(180)
 					if locker and prompt and startPart then
 						char:PivotTo(startPart.CFrame)
 						if Events and Events:FindFirstChild("SyncedPivot") then
@@ -2086,6 +2870,20 @@ do
 						end
 						if fireproximityprompt then pcall(fireproximityprompt, prompt) end
 						State.autoHidLocker = locker
+						State.autoHidUntil = now + 3.2
+					end
+				end
+			elseif nearestDist <= Config.triggerDist then
+				if Config.autoHideLocker and not mc.LockerState and not State.isAvoiding then
+					local locker, prompt, startPart = findNearestSafeLocker(150)
+					if locker and prompt and startPart then
+						char:PivotTo(startPart.CFrame)
+						if Events and Events:FindFirstChild("SyncedPivot") then
+							task.spawn(function() pcall(function() Events.SyncedPivot:InvokeServer(startPart.CFrame) end) end)
+						end
+						if fireproximityprompt then pcall(fireproximityprompt, prompt) end
+						State.autoHidLocker = locker
+						State.autoHidUntil = now + 3.3
 					elseif Config.avoidSkyZone then
 						State.avoidSession = State.avoidSession + 1
 						State.isReturning = false
@@ -2114,8 +2912,6 @@ do
 						State.safePad = pad
 					end
 					State.safePad.CFrame = safeCF * CFrame.new(0, -3.5, 0)
-
-					-- Server-replicated hover (hrp.Anchored = false + BodyVelocity)
 					hrp.Anchored = false
 					setSafeStabilizer(hrp, true)
 					hrp.AssemblyLinearVelocity = Vector3.zero
@@ -2132,12 +2928,12 @@ do
 						end)
 					end
 				end
-			elseif nearestDist > (Config.triggerDist + 80) then
-				if State.autoHidLocker and mc.LockerState and mc.Locker and not mc.Locker.CantExit then
+			else
+				if State.autoHidLocker and mc.LockerState and mc.Locker and not mc.Locker.CantExit and (now >= State.autoHidUntil or nearestDist > (Config.triggerDist + 80)) then
 					State.autoHidLocker = nil
 					task.spawn(function() pcall(mc.Locker.Exit) end)
 				end
-				if State.isAvoiding then
+				if State.isAvoiding and nearestDist > (Config.triggerDist + 80) then
 					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
 				end
 			end
@@ -2145,7 +2941,7 @@ do
 	end))
 end
 
--- === 4-STAR (350%+) AUTO ROOM RUNNER ===
+-- === 4-STAR (350%+) AUTO ROOM RUNNER (SAFE STAND OFFSET FOR RIDGE YELLOW DOORS) ===
 task.spawn(function()
 	while not State.unloaded do
 		if not Config.autoRoomRush or not isInRun() then
@@ -2158,7 +2954,6 @@ task.spawn(function()
 			elseif State.isAvoiding or State.isReturning then
 				task.wait(0.2)
 			else
-				-- Check if a rushing monster is active -> wait in Sky Safe Zone if enabled
 				local hasRusher = false
 				for inst in pairs(State.activeRushers) do
 					if inst and inst.Parent then hasRusher = true break end
@@ -2170,9 +2965,8 @@ task.spawn(function()
 					end
 					task.wait(0.2)
 				else
-					-- Find next unopened progression door (preferring the lowest room number / furthest forward door)
-					local targetDoor, targetPart, needsUnlockItem = nil, nil, false
-					local bestDoorScore = math.huge
+					local targetDoor, targetPart, needsUnlock = nil, nil, false
+					local bestScore = math.huge
 
 					for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 						if inst:IsDescendantOf(Workspace) then
@@ -2185,11 +2979,11 @@ task.spawn(function()
 										local roomNum = tonumber(inst:GetAttribute("RoomNumber")) or 9999
 										local d = (hrp.Position - part.Position).Magnitude
 										local score = (roomNum < 9999) and (roomNum * 100 + d * 0.01) or (50000 + d)
-										if score < bestDoorScore then
-											bestDoorScore = score
+										if score < bestScore then
+											bestScore = score
 											targetDoor = inst
 											targetPart = part
-											needsUnlockItem = (inst:GetAttribute("Locked") == true)
+											needsUnlock = (inst:GetAttribute("Locked") == true)
 										end
 									end
 								end
@@ -2197,27 +2991,28 @@ task.spawn(function()
 						end
 					end
 
-					-- If the door is locked and we don't have the code/keycard yet, grab KeyCard / CodeBreacher / PasswordPaper first
-					if targetDoor and needsUnlockItem then
-						local code = localPlayer:GetAttribute("Code")
+					if targetDoor and needsUnlock then
+						local code = resolveDoorKeypadCode(targetDoor)
 						local pf = localPlayer:FindFirstChild("PlayerFolder")
 						local inv = pf and pf:FindFirstChild("Inventory")
 						local hasKey = (code ~= nil) or (inv and (inv:FindFirstChild("NormalKeyCard") or inv:FindFirstChild("InnerKeyCard") or inv:FindFirstChild("CodeBreacher")))
 						if not hasKey then
 							for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-								local it = inst:GetAttribute("InteractionType")
-								local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-								if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or dn == "CodeBreacher" then
-									local kp = getAnyPart(inst)
-									if kp then
-										local destCF = CFrame.new(kp.Position + Vector3.new(0, 3, 0))
-										char:PivotTo(destCF)
-										if Events and Events:FindFirstChild("SyncedPivot") then
-											pcall(function() Events.SyncedPivot:InvokeServer(destCF) end)
+								if not isShopItem(inst) then
+									local it = inst:GetAttribute("InteractionType")
+									local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
+									if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or dn == "CodeBreacher" then
+										local kp = getAnyPart(inst)
+										if kp then
+											local destCF = CFrame.new(kp.Position + Vector3.new(0, 3, 0))
+											char:PivotTo(destCF)
+											if Events and Events:FindFirstChild("SyncedPivot") then
+												pcall(function() Events.SyncedPivot:InvokeServer(destCF) end)
+											end
+											task.wait(0.14)
+											tryCollectNearbyLoot(kp.Position, 14)
+											break
 										end
-										task.wait(0.12)
-										tryCollectNearbyLoot(kp.Position, 12)
-										break
 									end
 								end
 							end
@@ -2225,30 +3020,37 @@ task.spawn(function()
 					end
 
 					if targetDoor and targetPart then
-						local standCF = targetPart.CFrame * CFrame.new(0, 2.5, 3.2)
+						-- Stand cleanly on the player's side of the door (4.5 studs away toward current position) so we never wedge inside Ridge yellow blast doors!
+						local toPlayer = hrp.Position - targetPart.Position
+						local flatDir = Vector3.new(toPlayer.X, 0, toPlayer.Z)
+						if flatDir.Magnitude < 0.2 then flatDir = targetPart.CFrame.LookVector end
+						local standPos = targetPart.Position + flatDir.Unit * 4.5 + Vector3.new(0, 2.5, 0)
+						local standCF = CFrame.lookAt(standPos, Vector3.new(targetPart.Position.X, standPos.Y, targetPart.Position.Z))
+
 						char:PivotTo(standCF)
 						hrp.AssemblyLinearVelocity = Vector3.zero
 						if Events and Events:FindFirstChild("SyncedPivot") then
 							pcall(function() Events.SyncedPivot:InvokeServer(standCF) end)
 						end
 						if Config.rushCollect then
-							tryCollectNearbyLoot(targetPart.Position, 22)
+							tryCollectNearbyLoot(standPos, 14)
 						end
-						tryOpenDoorInstance(targetDoor, targetPart.Position, 16)
+						tryOpenDoorInstance(targetDoor, standPos, 15)
 					end
 
-					task.wait(math.max(0.35, Config.rushDelaySec or 0.75))
+					task.wait(math.max(0.4, Config.rushDelaySec or 0.85))
 				end
 			end
 		end
 	end
 end)
 
--- === PERIODIC ESP & RADAR HUD LOOP ===
+-- === PERIODIC ESP, LDM & RADAR HUD LOOP ===
 task.spawn(function()
 	local lastMonDist = nil
 	while not State.unloaded do
 		pcall(scanAndRefreshEsp)
+		if Config.ldmEnabled then pcall(applyLowDetailMode) end
 
 		if not Config.radarHud then
 			radarFrame.Visible = false
@@ -2264,8 +3066,7 @@ task.spawn(function()
 			else
 				local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 				local doors = pf and pf:FindFirstChild("DoorsOpened")
-				local rNum = doors and doors.Value or 0
-				rRoomLbl.Text = string.format("%s: #%d", T("hud_room"), rNum)
+				rRoomLbl.Text = string.format("%s: #%d", T("hud_room"), doors and doors.Value or 0)
 
 				local _, hrp = getRoot()
 				local nearestM, nearestD = nil, nil
@@ -2275,9 +3076,7 @@ task.spawn(function()
 							local mp = getEntityPos(inst)
 							if mp then
 								local d = (hrp.Position - mp).Magnitude
-								if not nearestD or d < nearestD then
-									nearestD, nearestM = d, inst.Name
-								end
+								if not nearestD or d < nearestD then nearestD, nearestM = d, inst.Name end
 							end
 						end
 					end
@@ -2301,11 +3100,7 @@ task.spawn(function()
 				end
 
 				local _, _, _, lDist = findNearestSafeLocker(250)
-				if lDist < 250 then
-					rLockerLbl.Text = string.format("%s: %dm", T("hud_locker"), math.floor(lDist + 0.5))
-				else
-					rLockerLbl.Text = T("hud_locker") .. ": —"
-				end
+				rLockerLbl.Text = (lDist < 250) and string.format("%s: %dm", T("hud_locker"), math.floor(lDist + 0.5)) or (T("hud_locker") .. ": —")
 			end
 		end
 
@@ -2313,7 +3108,7 @@ task.spawn(function()
 	end
 end)
 
--- === CONFIG SYSTEM (CsPressurePublic/configs) ===
+-- === CONFIG SYSTEM ===
 local CfgSys = (function()
 	local CFG_DIR = PUBLIC_DIR .. "/configs"
 	local AUTO_FILE = PUBLIC_DIR .. "/_autoload.txt"
@@ -2378,6 +3173,8 @@ local CfgSys = (function()
 		setInfOxygen(Config.infOxygen)
 		setInstantPrompts(Config.instantPrompts)
 		setFullbright(Config.fullbright)
+		setFlyEnabled(Config.flyEnabled)
+		applyLowDetailMode()
 		radarFrame.Visible = Config.radarHud
 		scanAndRefreshEsp()
 		if WindUI and type(WindUI.SetTheme) == "function" then
@@ -2486,6 +3283,19 @@ local function parseKeybindArg(val)
 	return nil
 end
 
+local function getPaletteLabels()
+	local out = {}
+	for _, c in ipairs(EspPalette) do table.insert(out, T(c.Key)) end
+	return out
+end
+
+local function findPaletteIdx(lbl)
+	for i, c in ipairs(EspPalette) do
+		if T(c.Key) == lbl then return i end
+	end
+	return 1
+end
+
 rebuildWindUI = function(silent)
 	if State.unloaded or not WindUI then return end
 	if activeWindow then
@@ -2496,13 +3306,13 @@ rebuildWindUI = function(silent)
 	local Window = WindUI:CreateWindow({
 		Title = "Hadal Pressure",
 		Icon = "compass",
-		Author = "9icon & dirol014",
+		Author = "9icon",
 		Folder = PUBLIC_DIR,
-		Size = UDim2.fromOffset(600, 440),
+		Size = UDim2.fromOffset(610, 450),
 		Transparent = true,
 		Theme = Config.uiTheme or "Dark",
 		Resizable = true,
-		SideBarWidth = 175,
+		SideBarWidth = 178,
 		ToggleKey = Config.menuKey or Enum.KeyCode.RightShift,
 		OpenButton = {
 			Title = "Hadal Pressure",
@@ -2521,28 +3331,15 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.0 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.0 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
 	local tabEsp = Window:Tab({ Title = T("tab_visuals"), Icon = "eye" })
 	do
 		local secMain = tabEsp:Section({ Title = T("sec_esp_main"), Opened = true })
-		secMain:Toggle({
-			Title = T("opt_esp_master"),
-			Value = Config.espEnabled,
-			Callback = function(v) Config.espEnabled = v scanAndRefreshEsp() end,
-		})
-		secMain:Toggle({
-			Title = T("opt_esp_dist"),
-			Value = Config.espShowDist,
-			Callback = function(v) Config.espShowDist = v scanAndRefreshEsp() end,
-		})
-		secMain:Toggle({
-			Title = T("opt_esp_chams"),
-			Value = Config.espChams,
-			Callback = function(v) Config.espChams = v scanAndRefreshEsp() end,
-		})
+		secMain:Toggle({ Title = T("opt_esp_master"), Value = Config.espEnabled, Callback = function(v) Config.espEnabled = v scanAndRefreshEsp() end })
+		secMain:Toggle({ Title = T("opt_esp_fade"), Value = Config.espFade, Callback = function(v) Config.espFade = v scanAndRefreshEsp() end })
 		secMain:Slider({
 			Title = T("opt_esp_maxdist"),
 			Step = 25,
@@ -2550,14 +3347,35 @@ rebuildWindUI = function(silent)
 			Callback = function(v) Config.espMaxDist = v scanAndRefreshEsp() end,
 		})
 
-		local secCats = tabEsp:Section({ Title = T("sec_esp_cats"), Opened = true })
-		secCats:Toggle({ Title = T("opt_esp_monsters"), Value = Config.espMonsters, Callback = function(v) Config.espMonsters = v scanAndRefreshEsp() end })
-		secCats:Toggle({ Title = T("opt_esp_keys"), Value = Config.espKeys, Callback = function(v) Config.espKeys = v scanAndRefreshEsp() end })
-		secCats:Toggle({ Title = T("opt_esp_traps"), Value = Config.espTraps, Callback = function(v) Config.espTraps = v scanAndRefreshEsp() end })
-		secCats:Toggle({ Title = T("opt_esp_lockers"), Value = Config.espLockers, Callback = function(v) Config.espLockers = v scanAndRefreshEsp() end })
-		secCats:Toggle({ Title = T("opt_esp_doors"), Value = Config.espDoors, Callback = function(v) Config.espDoors = v scanAndRefreshEsp() end })
-		secCats:Toggle({ Title = T("opt_esp_research"), Value = Config.espResearch, Callback = function(v) Config.espResearch = v scanAndRefreshEsp() end })
-		secCats:Toggle({ Title = T("opt_esp_items"), Value = Config.espItems, Callback = function(v) Config.espItems = v scanAndRefreshEsp() end })
+		local palLabels = getPaletteLabels()
+		local function addEspBlock(parentSec, langTitleKey, meta)
+			local title = T(langTitleKey)
+			parentSec:Toggle({ Title = title, Value = Config[meta.en], Callback = function(v) Config[meta.en] = v scanAndRefreshEsp() end })
+			parentSec:Toggle({ Title = title .. " • " .. T("sub_dot"), Value = Config[meta.dot], Callback = function(v) Config[meta.dot] = v scanAndRefreshEsp() end })
+			parentSec:Toggle({ Title = title .. " • " .. T("sub_name"), Value = Config[meta.name], Callback = function(v) Config[meta.name] = v scanAndRefreshEsp() end })
+			parentSec:Toggle({ Title = title .. " • " .. T("sub_dist"), Value = Config[meta.dist], Callback = function(v) Config[meta.dist] = v scanAndRefreshEsp() end })
+			parentSec:Toggle({ Title = title .. " • " .. T("sub_chams"), Value = Config[meta.chams], Callback = function(v) Config[meta.chams] = v scanAndRefreshEsp() end })
+			parentSec:Dropdown({
+				Title = title .. " • " .. T("sub_color"),
+				Values = palLabels,
+				Value = palLabels[Config[meta.col]] or palLabels[1],
+				Callback = function(val) Config[meta.col] = findPaletteIdx(val) scanAndRefreshEsp() end,
+			})
+		end
+
+		local secEnemies = tabEsp:Section({ Title = T("sec_esp_enemies"), Opened = false })
+		addEspBlock(secEnemies, "esp_cat_monsters", ESP_META.Monster)
+		addEspBlock(secEnemies, "esp_cat_bunnies", ESP_META.Bunny)
+		addEspBlock(secEnemies, "esp_cat_bossexit", ESP_META.BossExit)
+
+		local secObjs = tabEsp:Section({ Title = T("sec_esp_objects"), Opened = false })
+		addEspBlock(secObjs, "esp_cat_generators", ESP_META.Generator)
+		addEspBlock(secObjs, "esp_cat_keys", ESP_META.Key)
+		addEspBlock(secObjs, "esp_cat_doors", ESP_META.Door)
+		addEspBlock(secObjs, "esp_cat_traps", ESP_META.Trap)
+		addEspBlock(secObjs, "esp_cat_lockers", ESP_META.Locker)
+		addEspBlock(secObjs, "esp_cat_research", ESP_META.Research)
+		addEspBlock(secObjs, "esp_cat_items", ESP_META.Item)
 	end
 
 	-- 2. SAFETY & GOD
@@ -2565,15 +3383,24 @@ rebuildWindUI = function(silent)
 	do
 		local secSurv = tabSafe:Section({ Title = T("sec_survival"), Opened = true })
 		secSurv:Toggle({ Title = T("opt_godmode"), Value = Config.godMode, Callback = function(v) setGodMode(v) end })
+		secSurv:Toggle({ Title = T("opt_antivoid"), Value = Config.antiVoid, Callback = function(v) Config.antiVoid = v end })
 		secSurv:Toggle({ Title = T("opt_autoresist"), Value = Config.autoResist, Callback = function(v) Config.autoResist = v end })
 		secSurv:Toggle({ Title = T("opt_immunity"), Value = Config.enemyImmunity, Callback = function(v) setEnemyImmunity(v) end })
+		secSurv:Toggle({ Title = T("opt_noturrets"), Value = Config.noTurrets, Callback = function(v) Config.noTurrets = v end })
 		secSurv:Toggle({ Title = T("opt_noeyefest"), Value = Config.noEyefestation, Callback = function(v) setNoEyefestation(v) end })
 		secSurv:Toggle({ Title = T("opt_nosearch"), Value = Config.noSearchlights, Callback = function(v) setNoSearchlights(v) end })
+		secSurv:Toggle({ Title = T("opt_noimag"), Value = Config.noImaginary, Callback = function(v) Config.noImaginary = v end })
 		secSurv:Toggle({ Title = T("opt_infoxygen"), Value = Config.infOxygen, Callback = function(v) setInfOxygen(v) end })
 
 		local secEv = tabSafe:Section({ Title = T("sec_evasion"), Opened = true })
 		secEv:Toggle({ Title = T("opt_mon_alert"), Value = Config.monsterAlert, Callback = function(v) Config.monsterAlert = v end })
 		secEv:Toggle({ Title = T("opt_autohide"), Value = Config.autoHideLocker, Callback = function(v) Config.autoHideLocker = v end })
+		secEv:Slider({
+			Title = T("opt_a200_dist"),
+			Step = 5,
+			Value = { Min = 40, Max = 150, Default = Config.a200LockerDist },
+			Callback = function(v) Config.a200LockerDist = v end,
+		})
 		secEv:Toggle({
 			Title = T("opt_avoid_sky"),
 			Value = Config.avoidSkyZone,
@@ -2607,35 +3434,88 @@ rebuildWindUI = function(silent)
 	-- 3. AUTOMATION & 4-STAR RUSH
 	local tabAuto = Window:Tab({ Title = T("tab_auto"), Icon = "zap" })
 	do
-		local secDL = tabAuto:Section({ Title = T("sec_doors_loot"), Opened = true })
-		secDL:Toggle({ Title = T("opt_inst_prompts"), Value = Config.instantPrompts, Callback = function(v) setInstantPrompts(v) end })
-		secDL:Toggle({ Title = T("opt_auto_doors"), Value = Config.autoDoors, Callback = function(v) Config.autoDoors = v end })
-		secDL:Toggle({ Title = T("opt_auto_loot"), Value = Config.autoLoot, Callback = function(v) Config.autoLoot = v end })
-		secDL:Slider({
-			Title = T("opt_loot_range"),
-			Step = 1,
-			Value = { Min = 6, Max = 30, Default = Config.autoLootRange },
-			Callback = function(v) Config.autoLootRange = v end,
+		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = true })
+		secItems:Toggle({ Title = T("opt_inst_med_syr"), Value = Config.instantMedSyringe, Callback = function(v) Config.instantMedSyringe = v end })
+		secItems:Toggle({ Title = T("opt_painless_syr"), Value = Config.painlessSyringe, Callback = function(v) Config.painlessSyringe = v end })
+		secItems:Toggle({
+			Title = T("opt_inf_inv"),
+			Value = Config.infInventory,
+			Callback = function(v)
+				Config.infInventory = v
+				local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+				if pf and v then
+					local mb = pf:FindFirstChild("MaxBatteries")
+					local mn = pf:FindFirstChild("MaxNeoStyk")
+					if mb then pcall(function() mb.Value = 99 end) end
+					if mn then pcall(function() mn.Value = 99 end) end
+				end
+			end,
+		})
+		secItems:Dropdown({
+			Title = T("opt_give_item"),
+			Values = { "Medkit", "SPRINT", "NeoStyk", "CodeBreacher", "NormalKeyCard", "InnerKeyCard", "Flashlight" },
+			Value = Config.selectedGiveItem,
+			Callback = function(val) Config.selectedGiveItem = tostring(val) end,
+		})
+		secItems:Button({
+			Title = T("opt_give_btn"),
+			Icon = "package-plus",
+			Callback = function()
+				local target = string.lower(Config.selectedGiveItem)
+				local grabbed = false
+				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+					if not isShopItem(inst) then
+						local dn = string.lower(tostring(inst:GetAttribute("DisplayName") or inst.Name))
+						if dn:find(target, 1, true) then
+							local p = getAnyPart(inst)
+							local char, hrp = getRoot()
+							if p and char and hrp then
+								local oldCF = hrp.CFrame
+								char:PivotTo(CFrame.new(p.Position + Vector3.new(0, 2.5, 0)))
+								task.wait(0.1)
+								local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+								if pr and fireproximityprompt then pr.HoldDuration = 0 pcall(fireproximityprompt, pr) end
+								task.wait(0.1)
+								char:PivotTo(oldCF)
+								grabbed = true
+								break
+							end
+						end
+					end
+				end
+				notifyUser("Items", grabbed and ("Grabbed: " .. Config.selectedGiveItem) or ("Not spawned on map yet: " .. Config.selectedGiveItem), grabbed and "check" or "info", 3)
+			end,
 		})
 
-		local secQ = tabAuto:Section({ Title = T("sec_qte"), Opened = true })
-		secQ:Toggle({ Title = T("opt_auto_qte"), Value = Config.autoQTE, Callback = function(v) Config.autoQTE = v end })
+		local secLoot = tabAuto:Section({ Title = T("sec_autoloot"), Opened = false })
+		secLoot:Toggle({ Title = T("opt_inst_prompts"), Value = Config.instantPrompts, Callback = function(v) setInstantPrompts(v) end })
+		secLoot:Toggle({ Title = T("opt_auto_loot"), Value = Config.autoLoot, Callback = function(v) Config.autoLoot = v end })
+		secLoot:Toggle({ Title = T("opt_loot_crates"), Value = Config.lootOpenCrates, Callback = function(v) Config.lootOpenCrates = v end })
+		secLoot:Toggle({ Title = T("opt_smart_flash"), Value = Config.smartFlashlightSwap, Callback = function(v) Config.smartFlashlightSwap = v end })
+		secLoot:Toggle({ Title = T("opt_loot_research"), Value = Config.lootResearch, Callback = function(v) Config.lootResearch = v end })
+		secLoot:Toggle({ Title = T("opt_loot_keys"), Value = Config.lootKeys, Callback = function(v) Config.lootKeys = v end })
+		secLoot:Toggle({ Title = T("opt_loot_heals"), Value = Config.lootHeals, Callback = function(v) Config.lootHeals = v end })
+		secLoot:Toggle({ Title = T("opt_loot_lights"), Value = Config.lootLights, Callback = function(v) Config.lootLights = v end })
+		secLoot:Toggle({ Title = T("opt_loot_defib"), Value = Config.lootDefib, Callback = function(v) Config.lootDefib = v end })
 
-		local secRush = tabAuto:Section({ Title = T("sec_speedrun"), Opened = true })
+		local secDQ = tabAuto:Section({ Title = T("sec_doors_qte"), Opened = false })
+		secDQ:Toggle({ Title = T("opt_auto_doors"), Value = Config.autoDoors, Callback = function(v) Config.autoDoors = v end })
+		secDQ:Toggle({ Title = T("opt_auto_switches"), Value = Config.autoSwitches, Callback = function(v) Config.autoSwitches = v end })
+		secDQ:Toggle({ Title = T("opt_auto_qte"), Value = Config.autoQTE, Callback = function(v) Config.autoQTE = v end })
+
+		local secRush = tabAuto:Section({ Title = T("sec_speedrun"), Opened = false })
 		secRush:Toggle({
 			Title = T("opt_auto_rush"),
 			Value = Config.autoRoomRush,
 			Callback = function(v)
 				Config.autoRoomRush = v
-				if not v and State.isAvoiding and not Config.avoidSkyZone then
-					returnFromSafeZone(State.avoidSavedCF)
-				end
+				if not v and State.isAvoiding and not Config.avoidSkyZone then returnFromSafeZone(State.avoidSavedCF) end
 			end,
 		})
 		secRush:Slider({
 			Title = T("opt_rush_delay"),
 			Step = 0.05,
-			Value = { Min = 0.35, Max = 2.5, Default = Config.rushDelaySec },
+			Value = { Min = 0.4, Max = 2.5, Default = Config.rushDelaySec },
 			Callback = function(v) Config.rushDelaySec = v end,
 		})
 		secRush:Toggle({ Title = T("opt_rush_collect"), Value = Config.rushCollect, Callback = function(v) Config.rushCollect = v end })
@@ -2646,12 +3526,31 @@ rebuildWindUI = function(silent)
 	local tabMove = Window:Tab({ Title = T("tab_move"), Icon = "gauge" })
 	do
 		local secM = tabMove:Section({ Title = T("sec_movement"), Opened = true })
+		secM:Toggle({ Title = T("opt_fly"), Value = Config.flyEnabled, Callback = function(v) setFlyEnabled(v) end })
+		secM:Keybind({
+			Title = T("opt_fly_key"),
+			Value = Config.flyKey and Config.flyKey.Name or "X",
+			Callback = function(v) Config.flyKey = parseKeybindArg(v) end,
+		})
+		secM:Slider({
+			Title = T("opt_fly_speed"),
+			Step = 5,
+			Value = { Min = 20, Max = 160, Default = Config.flySpeed },
+			Callback = function(v) Config.flySpeed = v end,
+		})
 		secM:Toggle({ Title = T("opt_walkspeed"), Value = Config.walkSpeedBoost, Callback = function(v) Config.walkSpeedBoost = v end })
 		secM:Slider({
 			Title = T("opt_walk_val"),
 			Step = 1,
 			Value = { Min = 16, Max = 50, Default = Config.walkSpeedVal },
 			Callback = function(v) Config.walkSpeedVal = v end,
+		})
+		secM:Toggle({ Title = T("opt_crouchspeed"), Value = Config.crouchSpeedBoost, Callback = function(v) Config.crouchSpeedBoost = v end })
+		secM:Slider({
+			Title = T("opt_crouch_val"),
+			Step = 1,
+			Value = { Min = 10, Max = 40, Default = Config.crouchSpeedVal },
+			Callback = function(v) Config.crouchSpeedVal = v end,
 		})
 		secM:Toggle({ Title = T("opt_swimspeed"), Value = Config.swimSpeedBoost, Callback = function(v) Config.swimSpeedBoost = v end })
 		secM:Slider({
@@ -2662,13 +3561,14 @@ rebuildWindUI = function(silent)
 		})
 		secM:Toggle({ Title = T("opt_noclip"), Value = Config.noClip, Callback = function(v) Config.noClip = v end })
 
-		local secW = tabMove:Section({ Title = T("sec_world_hud"), Opened = true })
+		local secW = tabMove:Section({ Title = T("sec_world_ldm"), Opened = true })
 		secW:Toggle({ Title = T("opt_fullbright"), Value = Config.fullbright, Callback = function(v) setFullbright(v) end })
-		secW:Toggle({
-			Title = T("opt_radar_hud"),
-			Value = Config.radarHud,
-			Callback = function(v) Config.radarHud = v radarFrame.Visible = v end,
-		})
+		secW:Toggle({ Title = T("opt_ldm_master"), Value = Config.ldmEnabled, Callback = function(v) Config.ldmEnabled = v applyLowDetailMode() end })
+		secW:Toggle({ Title = T("opt_ldm_bosses"), Value = Config.ldmHideBosses, Callback = function(v) Config.ldmHideBosses = v applyLowDetailMode() end })
+		secW:Toggle({ Title = T("opt_ldm_turrets"), Value = Config.ldmHideTurrets, Callback = function(v) Config.ldmHideTurrets = v applyLowDetailMode() end })
+		secW:Toggle({ Title = T("opt_ldm_fx"), Value = Config.ldmDisableFx, Callback = function(v) Config.ldmDisableFx = v applyLowDetailMode() end })
+		secW:Toggle({ Title = T("opt_mute_extra_sfx"), Value = Config.muteExtraSfx, Callback = function(v) Config.muteExtraSfx = v end })
+		secW:Toggle({ Title = T("opt_radar_hud"), Value = Config.radarHud, Callback = function(v) Config.radarHud = v radarFrame.Visible = v end })
 	end
 
 	-- 5. GUIDE
@@ -2838,6 +3738,13 @@ rebuildWindUI = function(silent)
 			end,
 		})
 		secTools:Button({
+			Title = T("opt_devconsole"),
+			Icon = "code",
+			Callback = function()
+				pcall(function() StarterGui:SetCore("DevConsoleVisible", true) end)
+			end,
+		})
+		secTools:Button({
 			Title = T("opt_resetui"),
 			Icon = "rotate-ccw",
 			Callback = function()
@@ -2861,8 +3768,8 @@ rebuildWindUI = function(silent)
 	local tabCred = Window:Tab({ Title = T("tab_credits"), Icon = "heart" })
 	do
 		tabCred:Paragraph({
-			Title = T("cred_by") .. ": 9icon & dirol014",
-			Desc = table.concat({ T("cred_l1"), T("cred_l2"), T("cred_l3"), "", T("cred_l4"), T("cred_l5") }, "\n"),
+			Title = T("cred_by") .. ": 9icon",
+			Desc = table.concat({ T("cred_l1"), T("cred_l2"), T("cred_l3"), "", T("cred_l4") }, "\n"),
 		})
 		tabCred:Button({
 			Title = T("cred_copy_tg"),
@@ -2889,12 +3796,16 @@ _G.__CsPressureCleanup = function()
 	Config.autoRoomRush = false
 	Config.avoidSkyZone = false
 	Config.autoHideLocker = false
+	Config.flyEnabled = false
+	Config.ldmEnabled = false
 
 	for name in pairs(State.renderSteps) do
 		pcall(function() RunService:UnbindFromRenderStep(name) end)
 	end
 	table.clear(State.renderSteps)
 	restoreCursor()
+	stopFly()
+	applyLowDetailMode()
 
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
@@ -2941,4 +3852,4 @@ do
 	rebuildWindUI(false)
 end
 
-print("[Hadal Pressure v1.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
