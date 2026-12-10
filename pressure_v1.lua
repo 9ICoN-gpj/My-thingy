@@ -19,6 +19,8 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 
 local GetAttribute = game.GetAttribute
 local FindFirstChild = game.FindFirstChild
+local IsA = game.IsA
+local IsDescendantOf = game.IsDescendantOf
 
 local GUI_NAME = "CsPressurePublicHud"
 local PUBLIC_DIR = "CsPressurePublic"
@@ -267,7 +269,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.5 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.6 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -423,7 +425,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.5 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.6 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -579,7 +581,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.5 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.6 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -979,7 +981,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.5] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v3.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -1008,7 +1010,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.5] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v3.6] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1080,7 +1082,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.5 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.6 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2339,6 +2341,9 @@ local function isMonsterAlertSoundName(low)
 		or low:find("a80", 1, true) ~= nil
 		or low:find("harbinger", 1, true) ~= nil
 		or low:find("witching", 1, true) ~= nil
+		or low:find("dweller", 1, true) ~= nil
+		or low:find("wallv2_", 1, true) ~= nil
+		or low:find("abomination", 1, true) ~= nil
 end
 
 local function isLootPickupSoundName(name)
@@ -2406,87 +2411,79 @@ local function isExtraNoiseSoundName(name)
 		or low:find("voidbreathing", 1, true) ~= nil
 end
 
--- === SINGLE-INSTALL __NAMECALL GUARD (PREVENTS C STACK OVERFLOW ON RELOAD!) ===
+-- === ZERO-REENTRANCY __NAMECALL GUARD (ZERO ':' CALLS + checkcaller() -> NO C STACK OVERFLOW!) ===
+local evLocalDamage = Events and FindFirstChild(Events, "LocalDamage")
+local evChangeHealth = Events and FindFirstChild(Events, "ChangeHealth")
+local evRag = Events and FindFirstChild(Events, "Rag")
+local evActivate = Events and FindFirstChild(Events, "Activate")
+local evPlaySound = Events and FindFirstChild(Events, "PlaySound")
+local isCheckCaller = typeof(checkcaller) == "function" and checkcaller or nil
+
 _G.__CsPressureNcHandler = function(self, method, ...)
 	if State.unloaded or not Events then
 		return false
 	end
+	if isCheckCaller and isCheckCaller() then
+		return false
+	end
 	if method == "FireServer" then
 		local inSyringeWindow = Config.painlessSyringe and (os.clock() < State.painlessUntil)
-		if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("LocalDamage") then
+		if (Config.godMode or inSyringeWindow) and self == evLocalDamage then
 			return true, nil
 		end
-		if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("ChangeHealth") then
+		if (Config.godMode or inSyringeWindow) and self == evChangeHealth then
 			local delta = ...
 			if type(delta) == "number" and delta < 0 then
 				return true, nil
 			end
 		end
-		if Config.godMode and self == Events:FindFirstChild("Rag") then
+		if Config.godMode and self == evRag then
 			local a1 = (...)
 			if a1 == true then
 				return true, nil
 			end
 		end
-		if Config.noImaginary and self == Events:FindFirstChild("Activate") then
+		if Config.noImaginary and self == evActivate then
 			local a1 = (...)
 			local s1 = tostring(a1 or "")
-			if s1 == "ToyRemote" or s1 == "BlueToyRemote" or s1:find("ToyRemote", 1, true) then
+			if s1 == "ToyRemote" or s1 == "BlueToyRemote" or string.find(s1, "ToyRemote", 1, true) then
 				return true, nil
 			end
 		end
-		if (Config.muteLootSfx or Config.muteAllNoMonsters) and self == Events:FindFirstChild("PlaySound") then
+		if (Config.muteLootSfx or Config.muteAllNoMonsters) and self == evPlaySound then
 			local a1 = (...)
 			local s1 = string.lower(tostring(a1 or ""))
 			if not isMonsterAlertSoundName(s1) then
 				if Config.muteAllNoMonsters
-					or s1:find("keycard", 1, true) or s1:find("codebreacher", 1, true)
-					or s1:find("sprint", 1, true) or s1:find("neostyk", 1, true) or s1:find("medkit", 1, true)
-					or s1:find("battery", 1, true) or s1:find("pickup", 1, true) or s1:find("currency", 1, true)
-					or s1:find("research", 1, true) or s1:find("document", 1, true) then
+					or string.find(s1, "keycard", 1, true) or string.find(s1, "codebreacher", 1, true)
+					or string.find(s1, "sprint", 1, true) or string.find(s1, "neostyk", 1, true)
+					or string.find(s1, "medkit", 1, true) or string.find(s1, "battery", 1, true)
+					or string.find(s1, "pickup", 1, true) or string.find(s1, "currency", 1, true)
+					or string.find(s1, "research", 1, true) or string.find(s1, "document", 1, true) then
 					return true, nil
 				end
 			end
 		end
-		if Config.noSearchlights and self.Name == "RemoteEvent" and self.Parent then
-			local it = GetAttribute(self.Parent, "InteractionType")
-			if it == "Searchlight" or it == "SearchlightBezier" then
-				local _, spotted = ...
-				if spotted == true then
+		local parent = self.Parent
+		if parent then
+			local sName = self.Name
+			if sName == "RemoteEvent" then
+				local it = GetAttribute(parent, "InteractionType")
+				if Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
+					local _, spotted = ...
+					if spotted == true then
+						return true, nil
+					end
+				end
+				if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and (it == "Turret" or it == "CustomTurret") then
 					return true, nil
 				end
-			end
-		end
-		if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and self.Parent then
-			if self.Name == "DesiredLocation" and self.Parent.Name == "TurretSpawn" then
+				if (Config.godMode or Config.enemyImmunity) and it == "Trickster" then
+					return true, nil
+				end
+			elseif (Config.noTurrets or Config.godMode or Config.enemyImmunity) and sName == "DesiredLocation" and parent.Name == "TurretSpawn" then
 				local a1, a2 = ...
 				if a1 == true and a2 == nil then
-					return true, nil
-				end
-			elseif self.Name == "RemoteEvent" and (GetAttribute(self.Parent, "InteractionType") == "Turret" or GetAttribute(self.Parent, "InteractionType") == "CustomTurret") then
-				return true, nil
-			end
-		end
-		if (Config.godMode or Config.enemyImmunity) and self.Parent then
-			if self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Trickster" then
-				return true, nil
-			end
-		end
-	elseif method == "PlayLocalSound" and self == SoundService then
-		local snd = (...)
-		if typeof(snd) == "Instance" and snd:IsA("Sound") then
-			if State.liveActive and liveLog then
-				liveLog(string.format("LOCAL_SND: %s | id=%s vol=%.2f", snd.Name, tostring(snd.SoundId), snd.Volume), "LOCSND|" .. snd.Name .. "|" .. tostring(snd.SoundId))
-			end
-			local low = string.lower(snd.Name)
-			if not isMonsterAlertSoundName(low) then
-				if Config.muteAllNoMonsters then
-					return true, nil
-				end
-				if Config.muteLootSfx and (os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(snd.Name)) then
-					return true, nil
-				end
-				if (Config.muteImagSfx or Config.noImaginary) and (low:find("imaginary", 1, true) or low:find("friend", 1, true)) then
 					return true, nil
 				end
 			end
@@ -2507,8 +2504,11 @@ if not _G.__CsPressureNcInstalled and typeof(hookmetamethod) == "function" and t
 	local wrap = newcclosure or function(f) return f end
 	local oldNc
 	oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+		if isCheckCaller and isCheckCaller() then
+			return oldNc(self, ...)
+		end
 		local method = getnamecallmethod()
-		if method == "FireServer" or method == "InvokeServer" or method == "PlayLocalSound" then
+		if method == "FireServer" or method == "InvokeServer" then
 			local handler = _G.__CsPressureNcHandler
 			if handler then
 				local block, ret = handler(self, method, ...)
@@ -2746,6 +2746,15 @@ addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(in
 	end
 end))
 
+addConn(ProximityPromptService.PromptShown:Connect(function(pr)
+	if State.unloaded or not Config.instantPrompts or State.blockedPrompts[pr] then return end
+	if pr:GetAttribute("OrigHoldDuration") == nil then
+		pr:SetAttribute("OrigHoldDuration", pr.HoldDuration)
+	end
+	pr.HoldDuration = 0
+	State.modifiedPrompts[pr] = true
+end))
+
 -- === INSTANT MEDKIT + INSTANT PAINLESS SYRINGE ===
 local function isSyringeName(nm)
 	local low = string.lower(tostring(nm or ""))
@@ -2825,18 +2834,20 @@ end))
 -- === STACK-SAFE, DUPLICATE-SAFE INSTANT AUTO-LOOT ===
 local function getEntryStackCount(obj)
 	if not obj then return 0 end
+	-- In Pressure, NormalKeyCard/InnerKeyCard/RidgeKeyCard are NumberValue with Value=0 in PF.Inventory!
+	-- Their existence in Inventory means you own 1; stackable items (CodeBreacher, Medkit) store count >= 1.
 	if obj:IsA("IntValue") or obj:IsA("NumberValue") then
-		return obj.Value
+		return math.max(1, obj.Value)
 	end
 	for _, attr in ipairs({ "Amount", "Count", "Uses", "Copies", "Quantity", "Stack" }) do
 		local v = obj:GetAttribute(attr)
-		if type(v) == "number" then return v end
+		if type(v) == "number" then return math.max(1, v) end
 	end
 	for _, ch in ipairs(obj:GetChildren()) do
 		if ch:IsA("IntValue") or ch:IsA("NumberValue") then
 			local ln = string.lower(ch.Name)
 			if ln == "amount" or ln == "count" or ln == "uses" or ln == "quantity" or ln == "stack" then
-				return ch.Value
+				return math.max(1, ch.Value)
 			end
 		end
 	end
@@ -2851,11 +2862,9 @@ local function getInventoryToolsAndCount()
 	local inv = pf and pf:FindFirstChild("Inventory")
 	if inv then
 		for _, ch in ipairs(inv:GetChildren()) do
-			if getEntryStackCount(ch) > 0 then
-				table.insert(tools, ch)
-				seenNames[ch.Name] = true
-				slotCount = slotCount + 1
-			end
+			table.insert(tools, ch)
+			seenNames[ch.Name] = true
+			slotCount = slotCount + 1
 		end
 	end
 	local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
@@ -3190,7 +3199,7 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
 	if inst:FindFirstAncestor("TricksterRoom") then return false end
 	local it = inst:GetAttribute("InteractionType")
-	if it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" then
+	if it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" then
 		local ov = inst:FindFirstChild("OpenValue")
 		if ov and ov.Value then return false end
 		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
@@ -3373,31 +3382,63 @@ addConn(CollectionService:GetInstanceAddedSignal("ClientNodeMonster"):Connect(fu
 	task.defer(registerMonster, inst, "NodeMonster")
 end))
 
+local function isMonsterSoundInstance(d)
+	if not d then return false end
+	local sName = d.Name
+	local pName = d.Parent and d.Parent.Name or ""
+	local lowCombined = string.lower(sName .. " " .. pName)
+	if isMonsterAlertSoundName(lowCombined) then return true end
+	-- Never mute active monsters in GameplayFolder.Monsters (Wall Dweller, etc.)
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local mons = gf and gf:FindFirstChild("Monsters")
+	if mons and IsDescendantOf(d, mons) then return true end
+	-- Never mute top-level Workspace rushing monsters (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, etc.)
+	local cur = d.Parent
+	while cur and cur ~= Workspace do
+		if cur.Parent == Workspace and isRushingMonster(cur) then
+			return true
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
 local function isMusicOrAmbienceSound(snd)
 	if not (snd and snd:IsA("Sound")) then return false end
+	if snd.SoundGroup then
+		local gLow = string.lower(snd.SoundGroup.Name)
+		if gLow:find("music", 1, true) or gLow:find("ambien", 1, true) then return true end
+	end
 	local sLow = string.lower(snd.Name)
 	local pName = snd.Parent and snd.Parent.Name or ""
 	local pLow = string.lower(pName)
-	if isMonsterAlertSoundName(sLow) or isMonsterAlertSoundName(pLow) then return false end
-	if pName == "Ambience" or pName == "AmbiencePart" or pName == "FinaleSong" then return true end
+	if pName == "Ambience" or pName == "AmbiencePart" or pName == "FinaleSong" or pName == "MusicPlayer" then return true end
 	return sLow:find("music", 1, true) ~= nil or sLow:find("ambien", 1, true) ~= nil
 		or sLow:find("searchlights", 1, true) ~= nil or sLow:find("r100", 1, true) ~= nil
 		or sLow:find("finale", 1, true) ~= nil or sLow:find("ost", 1, true) ~= nil
 		or sLow:find("song", 1, true) ~= nil or sLow:find("theme", 1, true) ~= nil
 		or sLow:find("loop", 1, true) ~= nil or sLow:find("cinematic", 1, true) ~= nil
-		or sLow:find("soundtrack", 1, true) ~= nil
+		or sLow:find("soundtrack", 1, true) ~= nil or sLow:find("elevator", 1, true) ~= nil
+		or sLow:find("fungi", 1, true) ~= nil or sLow:find("neonbuzz", 1, true) ~= nil
+		or sLow:find("waterleak", 1, true) ~= nil or sLow:find("riversounds", 1, true) ~= nil
+		or sLow:find("ind og ud", 1, true) ~= nil or sLow:find("sewerprocessor", 1, true) ~= nil
+		or sLow:find("sewers", 1, true) ~= nil or sLow:find("outskirts", 1, true) ~= nil
+		or sLow:find("electricity", 1, true) ~= nil or sLow:find("steam", 1, true) ~= nil
+		or pLow:find("music", 1, true) ~= nil or pLow:find("ambien", 1, true) ~= nil
+		or pLow:find("fungi", 1, true) ~= nil or pLow:find("waterfall", 1, true) ~= nil
 end
 
 local function shouldSilenceSound(d)
 	if State.unloaded or not (d and d:IsA("Sound")) then return false end
-	local sName = d.Name
-	local pName = d.Parent and d.Parent.Name or ""
-	local lowCombined = string.lower(sName .. " " .. pName)
-	if isMonsterAlertSoundName(lowCombined) then return false end
+	if isMonsterSoundInstance(d) then return false end
 
 	if Config.muteAllNoMonsters then
 		return true
 	end
+	local sName = d.Name
+	local pName = d.Parent and d.Parent.Name or ""
+	local lowCombined = string.lower(sName .. " " .. pName)
+
 	if Config.muteMusic and isMusicOrAmbienceSound(d) then
 		return true
 	end
@@ -3429,8 +3470,22 @@ local function setSoundSilenced(snd, silence)
 	end
 end
 
+local knownSoundGroups = setmetatable({}, { __mode = "k" })
+
+local function syncSoundGroup(sg)
+	if not (sg and sg:IsA("SoundGroup")) then return end
+	knownSoundGroups[sg] = true
+	local low = string.lower(sg.Name)
+	local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
+	local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("ost", 1, true) or low:find("bgm", 1, true)
+	-- Only mute Music group automatically; SFX group is muted per-sound so Monster SFX inside SFX group stay audible!
+	local wantMute = (Config.muteMusic or Config.muteAllNoMonsters) and isMus and not isMon
+	setSoundSilenced(sg, wantMute)
+end
+
 local function hookTargetedSound(snd)
 	if not (snd and snd:IsA("Sound")) then return end
+	if snd.SoundGroup then syncSoundGroup(snd.SoundGroup) end
 	setSoundSilenced(snd, shouldSilenceSound(snd))
 	if snd:GetAttribute("CsSndHooked") then return end
 	snd:SetAttribute("CsSndHooked", true)
@@ -3448,16 +3503,15 @@ local function hookTargetedSound(snd)
 end
 
 local function applySoundGroupVolumes()
-	for _, ch in ipairs(SoundService:GetChildren()) do
+	for _, ch in ipairs(SoundService:GetDescendants()) do
 		if ch:IsA("SoundGroup") then
-			local low = string.lower(ch.Name)
-			local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
-			local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("ost", 1, true) or low:find("bgm", 1, true)
-			local wantMute = (Config.muteAllNoMonsters and not isMon) or (Config.muteMusic and isMus)
-			setSoundSilenced(ch, wantMute)
+			syncSoundGroup(ch)
 		elseif ch:IsA("Sound") then
 			hookTargetedSound(ch)
 		end
+	end
+	for sg in pairs(knownSoundGroups) do
+		if sg and sg.Parent then syncSoundGroup(sg) end
 	end
 end
 
@@ -3488,6 +3542,7 @@ local function sweepAndMuteAllSounds()
 		Workspace:FindFirstChild("FriendPart"),
 		Workspace:FindFirstChild("AmbiencePart"),
 		Workspace:FindFirstChild("FinaleSong"),
+		Workspace:FindFirstChild("Elevator"),
 		Workspace.CurrentCamera,
 		pg,
 		gf and gf:FindFirstChild("Ambience"),
@@ -3539,12 +3594,12 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
 	if ch:IsA("Sound") then
 		hookTargetedSound(ch)
-	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" then
+	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
 		watchContainerSounds(ch)
 	end
 end))
 
-for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong" }) do
+for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong", "Elevator" }) do
 	local existing = Workspace:FindFirstChild(cname)
 	if existing then watchContainerSounds(existing) end
 end
@@ -3557,6 +3612,12 @@ do
 	if amb then watchContainerSounds(amb) end
 	local rooms = gf and gf:FindFirstChild("Rooms")
 	if rooms then
+		-- Catch dynamically spawned room sounds (light_shatter*, Door_Enhanced, KeycardJingle, WindChime, Fungi*, Tripwire*, Trickster*) with 0 lag!
+		addConn(rooms.DescendantAdded:Connect(function(d)
+			if not State.unloaded and anyAudioMuteEnabled() and d:IsA("Sound") then
+				hookTargetedSound(d)
+			end
+		end))
 		addConn(rooms.ChildAdded:Connect(function(rm)
 			if not State.unloaded and anyAudioMuteEnabled() then
 				task.delay(0.15, scanRoomSoundsAsync, rm)
@@ -4646,7 +4707,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.5 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.6 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -5143,4 +5204,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
