@@ -259,7 +259,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.2 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -413,7 +413,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.2 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -567,7 +567,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.2 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -781,6 +781,7 @@ end
 
 local function getInteractPart(inst)
 	if not inst or not inst.Parent then return nil end
+	if inst:IsA("BasePart") then return inst end
 	local proxy = inst:FindFirstChild("ProxyPart")
 	if proxy and proxy:IsA("BasePart") then return proxy end
 	local hl = inst:FindFirstChild("HighLight")
@@ -790,12 +791,8 @@ local function getInteractPart(inst)
 	end
 	local root = inst:FindFirstChild("Root") or inst:FindFirstChild("TouchPart") or inst:FindFirstChild("Main")
 	if root and root:IsA("BasePart") then return root end
-	if inst:IsA("BasePart") then return inst end
-	if inst:IsA("Model") then
-		if inst.PrimaryPart then return inst.PrimaryPart end
-		return inst:FindFirstChildWhichIsA("BasePart", true)
-	end
-	return nil
+	if inst:IsA("Model") and inst.PrimaryPart then return inst.PrimaryPart end
+	return inst:FindFirstChildWhichIsA("BasePart", true)
 end
 
 local function getEntityPos(inst)
@@ -967,7 +964,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v3.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -996,7 +993,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v3.2] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1051,7 +1048,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v3.0 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v3.2 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1955,14 +1952,18 @@ local function scanAndRefreshEsp()
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		if inst:IsDescendantOf(Workspace) then
 			local it = inst:GetAttribute("InteractionType")
-			if it == "RepairSystem" or it == "Generator" or string.lower(inst.Name):find("generator") then
+			local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
+			local lowAll = string.lower(inst.Name .. " " .. dName)
+
+			if it == "RepairSystem" or it == "Generator" or lowAll:find("generator") then
 				if Config.espGeneratorsEnabled and isGeneratorUnfixed(inst) then
 					mark(inst, "Generator", "Generator")
 				end
-			elseif Config.espKeysEnabled and (it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper") then
-				if not isItemBlacklisted(inst) then
-					local label = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-					if it == "PasswordPaper" then
+			elseif it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
+				or lowAll:find("keycard") or lowAll:find("key card") or lowAll:find("codebreacher") or lowAll:find("code breacher") then
+				if Config.espKeysEnabled and not isItemBlacklisted(inst) then
+					local label = dName
+					if it == "PasswordPaper" or lowAll:find("password") then
 						local cg = inst:FindFirstChild("Code") and inst.Code:FindFirstChild("SurfaceGui")
 						local tl = cg and cg:FindFirstChild("TextLabel")
 						if tl and tl.Text ~= "" then label = "Code [" .. tl.Text .. "]" end
@@ -1974,10 +1975,7 @@ local function scanAndRefreshEsp()
 			elseif Config.espLockersEnabled and (it == "LockerBase" or it == "Bed") and not inst:GetAttribute("OneTimeUse") then
 				mark(inst, "Locker", it == "Bed" and "Bed" or "Locker")
 			elseif it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock" then
-				local greenPart = findGreenExitInContainer(inst)
-				if greenPart and Config.espBossExitEnabled then
-					mark(inst, "BossExit", "BOSS EXIT [GREEN]", greenPart)
-				elseif Config.espDoorsEnabled then
+				if Config.espDoorsEnabled then
 					local ov = inst:FindFirstChild("OpenValue")
 					if not (ov and ov.Value) then
 						local sign = ""
@@ -1998,13 +1996,8 @@ local function scanAndRefreshEsp()
 				local amt = inst:GetAttribute("Amount")
 				mark(inst, "Research", amt and ("Research $" .. tostring(amt)) or "Research")
 			elseif it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "DwellerPickup" then
-				if not isItemBlacklisted(inst) then
-					local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-					if (dn == "CodeBreacher" or dn == "Code Breacher" or inst.Name == "CodeBreacher") and Config.espKeysEnabled then
-						mark(inst, "Key", "Code Breacher")
-					elseif Config.espItemsEnabled then
-						mark(inst, "Item", dn)
-					end
+				if Config.espItemsEnabled and not isItemBlacklisted(inst) then
+					mark(inst, "Item", dName)
 				end
 			elseif Config.espMonstersEnabled and (it == "Turret" or it == "CustomTurret" or it == "Searchlight" or it == "SearchlightBezier" or it == "Dweller" or it == "Fraud" or it == "FishSnake" or it == "StatueKiller") then
 				if it ~= "Turret" or inst:GetAttribute("Active") then
@@ -2721,8 +2714,8 @@ local function shouldAutoCollectInstance(inst)
 	local combined = string.lower(tostring(inst.Name) .. " " .. dName .. " " .. iName)
 	local tools, slotCount = getInventoryToolsAndCount()
 
-	-- 1. Research ($5, $10, $15, $25, $50, $75 Blueprint, $100-$500)
-	if it == "CurrencyBase" then
+	-- 1. Research ($5, $10, $15, $25, $50 DNA vial, $75 Blueprint, $100-$500)
+	if it == "CurrencyBase" or inst:GetAttribute("Amount") ~= nil or inst:GetAttribute("Vial") ~= nil or combined:find("currency", 1, true) or combined:find("research", 1, true) then
 		return Config.lootResearch
 	end
 
@@ -2737,8 +2730,10 @@ local function shouldAutoCollectInstance(inst)
 		return true
 	end
 
-	-- 3. Keys / Passwords / CodeBreacher (strictly skip duplicates!)
-	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or combined:find("codebreacher", 1, true) or combined:find("code breacher", 1, true) then
+	-- 3. Keys / Passwords / CodeBreacher (no duplicates!)
+	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
+		or combined:find("keycard", 1, true) or combined:find("key card", 1, true)
+		or combined:find("codebreacher", 1, true) or combined:find("code breacher", 1, true) then
 		if not Config.lootKeys then return false end
 		local isInnerPickup = (it == "InnerKeyCard") or combined:find("inner", 1, true) ~= nil or combined:find("purple", 1, true) ~= nil
 		local isBreacherPickup = combined:find("breacher", 1, true) ~= nil
@@ -2804,7 +2799,6 @@ local function interactWithPickupInstant(inst, hrp)
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
-			if d.MaxActivationDistance < 26 then d.MaxActivationDistance = 26 end
 			if fireproximityprompt then
 				pcall(fireproximityprompt, d)
 				triggered = true
@@ -2831,7 +2825,7 @@ end
 
 local function tryCollectNearbyLoot(rootPos, range)
 	local _, hrp = getRoot()
-	local r = math.min(range or Config.autoLootRange or 13, 16)
+	local r = math.min(range or Config.autoLootRange or 13, 14)
 	local picked = false
 
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
@@ -2913,7 +2907,6 @@ local function fireAllPromptsIn(container, cooldownKey, cdSec)
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
-			if d.MaxActivationDistance < 24 then d.MaxActivationDistance = 24 end
 			pcall(fireproximityprompt, d)
 			fired = true
 		end
@@ -3107,7 +3100,7 @@ local function trySilenceTargetedSound(d)
 	if isMonsterAlertSoundName(lowCombined) then return end
 
 	if (Config.muteImagSfx or Config.noImaginary) then
-		if pName == "FriendPart" or lowCombined:find("imaginary", 1, true) or lowCombined:find("friend", 1, true) then
+		if pName == "FriendPart" or sName == "SoundTrigger" or lowCombined:find("imaginary", 1, true) or lowCombined:find("friend", 1, true) then
 			d.Volume = 0
 			return
 		end
@@ -3121,12 +3114,30 @@ local function trySilenceTargetedSound(d)
 	end
 end
 
+local function hookFriendSound(snd)
+	if not (snd and snd:IsA("Sound")) then return end
+	if Config.muteImagSfx or Config.noImaginary then
+		snd.Volume = 0
+	end
+	if snd:GetAttribute("CsFriendHooked") then return end
+	snd:SetAttribute("CsFriendHooked", true)
+	addConn(snd:GetPropertyChangedSignal("Volume"):Connect(function()
+		if not State.unloaded and (Config.muteImagSfx or Config.noImaginary) and snd.Volume > 0 then
+			snd.Volume = 0
+		end
+	end))
+	addConn(snd:GetPropertyChangedSignal("SoundId"):Connect(function()
+		if not State.unloaded and (Config.muteImagSfx or Config.noImaginary) then
+			snd.Volume = 0
+		end
+	end))
+end
+
 local function sweepAndMuteAllSounds()
-	-- Lightweight: check only FriendPart + top-level Workspace/SoundService sounds (0 lag!)
 	local fp = Workspace:FindFirstChild("FriendPart")
 	if fp then
 		for _, d in ipairs(fp:GetDescendants()) do
-			if d:IsA("Sound") then trySilenceTargetedSound(d) end
+			if d:IsA("Sound") then hookFriendSound(d) end
 		end
 	end
 	for _, root in ipairs({ SoundService, Workspace }) do
@@ -3136,17 +3147,28 @@ local function sweepAndMuteAllSounds()
 	end
 end
 
--- Watch ONLY top-level Workspace.ChildAdded and SoundService.DescendantAdded (never Workspace.DescendantAdded!)
+-- Watch ONLY top-level Workspace.ChildAdded, Character.DescendantAdded, and SoundService.DescendantAdded (0 lag!)
 addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
 	if ch:IsA("Sound") then
 		trySilenceTargetedSound(ch)
-	elseif ch.Name == "FriendPart" and (Config.muteImagSfx or Config.noImaginary) then
+	elseif ch.Name == "FriendPart" then
 		for _, d in ipairs(ch:GetDescendants()) do
-			if d:IsA("Sound") then d.Volume = 0 end
+			if d:IsA("Sound") then hookFriendSound(d) end
 		end
 	end
 end))
+
+local function hookCharacterSounds(charModel)
+	if not charModel then return end
+	addConn(charModel.DescendantAdded:Connect(function(d)
+		if not State.unloaded and d:IsA("Sound") then
+			trySilenceTargetedSound(d)
+		end
+	end))
+end
+if localPlayer and localPlayer.Character then hookCharacterSounds(localPlayer.Character) end
+if localPlayer then addConn(localPlayer.CharacterAdded:Connect(hookCharacterSounds)) end
 
 addConn(SoundService.DescendantAdded:Connect(function(d)
 	if not State.unloaded and d:IsA("Sound") then
@@ -3360,6 +3382,15 @@ do
 					local low = string.lower(g.Name)
 					if (low:find("imaginary") or low:find("friend")) and g:IsA("ScreenGui") then
 						g.Enabled = false
+					end
+				end
+				local mainGui = pg:FindFirstChild("Main")
+				if mainGui then
+					for _, child in ipairs(mainGui:GetChildren()) do
+						local low = string.lower(child.Name)
+						if (low:find("imaginary") or low:find("friend")) and child:IsA("GuiObject") then
+							child.Visible = false
+						end
 					end
 				end
 			end
@@ -4053,7 +4084,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.0 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.2 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4592,4 +4623,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
