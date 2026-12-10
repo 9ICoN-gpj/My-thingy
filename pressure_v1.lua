@@ -220,7 +220,9 @@ local LangData = {
 		opt_noclip = "Ноуклип (сквозь стены)",
 
 		opt_fullbright = "Полная яркость + Без тумана",
-		opt_mute_extra_sfx = "Глушить звуки подбора / монет / шёпот",
+		opt_mute_loot_sfx = "Глушить звуки подбора (Research, карты, лут)",
+		opt_mute_extra_sfx = "Глушить лишние эффекты (шёпот, лампы, мины, пар)",
+		opt_mute_all_sfx = "Полный тихий режим (оставить только монстров)",
 		opt_radar_hud = "HUD Радар (Комната / Угроза / Шкаф)",
 
 		opt_language = "Язык интерфейса",
@@ -258,7 +260,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v2.6 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.7 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -373,7 +375,9 @@ local LangData = {
 		opt_noclip = "NoClip (Through Walls)",
 
 		opt_fullbright = "Fullbright + No Fog",
-		opt_mute_extra_sfx = "Mute Pickup / Coin / Whisper SFX",
+		opt_mute_loot_sfx = "Mute Pickup & Research SFX (All Loot / Cards)",
+		opt_mute_extra_sfx = "Mute Extra Noise (Whispers, Lights, Mines, Steam)",
+		opt_mute_all_sfx = "Silent Mode (Mute Everything Except Monsters)",
 		opt_radar_hud = "HUD Radar (Room / Threat / Locker)",
 
 		opt_language = "Interface Language",
@@ -411,7 +415,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v2.6 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.7 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -526,7 +530,9 @@ local LangData = {
 		opt_noclip = "Ноукліп (крізь стіни)",
 
 		opt_fullbright = "Повна яскравість + Без тумана",
-		opt_mute_extra_sfx = "Глушити звуки підбору / монет / шепіт",
+		opt_mute_loot_sfx = "Глушити звуки підбору (Research, карти, лут)",
+		opt_mute_extra_sfx = "Глушити зайві ефекти (шепіт, лампи, міни, пар)",
+		opt_mute_all_sfx = "Повний тихий режим (залишити лише монстрів)",
 		opt_radar_hud = "HUD Радар (Кімната / Загроза / Шкаф)",
 
 		opt_language = "Мова інтерфейсу",
@@ -564,7 +570,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v2.6 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.7 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -677,7 +683,9 @@ local Config = {
 	noClip = false,
 
 	fullbright = false,
+	muteLootSfx = false,
 	muteExtraSfx = false,
+	muteAllSfx = false,
 	radarHud = false,
 
 	uiTheme = "Dark",
@@ -693,6 +701,8 @@ local State = {
 	modifiedPrompts = {},
 	blockedPrompts = {},
 	hookedSounds = setmetatable({}, { __mode = "k" }),
+	mutedSoundOrigVol = setmetatable({}, { __mode = "k" }),
+	suppressPickupSfxUntil = 0,
 	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
 	switchCooldown = setmetatable({}, { __mode = "k" }),
@@ -963,7 +973,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v2.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v2.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -992,7 +1002,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v2.6] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v2.7] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1047,7 +1057,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v2.6 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v2.7 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1195,6 +1205,18 @@ local function startLiveScanner()
 	setScannerCompact(true)
 	setMenuOpen(false)
 	swStatus.Text = "LIVE ON (Infinite + Auto-Dedup) | 0 events"
+
+	addConn(ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
+		if State.unloaded or plr ~= localPlayer then return end
+		if Config.muteLootSfx or Config.muteAllSfx then
+			local target = prompt.Parent and (prompt.Parent:FindFirstAncestorOfClass("Model") or prompt.Parent)
+			local it = target and target:GetAttribute("InteractionType")
+			if it == "CurrencyBase" or it == "ItemBase" or it == "Battery" or it == "NeoStykPickup"
+				or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "Document" then
+				State.suppressPickupSfxUntil = os.clock() + 0.45
+			end
+		end
+	end))
 
 	table.insert(State.liveConns, ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 		if not State.liveActive or plr ~= localPlayer then return end
@@ -2152,6 +2174,16 @@ _G.__CsPressureNcHandler = function(self, method, ...)
 				return true, nil
 			end
 		end
+		if (Config.muteLootSfx or Config.muteAllSfx) and self == Events:FindFirstChild("PlaySound") then
+			local a1 = (...)
+			local s1 = string.lower(tostring(a1 or ""))
+			if Config.muteAllSfx or s1:find("keycard", 1, true) or s1:find("codebreacher", 1, true)
+				or s1:find("sprint", 1, true) or s1:find("neostyk", 1, true) or s1:find("medkit", 1, true)
+				or s1:find("battery", 1, true) or s1:find("pickup", 1, true) or s1:find("currency", 1, true)
+				or s1:find("research", 1, true) or s1:find("document", 1, true) then
+				return true, nil
+			end
+		end
 		if Config.noSearchlights and self.Name == "RemoteEvent" and self.Parent then
 			local it = GetAttribute(self.Parent, "InteractionType")
 			if it == "Searchlight" or it == "SearchlightBezier" then
@@ -2211,14 +2243,26 @@ local function isAutoResistOn()
 	return Config.autoResist or Config.autoQTE or Config.enemyImmunity or Config.godMode
 end
 
-local function isExtraMutedSoundName(name)
+local function isMonsterAlertSoundName(low)
+	return low:find("angler", 1, true) ~= nil
+		or low:find("blitz", 1, true) ~= nil
+		or low:find("pinkie", 1, true) ~= nil
+		or low:find("froger", 1, true) ~= nil
+		or low:find("chainsmoker", 1, true) ~= nil
+		or low:find("pandemonium", 1, true) ~= nil
+		or low:find("pipsqueak", 1, true) ~= nil
+		or low:find("a60", 1, true) ~= nil
+		or low:find("a200", 1, true) ~= nil
+		or low:find("a80", 1, true) ~= nil
+		or low:find("harbinger", 1, true) ~= nil
+		or low:find("witching", 1, true) ~= nil
+end
+
+local function isLootPickupSoundName(name)
 	local low = string.lower(tostring(name or ""))
-	return low:find("whisper", 1, true) ~= nil
-		or low:find("imaginary", 1, true) ~= nil
-		or low:find("notsoimaginary", 1, true) ~= nil
-		or low:find("friend", 1, true) ~= nil
-		or low:find("scream", 1, true) ~= nil
-		or low:find("pickup", 1, true) ~= nil
+	if low == "" then return false end
+	-- All Research prop sounds (USB, VHS, Floppy, DVD, Drive, Reel, Vial, Document, Book, Clipboard, Storage, Notebook, Paper, Blueprint) + currency/pickup/card/item sounds
+	return low:find("pickup", 1, true) ~= nil
 		or low:find("collect", 1, true) ~= nil
 		or low:find("coin", 1, true) ~= nil
 		or low:find("research", 1, true) ~= nil
@@ -2226,6 +2270,57 @@ local function isExtraMutedSoundName(name)
 		or low:find("grab", 1, true) ~= nil
 		or low:find("cash", 1, true) ~= nil
 		or low:find("money", 1, true) ~= nil
+		or low:find("document", 1, true) ~= nil
+		or low:find("blueprint", 1, true) ~= nil
+		or low:find("usb", 1, true) ~= nil
+		or low:find("vhs", 1, true) ~= nil
+		or low:find("floppy", 1, true) ~= nil
+		or low:find("dvd", 1, true) ~= nil
+		or low:find("drive", 1, true) ~= nil
+		or low:find("reel", 1, true) ~= nil
+		or low:find("vial", 1, true) ~= nil
+		or low:find("book", 1, true) ~= nil
+		or low:find("clipboard", 1, true) ~= nil
+		or low:find("storage", 1, true) ~= nil
+		or low:find("paper", 1, true) ~= nil
+		or low:find("rustle", 1, true) ~= nil
+		or low:find("cassette", 1, true) ~= nil
+		or low:find("tape", 1, true) ~= nil
+		or low:find("disk", 1, true) ~= nil
+		or low:find("keycard", 1, true) ~= nil
+		or low:find("windchime", 1, true) ~= nil
+		or low:find("jingle", 1, true) ~= nil
+		or low:find("codebreacher", 1, true) ~= nil
+		or low:find("sprint", 1, true) ~= nil
+		or low:find("neostyk", 1, true) ~= nil
+		or low:find("battery", 1, true) ~= nil
+		or low:find("medkit", 1, true) ~= nil
+		or low:find("bandage", 1, true) ~= nil
+		or low:find("equip", 1, true) ~= nil
+		or low:find("dropitem", 1, true) ~= nil
+		or low:find("containeropen", 1, true) ~= nil
+		or low:find("containerclose", 1, true) ~= nil
+		or low == "open"
+		or low == "close"
+end
+
+local function isExtraNoiseSoundName(name)
+	local low = string.lower(tostring(name or ""))
+	return low:find("whisper", 1, true) ~= nil
+		or low:find("imaginary", 1, true) ~= nil
+		or low:find("notsoimaginary", 1, true) ~= nil
+		or low:find("friend", 1, true) ~= nil
+		or low:find("scream", 1, true) ~= nil
+		or low:find("neonbuzz", 1, true) ~= nil
+		or low:find("electricspark", 1, true) ~= nil
+		or low:find("light_shatter", 1, true) ~= nil
+		or low:find("steambweep", 1, true) ~= nil
+		or low:find("minebeep", 1, true) ~= nil
+		or low:find("turretmoving", 1, true) ~= nil
+		or low:find("turretspawn", 1, true) ~= nil
+		or low:find("turretdespawn", 1, true) ~= nil
+		or low:find("trickster", 1, true) ~= nil
+		or low:find("voidbreathing", 1, true) ~= nil
 end
 
 do
@@ -2235,10 +2330,23 @@ do
 			local origGen = mc.GenerateSound
 			State.origHooks.genSound = origGen
 			mc.GenerateSound = function(sndArg, ...)
-				if not State.unloaded and (Config.muteExtraSfx or Config.noImaginary) then
+				if not State.unloaded then
 					local sName = typeof(sndArg) == "Instance" and sndArg.Name or tostring(sndArg)
-					if isExtraMutedSoundName(sName) then
-						return nil
+					local sId = (typeof(sndArg) == "Instance" and sndArg:IsA("Sound")) and tostring(sndArg.SoundId) or ""
+					if State.liveActive and liveLog then
+						liveLog(string.format("GEN_SND: %s | id=%s", sName, sId), "GENSND|" .. sName .. "|" .. sId)
+					end
+					local low = string.lower(sName)
+					if not isMonsterAlertSoundName(low) then
+						if Config.muteAllSfx then
+							return nil
+						end
+						if Config.muteLootSfx and (isLootPickupSoundName(sName) or os.clock() < State.suppressPickupSfxUntil) then
+							return nil
+						end
+						if (Config.muteExtraSfx or Config.noImaginary) and isExtraNoiseSoundName(sName) then
+							return nil
+						end
 					end
 				end
 				return origGen(sndArg, ...)
@@ -2746,6 +2854,9 @@ local function shouldAutoCollectInstance(inst)
 end
 
 local function interactWithPickupInstant(inst, hrp)
+	if Config.muteLootSfx or Config.muteAllSfx then
+		State.suppressPickupSfxUntil = os.clock() + 0.45
+	end
 	local triggered = false
 	for _, d in ipairs(inst:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
@@ -3069,69 +3180,124 @@ local FRIEND_SOUND_IDS = {
 	["108139114193164"] = true, ["18823052531"] = true,
 }
 
+local LOOT_SOUND_IDS = {
+	["17183710334"] = true, -- DocumentTake2
+	["17183710505"] = true, -- DocumentTakeRare
+	["132457389277721"] = true, -- KeycardJingle
+	["15092013111"] = true, -- WindChime1
+	["15092013022"] = true, -- WindChime2
+	["16609637312"] = true, -- KeycardInsert
+	["16567805745"] = true, -- KeycardUnlocking
+	["17336690040"] = true, -- KeycardUnlock
+	["16635164726"] = true, -- CodeBreacherButton
+	["16635164498"] = true, -- CodeBreacherSlap
+	["79830476507537"] = true, -- SPRINTUse
+	["12814296251"] = true, -- Drawer Open
+	["12814295331"] = true, -- Drawer Close
+}
+
 local function shouldMuteSoundNow(d)
 	if State.unloaded or not (d and d:IsA("Sound")) then return false end
+	local sName = d.Name
 	local pName = d.Parent and d.Parent.Name or ""
-	local isFriendSnd = (pName == "FriendPart") or isExtraMutedSoundName(d.Name) or isExtraMutedSoundName(pName)
-	if not isFriendSnd and d.SoundId ~= "" then
-		local numId = tostring(d.SoundId):match("(%d+)")
-		if numId and FRIEND_SOUND_IDS[numId] then
-			isFriendSnd = true
-		end
+	local lowCombined = string.lower(sName .. " " .. pName)
+	local numId = (d.SoundId ~= "") and tostring(d.SoundId):match("(%d+)") or nil
+
+	if isMonsterAlertSoundName(lowCombined) then
+		return false
 	end
-	if isFriendSnd and (Config.noImaginary or Config.muteExtraSfx) then
+
+	if Config.muteAllSfx then
 		return true
 	end
+
+	if Config.muteLootSfx then
+		if (numId and LOOT_SOUND_IDS[numId]) or isLootPickupSoundName(sName) or isLootPickupSoundName(pName) then
+			return true
+		end
+		if os.clock() < State.suppressPickupSfxUntil then
+			return true
+		end
+	end
+
+	if Config.noImaginary or Config.muteExtraSfx then
+		if (pName == "FriendPart") or (numId and FRIEND_SOUND_IDS[numId])
+			or isExtraNoiseSoundName(sName) or isExtraNoiseSoundName(pName) then
+			return true
+		end
+	end
+
 	return false
+end
+
+local function applySoundMuteState(d)
+	if not (d and d:IsA("Sound")) then return end
+	if shouldMuteSoundNow(d) then
+		if State.mutedSoundOrigVol[d] == nil and d.Volume > 0 then
+			State.mutedSoundOrigVol[d] = d.Volume
+		end
+		d.Volume = 0
+		pcall(function() if d.IsPlaying then d:Stop() end end)
+	elseif State.mutedSoundOrigVol[d] ~= nil then
+		d.Volume = State.mutedSoundOrigVol[d]
+		State.mutedSoundOrigVol[d] = nil
+	end
 end
 
 local function watchMuteSound(d)
 	if not (d and d:IsA("Sound")) then return end
-	if shouldMuteSoundNow(d) then
-		d.Volume = 0
-		pcall(function() if d.IsPlaying then d:Stop() end end)
-	end
+	applySoundMuteState(d)
 	if State.hookedSounds[d] then return end
 	State.hookedSounds[d] = true
 	addConn(d:GetPropertyChangedSignal("Playing"):Connect(function()
 		if d.Playing and shouldMuteSoundNow(d) then
+			if State.mutedSoundOrigVol[d] == nil and d.Volume > 0 then
+				State.mutedSoundOrigVol[d] = d.Volume
+			end
 			d.Volume = 0
 			pcall(function() d:Stop() end)
 		end
 	end))
 	addConn(d:GetPropertyChangedSignal("Volume"):Connect(function()
 		if d.Volume > 0 and shouldMuteSoundNow(d) then
+			if State.mutedSoundOrigVol[d] == nil then
+				State.mutedSoundOrigVol[d] = d.Volume
+			end
 			d.Volume = 0
 		end
 	end))
 	addConn(d:GetPropertyChangedSignal("SoundId"):Connect(function()
-		if shouldMuteSoundNow(d) then
-			d.Volume = 0
-			pcall(function() if d.IsPlaying then d:Stop() end end)
-		end
+		applySoundMuteState(d)
 	end))
 end
 
+local function getAllSoundRoots()
+	local roots = { SoundService, Workspace, ReplicatedStorage }
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then table.insert(roots, pg) end
+	local mc = resolveMainClient()
+	if mc and typeof(mc.SoundsFolder) == "Instance" then
+		table.insert(roots, mc.SoundsFolder)
+	end
+	return roots
+end
+
 local function sweepAndMuteAllSounds()
-	for _, sndRoot in ipairs({ SoundService, Workspace, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
-		if sndRoot then
-			for _, d in ipairs(sndRoot:GetDescendants()) do
-				if d:IsA("Sound") then
-					watchMuteSound(d)
-				end
+	for _, sndRoot in ipairs(getAllSoundRoots()) do
+		for _, d in ipairs(sndRoot:GetDescendants()) do
+			if d:IsA("Sound") then
+				watchMuteSound(d)
 			end
 		end
 	end
 end
 
-for _, sndRoot in ipairs({ SoundService, Workspace, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
-	if sndRoot then
-		addConn(sndRoot.DescendantAdded:Connect(function(d)
-			if d:IsA("Sound") then
-				watchMuteSound(d)
-			end
-		end))
-	end
+for _, sndRoot in ipairs(getAllSoundRoots()) do
+	addConn(sndRoot.DescendantAdded:Connect(function(d)
+		if d:IsA("Sound") then
+			watchMuteSound(d)
+		end
+	end))
 end
 
 -- === FAST QTE, NATIVE CROUCH SPEED (CrouchWalkSpeed), CANDLEBEARER FREEZE & FULLBRIGHT ===
@@ -3898,7 +4064,7 @@ local CfgSys = (function()
 		setInfOxygen(Config.infOxygen)
 		setInstantPrompts(Config.instantPrompts)
 		setFullbright(Config.fullbright)
-		if Config.muteExtraSfx or Config.noImaginary then sweepAndMuteAllSounds() end
+		if Config.muteLootSfx or Config.muteExtraSfx or Config.muteAllSfx or Config.noImaginary then sweepAndMuteAllSounds() end
 		setFlyEnabled(Config.flyEnabled)
 		radarFrame.Visible = Config.radarHud
 		enforceHardBlacklistOnWorkspace()
@@ -4072,7 +4238,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.6 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.7 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4309,7 +4475,9 @@ rebuildWindUI = function(silent)
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
 		secW:Toggle({ Title = T("opt_fullbright"), Value = Config.fullbright, Callback = function(v) setFullbright(v) end })
-		secW:Toggle({ Title = T("opt_mute_extra_sfx"), Value = Config.muteExtraSfx, Callback = function(v) Config.muteExtraSfx = v if v then sweepAndMuteAllSounds() end end })
+		secW:Toggle({ Title = T("opt_mute_loot_sfx"), Value = Config.muteLootSfx, Callback = function(v) Config.muteLootSfx = v sweepAndMuteAllSounds() end })
+		secW:Toggle({ Title = T("opt_mute_extra_sfx"), Value = Config.muteExtraSfx, Callback = function(v) Config.muteExtraSfx = v sweepAndMuteAllSounds() end })
+		secW:Toggle({ Title = T("opt_mute_all_sfx"), Value = Config.muteAllSfx, Callback = function(v) Config.muteAllSfx = v sweepAndMuteAllSounds() end })
 		secW:Toggle({ Title = T("opt_radar_hud"), Value = Config.radarHud, Callback = function(v) Config.radarHud = v radarFrame.Visible = v end })
 	end
 
@@ -4552,6 +4720,14 @@ _G.__CsPressureCleanup = function()
 	restoreCursor()
 	stopFly()
 	restoreBlockedPrompts()
+	Config.muteLootSfx = false
+	Config.muteExtraSfx = false
+	Config.muteAllSfx = false
+	Config.noImaginary = false
+	for snd, vol in pairs(State.mutedSoundOrigVol) do
+		if snd and snd.Parent then pcall(function() snd.Volume = vol end) end
+	end
+	table.clear(State.mutedSoundOrigVol)
 
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
@@ -4607,4 +4783,4 @@ do
 	rebuildWindUI(false)
 end
 
-print("[Hadal Pressure v2.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
