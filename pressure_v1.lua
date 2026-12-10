@@ -260,7 +260,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v2.7 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.8 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -415,7 +415,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v2.7 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.8 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -570,7 +570,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v2.7 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.8 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -973,7 +973,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v2.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v2.8] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -1002,7 +1002,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v2.7] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v2.8] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1057,7 +1057,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v2.7 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v2.8 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1206,17 +1206,7 @@ local function startLiveScanner()
 	setMenuOpen(false)
 	swStatus.Text = "LIVE ON (Infinite + Auto-Dedup) | 0 events"
 
-	addConn(ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
-		if State.unloaded or plr ~= localPlayer then return end
-		if Config.muteLootSfx or Config.muteAllSfx then
-			local target = prompt.Parent and (prompt.Parent:FindFirstAncestorOfClass("Model") or prompt.Parent)
-			local it = target and target:GetAttribute("InteractionType")
-			if it == "CurrencyBase" or it == "ItemBase" or it == "Battery" or it == "NeoStykPickup"
-				or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "Document" then
-				State.suppressPickupSfxUntil = os.clock() + 0.45
-			end
-		end
-	end))
+
 
 	table.insert(State.liveConns, ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 		if not State.liveActive or plr ~= localPlayer then return end
@@ -3271,34 +3261,50 @@ local function watchMuteSound(d)
 	end))
 end
 
-local function getAllSoundRoots()
-	local roots = { SoundService, Workspace, ReplicatedStorage }
+local function getActiveSoundRoots()
+	local roots = { SoundService, Workspace }
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if pg then table.insert(roots, pg) end
-	local mc = resolveMainClient()
-	if mc and typeof(mc.SoundsFolder) == "Instance" then
-		table.insert(roots, mc.SoundsFolder)
-	end
 	return roots
 end
 
 local function sweepAndMuteAllSounds()
-	for _, sndRoot in ipairs(getAllSoundRoots()) do
-		for _, d in ipairs(sndRoot:GetDescendants()) do
-			if d:IsA("Sound") then
-				watchMuteSound(d)
+	task.spawn(function()
+		local n = 0
+		for _, sndRoot in ipairs(getActiveSoundRoots()) do
+			if State.unloaded then return end
+			for _, d in ipairs(sndRoot:GetDescendants()) do
+				if d:IsA("Sound") then
+					watchMuteSound(d)
+					n = n + 1
+					if n % 80 == 0 then
+						task.wait()
+					end
+				end
 			end
 		end
-	end
+	end)
 end
 
-for _, sndRoot in ipairs(getAllSoundRoots()) do
+for _, sndRoot in ipairs(getActiveSoundRoots()) do
 	addConn(sndRoot.DescendantAdded:Connect(function(d)
 		if d:IsA("Sound") then
 			watchMuteSound(d)
 		end
 	end))
 end
+
+addConn(ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
+	if State.unloaded or plr ~= localPlayer then return end
+	if Config.muteLootSfx or Config.muteAllSfx then
+		local target = prompt.Parent and (prompt.Parent:FindFirstAncestorOfClass("Model") or prompt.Parent)
+		local it = target and target:GetAttribute("InteractionType")
+		if it == "CurrencyBase" or it == "ItemBase" or it == "Battery" or it == "NeoStykPickup"
+			or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "Document" then
+			State.suppressPickupSfxUntil = os.clock() + 0.45
+		end
+	end
+end))
 
 -- === FAST QTE, NATIVE CROUCH SPEED (CrouchWalkSpeed), CANDLEBEARER FREEZE & FULLBRIGHT ===
 local function isPlayerCrouching(mc)
@@ -3317,11 +3323,10 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	local mc = resolveMainClient()
 	local _, _, hum = getRoot()
 
-	-- Native MainClient.CameraModule.CrouchWalkSpeed override (confirmed from game diagnostic!)
+	-- Native MainClient.CameraModule.CrouchWalkSpeed override (only when boost is enabled)
 	if mc and mc.CameraModule then
-		local targetCrouch = Config.crouchSpeedBoost and Config.crouchSpeedVal or 10
-		if mc.CameraModule.CrouchWalkSpeed ~= targetCrouch then
-			mc.CameraModule.CrouchWalkSpeed = targetCrouch
+		if Config.crouchSpeedBoost and mc.CameraModule.CrouchWalkSpeed ~= Config.crouchSpeedVal then
+			mc.CameraModule.CrouchWalkSpeed = Config.crouchSpeedVal
 		end
 		if Config.walkSpeedBoost and mc.CameraModule.WalkSpeed ~= Config.walkSpeedVal then
 			mc.CameraModule.WalkSpeed = Config.walkSpeedVal
@@ -4238,7 +4243,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.7 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.8 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4457,7 +4462,7 @@ rebuildWindUI = function(silent)
 			Value = { Min = 16, Max = 50, Default = Config.walkSpeedVal },
 			Callback = function(v) Config.walkSpeedVal = v end,
 		})
-		secM:Toggle({ Title = T("opt_crouchspeed"), Value = Config.crouchSpeedBoost, Callback = function(v) Config.crouchSpeedBoost = v end })
+		secM:Toggle({ Title = T("opt_crouchspeed"), Value = Config.crouchSpeedBoost, Callback = function(v) Config.crouchSpeedBoost = v if not v then local mc = resolveMainClient() if mc and mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end end end })
 		secM:Slider({
 			Title = T("opt_crouch_val"),
 			Step = 1,
@@ -4776,11 +4781,15 @@ _G.__CsPressureCleanup = function()
 end
 
 do
+	rebuildWindUI(false)
 	local autoName = CfgSys.getAuto()
 	if autoName and autoName ~= "" then
-		CfgSys.load(autoName, true, nil)
+		task.defer(function()
+			if not State.unloaded then
+				CfgSys.load(autoName, true, function() rebuildWindUI(true) end)
+			end
+		end)
 	end
-	rebuildWindUI(false)
 end
 
-print("[Hadal Pressure v2.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.8 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
