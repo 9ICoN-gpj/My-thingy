@@ -77,8 +77,21 @@ local EspPalette = {
 }
 
 -- === ITEM IGNORE LIST OPTIONS (BLOCKS ESP + AUTO-LOOT + MANUAL 'E' PICKUP) ===
-local IgnorableItemsList = {
-	"All Lights (Все фонари/лампы)",
+local ALL_LIGHTS_LABELS = {
+	ru = "Все фонари и лампы (All Lights)",
+	en = "All Lights (Flashlights / Lamps)",
+	uk = "Усі ліхтарі та лампи (All Lights)",
+}
+
+local function isAllLightsKey(k)
+	if type(k) ~= "string" then return false end
+	return k == "All Lights (Все фонари/лампы)"
+		or k == ALL_LIGHTS_LABELS.ru
+		or k == ALL_LIGHTS_LABELS.en
+		or k == ALL_LIGHTS_LABELS.uk
+end
+
+local IgnorableItemsBase = {
 	"Flashlight",
 	"Lantern",
 	"FlashBeacon",
@@ -91,6 +104,7 @@ local IgnorableItemsList = {
 	"Defibrillator",
 	"Medkit",
 	"Bandage",
+	"HealthBoost",
 	"SPRINT",
 	"NeoStyk",
 	"Battery",
@@ -130,6 +144,14 @@ local function detectInitialLang()
 	return "en"
 end
 local CurrentLang = detectInitialLang()
+
+local function getIgnorableItemsList()
+	local out = { ALL_LIGHTS_LABELS[CurrentLang] or ALL_LIGHTS_LABELS.en }
+	for _, v in ipairs(IgnorableItemsBase) do
+		table.insert(out, v)
+	end
+	return out
+end
 
 local LangData = {
 	ru = {
@@ -174,6 +196,7 @@ local LangData = {
 		esp_cat_traps = "Фейк-двери и Ловушки",
 		esp_cat_lockers = "Безопасные шкафы и Кровати",
 		esp_cat_research = "Валюта (Research $)",
+		esp_cat_documents = "Документы (Себастьяна / Лор)",
 		esp_cat_items = "Предметы и Батарейки",
 
 		opt_godmode = "Режим Бога (God Mode)",
@@ -204,6 +227,7 @@ local LangData = {
 		opt_loot_range = "Радиус авто-сбора (студы)",
 		opt_loot_research = "Собирать весь Research ($5–$500 + Blueprint)",
 		opt_loot_keys = "Собирать ключи и пароли (без дублей)",
+		opt_loot_documents = "Собирать уникальные Документы (бесплатные)",
 		opt_smart_flash = "Умная замена фонарика (только если заряд выше)",
 		opt_item_blacklist = "Анти-подбор и скрытие ESP (блок даже на E)",
 
@@ -269,7 +293,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.8 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -330,6 +354,7 @@ local LangData = {
 		esp_cat_traps = "Fake Doors & Traps",
 		esp_cat_lockers = "Safe Lockers & Beds",
 		esp_cat_research = "Currency (Research $)",
+		esp_cat_documents = "Documents (Lore / Unique)",
 		esp_cat_items = "Items & Batteries",
 
 		opt_godmode = "God Mode",
@@ -360,6 +385,7 @@ local LangData = {
 		opt_loot_range = "Auto-Loot Radius (studs)",
 		opt_loot_research = "Collect All Research ($5–$500 + Blueprint)",
 		opt_loot_keys = "Collect Keys & Passwords (No Dupes)",
+		opt_loot_documents = "Collect Unique Documents (Free Lore)",
 		opt_smart_flash = "Smart Flashlight Upgrade (Only Higher %)",
 		opt_item_blacklist = "Hard Ignore (Hide ESP + Block Even on E)",
 
@@ -425,7 +451,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.8 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -486,6 +512,7 @@ local LangData = {
 		esp_cat_traps = "Фейк-двері та Пастки",
 		esp_cat_lockers = "Безпечні шафи та Ліжка",
 		esp_cat_research = "Валюта (Research $)",
+		esp_cat_documents = "Документи (Лор / Унікальні)",
 		esp_cat_items = "Предмети та Батарейки",
 
 		opt_godmode = "Режим Бога (God Mode)",
@@ -516,6 +543,7 @@ local LangData = {
 		opt_loot_range = "Радіус авто-збору (студи)",
 		opt_loot_research = "Збирати весь Research ($5–$500 + Blueprint)",
 		opt_loot_keys = "Збирати ключі та паролі (без дублів)",
+		opt_loot_documents = "Збирати унікальні Документи (безкоштовні)",
 		opt_smart_flash = "Розумна заміна ліхтарика (тільки якщо заряд вищий)",
 		opt_item_blacklist = "Анти-підбір і приховування ESP (блок навіть на E)",
 
@@ -581,7 +609,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.8 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -610,61 +638,61 @@ local GuideTopics = {
 			uk = "1. Швидкий старт і рекомендовані пресети",
 		},
 		body = {
-			ru = "• Меню открывается и закрывается клавишей RightShift (можно сменить в Настройках) или кнопкой «Hadal Pressure» сверху.\n• Пока меню открыто, курсор автоматически разблокирован; как только меню закрывается — камера снова управляется мышью.\n• Пресет «Чистая основа / своя музыка»: включи «Включить ESP» (оставь только Ключи, Двери, Монстры и Кролики) + «Удалять Imaginary Friends» + «Убрать музыку и эмбиент игры» (или «Убрать ВСЕ звуки игры — оставить только монстров»). Никакого вмешательства в физику или сетевые вызовы.\n• Пресет «Комфортный забег»: ESP + Авто-отпор + Заморозка Статуй/Сквидлов/Двеллеров + Анти-Eyefestation + Анти-Searchlights + Авто-сбор (Research + Ключи) + Мгновенные двери и рубильники + Ускорение ходьбы/присяда.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога + Анти-смерть + Небесная сейв-зона + Авто-шкаф (для A-200) + Авто-QTE + Автопрохождение комнат.",
-			en = "• Open/close the menu with RightShift (rebindable in Settings) or the top 'Hadal Pressure' button.\n• While the menu is open, your cursor is unlocked automatically; closing it immediately restores camera look.\n• 'Legit / Own Music' preset: Enable ESP (Keys, Doors, Monsters, Bunnies only) + Remove Imaginary Friends + Mute Game Music & Ambience (or Mute ALL Game Audio — Keep Only Monsters). Zero physics or network tampering.\n• 'Smooth Run' preset: ESP + Auto Resist + Freeze Statues/Squiddles/Dwellers + No Eyefestation + No Searchlights + Auto-Loot (Research + Keys) + Instant Doors & Switches + Walk/Crouch Speed.\n• '4★ / 350%+ Farm' preset: God Mode + Anti-Void + Sky Safe Zone + Auto Locker (for A-200) + Auto-QTE + Auto Advance Rooms.",
-			uk = "• Меню відкривається і закривається клавішею RightShift (змінюється в Налаштуваннях) або кнопкою «Hadal Pressure» зверху.\n• Поки меню відкрите, курсор автоматично розблокований; після закриття камера знову керується мишею.\n• Пресет «Чиста основа / своя музика»: увімкни ESP (лише Ключі, Двері, Монстри й Кролики) + Видаляти Imaginary Friends + Прибрати музику та ембієнт (або Прибрати ВСІ звуки гри — залишити лише монстрів).\n• Пресет «Комфортний забіг»: ESP + Авто-відсіч + Заморозка Статуй/Сквідлів/Двеллерів + Анти-Eyefestation + Анти-Searchlights + Авто-збір + Миттєві двері й рубильники + Прискорення.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога + Анти-смерть + Небесна сейв-зона + Авто-шафа (для A-200) + Авто-QTE + Автопроходження кімнат.",
+			ru = "• Меню открывается и закрывается клавишей RightShift (можно сменить в Настройках) или кнопкой «Hadal Pressure» сверху.\n• Пока меню открыто, курсор автоматически разблокирован; как только меню закрывается — камера снова управляется мышью.\n• Пресет «Чистая основа / своя музыка»: включи «Включить ESP» (оставь Ключи, Документы, Двери, Монстры и Кролики) + «Удалять Imaginary Friends» + «Убрать музыку и эмбиент игры» (или «Убрать ВСЕ звуки игры — оставить только монстров»). Никакого вмешательства в физику или сетевые вызовы.\n• Пресет «Комфортный забег»: ESP + Авто-отпор + Заморозка Статуй/Сквидлов/Двеллеров + Анти-Eyefestation + Анти-Searchlights + Авто-сбор (Research + Ключи + Документы) + Мгновенные двери и рубильники + Ускорение ходьбы/присяда/плавания.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога (включая защиту от мин и растяжек) + Анти-смерть + Небесная сейв-зона + Авто-шкаф (для A-200) + Авто-QTE + Автопрохождение комнат.",
+			en = "• Open/close the menu with RightShift (rebindable in Settings) or the top 'Hadal Pressure' button.\n• While the menu is open, your cursor is unlocked automatically; closing it immediately restores camera look.\n• 'Legit / Own Music' preset: Enable ESP (Keys, Documents, Doors, Monsters, Bunnies) + Remove Imaginary Friends + Mute Game Music & Ambience (or Mute ALL Game Audio — Keep Only Monsters). Zero physics or network tampering.\n• 'Smooth Run' preset: ESP + Auto Resist + Freeze Statues/Squiddles/Dwellers + No Eyefestation + No Searchlights + Auto-Loot (Research + Keys + Documents) + Instant Doors & Switches + Walk/Crouch/Swim Speed.\n• '4★ / 350%+ Farm' preset: God Mode (incl. mines/tripwires/explosions) + Anti-Void + Sky Safe Zone + Auto Locker (for A-200) + Auto-QTE + Auto Advance Rooms.",
+			uk = "• Меню відкривається і закривається клавішею RightShift (змінюється в Налаштуваннях) або кнопкою «Hadal Pressure» зверху.\n• Поки меню відкрите, курсор автоматично розблокований; після закриття камера знову керується мишею.\n• Пресет «Чиста основа / своя музика»: увімкни ESP (Ключі, Документи, Двері, Монстри й Кролики) + Видаляти Imaginary Friends + Прибрати музику та ембієнт (або Прибрати ВСІ звуки гри — залишити лише монстрів).\n• Пресет «Комфортний забіг»: ESP + Авто-відсіч + Заморозка Статуй/Сквідлів/Двеллерів + Анти-Eyefestation + Анти-Searchlights + Авто-збір (Research + Ключі + Документи) + Миттєві двері й рубильники + Прискорення.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога (включно з мінами/розтяжками) + Анти-смерть + Небесна сейв-зона + Авто-шафа (для A-200) + Авто-QTE + Автопроходження кімнат.",
 		},
 	},
 	{
 		id = "g_esp",
 		title = {
-			ru = "2. Визуал (ESP) — 10 категорий и тонкая настройка",
-			en = "2. Visuals (ESP) — 10 Categories & Customization",
-			uk = "2. Візуал (ESP) — 10 категорій і тонке налаштування",
+			ru = "2. Визуал (ESP) — 11 категорий и тонкая настройка",
+			en = "2. Visuals (ESP) — 11 Categories & Customization",
+			uk = "2. Візуал (ESP) — 11 категорій і тонке налаштування",
 		},
 		body = {
-			ru = "• Каждая из 10 категорий настраивается независимо: Вкл/Выкл, Точка (Dot), Название (Name), Метраж (Dist), Контур (Highlight) и Цвет из 8 оттенков.\n• Можно оставить чистую точку (Dot) без текста и контура — например, для Дверей или Research, чтобы не захламлять экран.\n• Категории:\n  — Монстры и Угрозы: все рашеры (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger), Wall Dweller, Eyefestation, Searchlights, Squiddle, Статуи, активные Турели.\n  — Deep Sea Bunnies (Кролики): находит все модели SeaBunny в комнатах кроликов.\n  — Реальный выход Босса: ищет зелёный маяк (ExitDoor / FinalAreaDoors) на финальном Searchlights.\n  — Генераторы: подсвечивает только непочиненные генераторы (после починки метка пропадает сама).\n  — Ключ-карты, Коды и Breacher: NormalKeyCard, RidgeKeyCard, InnerKeyCard, CodeBreacher и записки с паролем (показывает сам код прямо на метке!).\n  — Прогресс-двери: оранжевые (Orange Door), обычные (Door), красные (Red Door) и фиолетовые боковые (Inner Door). Открытые двери автоматически скрываются.\n  — Фейк-двери и Ловушки: Trickster (Good People), Void Locker, растяжки (Tripwire) и мины.\n  — Шкафы/Кровати, Research ($) и Предметы.\n• Ползунок «Макс. дальность»: значение 1000 включает неограниченную дальность (∞). «Тускнеть вдали» плавно уменьшает и приглушает далёкие метки.",
-			en = "• Each of the 10 categories has independent toggles: Enable, Dot, Name, Distance, Glow (Highlight), and Color (8 choices).\n• You can use Dot-only mode with Name/Dist/Glow off for clean clutter-free tracking on Doors or Research.\n• Categories:\n  — Monsters & Threats: all rushers (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger), Wall Dweller, Eyefestation, Searchlights, Squiddle, Statues, active Turrets.\n  — Deep Sea Bunnies: tracks every SeaBunny model inside bunny rooms.\n  — Boss Real Exit: highlights the green exit beacon (ExitDoor / FinalAreaDoors) in Searchlights.\n  — Generators: tracks only unrepaired generators (auto-hides once fixed).\n  — Keycards, Codes & Breachers: Normal/Ridge/Inner KeyCards, CodeBreachers, and PasswordPapers (displays the actual keypad code!).\n  — Progression Doors: Orange, Normal, Red, and purple Inner Doors. Already-opened doors auto-hide.\n  — Fake Doors & Traps: Trickster (Good People), Void Lockers, Tripwires, and Mines.\n  — Lockers/Beds, Research ($), and Items.\n• Max Distance at 1000 = unlimited (∞). 'Fade When Far' scales and dims distant markers.",
-			uk = "• Кожна з 10 категорій має окремі перемикачі: Увімк/Вимк, Крапка (Dot), Назва, Метраж, Контур (Highlight) і Колір.\n• Можна залишити лише Крапку (Dot) без тексту і контуру для чистого екрана.\n• Категорії:\n  — Монстри та Загрози: усі рашери (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger), Wall Dweller, Eyefestation, Searchlights, Squiddle, Статуї, активні Турелі.\n  — Deep Sea Bunnies: знаходить усі моделі SeaBunny.\n  — Реальний вихід Боса: зелений маяк у Searchlights.\n  — Генератори: лише неполагоджені.\n  — Ключ-карти, Коди та Breacher: усі карти, CodeBreacher і папірці з паролем (код показується прямо на мітці!).\n  — Прогрес-двері: помаранчеві, звичайні, червоні та фіолетові Inner Door (відкриті зникають самі).\n  — Фейк-двері та Пастки: Trickster, Void Locker, розтяжки й міни.\n  — Шафи/Ліжка, Research ($) і Предмети.\n• Макс. дальність 1000 = без обмежень (∞).",
+			ru = "• Каждая из 11 категорий настраивается независимо: Вкл/Выкл, Точка (Dot), Название (Name), Метраж (Dist), Контур (Highlight) и Цвет из 8 оттенков.\n• Можно оставить чистую точку (Dot) без текста и контура — например, для Дверей или Research, чтобы не захламлять экран.\n• Категории:\n  — Монстры и Угрозы: ВСЕ нод-монстры и варианты Angler (Angler, Blitz, Pinkie, Froger, Chainsmoker, Ridge-варианты, Pandemonium, Harbinger / Death Angel, Pipsqueak, A-60 / Multi-Monster, A-200, A-80, Rusher, Ambuscade, Mirage, LightsOut, WitchingHour, Bleach, Rebound и любые новые сущности с BreakLightsChance), а также Wall Dweller, Eyefestation, Searchlights, Squiddle, Статуи и активные Турели.\n  — Deep Sea Bunnies (Кролики): находит все модели SeaBunny в комнатах кроликов.\n  — Реальный выход Босса: ищет зелёный маяк (ExitDoor / FinalAreaDoors) на финальном Searchlights.\n  — Документы (Себастьяна / Лор): подсвечивает все уникальные одноразовые документы в комнатах (Jetsuit, ThePainter, LunarDock, ImaginaryFriend, LetVandZone, TheRidge и т.д.); после подбора метка исчезает сама.\n  — Генераторы: подсвечивает только непочиненные генераторы.\n  — Ключ-карты, Коды и Breacher: Normal/Ridge/Inner KeyCard, CodeBreacher и записки с паролем (показывает сам код прямо на метке!).\n  — Прогресс-двери: оранжевые (Orange Door), обычные (Door), красные (Red Door) и фиолетовые боковые (Inner Door). Открытые двери скрываются.\n  — Фейк-двери и Ловушки: Trickster (Good People), Void Locker, растяжки (Tripwire) и мины (Landmine).\n  — Шкафы/Кровати, Research ($) и Предметы.\n• Макс. дальность 1000 = неограниченно (∞). «Тускнеть вдали» плавно приглушает далёкие метки.",
+			en = "• Each of the 11 categories has independent toggles: Enable, Dot, Name, Distance, Glow (Highlight), and Color (8 choices).\n• Dot-only mode (Name/Dist/Glow off) keeps your screen clean on Doors or Research.\n• Categories:\n  — Monsters & Threats: ALL node monsters & Angler variants (Angler, Blitz, Pinkie, Froger, Chainsmoker, Ridge variants, Pandemonium, Harbinger / Death Angel, Pipsqueak, A-60 / Multi-Monster, A-200, A-80, Rusher, Ambuscade, Mirage, LightsOut, WitchingHour, Bleach, Rebound, plus any future entity with BreakLightsChance), plus Wall Dweller, Eyefestation, Searchlights, Squiddle, Statues, and active Turrets.\n  — Deep Sea Bunnies: tracks every SeaBunny model inside bunny rooms.\n  — Boss Real Exit: highlights the green exit beacon (ExitDoor / FinalAreaDoors) in Searchlights.\n  — Documents (Lore / Unique): highlights all one-time collectible lore documents across rooms (Jetsuit, ThePainter, LunarDock, ImaginaryFriend, LetVandZone, TheRidge, etc.) and auto-hides once collected.\n  — Generators: tracks only unrepaired generators.\n  — Keycards, Codes & Breachers: Normal/Ridge/Inner KeyCards, CodeBreachers, and PasswordPapers (displays the actual keypad code!).\n  — Progression Doors: Orange, Normal, Red, and purple Inner Doors (opened doors auto-hide).\n  — Fake Doors & Traps: Trickster (Good People), Void Lockers, Tripwires, and Landmines.\n  — Lockers/Beds, Research ($), and Items.\n• Max Distance at 1000 = unlimited (∞). 'Fade When Far' scales and dims distant markers.",
+			uk = "• Кожна з 11 категорій налаштовується окремо: Увімк/Вимк, Крапка (Dot), Назва, Метраж, Контур (Highlight) і Колір.\n• Категорії:\n  — Монстри та Загрози: УСІ нод-монстри та варіанти Angler (включно з Ridge, Pandemonium, Harbinger / Death Angel, Pipsqueak, A-60 / Multi-Monster, A-200, Rusher, Ambuscade та будь-якими новими сутностями з BreakLightsChance), Wall Dweller, Eyefestation, Searchlights, Squiddle, Статуї, активні Турелі.\n  — Deep Sea Bunnies, Реальний вихід Боса, Унікальні Документи (лор), Генератори, Ключ-карти/Коди/Breacher, Прогрес-двері, Фейк-двері/Пастки, Шафи/Ліжка, Research ($) і Предмети.\n• Макс. дальність 1000 = без обмежень (∞).",
 		},
 	},
 	{
 		id = "g_safety",
 		title = {
-			ru = "3. Защита, Бог, Анти-смерть и Уклонение",
-			en = "3. Safety, God Mode, Anti-Void & Monster Evasion",
-			uk = "3. Захист, Бог, Анти-смерть і Ухилення",
+			ru = "3. Защита, Бог (мины/взрывы), Анти-смерть и Уклонение",
+			en = "3. Safety, God Mode (Mines/Explosions), Anti-Void & Evasion",
+			uk = "3. Захист, Бог (міни/вибухи), Анти-смерть і Ухилення",
 		},
 		body = {
-			ru = "• Скрипт работает на 100% без метатабличных хуков (__namecall), поэтому не вызывает C stack overflow, не ломает камеру/тело от первого лица и не роняет модули игры.\n• Режим Бога (God Mode): включает нативный флаг неуязвимости MainClient.LocalDamage.DamageImunity и тег GodMode.\n• Анти-смерть при падении: спасает при реальном падении в пустоту под карту, но автоматически отключается в Abomination, Searchlights, Trench, Firewall и во время плавания, чтобы никогда не ломать боссов и спуски.\n• Авто-отпор: сам побеждает Redeemer/Hanger призрака, Dozer, сбрасывает паразитов, чистит попапы p.AI.nter, вырывается из BottomFeeder и Void Locker.\n• Заморозка врагов: удерживает Статуи/Candlebearers на месте, сбрасывает агрессию Сквидлов, отпугивает Wall Dweller и обезвреживает фейк-двери Trickster.\n• Анти-Eyefestation / Анти-Searchlights / Анти-Турели / Бесконечный кислород: блокируют притягивание камеры, лучи прожекторов, наведение турелей и трату воздуха.\n• Удалять Imaginary Friends: глушит их реплики (FriendPart + TalkDisabled/ConvoDisabled), скрывает их модели и блокирует пульт ToyRemote.\n• Уклонение: «Небесная сейв-зона» поднимает вверх на платформу от обычных рашеров и гарантированно возвращает обратно на пол комнаты; «Авто-шкаф» автоматически прячет в ближайший шкаф от A-200/A-80 (или от всех рашеров, если сейв-зона выключена). Кнопка «Unstuck» в любой момент вернёт на пол текущей комнаты.",
-			en = "• Runs 100% without metatable hooks (__namecall) — zero C stack overflows, zero first-person body glitches, and zero broken game modules.\n• God Mode: enables native MainClient.LocalDamage.DamageImunity and the GodMode tag.\n• Anti-Void: rescues you from real void falls while automatically pausing during Abomination, Searchlights, Trench, Firewall, and Swimming so bosses never break.\n• Auto Resist: auto-beats Redeemer/Hanger ghost, Dozer, shakes off parasites, clears p.AI.nter popups, and escapes BottomFeeder & Void Lockers.\n• Freeze Enemies: keeps Statues/Candlebearers frozen, resets Squiddle aggression, scares Wall Dwellers, and disarms Trickster fake doors.\n• No Eyefestation / No Searchlights / No Turrets / Infinite Oxygen: stops gaze pull, spotlight detection, turret targeting, and oxygen drain.\n• Remove Imaginary Friends: disables Friend chatter (TalkDisabled/ConvoDisabled + FriendPart mute), hides friend models, and blocks ToyRemote.\n• Evasion: 'Sky Safe Zone' lifts you above normal rushers and returns you cleanly; 'Auto Locker' hides in the nearest safe locker for A-200/A-80 (or all rushers if Sky Zone is off). 'Unstuck' returns you to the current room floor anytime.",
-			uk = "• Працює на 100% без метатабличних хуків (__namecall) — жодних C stack overflow, багів камери від першої особи чи крашів гри.\n• Режим Бога: вмикає нативний DamageImunity і тег GodMode.\n• Анти-смерть: рятує при реальному падінні у безодню, але автоматично стає на паузу в Abomination, Searchlights, Trench, Firewall та під час плавання.\n• Авто-відсіч: автоматично долає примару Hanger, Dozer, паразитів, попапи p.AI.nter, BottomFeeder і Void Locker.\n• Заморозка ворогів: тримає Статуї, скидає Сквідлів, відлякує Wall Dweller і знешкоджує фейк-двері.\n• Видаляти Imaginary Friends: вимикає їхні репліки, ховає моделі й блокує ToyRemote.\n• Ухилення: Небесна сейв-зона рятує від звичайних рашерів, Авто-шафа — від A-200/A-80. Кнопка Unstuck повертає на підлогу кімнати.",
+			ru = "• Скрипт работает на 100% без метатабличных хуков (__namecall) — нет C stack overflow, багов тела перед камерой и крашей модулей.\n• Режим Бога (God Mode): нативный DamageImunity + тег GodMode + защита от мин (Landmine), растяжек (Tripwire), взрывов (нулевое откидывание BlastPressure=0), авто-обезвреживание растяжек рядом и отключение касаний DamagePart (пар/ток).\n• Анти-смерть при падении (Anti-Void): мгновенно возвращает на пол комнаты, если под тобой нет пола на 260 студов и ты падаешь ниже 32 студов (срабатывает раньше зелёного Mr. Lopee и killplane), и автоматически паузится только в Abomination и Firewall.\n• Авто-отпор: сам побеждает Redeemer/Hanger, Dozer, сбрасывает паразитов, чистит попапы p.AI.nter, вырывается из BottomFeeder и Void Locker.\n• Заморозка врагов: удерживает Статуи/Candlebearers, сбрасывает Сквидлов, отпугивает Wall Dweller и убирает фейк-двери Trickster.\n• Анти-Eyefestation / Анти-Searchlights (принудительный лок DisabledEyes даже после катсцен) / Анти-Турели / Бесконечный кислород.\n• Удалять Imaginary Friends: полностью убирает спавн, визуал и голос друзей, но НЕ мешает подбирать пульты, если ты сам не добавил их в чёрный список.\n• Уклонение: синхронное обнаружение монстров за <1 кадр! «Небесная сейв-зона» поднимает от обычных рашеров; «Авто-шкаф» прячет от A-200/A-80 (или от всех рашеров, если сейв-зона выключена). Кнопка «Unstuck» вернёт на пол текущей комнаты.",
+			en = "• 100% metatable-hook-free pure Luau — zero C stack overflows, zero first-person body glitches, and zero broken game modules.\n• God Mode: native DamageImunity + GodMode tag + full immunity to Landmines, Tripwires, Explosion knockback (BlastPressure=0), auto-disarming nearby Tripwires, and disabling DamagePart touches (steam/electricity).\n• Anti-Void: catches falls (>32 studs down with no floor below within 260 studs) BEFORE Mr. Lopee or the killplane triggers, pausing only during Abomination & Firewall.\n• Auto Resist: auto-beats Redeemer/Hanger, Dozer, shakes off parasites, clears p.AI.nter popups, and escapes BottomFeeder & Void Lockers.\n• Freeze Enemies: freezes Statues/Candlebearers, resets Squiddles, scares Wall Dwellers, and disarms Trickster fake doors.\n• No Eyefestation / No Searchlights (locks DisabledEyes even after boss cutscenes) / No Turrets / Infinite Oxygen.\n• Remove Imaginary Friends: blocks spawn, visuals & chatter without blocking ToyRemote pickups unless you add them to Hard Ignore.\n• Evasion: synchronous <1-frame monster detection! 'Sky Safe Zone' lifts above rushers; 'Auto Locker' hides from A-200/A-80 (or all rushers when Sky Zone is off). 'Unstuck' returns you to the floor anytime.",
+			uk = "• 100% без метатабличних хуків (__namecall) — жодних C stack overflow, багів камери чи зависань.\n• Режим Бога: DamageImunity + захист від мін (Landmine), розтяжок (Tripwire), відкидання вибухами та DamagePart (пара/струм).\n• Анти-смерть: ловить падіння у порожнечу до спрацювання Mr. Lopee (пауза лише в Abomination та Firewall).\n• Авто-відсіч, Заморозка ворогів, Анти-Eyefestation, Анти-Searchlights (лок DisabledEyes після катсцен), Анти-Турелі, Нескінченний кисень, Видалення Imaginary Friends.\n• Ухилення: миттєве виявлення всіх нод-монстрів за <1 кадр, Небесна сейв-зона + Авто-шафа + Unstuck.",
 		},
 	},
 	{
 		id = "g_auto",
 		title = {
-			ru = "4. Авто-сбор, Жёсткий Анти-подбор, Двери и 4★ Раш",
-			en = "4. Auto-Loot, Hard Ignore, Doors & 4★ Runner",
-			uk = "4. Авто-збір, Анти-підбір, Двері та 4★ Раш",
+			ru = "4. Предметы, Документы, Авто-сбор, Двери и 4★ Раш",
+			en = "4. Items, Documents, Auto-Loot, Doors & 4★ Runner",
+			uk = "4. Предмети, Документи, Авто-збір, Двері та 4★ Раш",
 		},
 		body = {
-			ru = "• Мгновенные Медкиты и Шприцы: ускоряет анимацию использования; «Безболезненный Шприц» включает временную защиту на время укола, убирая урон 1–6 HP.\n• Мгновенное нажатие (Hold = 0): убирает удержание E на всех дверях, замках, ящиках и предметах (включая свежезаспавненные замки).\n• Авто-сбор лута:\n  — Research ($5–$500, колбы $50, Blueprint $75): собирается весь, никогда не блокируется списком анти-подбора.\n  — Ключи и пароли: подбирает NormalKeyCard / RidgeKeyCard / InnerKeyCard (макс. 1 каждого вида, без спама), записки с паролями и CodeBreacher (до 3 штук на руках!).\n  — Батарейки и NeoStyk: автоматически останавливаются ровно на 5/5.\n  — Умная замена фонарика: подбирает новый фонарь только если его заряд выше твоего текущего.\n• Жёсткий Анти-подбор и скрытие ESP: выбранные предметы или «All Lights (Все фонари/лампы)» скрываются из ESP, игнорируются авто-сбором и физически отключают кнопку E, чтобы не подобрать их случайно. Карты и колба $50 никогда не попадают под «All Lights».\n• Двери, рубильники и QTE: мгновенно открывает обычные/двойные/круглые двери, свайпает карту (только если она реально есть, без тряски экрана), вводит коды, включает рубильники турелей, вентиляции и краны (проверка каждые 0.08с), решает мини-игры (генераторы, Pandemonium, радио, кольца, тетрадь Baldi).\n• 4★ Автопрохождение: сам проходит комнаты, собирает ключи/код для запертых дверей и пережидает монстров.",
-			en = "• Instant Medkits & Syringes: speeds up use animations; 'Painless Syringe' grants brief immunity during injection so you take 0 self-damage.\n• Instant Prompts (Hold = 0): removes hold time on all doors, locks, drawers, and pickups (including newly shown prompts).\n• Auto-Loot:\n  — Research ($5–$500, $50 DNA vials, $75 Blueprints): always collected, never blocked by item blacklist.\n  — Keys & Passwords: grabs Normal/Ridge/Inner KeyCards (max 1 per type, no spam), PasswordPapers, and CodeBreachers (stacks up to 3!).\n  — Batteries & NeoStyk: automatically stops at 5/5.\n  — Smart Flashlight Upgrade: only swaps if the ground light has higher charge.\n• Hard Ignore: selected items or 'All Lights' are hidden from ESP, skipped by Auto-Loot, and have their E prompt disabled so you cannot pick them up accidentally. KeyCards and $50 vials are never affected by 'All Lights'.\n• Doors, Switches & QTEs: opens doors/airlocks, swipes cards only when owned (no screen shake), enters keypad codes, flips turret switches/vents/valves (0.08s fast tick), and solves all QTEs.\n• 4★ Auto Runner: advances rooms automatically, fetches keys/codes for locked doors, and waits out monsters.",
-			uk = "• Миттєві Медкіти та Шприци: прискорює анімацію; Безболісний Шприц прибирає самошкоду 1–6 HP.\n• Миттєве натискання (Hold = 0): прибирає утримання E на всіх дверях, замках і луті.\n• Авто-збір:\n  — Весь Research ($5–$500, колби $50, Blueprint $75).\n  — Ключі (макс. 1 кожного типу), паролі та CodeBreacher (до 3 шт.).\n  — Батарейки та NeoStyk зупиняються рівно на 5/5.\n  — Розумна заміна ліхтарика — лише якщо заряд вищий.\n• Анти-підбір: обрані предмети або «All Lights» ховаються з ESP і вимикають кнопку E (карти й колба $50 не блокуються).\n• Двері, рубильники й QTE: відкриває двері/замки, перемикає турелі й вентиляцію за 0.08с, вирішує QTE.\n• 4★ Автопроходження: проходить кімнати та перечікує монстрів.",
+			ru = "• Мгновенные Медкиты и Шприцы + Безболезненный Шприц: ускоряет использование Medkit, Bandage, NeoStyk, SPR-INT (SPRINT) и Cocktail 'Perithesene' (HealthBoost) и убирает само-урон 1–6 HP от шприцов.\n• Мгновенное нажатие (Hold = 0): убирает удержание E на дверях, замках, ящиках и луте.\n• Авто-сбор лута (автоматически останавливается при смерти, без спама по трупу):\n  — Весь Research ($5–$500, колбы $50, Blueprint $75).\n  — Уникальные Документы (бесплатные документы в комнатах; платный документ за $1000 у Себастьяна не трогает).\n  — Ключи и пароли: Normal/Ridge/Inner KeyCard (включая бесплатную карту у Себастьяна!), записки с паролями (по коду конкретной записки — работает даже рядом с ключ-картой) и CodeBreacher (до 3 шт.).\n  — Жёсткие лимиты стопок: Батарейки 5/5, NeoStyk 5/5, SPRINT 5/5, Медкиты 2/2 (без спама даже если из контейнера Firewall вышло 3).\n  — Умная замена фонарика: меняет только на более высокий заряд.\n• Жёсткий Анти-подбор (Hard Ignore): выбранные предметы или «Все фонари и лампы» скрываются из ESP, пропускаются авто-сбором и физически отключают кнопку E.\n• Двери, рубильники и QTE: мгновенно открывает обычные/двойные/круглые двери, свайпает карты (строго нужного типа — без ложных срабатываний на красных дверях под CodeBreacher, редкой оранжевой двери с красным кодом после 100 и фиолетовых InnerLock без фиолетовой карты!), нажимает рубильники турелей/вентиляции/кранов и решает все QTE.",
+			en = "• Instant Medkits & Syringes + Painless Syringe: speeds up Medkit, Bandage, NeoStyk, SPR-INT (SPRINT), and Cocktail 'Perithesene' (HealthBoost) animations and removes syringe self-damage.\n• Instant Prompts (Hold = 0): removes hold time on doors, locks, drawers, and pickups.\n• Auto-Loot (auto-pauses when dead — zero dead-body spam):\n  — All Research ($5–$500, $50 vials, $75 Blueprints).\n  — Unique Documents (all free room lore documents; never buys Sebastian's $1000 paid document).\n  — Keys & Passwords: Normal/Ridge/Inner KeyCards (incl. Sebastian's free progression card!), PasswordPapers (matches each paper's exact code so it works alongside KeyCards), and CodeBreachers (stacks up to 3).\n  — Strict Stack Caps: Batteries 5/5, NeoStyk 5/5, SPRINT 5/5, Medkits 2/2 (no spam even with 3 from Firewall crate).\n  — Smart Flashlight Upgrade: swaps only for higher charge.\n• Hard Ignore: checked items or 'All Lights (Flashlights / Lamps)' hide from ESP, skip Auto-Loot, and disable E.\n• Doors, Switches & QTEs: opens doors/airlocks, swipes only matching cards (never triggers CodeBreacher-only red doors, rare post-100 orange red-code doors, or purple InnerLocks without an InnerKeyCard), flips turret switches/vents/valves, and solves all QTEs.",
+			uk = "• Миттєві Медкіти та Шприци + Безболісний Шприц: працює для Medkit, Bandage, NeoStyk, SPR-INT (SPRINT) та Cocktail 'Perithesene' (HealthBoost).\n• Авто-збір (не спамить після смерті): весь Research, унікальні безкоштовні Документи, ключі (включно з безкоштовною картою у Себастьяна), паролі та CodeBreacher (до 3), зі строгими лімітами стопок (Батарейки 5/5, NeoStyk 5/5, SPRINT 5/5, Медкіти 2/2).\n• Жорсткий Анти-підбір: ховає обрані предмети або «Усі ліхтарі та лампи» з ESP і вимикає кнопку E.\n• Двері, рубильники й QTE: відкриває двері, не чіпає червоні двері під CodeBreacher і фіолетові без InnerKeyCard, перемикає турелі/вентиляцію та вирішує QTE.",
 		},
 	},
 	{
 		id = "g_move_audio",
 		title = {
-			ru = "5. Движение, Звуки (игра со своей музыкой) и Радар",
-			en = "5. Movement, Audio Muting (Own Music) & Radar",
-			uk = "5. Рух, Звуки (гра зі своєю музикою) та Радар",
+			ru = "5. Движение (вода / Firewall), Звуки и Радар",
+			en = "5. Movement (Water / Firewall), Audio Muting & Radar",
+			uk = "5. Рух (вода / Firewall), Звуки та Радар",
 		},
 		body = {
-			ru = "• Полёт (Fly): WASD + Space (вверх) / Ctrl или C (вниз). По умолчанию включается и выключается клавишей X (удобно, если застрял в стене).\n• Ускорение ходьбы / присяда / плавания: работает через нативные параметры CameraModule и Swimming без рывков.\n• Ноуклип (NoClip): позволяет проходить сквозь стены и двери; автоматически ставится на паузу во время Abomination / погони / плавания, чтобы ты не проваливался под пол.\n• Полная яркость + Без тумана: убирает темноту и атмосферный туман.\n• Управление звуком (без просадок FPS — работает через лёгкий асинхронный скан без утечек памяти):\n  — Убрать музыку и эмбиент игры: глушит фоновую музыку, эмбиент комнат, гул ламп, воду, грибы, лифт и фоновый трек админ-панели.\n  — Глушить звуки подбора поинтов: убирает звуки подбора Research, карт и лута.\n  — Глушить звуки Imaginary Friends: убирает голос друзей.\n  — Убрать ВСЕ звуки игры (оставить только монстров): оставляет слышимыми только рашеров (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger) и Wall Dweller, а всё остальное делает тихим — идеально для игры под свою музыку.\n• HUD Радар: компактное перетаскиваемое окно (позиция сохраняется сама), показывает номер комнаты, дистанцию и направление монстра (▲ приближается / ▼ удаляется) и расстояние до ближайшего шкафа.",
-			en = "• Fly: WASD + Space (up) / Ctrl or C (down). Quick-toggle key defaults to X.\n• Walk / Crouch / Swim Speed: uses native CameraModule & Swimming speeds smoothly.\n• NoClip: walk through walls/doors; automatically pauses during Abomination / chase / swimming so you never clip under the map.\n• Fullbright + No Fog: removes darkness and fog.\n• Audio Muting (zero FPS drop — lightweight async sweep with no signal leaks):\n  — Mute Game Music & Ambience: silences music, room ambience, neon buzz, water leaks, fungi, elevator, and background tracks.\n  — Mute Research & Loot Pickup Sounds: mutes currency/keycard/item pickup audio.\n  — Mute Imaginary Friends Sounds: silences Friend voice lines.\n  — Mute ALL Game Audio (Keep Only Monsters): keeps only rushers & Wall Dweller audible — ideal for playing with your own music.\n• HUD Radar: draggable overlay (auto-saves position) showing Room #, Threat distance/direction (▲ closer / ▼ leaving), and nearest Locker distance.",
-			uk = "• Політ (Fly): WASD + Space (вгору) / Ctrl або C (вниз), швидка клавіша X.\n• Прискорення ходьби / присяду / плавання працює через нативні параметри CameraModule та Swimming.\n• Ноукліп: автоматично стає на паузу під час Abomination / погоні / плавання.\n• Керування звуком (без просідань FPS і витоків пам'яті):\n  — Прибрати музику та ембієнт: глушить музику, ембієнт, лампи, воду, гриби й ліфт.\n  — Глушити звуки підбору та Imaginary Friends.\n  — Прибрати ВСІ звуки гри (залишити лише монстрів): ідеально для гри під свою музику.\n• HUD Радар: перетягується мишею (позиція зберігається), показує кімнату, загрозу (▲/▼) і найближчу шафу.",
+			ru = "• Полёт (Fly): WASD + Space (вверх) / Ctrl или C (вниз), быстрая клавиша X. Автоматически отключает сопротивление воды (Swimming.BodyVel), чтобы свободно летать даже в затопленных комнатах!\n• Ускорение ходьбы / присяда / плавания: работает через нативные CameraModule.WalkSpeed, CrouchWalkSpeed и Swimming.SwimmingSpeed + CurrentSwimSpeed. Во время Firewall перезапись скорости автоматически ставится на паузу, чтобы не ломать скорость костюма.\n• Ноуклип (NoClip): проходит сквозь все стены и двери (включая обычные водные/затопленные комнаты и Trench) и возвращается сразу после выхода; ставится на паузу строго на время погони Abomination/глайдера.\n• Полная яркость + Без тумана: убирает темноту и атмосферный туман.\n• Управление звуком (0 утечек памяти — слабые ссылки):\n  — Убрать музыку и эмбиент игры: глушит всю музыку, включая RegSearchlightsIntro/Outro, FireWallMusic, r100Intro/Cinematic, эмбиент комнат, лампы, воду, грибы и лифт.\n  — Глушить звуки подбора поинтов / Imaginary Friends.\n  — Убрать ВСЕ звуки игры (оставить только монстров): глушит всё, включая звуки плавания и костюма паркура, но ВСЕГДА оставляет слышимыми реальных монстров (все рашеры, Ridge-варианты и Wall Dweller) — идеально для игры под свою музыку.\n• HUD Радар: перетаскиваемое окно (позиция сохраняется), показывает комнату, монстра + направление (▲/▼) и ближайший шкаф.",
+			en = "• Fly: WASD + Space (up) / Ctrl or C (down), quick key X. Automatically overrides water LinearVelocity so you can fly cleanly through flooded/underwater rooms!\n• Walk / Crouch / Swim Speed: uses native CameraModule.WalkSpeed, CrouchWalkSpeed, and Swimming.SwimmingSpeed + CurrentSwimSpeed. Automatically pauses during Firewall so jet-suit speed works properly.\n• NoClip: works through walls, doors, Trench, and normal flooded/underwater rooms (only pauses during Abomination glider chase, and cleanly restores afterward).\n• Fullbright + No Fog: removes darkness and fog.\n• Audio Muting (zero memory leaks — weak-keyed locks):\n  — Mute Game Music & Ambience: silences all music (incl. RegSearchlightsIntro/Outro, FireWallMusic, r100Intro/Cinematic), room ambience, neon buzz, water, fungi, and elevator.\n  — Mute Research & Loot Pickup Sounds / Imaginary Friends Sounds.\n  — Mute ALL Game Audio (Keep Only Monsters): mutes everything (incl. swim & parkour SFX) while ALWAYS keeping real monsters audible — ideal for playing with your own music.\n• HUD Radar: draggable overlay showing Room #, Threat distance/direction (▲/▼), and nearest Locker.",
+			uk = "• Політ (Fly): WASD + Space / Ctrl або C, клавіша X. Автоматично вимикає опір води, щоб літати навіть у затоплених кімнатах!\n• Прискорення ходьби / присяду / плавання (SwimmingSpeed + CurrentSwimSpeed). Під час Firewall автоматично стає на паузу, щоб не збивати швидкість костюма.\n• Ноукліп: працює у звичайних водних кімнатах і Trench, пауза лише під час Abomination/глайдера.\n• Звуки (0 витоків пам'яті): прибирає всю музику (включно з r100, Searchlights, Firewall), ембієнт, підбір луту та звуки води/паркуру, залишаючи чутними лише реальних монстрів.\n• HUD Радар: показує кімнату, загрозу (▲/▼) і найближчу шафу.",
 		},
 	},
 	{
@@ -675,9 +703,9 @@ local GuideTopics = {
 			uk = "6. Сетапи (Конфіги), LIVE-сканер і Вивантаження",
 		},
 		body = {
-			ru = "• Сетапы (Конфиги): введи имя и нажми «Сохранить» — сохраняются все тумблеры, цвета ESP, чёрный список, язык и позиции окон.\n• «Загрузить» применяет выбранный сетап на месте без закрытия меню (защита от случайного сброса тумблеров синхронизирует все кнопки автоматически).\n• «Автозагрузка (★)» помечает сетап звёздочкой — при следующем запуске скрипта он загрузится сам до открытия окна.\n• Встроенный LIVE-сканер: не блокирует камеру! «SCAN NOW» делает мгновенный снимок (инвентарь, играющие звуки, ошибки консоли), «START LIVE» пишет события в реальном времени с вырезкой дублей ([xN]) и авто-сохранением в workspace/pressure_diag.txt. Чтобы скопировать лог в забеге, нажми RightShift → «COPY LOG».\n• «Открыть консоль Roblox» открывает DevConsole даже если F9 не работает. «Выгрузить скрипт» полностью очищает все окна, ESP, звуки и соединения.",
-			en = "• Configs (Setups): type a name and click Save — stores all toggles, ESP colors, blacklist, language, and HUD positions.\n• Load applies the setup in-place without closing the menu and syncs every UI control cleanly.\n• Auto-Load (★) marks a setup to load automatically before the window builds on next launch.\n• Built-in LIVE Scanner: keeps your camera completely free! 'SCAN NOW' takes an instant snapshot (inventory, playing sounds, console errors); 'START LIVE' records deduplicated events ([xN]) and auto-saves to workspace/pressure_diag.txt. Press RightShift → 'COPY LOG' anytime.\n• 'Open Roblox DevConsole' opens the console without F9. 'Unload Script' cleanly restores audio, lighting, ESP, and disconnects everything.",
-			uk = "• Сетапи (Конфіги): введи назву і натисни «Зберегти» — зберігає всі перемикачі, кольори ESP, чорний список, мову й позиції вікон.\n• «Завантажити» застосовує сетап без закриття меню.\n• «Автозавантаження (★)» автоматично підвантажує сетап при старті.\n• LIVE-сканер не блокує камеру: «SCAN NOW» робить знімок, «START LIVE» записує події без дублів ([xN]) у workspace/pressure_diag.txt.\n• «Вивантажити скрипт» повністю прибирає всі елементи, ESP і відновлює звуки.",
+			ru = "• Сетапы (Конфиги): введи имя и нажми «Сохранить» — сохраняются все тумблеры, цвета ESP, чёрный список, язык и позиции окон.\n• «Загрузить» применяет выбранный сетап на месте без закрытия меню и сразу обновляет все метки ESP (включая Dot-режим).\n• «Автозагрузка (★)» помечает сетап звёздочкой — при следующем запуске скрипта он загрузится сам до открытия окна.\n• Встроенный LIVE-сканер: не блокирует камеру! «SCAN NOW» делает снимок (инвентарь, играющие звуки, ошибки консоли), «START LIVE» пишет события без дублей ([xN]) и авто-сохраняет в workspace/pressure_diag.txt. Чтобы скопировать лог в забеге, нажми RightShift → «COPY LOG».\n• «Открыть консоль Roblox» открывает DevConsole без F9. «Выгрузить скрипт» полностью очищает окна, ESP, звуки и соединения.",
+			en = "• Configs (Setups): type a name and click Save — stores all toggles, ESP colors, blacklist, language, and HUD positions.\n• Load applies the setup in-place without closing the menu and refreshes all ESP markers (including Dot-only mode) immediately.\n• Auto-Load (★) marks a setup to load automatically before the window builds on next launch.\n• Built-in LIVE Scanner: keeps your camera completely free! 'SCAN NOW' takes an instant snapshot (inventory, playing sounds, console errors); 'START LIVE' records deduplicated events ([xN]) and auto-saves to workspace/pressure_diag.txt. Press RightShift → 'COPY LOG' anytime.\n• 'Open Roblox DevConsole' opens the console without F9. 'Unload Script' cleanly restores audio, lighting, ESP, and disconnects everything.",
+			uk = "• Сетапи (Конфіги): зберігає всі перемикачі, кольори ESP, чорний список, мову й позиції вікон. «Завантажити» застосовує сетап без закриття меню.\n• «Автозавантаження (★)» автоматично підвантажує сетап при старті.\n• LIVE-сканер не блокує камеру: «SCAN NOW» робить знімок, «START LIVE» записує події без дублів ([xN]) у workspace/pressure_diag.txt.\n• «Вивантажити скрипт» повністю прибирає всі елементи, ESP і відновлює звуки.",
 		},
 	},
 }
@@ -702,6 +730,7 @@ local Config = {
 	espTrapsEnabled = true, espTrapsDot = true, espTrapsName = true, espTrapsDist = true, espTrapsChams = false, espTrapsColor = 1,
 	espLockersEnabled = false, espLockersDot = true, espLockersName = false, espLockersDist = true, espLockersChams = false, espLockersColor = 3,
 	espResearchEnabled = false, espResearchDot = true, espResearchName = false, espResearchDist = true, espResearchChams = false, espResearchColor = 4,
+	espDocumentsEnabled = true, espDocumentsDot = true, espDocumentsName = true, espDocumentsDist = true, espDocumentsChams = true, espDocumentsColor = 3,
 	espItemsEnabled = false, espItemsDot = true, espItemsName = true, espItemsDist = true, espItemsChams = false, espItemsColor = 7,
 
 	godMode = false,
@@ -730,6 +759,7 @@ local Config = {
 	autoLootRange = 13,
 	lootResearch = true,
 	lootKeys = true,
+	lootDocuments = true,
 	smartFlashlightSwap = true,
 	itemBlacklist = {},
 
@@ -945,49 +975,50 @@ radarFrame.ZIndex = 60
 radarFrame.Parent = screenGui
 
 Instance.new("UICorner", radarFrame).CornerRadius = UDim.new(0, 8)
-local radarStroke = Instance.new("UIStroke", radarFrame)
-radarStroke.Color = Color3.fromRGB(52, 56, 68)
-radarStroke.Thickness = 1.4
+local RadarUI = {}
+RadarUI.stroke = Instance.new("UIStroke", radarFrame)
+RadarUI.stroke.Color = Color3.fromRGB(52, 56, 68)
+RadarUI.stroke.Thickness = 1.4
 
-local rPad = Instance.new("UIPadding", radarFrame)
-rPad.PaddingTop = UDim.new(0, 7)
-rPad.PaddingBottom = UDim.new(0, 8)
-rPad.PaddingLeft = UDim.new(0, 10)
-rPad.PaddingRight = UDim.new(0, 10)
+RadarUI.pad = Instance.new("UIPadding", radarFrame)
+RadarUI.pad.PaddingTop = UDim.new(0, 7)
+RadarUI.pad.PaddingBottom = UDim.new(0, 8)
+RadarUI.pad.PaddingLeft = UDim.new(0, 10)
+RadarUI.pad.PaddingRight = UDim.new(0, 10)
 
-local rList = Instance.new("UIListLayout", radarFrame)
-rList.Padding = UDim.new(0, 3)
-rList.SortOrder = Enum.SortOrder.LayoutOrder
+RadarUI.list = Instance.new("UIListLayout", radarFrame)
+RadarUI.list.Padding = UDim.new(0, 3)
+RadarUI.list.SortOrder = Enum.SortOrder.LayoutOrder
 
-local rRoomLbl = Instance.new("TextLabel")
-rRoomLbl.Size = UDim2.new(1, 0, 0, 18)
-rRoomLbl.BackgroundTransparency = 1
-rRoomLbl.Font = Enum.Font.GothamBold
-rRoomLbl.TextSize = 12
-rRoomLbl.TextXAlignment = Enum.TextXAlignment.Left
-rRoomLbl.TextColor3 = Color3.fromRGB(245, 245, 250)
-rRoomLbl.LayoutOrder = 1
-rRoomLbl.Parent = radarFrame
+RadarUI.room = Instance.new("TextLabel")
+RadarUI.room.Size = UDim2.new(1, 0, 0, 18)
+RadarUI.room.BackgroundTransparency = 1
+RadarUI.room.Font = Enum.Font.GothamBold
+RadarUI.room.TextSize = 12
+RadarUI.room.TextXAlignment = Enum.TextXAlignment.Left
+RadarUI.room.TextColor3 = Color3.fromRGB(245, 245, 250)
+RadarUI.room.LayoutOrder = 1
+RadarUI.room.Parent = radarFrame
 
-local rThreatLbl = Instance.new("TextLabel")
-rThreatLbl.Size = UDim2.new(1, 0, 0, 18)
-rThreatLbl.BackgroundTransparency = 1
-rThreatLbl.Font = Enum.Font.GothamBold
-rThreatLbl.TextSize = 12
-rThreatLbl.TextXAlignment = Enum.TextXAlignment.Left
-rThreatLbl.TextColor3 = Color3.fromRGB(150, 155, 165)
-rThreatLbl.LayoutOrder = 2
-rThreatLbl.Parent = radarFrame
+RadarUI.threat = Instance.new("TextLabel")
+RadarUI.threat.Size = UDim2.new(1, 0, 0, 18)
+RadarUI.threat.BackgroundTransparency = 1
+RadarUI.threat.Font = Enum.Font.GothamBold
+RadarUI.threat.TextSize = 12
+RadarUI.threat.TextXAlignment = Enum.TextXAlignment.Left
+RadarUI.threat.TextColor3 = Color3.fromRGB(150, 155, 165)
+RadarUI.threat.LayoutOrder = 2
+RadarUI.threat.Parent = radarFrame
 
-local rLockerLbl = Instance.new("TextLabel")
-rLockerLbl.Size = UDim2.new(1, 0, 0, 17)
-rLockerLbl.BackgroundTransparency = 1
-rLockerLbl.Font = Enum.Font.Gotham
-rLockerLbl.TextSize = 11
-rLockerLbl.TextXAlignment = Enum.TextXAlignment.Left
-rLockerLbl.TextColor3 = Color3.fromRGB(115, 200, 255)
-rLockerLbl.LayoutOrder = 3
-rLockerLbl.Parent = radarFrame
+RadarUI.locker = Instance.new("TextLabel")
+RadarUI.locker.Size = UDim2.new(1, 0, 0, 17)
+RadarUI.locker.BackgroundTransparency = 1
+RadarUI.locker.Font = Enum.Font.Gotham
+RadarUI.locker.TextSize = 11
+RadarUI.locker.TextXAlignment = Enum.TextXAlignment.Left
+RadarUI.locker.TextColor3 = Color3.fromRGB(115, 200, 255)
+RadarUI.locker.LayoutOrder = 3
+RadarUI.locker.Parent = radarFrame
 
 -- Built-in LIVE Action Scanner Window (NEVER locks camera!)
 local scanWin = Instance.new("Frame")
@@ -1002,16 +1033,17 @@ scanWin.Visible = false
 scanWin.ZIndex = 130
 scanWin.Parent = screenGui
 Instance.new("UICorner", scanWin).CornerRadius = UDim.new(0, 8)
-local swStroke = Instance.new("UIStroke", scanWin)
-swStroke.Color = Color3.fromRGB(235, 235, 245)
-swStroke.Thickness = 1.2
+local ScanUI = {}
+ScanUI.swStroke = Instance.new("UIStroke", scanWin)
+ScanUI.swStroke.Color = Color3.fromRGB(235, 235, 245)
+ScanUI.swStroke.Thickness = 1.2
 
-local swTop = Instance.new("Frame")
-swTop.Size = UDim2.new(1, -16, 0, 28)
-swTop.Position = UDim2.fromOffset(8, 8)
-swTop.BackgroundTransparency = 1
-swTop.ZIndex = 131
-swTop.Parent = scanWin
+ScanUI.ScanUI.swTop = Instance.new("Frame")
+ScanUI.swTop.Size = UDim2.new(1, -16, 0, 28)
+ScanUI.swTop.Position = UDim2.fromOffset(8, 8)
+ScanUI.swTop.BackgroundTransparency = 1
+ScanUI.swTop.ZIndex = 131
+ScanUI.swTop.Parent = scanWin
 
 local function mkScanBtn(txt, x, w, col)
 	local b = Instance.new("TextButton")
@@ -1024,67 +1056,67 @@ local function mkScanBtn(txt, x, w, col)
 	b.Font = Enum.Font.GothamBold
 	b.TextSize = 11
 	b.ZIndex = 132
-	b.Parent = swTop
+	b.Parent = ScanUI.swTop
 	Instance.new("UICorner", b).CornerRadius = UDim.new(0, 5)
 	return b
 end
 
-local swBtnLive = mkScanBtn("START LIVE", 0, 0.27, Color3.fromRGB(40, 145, 75))
-local swBtnCopy = mkScanBtn("COPY LOG", 0.28, 0.27, Color3.fromRGB(45, 105, 195))
-local swBtnScan = mkScanBtn("SCAN NOW", 0.56, 0.22, Color3.fromRGB(65, 65, 80))
-local swBtnMin = mkScanBtn("_", 0.79, 0.10, Color3.fromRGB(50, 50, 60))
-local swBtnClose = mkScanBtn("X", 0.90, 0.10, Color3.fromRGB(150, 45, 45))
+ScanUI.btnLive = mkScanBtn("START LIVE", 0, 0.27, Color3.fromRGB(40, 145, 75))
+ScanUI.btnCopy = mkScanBtn("COPY LOG", 0.28, 0.27, Color3.fromRGB(45, 105, 195))
+ScanUI.btnScan = mkScanBtn("SCAN NOW", 0.56, 0.22, Color3.fromRGB(65, 65, 80))
+ScanUI.btnMin = mkScanBtn("_", 0.79, 0.10, Color3.fromRGB(50, 50, 60))
+ScanUI.btnClose = mkScanBtn("X", 0.90, 0.10, Color3.fromRGB(150, 45, 45))
 
-local swStatus = Instance.new("TextLabel")
-swStatus.Size = UDim2.new(1, -16, 0, 18)
-swStatus.Position = UDim2.fromOffset(8, 40)
-swStatus.BackgroundTransparency = 1
-swStatus.Font = Enum.Font.Gotham
-swStatus.TextSize = 11
-swStatus.TextXAlignment = Enum.TextXAlignment.Left
-swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.8] Camera stays unlocked. Press START LIVE or SCAN NOW."
-swStatus.ZIndex = 131
-swStatus.Parent = scanWin
+ScanUI.status = Instance.new("TextLabel")
+ScanUI.status.Size = UDim2.new(1, -16, 0, 18)
+ScanUI.status.Position = UDim2.fromOffset(8, 40)
+ScanUI.status.BackgroundTransparency = 1
+ScanUI.status.Font = Enum.Font.Gotham
+ScanUI.status.TextSize = 11
+ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
+ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
+ScanUI.status.Text = "[Hadal Pressure v3.9] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.ZIndex = 131
+ScanUI.status.Parent = scanWin
 
-local swScroll = Instance.new("ScrollingFrame")
-swScroll.Size = UDim2.new(1, -16, 1, -68)
-swScroll.Position = UDim2.fromOffset(8, 60)
-swScroll.BackgroundColor3 = Color3.fromRGB(9, 9, 13)
-swScroll.BorderSizePixel = 0
-swScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
-swScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
-swScroll.ScrollBarThickness = 4
-swScroll.ZIndex = 131
-swScroll.Parent = scanWin
+ScanUI.scroll = Instance.new("ScrollingFrame")
+ScanUI.scroll.Size = UDim2.new(1, -16, 1, -68)
+ScanUI.scroll.Position = UDim2.fromOffset(8, 60)
+ScanUI.scroll.BackgroundColor3 = Color3.fromRGB(9, 9, 13)
+ScanUI.scroll.BorderSizePixel = 0
+ScanUI.scroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+ScanUI.scroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+ScanUI.scroll.ScrollBarThickness = 4
+ScanUI.scroll.ZIndex = 131
+ScanUI.scroll.Parent = scanWin
 
-local swBox = Instance.new("TextBox")
-swBox.Size = UDim2.new(1, -8, 0, 0)
-swBox.Position = UDim2.fromOffset(4, 4)
-swBox.AutomaticSize = Enum.AutomaticSize.Y
-swBox.BackgroundTransparency = 1
-swBox.TextColor3 = Color3.fromRGB(220, 220, 225)
-swBox.Font = Enum.Font.Code
-swBox.TextSize = 11
-swBox.TextXAlignment = Enum.TextXAlignment.Left
-swBox.TextYAlignment = Enum.TextYAlignment.Top
-swBox.TextWrapped = true
-swBox.MultiLine = true
-swBox.ClearTextOnFocus = false
-swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.8] Click START LIVE before playing, then RightShift -> COPY LOG."
-swBox.ZIndex = 132
-swBox.Parent = swScroll
+ScanUI.box = Instance.new("TextBox")
+ScanUI.box.Size = UDim2.new(1, -8, 0, 0)
+ScanUI.box.Position = UDim2.fromOffset(4, 4)
+ScanUI.box.AutomaticSize = Enum.AutomaticSize.Y
+ScanUI.box.BackgroundTransparency = 1
+ScanUI.box.TextColor3 = Color3.fromRGB(220, 220, 225)
+ScanUI.box.Font = Enum.Font.Code
+ScanUI.box.TextSize = 11
+ScanUI.box.TextXAlignment = Enum.TextXAlignment.Left
+ScanUI.box.TextYAlignment = Enum.TextYAlignment.Top
+ScanUI.box.TextWrapped = true
+ScanUI.box.MultiLine = true
+ScanUI.box.ClearTextOnFocus = false
+ScanUI.box.TextEditable = false
+ScanUI.box.Text = "[Hadal Pressure v3.9] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.ZIndex = 132
+ScanUI.box.Parent = ScanUI.scroll
 
-local scanCompact = false
+ScanUI.compact = false
 local function setScannerCompact(c)
-	scanCompact = c == true
-	if scanCompact then
+	ScanUI.compact = c == true
+	if ScanUI.compact then
 		scanWin.Size = UDim2.fromOffset(410, 66)
-		swScroll.Visible = false
+		ScanUI.scroll.Visible = false
 	else
 		scanWin.Size = UDim2.fromOffset(460, 300)
-		swScroll.Visible = true
+		ScanUI.scroll.Visible = true
 	end
 end
 
@@ -1144,7 +1176,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.8 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.9 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1273,8 +1305,8 @@ end
 
 local function runPressureScan()
 	local full, lineCount = buildFullDiagnosticText()
-	swBox.Text = #full > 12000 and ("...(preview shows tail; full " .. lineCount .. " lines in clipboard & pressure_diag.txt)...\n" .. string.sub(full, -11500)) or full
-	swStatus.Text = string.format("Ready: %d unique (%d dupes cut) -> COPY LOG", #State.liveLogs, State.liveDupesTotal)
+	ScanUI.box.Text = #full > 12000 and ("...(preview shows tail; full " .. lineCount .. " lines in clipboard & pressure_diag.txt)...\n" .. string.sub(full, -11500)) or full
+	ScanUI.status.Text = string.format("Ready: %d unique (%d dupes cut) -> COPY LOG", #State.liveLogs, State.liveDupesTotal)
 	return full
 end
 
@@ -1382,7 +1414,7 @@ local function startLiveScanner()
 	State.liveActive = true
 	setScannerCompact(true)
 	setMenuOpen(false)
-	swStatus.Text = "LIVE ON (Infinite + Auto-Dedup) | 0 events"
+	ScanUI.status.Text = "LIVE ON (Infinite + Auto-Dedup) | 0 events"
 
 
 
@@ -1534,7 +1566,7 @@ local function startLiveScanner()
 	task.spawn(function()
 		local lastFlush = os.clock()
 		while State.liveActive and not State.unloaded do
-			swStatus.Text = string.format("LIVE ON | Unique: %d (Dupes cut: %d) | RightShift->COPY", #State.liveLogs, State.liveDupesTotal)
+			ScanUI.status.Text = string.format("LIVE ON | Unique: %d (Dupes cut: %d) | RightShift->COPY", #State.liveLogs, State.liveDupesTotal)
 			if writefile and (os.clock() - lastFlush) >= 15 then
 				lastFlush = os.clock()
 				local full = buildFullDiagnosticText()
@@ -1545,13 +1577,13 @@ local function startLiveScanner()
 	end)
 end
 
-addConn(swBtnLive.MouseButton1Click:Connect(function() startLiveScanner() end))
-addConn(swBtnScan.MouseButton1Click:Connect(function()
+addConn(ScanUI.btnLive.MouseButton1Click:Connect(function() startLiveScanner() end))
+addConn(ScanUI.btnScan.MouseButton1Click:Connect(function()
 	stopLiveScanner()
 	setScannerCompact(false)
 	runPressureScan()
 end))
-addConn(swBtnCopy.MouseButton1Click:Connect(function()
+addConn(ScanUI.btnCopy.MouseButton1Click:Connect(function()
 	stopLiveScanner()
 	setScannerCompact(false)
 	local full = runPressureScan()
@@ -1559,8 +1591,8 @@ addConn(swBtnCopy.MouseButton1Click:Connect(function()
 	if clip then pcall(clip, full) end
 	if writefile then pcall(writefile, "pressure_diag.txt", full) end
 end))
-addConn(swBtnMin.MouseButton1Click:Connect(function() setScannerCompact(not scanCompact) end))
-addConn(swBtnClose.MouseButton1Click:Connect(function()
+addConn(ScanUI.btnMin.MouseButton1Click:Connect(function() setScannerCompact(not ScanUI.compact) end))
+addConn(ScanUI.btnClose.MouseButton1Click:Connect(function()
 	stopLiveScanner()
 	scanWin.Visible = false
 end))
@@ -1682,11 +1714,15 @@ bindStep("CsPressureCursorGuard", Enum.RenderPriority.Last.Value + 120, function
 	end
 end)
 
--- === FLY ENGINE (ONE-KEY ESCAPE FROM WALL CLIPS) ===
+-- === FLY ENGINE (WORKS ON LAND AND INSIDE FLOODED / UNDERWATER ROOMS!) ===
 local function stopFly()
 	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
 	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
 	State.flyBV, State.flyBG = nil, nil
+	if State.flyPausedSwimVel and State.flyPausedSwimVel.Parent then
+		pcall(function() State.flyPausedSwimVel.Enabled = true end)
+	end
+	State.flyPausedSwimVel = nil
 	local _, _, hum = getRoot()
 	if hum then pcall(function() hum.PlatformStand = false end) end
 end
@@ -1704,8 +1740,19 @@ bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function
 	local cam = Workspace.CurrentCamera
 	if not (hrp and cam) then return end
 
+	-- Override Pressure's Swimming LinearVelocity so Fly works smoothly inside water rooms too!
+	local mc = resolveMainClient()
+	if mc and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
+		local sv = mc.Swimming.BodyVel
+		if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
+			State.flyPausedSwimVel = sv
+			sv.Enabled = false
+		end
+	end
+
 	if not (State.flyBV and State.flyBV.Parent == hrp) then
-		stopFly()
+		if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
+		if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
 		local bv = Instance.new("BodyVelocity")
 		bv.Name = "CsPressureFlyVel"
 		bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
@@ -1746,13 +1793,17 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 	end
 end))
 
--- === MONSTER DETECTION (INCLUDING A-200 / A-80 LOCKER HOMING) ===
+-- === COMPLETE NODE MONSTER / RUSHER DETECTION (MAIN + RIDGE + ENDLESS + RAVEYARD + BREAKLIGHTSCHANCE!) ===
 local RUSHER_NAMES = {
 	Angler = true, Blitz = true, Pinkie = true, Froger = true, Chainsmoker = true,
-	Pandemonium = true, Pipsqueak = true, A60 = true, A200 = true, A80 = true,
-	Harbinger = true, Bleach = true, Mirage = true, LightsOut = true,
-	Anglemonium = true, Blitzemonium = true, Frogermonium = true, Pinkimonium = true,
-	Pandesmoker = true, WitchingHour = true,
+	RidgeAngler = true, RidgeBlitz = true, RidgePinkie = true, RidgeFroger = true, RidgeChainsmoker = true,
+	Pandemonium = true, Harbinger = true, DeathAngel = true, Pipsqueak = true,
+	A60 = true, ["A-60"] = true, MultiMonster = true, ["Multi-Monster"] = true,
+	A200 = true, ["A-200"] = true, A80 = true, ["A-80"] = true,
+	Rusher = true, Ambuscade = true, Ambush = true, Rebound = true, Runner = true,
+	Bleach = true, Mirage = true, LightsOut = true, WitchingHour = true, LegacyAngler = true,
+	Anglemonium = true, Blitzemonium = true, Frogermonium = true, Pinkimonium = true, Pandesmoker = true,
+	Skelepede = true, Bouncer = true, Witch = true, Rebarb = true,
 }
 
 local function isA200Monster(inst)
@@ -1764,9 +1815,18 @@ end
 
 local function isRushingMonster(inst)
 	if not inst or not inst.Parent or IGNORE_WS[inst.Name] then return false end
+	if inst:IsA("Sound") or inst:IsA("Explosion") or inst.Name == "NewDeathCutsceneModel" then return false end
 	if State.activeRushers[inst] then return true end
+	-- 100% future-proof: EVERY node monster/rusher in Pressure (incl. Harbinger, Death Angel, Pipsqueak, Ridge*, Rusher, Ambuscade, A-60, A-200) carries BreakLightsChance or ClientNodeMonster!
+	if inst:GetAttribute("BreakLightsChance") ~= nil then return true end
 	if CollectionService:HasTag(inst, "ClientNodeMonster") then return true end
 	if RUSHER_NAMES[inst.Name] then return true end
+	local low = string.lower(inst.Name)
+	if low:find("deathangel", 1, true) or low:find("death angel", 1, true) or low:find("harbinger", 1, true)
+		or low:find("multimonster", 1, true) or low:find("multi-monster", 1, true)
+		or low:find("ambuscade", 1, true) or low:find("pipsqueak", 1, true) then
+		return true
+	end
 	for k in pairs(RUSHER_NAMES) do
 		if string.find(inst.Name, k, 1, true) then return true end
 	end
@@ -1978,14 +2038,21 @@ local function isItemBlacklisted(inst)
 	if Config.itemBlacklist[inst.Name] or Config.itemBlacklist[dName] or Config.itemBlacklist[iName] then
 		return true
 	end
-	if Config.itemBlacklist["All Lights (Все фонари/лампы)"] and isLightSourceItem(inst, dName) then
+	local hasAllLights = false
+	for entry, active in pairs(Config.itemBlacklist) do
+		if active == true and isAllLightsKey(entry) then
+			hasAllLights = true
+			break
+		end
+	end
+	if hasAllLights and isLightSourceItem(inst, dName) then
 		return true
 	end
 	local combined = string.lower(tostring(inst.Name) .. " " .. dName .. " " .. iName)
 	for entry, active in pairs(Config.itemBlacklist) do
-		if active == true and type(entry) == "string" then
+		if active == true and type(entry) == "string" and not isAllLightsKey(entry) then
 			local lowEntry = string.lower(entry)
-			if lowEntry ~= "all lights (все фонари/лампы)" and combined:find(lowEntry, 1, true) then
+			if combined:find(lowEntry, 1, true) then
 				return true
 			end
 		end
@@ -2054,6 +2121,7 @@ local ESP_META = {
 	Trap       = { en = "espTrapsEnabled",    dot = "espTrapsDot",    name = "espTrapsName",    dist = "espTrapsDist",    chams = "espTrapsChams",    col = "espTrapsColor" },
 	Locker     = { en = "espLockersEnabled",  dot = "espLockersDot",  name = "espLockersName",  dist = "espLockersDist",  chams = "espLockersChams",  col = "espLockersColor" },
 	Research   = { en = "espResearchEnabled", dot = "espResearchDot", name = "espResearchName", dist = "espResearchDist", chams = "espResearchChams", col = "espResearchColor" },
+	Document   = { en = "espDocumentsEnabled", dot = "espDocumentsDot", name = "espDocumentsName", dist = "espDocumentsDist", chams = "espDocumentsChams", col = "espDocumentsColor" },
 	Item       = { en = "espItemsEnabled",    dot = "espItemsDot",    name = "espItemsName",    dist = "espItemsDist",    chams = "espItemsChams",    col = "espItemsColor" },
 }
 
@@ -2256,6 +2324,15 @@ local function scanAndRefreshEsp()
 						mark(inst, "Door", baseLbl .. sign .. lk, nil, colOv)
 					end
 				end
+			elseif it == "Document" then
+				if Config.espDocumentsEnabled and not isShopItem(inst) then
+					local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+					if not pr or pr.Enabled then
+						local docTag = inst:GetAttribute("Document")
+						local docLbl = (type(docTag) == "string" and docTag ~= "") and ("Doc: " .. docTag) or ("Doc: " .. inst.Name)
+						mark(inst, "Document", docLbl)
+					end
+				end
 			elseif Config.espResearchEnabled and it == "CurrencyBase" then
 				local amt = inst:GetAttribute("Amount")
 				mark(inst, "Research", amt and ("Research $" .. tostring(amt)) or "Research")
@@ -2412,9 +2489,18 @@ local function isMonsterAlertSoundName(low)
 		or low:find("pandemonium", 1, true) ~= nil
 		or low:find("pipsqueak", 1, true) ~= nil
 		or low:find("a60", 1, true) ~= nil
+		or low:find("a-60", 1, true) ~= nil
+		or low:find("multimonster", 1, true) ~= nil
 		or low:find("a200", 1, true) ~= nil
+		or low:find("a-200", 1, true) ~= nil
 		or low:find("a80", 1, true) ~= nil
 		or low:find("harbinger", 1, true) ~= nil
+		or low:find("deathangel", 1, true) ~= nil
+		or low:find("death angel", 1, true) ~= nil
+		or low:find("ambuscade", 1, true) ~= nil
+		or low:find("rusher", 1, true) ~= nil
+		or low:find("rebound", 1, true) ~= nil
+		or low:find("mirage", 1, true) ~= nil
 		or low:find("witching", 1, true) ~= nil
 		or low:find("dweller", 1, true) ~= nil
 		or low:find("wallv2_", 1, true) ~= nil
@@ -2776,19 +2862,28 @@ addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(in
 	end
 end))
 
-addConn(ProximityPromptService.PromptShown:Connect(function(pr)
+local function enforceZeroHoldOnPrompt(pr)
 	if State.unloaded or not Config.instantPrompts or State.blockedPrompts[pr] then return end
 	if pr:GetAttribute("OrigHoldDuration") == nil then
 		pr:SetAttribute("OrigHoldDuration", pr.HoldDuration)
 	end
-	pr.HoldDuration = 0
+	if pr.HoldDuration > 0 then
+		pr.HoldDuration = 0
+	end
 	State.modifiedPrompts[pr] = true
+end
+
+addConn(ProximityPromptService.PromptShown:Connect(enforceZeroHoldOnPrompt))
+addConn(ProximityPromptService.PromptButtonHoldBegan:Connect(function(pr, plr)
+	if plr == localPlayer then enforceZeroHoldOnPrompt(pr) end
 end))
 
 -- === INSTANT MEDKIT + INSTANT PAINLESS SYRINGE (SUPPORTS PRESSURE'S CHARACTER-MODEL ITEMS!) ===
 local function isSyringeName(nm)
 	local low = string.lower(tostring(nm or ""))
 	return low:find("sprint", 1, true) ~= nil or low:find("neostyk", 1, true) ~= nil
+		or low:find("healthboost", 1, true) ~= nil or low:find("cocktail", 1, true) ~= nil
+		or low:find("perithesene", 1, true) ~= nil
 		or low:find("syringe", 1, true) ~= nil or low:find("adrenaline", 1, true) ~= nil
 end
 
@@ -3056,9 +3151,12 @@ local function shouldAutoCollectInstance(inst)
 	if isShopItem(inst) then return false end
 
 	local it = inst:GetAttribute("InteractionType")
-	-- 1. Research ($5, $10, $15, $25, $50 DNA Vial, $75 Blueprint, $100-$500) — ALWAYS before item blacklist!
+	-- 1. Research ($5, $10, $15, $25, $50 DNA Vial, $75 Blueprint, $100-$500) & Unique Lore Documents — ALWAYS before item blacklist!
 	if it == "CurrencyBase" then
 		return Config.lootResearch
+	end
+	if it == "Document" then
+		return Config.lootDocuments
 	end
 
 	if isItemBlacklisted(inst) then return false end
@@ -3217,7 +3315,12 @@ local function isWithinLootRadius(rootPos, partPos, r)
 end
 
 local function tryCollectNearbyLoot(rootPos, range)
+	local mc = resolveMainClient()
+	if (mc and (mc.PlayerDead or mc.IsGhost)) or (localPlayer and localPlayer:GetAttribute("Dead") == true) then
+		return false
+	end
 	local _, hrp = getRoot()
+	if not hrp then return false end
 	local r = math.min(range or Config.autoLootRange or 13, 18)
 	local picked = false
 
@@ -3497,7 +3600,24 @@ if Events then
 end
 
 addConn(Workspace.ChildAdded:Connect(function(ch)
-	if State.unloaded then return end
+	if State.unloaded or not ch then return end
+	-- God Mode: instantly neutralize any Explosion knockback (mines, tripwires, etc.)!
+	if Config.godMode and ch:IsA("Explosion") then
+		pcall(function()
+			ch.BlastPressure = 0
+			ch.BlastRadius = 0
+			ch.DestroyJointRadiusPercent = 0
+		end)
+		return
+	end
+	-- SYNCHRONOUS instant detection for fast Ridge / Endless rushers (RidgeAngler, RidgeBlitz, Harbinger, etc.!)
+	if isRushingMonster(ch) then
+		registerMonster(ch, "Rush")
+		if Config.espEnabled and Config.espMonstersEnabled then
+			task.defer(function() pcall(upsertEsp, ch, "Monster", ch.Name) end)
+		end
+		return
+	end
 	task.defer(function()
 		if not ch or not ch.Parent then return end
 		if ch.Name == "Root" and ch:FindFirstChild("HangerStab") then
@@ -3525,9 +3645,11 @@ end))
 
 local function isMonsterSoundInstance(d)
 	if not d then return false end
-	-- Sounds inside Workspace.AmbiencePart (like DistantPandemonium) are ALWAYS fake ambience, NEVER real monsters!
+	-- Fake ambience (AmbiencePart) and Sebastian death cutscene (NewDeathCutsceneModel) are NEVER live monsters!
 	local ambPart = Workspace:FindFirstChild("AmbiencePart")
 	if ambPart and IsDescendantOf(d, ambPart) then return false end
+	local deathModel = Workspace:FindFirstChild("NewDeathCutsceneModel")
+	if deathModel and IsDescendantOf(d, deathModel) then return false end
 	-- Never mute active monsters in GameplayFolder.Monsters (Wall Dweller, etc.)
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local mons = gf and gf:FindFirstChild("Monsters")
@@ -3768,6 +3890,8 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded or not anyAudioMuteEnabled() then return end
 	if ch:IsA("Sound") then
 		applySilenceToSound(ch)
+		-- Also watch child sounds (e.g. Workspace.r100Intro -> r100IntroFadeout -> r100Cinematic -> r100AmbienceFadeout)
+		watchAudioContainer(ch)
 	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
 		watchAudioContainer(ch)
 	end
@@ -3793,8 +3917,12 @@ do
 	end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local mainClientMod = pg and pg:FindFirstChild("Main") and pg.Main:FindFirstChild("Client") and pg.Main.Client:FindFirstChild("MainClient")
-	local currencyMod = mainClientMod and mainClientMod:FindFirstChild("Currency")
-	if currencyMod then watchAudioContainer(currencyMod) end
+	if mainClientMod then
+		for _, subName in ipairs({ "Currency", "Parkour", "Swimming", "LocalParasites", "DeathScreen" }) do
+			local sub = mainClientMod:FindFirstChild(subName)
+			if sub then watchAudioContainer(sub) end
+		end
+	end
 	local adminProps = pg and pg:FindFirstChild("_ReplicatedPropsAdminPanel")
 	if adminProps then watchAudioContainer(adminProps) end
 end
@@ -3899,10 +4027,10 @@ local function isInFirewallSequence(mc)
 	return false
 end
 
--- Strictly Abomination/Glider chase (for pausing NoClip — NEVER pauses NoClip in Trench, Searchlights, or normal rooms!)
-local function isInAbominationOrSwim(mc)
+-- Strictly Abomination/Glider chase (NEVER pauses NoClip/Speed/Fly in normal flooded/underwater rooms or AirlockTrenchbleeder!)
+local function isInAbominationChase(mc)
 	if not mc then return false end
-	if type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.GliderActive == true) then
+	if type(mc.Swimming) == "table" and mc.Swimming.GliderActive == true then
 		return true
 	end
 	local rm = mc.Zones and mc.Zones.CurrentRoom
@@ -3915,18 +4043,12 @@ local function isInAbominationOrSwim(mc)
 	return false
 end
 
--- Broader boss/chase check ONLY for Anti-Void rescue (NEVER pauses NoClip!)
+-- Anti-Void pause ONLY during Abomination, Firewall, active swimming, or game teleports (NOT in SearchlightsTramStart/End where Lopee pit is!)
 local function isInBossOrChaseSequence(mc)
 	if not mc then return false end
 	if mc.IsTeleporting == true then return true end
-	if isInAbominationOrSwim(mc) or isInFirewallSequence(mc) then return true end
-	local rm = mc.Zones and mc.Zones.CurrentRoom
-	if rm then
-		local rLow = string.lower(tostring(rm))
-		if rLow:find("searchlight", 1, true) or rLow:find("chase", 1, true) then
-			return true
-		end
-	end
+	if type(mc.Swimming) == "table" and mc.Swimming.State == true then return true end
+	if isInAbominationChase(mc) or isInFirewallSequence(mc) then return true end
 	return false
 end
 
@@ -3936,7 +4058,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	local char, _, hum = getRoot()
 	local inFirewall = isInFirewallSequence(mc)
 
-	-- Native WalkSpeed / CrouchWalkSpeed override — AUTO-PAUSES during Firewall so jet-suit speed works untouched!
+	-- Native WalkSpeed / CrouchWalkSpeed / SwimSpeed (BOTH SwimmingSpeed + CurrentSwimSpeed!) — AUTO-PAUSES only during Firewall!
 	if not inFirewall then
 		if mc and mc.CameraModule then
 			if Config.crouchSpeedBoost and mc.CameraModule.CrouchWalkSpeed ~= Config.crouchSpeedVal then
@@ -3946,9 +4068,22 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 				mc.CameraModule.WalkSpeed = Config.walkSpeedVal
 			end
 		end
+		if mc and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
+			if Config.swimSpeedBoost then
+				if mc.Swimming.SwimmingSpeed ~= Config.swimSpeedVal then
+					mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
+				end
+				if mc.Swimming.CurrentSwimSpeed ~= Config.swimSpeedVal then
+					mc.Swimming.CurrentSwimSpeed = Config.swimSpeedVal
+				end
+			end
+		end
 		if hum and hum.Health > 0 and not Config.flyEnabled then
 			if Config.crouchSpeedBoost and isPlayerCrouching(mc) and hum.WalkSpeed ~= Config.crouchSpeedVal then
 				hum.WalkSpeed = Config.crouchSpeedVal
+			elseif Config.walkSpeedBoost and not isPlayerCrouching(mc) and hum.WalkSpeed > 0 and hum.WalkSpeed < Config.walkSpeedVal then
+				-- Keeps WalkSpeed active even in waist/head-high flooded rooms (StraightLoweredFlooded1, AirlockStart)
+				hum.WalkSpeed = Config.walkSpeedVal
 			end
 		end
 	end
@@ -4007,18 +4142,24 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 end)
 
--- === NOCLIP STEPPED (ONLY PAUSES IN ABOMINATION/SWIMMING — NEVER IN TRENCH OR SEARCHLIGHTS!) ===
+-- === NOCLIP STEPPED (WORKS IN NORMAL WATER ROOMS + ALWAYS RESTORES AFTER WATER; ONLY PAUSES IN ABOMINATION GLIDER!) ===
 addConn(RunService.Stepped:Connect(function()
 	if State.unloaded then return end
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
-	local allowNoClip = Config.noClip and not isInAbominationOrSwim(mc)
+	local allowNoClip = Config.noClip and not isInAbominationChase(mc)
 	if allowNoClip then
-		for _, p in ipairs(char:GetChildren()) do
+		for _, p in ipairs(char:GetDescendants()) do
 			if p:IsA("BasePart") and p.CanCollide then
 				if State.savedCollide[p] == nil then State.savedCollide[p] = true end
 				p.CanCollide = false
+			end
+		end
+		if mc and type(mc.Swimming) == "table" then
+			local gBall = mc.Swimming.GliderCollisionBall
+			if typeof(gBall) == "Instance" and gBall:IsA("BasePart") and gBall.CanCollide then
+				gBall.CanCollide = false
 			end
 		end
 	elseif next(State.savedCollide) ~= nil then
@@ -4074,7 +4215,7 @@ do
 			local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 75
 			local nearKillPlane = hrp.Position.Y < killPlane
 			local fallingHardInVoid = false
-			if not nearKillPlane and State.lastGroundedCF and hrp.Position.Y < (State.lastGroundedCF.Position.Y - 85) and hrp.AssemblyLinearVelocity.Y < -85 then
+			if not nearKillPlane and State.lastGroundedCF and hrp.Position.Y < (State.lastGroundedCF.Position.Y - 32) and hrp.AssemblyLinearVelocity.Y < -45 then
 				if roomsNow then
 					floorRay.FilterDescendantsInstances = { roomsNow }
 					-- Only treat as void if NO room geometry exists within 260 studs below the player!
@@ -4111,8 +4252,9 @@ do
 		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue and mc.OxygenTank.TankValue.Value < 100 then
 			mc.OxygenTank.TankValue.Value = 100
 		end
-		if mc and Config.swimSpeedBoost and mc.Swimming and mc.Swimming.SwimmingSpeed ~= Config.swimSpeedVal then
+		if mc and Config.swimSpeedBoost and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
+			mc.Swimming.CurrentSwimSpeed = Config.swimSpeedVal
 		end
 
 		-- Remove / Hide Imaginary Friends safely (NEVER touch PlayerGui.Main, LocalPlayer, WindUI, or mc.ImaginaryFriend back-refs!)
@@ -4183,8 +4325,8 @@ do
 			end
 		end
 
-		-- Continuously enforce NoTurrets & NoSearchlights on newly spawned / cutscene-unlocked bosses!
-		if (Config.noTurrets or Config.noSearchlights) and (now - lastTurretTick) >= 0.2 then
+		-- Continuously enforce NoTurrets, NoSearchlights, AND God Mode Mine/Tripwire/DamagePart Immunity!
+		if (Config.noTurrets or Config.noSearchlights or Config.godMode) and (now - lastTurretTick) >= 0.18 then
 			lastTurretTick = now
 			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 				local it = inst:GetAttribute("InteractionType")
@@ -4193,6 +4335,51 @@ do
 					if inst:GetAttribute("Target") ~= nil then pcall(function() inst:SetAttribute("Target", nil) end) end
 				elseif Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
 					applyNoSearchlightsToInst(inst)
+				elseif Config.godMode and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine") then
+					-- Disable CanTouch on mine/tripwire hitboxes & auto-disarm nearby Tripwires so they NEVER explode or knock back!
+					pcall(function()
+						if inst:IsA("BasePart") and inst.CanTouch then inst.CanTouch = false end
+						for _, d in ipairs(inst:GetDescendants()) do
+							if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+						end
+						local rmParent = inst.Parent
+						if it == "Tripwire" and rmParent then
+							local twModel = rmParent:FindFirstChild("Tripwire")
+							if twModel then
+								for _, d in ipairs(twModel:GetDescendants()) do
+									if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+								end
+								if hrp then
+									local tp = getInteractPart(twModel)
+									if tp and (hrp.Position - tp.Position).Magnitude <= 14 then
+										fireAllPromptsIn(twModel, twModel, 1.0)
+									end
+								end
+							end
+						elseif it == "Landmine" and roomsNow then
+							for _, rm in ipairs(roomsNow:GetChildren()) do
+								local lm = rm:FindFirstChild("Landmine")
+								if lm then
+									for _, d in ipairs(lm:GetDescendants()) do
+										if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+									end
+								end
+							end
+						end
+					end)
+				end
+			end
+			if Config.godMode and roomsNow then
+				for _, rm in ipairs(roomsNow:GetChildren()) do
+					for _, dpName in ipairs({ "DamagePart", "DamageParts" }) do
+						local dp = rm:FindFirstChild(dpName)
+						if dp then
+							if dp:IsA("BasePart") and dp.CanTouch then dp.CanTouch = false end
+							for _, d in ipairs(dp:GetDescendants()) do
+								if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+							end
+						end
+					end
 				end
 			end
 		end
@@ -4585,15 +4772,15 @@ task.spawn(function()
 		else
 			radarFrame.Visible = true
 			if not isInRun() then
-				rRoomLbl.Text = T("hud_room") .. ": " .. T("hud_lobby")
-				rThreatLbl.Text = T("hud_monster") .. ": " .. T("hud_safe")
-				rThreatLbl.TextColor3 = Color3.fromRGB(115, 225, 145)
-				rLockerLbl.Text = T("hud_locker") .. ": —"
-				radarStroke.Color = Color3.fromRGB(52, 56, 68)
+				RadarUI.room.Text = T("hud_room") .. ": " .. T("hud_lobby")
+				RadarUI.threat.Text = T("hud_monster") .. ": " .. T("hud_safe")
+				RadarUI.threat.TextColor3 = Color3.fromRGB(115, 225, 145)
+				RadarUI.locker.Text = T("hud_locker") .. ": —"
+				RadarUI.stroke.Color = Color3.fromRGB(52, 56, 68)
 			else
 				local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 				local doors = pf and pf:FindFirstChild("DoorsOpened")
-				rRoomLbl.Text = string.format("%s: #%d", T("hud_room"), doors and doors.Value or 0)
+				RadarUI.room.Text = string.format("%s: #%d", T("hud_room"), doors and doors.Value or 0)
 
 				local _, hrp = getRoot()
 				local nearestM, nearestD = nil, nil
@@ -4616,18 +4803,18 @@ task.spawn(function()
 						elseif nearestD > lastMonDist + 1.5 then arrow = "▼" end
 					end
 					lastMonDist = nearestD
-					rThreatLbl.Text = string.format("%s: %s %dm %s", T("hud_monster"), nearestM, math.floor(nearestD + 0.5), arrow)
-					rThreatLbl.TextColor3 = Color3.fromRGB(255, 80, 80)
-					radarStroke.Color = Color3.fromRGB(255, 80, 80)
+					RadarUI.threat.Text = string.format("%s: %s %dm %s", T("hud_monster"), nearestM, math.floor(nearestD + 0.5), arrow)
+					RadarUI.threat.TextColor3 = Color3.fromRGB(255, 80, 80)
+					RadarUI.stroke.Color = Color3.fromRGB(255, 80, 80)
 				else
 					lastMonDist = nil
-					rThreatLbl.Text = T("hud_monster") .. ": " .. T("hud_safe")
-					rThreatLbl.TextColor3 = Color3.fromRGB(115, 225, 145)
-					radarStroke.Color = Color3.fromRGB(52, 56, 68)
+					RadarUI.threat.Text = T("hud_monster") .. ": " .. T("hud_safe")
+					RadarUI.threat.TextColor3 = Color3.fromRGB(115, 225, 145)
+					RadarUI.stroke.Color = Color3.fromRGB(52, 56, 68)
 				end
 
 				local _, _, _, lDist = findNearestSafeLocker(250)
-				rLockerLbl.Text = (lDist < 250) and string.format("%s: %dm", T("hud_locker"), math.floor(lDist + 0.5)) or (T("hud_locker") .. ": —")
+				RadarUI.locker.Text = (lDist < 250) and string.format("%s: %dm", T("hud_locker"), math.floor(lDist + 0.5)) or (T("hud_locker") .. ": —")
 			end
 		end
 
@@ -4855,8 +5042,18 @@ end
 
 local function getBlacklistArray()
 	local out = {}
+	local addedAllLights = false
 	for k, v in pairs(Config.itemBlacklist) do
-		if v == true then table.insert(out, k) end
+		if v == true then
+			if isAllLightsKey(k) then
+				if not addedAllLights then
+					addedAllLights = true
+					table.insert(out, ALL_LIGHTS_LABELS[CurrentLang] or ALL_LIGHTS_LABELS.en)
+				end
+			else
+				table.insert(out, k)
+			end
+		end
 	end
 	return out
 end
@@ -4966,7 +5163,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.8 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -5001,6 +5198,7 @@ rebuildWindUI = function(silent)
 		addEspBlock(secObjs, "esp_cat_doors", ESP_META.Door)
 		addEspBlock(secObjs, "esp_cat_traps", ESP_META.Trap)
 		addEspBlock(secObjs, "esp_cat_lockers", ESP_META.Locker)
+		addEspBlock(secObjs, "esp_cat_documents", ESP_META.Document)
 		addEspBlock(secObjs, "esp_cat_research", ESP_META.Research)
 		addEspBlock(secObjs, "esp_cat_items", ESP_META.Item)
 	end
@@ -5048,7 +5246,7 @@ rebuildWindUI = function(silent)
 		bindToggle(secItems, T("opt_painless_syr"), "painlessSyringe")
 		bindDropdown(secItems, {
 			Title = T("opt_give_item"),
-			Values = { "Medkit", "SPRINT", "NeoStyk", "CodeBreacher", "NormalKeyCard", "RidgeKeyCard", "InnerKeyCard", "Flashlight", "Lantern" },
+			Values = { "Medkit", "HealthBoost", "SPRINT", "NeoStyk", "CodeBreacher", "NormalKeyCard", "RidgeKeyCard", "InnerKeyCard", "Flashlight", "Lantern" },
 		}, function() return Config.selectedGiveItem end, function(val) Config.selectedGiveItem = tostring(val) end)
 		secItems:Button({
 			Title = T("opt_give_btn"),
@@ -5084,11 +5282,12 @@ rebuildWindUI = function(silent)
 		bindToggle(secLoot, T("opt_auto_loot"), "autoLoot")
 		bindSlider(secLoot, T("opt_loot_range"), 1, 6, 16, "autoLootRange")
 		bindToggle(secLoot, T("opt_loot_research"), "lootResearch")
+		bindToggle(secLoot, T("opt_loot_documents"), "lootDocuments")
 		bindToggle(secLoot, T("opt_loot_keys"), "lootKeys")
 		bindToggle(secLoot, T("opt_smart_flash"), "smartFlashlightSwap")
 		bindDropdown(secLoot, {
 			Title = T("opt_item_blacklist"),
-			Values = IgnorableItemsList,
+			Values = getIgnorableItemsList(),
 			Multi = true,
 			AllowNone = true,
 		}, getBlacklistArray, function(sel)
@@ -5143,7 +5342,15 @@ rebuildWindUI = function(silent)
 			end
 		end)
 		bindSlider(secM, T("opt_crouch_val"), 1, 10, 40, "crouchSpeedVal")
-		bindToggle(secM, T("opt_swimspeed"), "swimSpeedBoost")
+		bindToggle(secM, T("opt_swimspeed"), "swimSpeedBoost", function(v)
+			if not v then
+				local mc = resolveMainClient()
+				if mc and type(mc.Swimming) == "table" then
+					mc.Swimming.SwimmingSpeed = 18
+					mc.Swimming.CurrentSwimSpeed = 18
+				end
+			end
+		end)
 		bindSlider(secM, T("opt_swim_val"), 2, 18, 110, "swimSpeedVal")
 		bindToggle(secM, T("opt_noclip"), "noClip")
 
@@ -5441,6 +5648,7 @@ _G.__CsPressureCleanup = function()
 	if mc then
 		mc.CantOverrideCFrame = false
 		if mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end
+		if type(mc.Swimming) == "table" then mc.Swimming.SwimmingSpeed = 18 mc.Swimming.CurrentSwimSpeed = 18 end
 
 		if State.origHooks.genSound then mc.GenerateSound = State.origHooks.genSound end
 		if State.origHooks.eyefest and mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
@@ -5472,4 +5680,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.8 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
