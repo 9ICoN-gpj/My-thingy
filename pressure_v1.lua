@@ -267,7 +267,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.4 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.5 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -423,7 +423,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.4 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.5 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -579,7 +579,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.4 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.5 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -979,7 +979,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v3.5] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -1008,7 +1008,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.4] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v3.5] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1060,56 +1060,128 @@ local function stopLiveScanner()
 	table.clear(State.liveConns)
 end
 
+local function fmtScalarTable(tbl)
+	if type(tbl) ~= "table" then return "{}" end
+	local items = {}
+	for k, v in pairs(tbl) do
+		local tv = typeof(v)
+		if tv == "number" or tv == "boolean" or tv == "string" then
+			table.insert(items, tostring(k) .. "=" .. tostring(v))
+		elseif tv == "Instance" then
+			table.insert(items, tostring(k) .. "=" .. v.Name .. "[" .. v.ClassName .. "]")
+		end
+	end
+	table.sort(items)
+	return "{" .. table.concat(items, ", ") .. "}"
+end
+
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
+	local char, hrp = getRoot()
+	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.4 DIAGNOSTIC (INFINITE DEDUP) ===",
-		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
+		"=== HADAL PRESSURE v3.5 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
+			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
 	if mc then
-		table.insert(out, string.format("Dead=%s | Ghost=%s | Locker=%s | Minigame=%s | Crouching=%s | Room=%s",
+		table.insert(out, string.format("Dead=%s | Ghost=%s | Locker=%s | Minigame=%s | Teleport=%s | Room=%s",
 			tostring(mc.PlayerDead), tostring(mc.IsGhost), tostring(mc.LockerState), tostring(mc.InMinigame),
-			tostring(mc.Crouching), tostring(mc.Zones and mc.Zones.CurrentRoom)))
+			tostring(mc.IsTeleporting), tostring(mc.Zones and mc.Zones.CurrentRoom)))
 		if type(mc.CameraModule) == "table" then
-			local cmKeys = {}
-			for k, v in pairs(mc.CameraModule) do
-				if type(v) == "number" or type(v) == "boolean" or type(v) == "string" then
-					table.insert(cmKeys, tostring(k) .. "=" .. tostring(v))
-				end
-			end
-			table.sort(cmKeys)
-			table.insert(out, "CameraModule: {" .. table.concat(cmKeys, ", ") .. "}")
+			table.insert(out, "CameraModule: " .. fmtScalarTable(mc.CameraModule))
+		end
+		if type(mc.Swimming) == "table" then
+			table.insert(out, "Swimming: " .. fmtScalarTable(mc.Swimming))
+		end
+		if type(mc.ChaseLocal) == "table" then
+			table.insert(out, "ChaseLocal: " .. fmtScalarTable(mc.ChaseLocal))
 		end
 		if type(mc.ImaginaryFriend) == "table" then
-			local imKeys = {}
-			for k, v in pairs(mc.ImaginaryFriend) do
-				table.insert(imKeys, tostring(k) .. ":" .. typeof(v) .. (typeof(v) == "Instance" and ("(" .. v:GetFullName() .. ")") or ""))
-			end
-			table.sort(imKeys)
-			table.insert(out, "ImaginaryFriend: {" .. table.concat(imKeys, ", ") .. "}")
+			table.insert(out, "ImaginaryFriend: " .. fmtScalarTable(mc.ImaginaryFriend))
 		end
 	end
+
+	-- Full PlayerFolder + Inventory + Backpack + Equipped dump
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 	if pf then
-		local doors = pf:FindFirstChild("DoorsOpened")
-		local hp = pf:FindFirstChild("Health")
-		local inv = pf:FindFirstChild("Inventory")
-		local invNames = {}
-		if inv then
-			for _, ch in ipairs(inv:GetChildren()) do
-				table.insert(invNames, ch.Name .. fmtInstAttrs(ch))
+		local pfVals = {}
+		for _, ch in ipairs(pf:GetChildren()) do
+			if ch:IsA("ValueBase") then
+				table.insert(pfVals, ch.Name .. "=" .. tostring(ch.Value))
 			end
 		end
-		table.insert(out, string.format("DoorsOpened=%s | Health=%s | Inv(%d)=[%s]",
-			tostring(doors and doors.Value), tostring(hp and hp.Value), #invNames, table.concat(invNames, ", ")))
+		table.sort(pfVals)
+		table.insert(out, "[PlayerFolder] " .. table.concat(pfVals, " | "))
+		local inv = pf:FindFirstChild("Inventory")
+		if inv then
+			local invItems = {}
+			for _, ch in ipairs(inv:GetChildren()) do
+				local valPart = ch:IsA("ValueBase") and ("=" .. tostring(ch.Value)) or ""
+				table.insert(invItems, ch.Name .. "[" .. ch.ClassName .. "]" .. valPart .. fmtInstAttrs(ch))
+			end
+			table.insert(out, string.format("[PF.Inventory (%d)] %s", #invItems, table.concat(invItems, ", ")))
+		end
 	end
+	local bpItems = {}
+	local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+	if bp then
+		for _, ch in ipairs(bp:GetChildren()) do
+			table.insert(bpItems, ch.Name .. "[" .. ch.ClassName .. "]" .. fmtInstAttrs(ch))
+		end
+	end
+	local eq = char and char:FindFirstChildOfClass("Tool")
+	if eq then table.insert(bpItems, "EQUIPPED:" .. eq.Name .. fmtInstAttrs(eq)) end
+	table.insert(out, string.format("[Backpack+Held (%d)] %s", #bpItems, table.concat(bpItems, ", ")))
+
+	-- SoundService Groups & Sounds
+	local sgList = {}
+	for _, d in ipairs(SoundService:GetDescendants()) do
+		if d:IsA("SoundGroup") then
+			table.insert(sgList, string.format("Group:%s(vol=%.2f)", d:GetFullName(), d.Volume))
+		elseif d:IsA("Sound") and (d.IsPlaying or d.Volume > 0) then
+			table.insert(sgList, string.format("Snd:%s(id=%s play=%s v=%.2f grp=%s)",
+				d.Name, tostring(d.SoundId), tostring(d.IsPlaying), d.Volume, d.SoundGroup and d.SoundGroup.Name or "nil"))
+		end
+	end
+	table.insert(out, string.format("\n[SoundService (%d)] %s", #sgList, table.concat(sgList, " | ")))
+
+	-- ALL Currently Playing Audible Sounds across Game (just like Hell on Earth!)
+	local playing = {}
+	local seenSnd = {}
+	local sndRoots = { SoundService, Workspace.CurrentCamera, Workspace:FindFirstChild("GameplayFolder"), localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }
+	for _, root in ipairs(sndRoots) do
+		if root then
+			for _, s in ipairs(root:GetDescendants()) do
+				if s:IsA("Sound") and s.IsPlaying and not seenSnd[s] then
+					seenSnd[s] = true
+					table.insert(playing, string.format("  PLAYING: %s | id=%s v=%.2f loop=%s grp=%s",
+						s:GetFullName(), tostring(s.SoundId), s.Volume, tostring(s.Looped), s.SoundGroup and s.SoundGroup.Name or "nil"))
+				end
+			end
+		end
+	end
+	for _, ch in ipairs(Workspace:GetChildren()) do
+		if ch:IsA("Sound") and ch.IsPlaying and not seenSnd[ch] then
+			seenSnd[ch] = true
+			table.insert(playing, string.format("  PLAYING: %s | id=%s v=%.2f loop=%s grp=%s",
+				ch:GetFullName(), tostring(ch.SoundId), ch.Volume, tostring(ch.Looped), ch.SoundGroup and ch.SoundGroup.Name or "nil"))
+		end
+	end
+	table.insert(out, string.format("\n[Currently Playing Sounds (%d)]", #playing))
+	for _, pl in ipairs(playing) do table.insert(out, pl) end
+
+	-- Interactable Samples
 	local seenTypes = {}
+	table.insert(out, "\n[Interact Samples]")
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		local it = tostring(inst:GetAttribute("InteractionType") or "nil")
-		local key = it .. ":" .. inst.Name .. fmtInstAttrs(inst)
-		if not seenTypes[key] then
-			seenTypes[key] = true
-			table.insert(out, "  InteractSample: " .. inst:GetFullName() .. fmtInstAttrs(inst))
+		if it ~= "nil" then
+			local key = it .. ":" .. inst.Name
+			if not seenTypes[key] then
+				seenTypes[key] = true
+				table.insert(out, "  " .. it .. ": " .. inst:GetFullName() .. fmtInstAttrs(inst))
+			end
 		end
 	end
 	if #State.errorLog > 0 then
@@ -1280,23 +1352,66 @@ local function startLiveScanner()
 
 	local function watchLiveSound(snd)
 		if not (snd and snd:IsA("Sound")) then return end
-		local low = string.lower(snd.Name)
-		if low:find("foot") or low:find("step") or low:find("rain") or low:find("ambien") then return end
-		local sig = "SND|" .. snd.Name .. "|" .. tostring(snd.SoundId)
+		local grpName = snd.SoundGroup and snd.SoundGroup.Name or "nil"
+		local sig = "SND|" .. snd.Name .. "|" .. tostring(snd.SoundId) .. "|" .. grpName
 		if snd.IsPlaying then
-			liveLog(string.format("SOUND: %s | id=%s vol=%.2f", snd:GetFullName(), tostring(snd.SoundId), snd.Volume), sig)
+			liveLog(string.format("SOUND: %s | id=%s vol=%.2f grp=%s", snd:GetFullName(), tostring(snd.SoundId), snd.Volume, grpName), sig)
 		end
 		table.insert(State.liveConns, snd.Played:Connect(function()
 			if State.liveActive then
-				liveLog(string.format("SOUND: %s | id=%s vol=%.2f", snd:GetFullName(), tostring(snd.SoundId), snd.Volume), sig)
+				local gn = snd.SoundGroup and snd.SoundGroup.Name or "nil"
+				liveLog(string.format("SOUND_PLAY: %s | id=%s vol=%.2f grp=%s", snd:GetFullName(), tostring(snd.SoundId), snd.Volume, gn), sig)
 			end
 		end))
 	end
-	for _, root in ipairs({ Workspace, SoundService, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
+	for _, root in ipairs({ Workspace, SoundService, Workspace.CurrentCamera, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
 		if root then
 			table.insert(State.liveConns, root.DescendantAdded:Connect(function(d)
 				if State.liveActive and d:IsA("Sound") then watchLiveSound(d) end
 			end))
+		end
+	end
+	-- Hook already-existing sounds in SoundService / PlayerGui / CurrentCamera
+	for _, root in ipairs({ SoundService, Workspace.CurrentCamera, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
+		if root then
+			for _, d in ipairs(root:GetDescendants()) do
+				if d:IsA("Sound") then watchLiveSound(d) end
+			end
+		end
+	end
+	-- Watch PlayerFolder & Inventory changes (shows exact names/values of KeyCards, CodeBreacher, Batteries, NeoStyk)
+	local pfLive = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+	if pfLive then
+		local invLive = pfLive:FindFirstChild("Inventory")
+		if invLive then
+			table.insert(State.liveConns, invLive.ChildAdded:Connect(function(ch)
+				if State.liveActive then
+					local vp = ch:IsA("ValueBase") and ("=" .. tostring(ch.Value)) or ""
+					liveLog("INV_ADD: " .. ch.Name .. "[" .. ch.ClassName .. "]" .. vp .. fmtInstAttrs(ch), "INVADD|" .. ch.Name .. vp)
+				end
+			end))
+		end
+		for _, ch in ipairs(pfLive:GetChildren()) do
+			if ch:IsA("IntValue") or ch:IsA("NumberValue") then
+				table.insert(State.liveConns, ch.Changed:Connect(function(nv)
+					if State.liveActive then
+						liveLog(string.format("PF_VAL: %s=%s", ch.Name, tostring(nv)), "PFVAL|" .. ch.Name .. "|" .. tostring(nv))
+					end
+				end))
+			end
+		end
+	end
+	-- Watch Abomination / Chase / Water / Sound remotes
+	if Events then
+		for _, evName in ipairs({ "Chase", "ChaseFunction", "InWater", "ForceUnswim", "PlaySound", "ReplicateSound", "AmbienceSound", "Ambience" }) do
+			local ev = Events:FindFirstChild(evName)
+			if ev and ev:IsA("RemoteEvent") then
+				table.insert(State.liveConns, ev.OnClientEvent:Connect(function(a1, a2)
+					if State.liveActive then
+						liveLog(string.format("EVT_%s: %s | %s", evName, tostring(a1), tostring(a2)), "EVT|" .. evName .. "|" .. tostring(a1))
+					end
+				end))
+			end
 		end
 	end
 
@@ -2068,6 +2183,22 @@ local function scanAndRefreshEsp()
 			elseif Config.espResearchEnabled and it == "CurrencyBase" then
 				local amt = inst:GetAttribute("Amount")
 				mark(inst, "Research", amt and ("Research $" .. tostring(amt)) or "Research")
+			elseif it == "SeaBunny" or lowAll:find("seabunny") then
+				if Config.espBunniesEnabled then
+					local foundBunny = false
+					for _, ch in ipairs(inst:GetChildren()) do
+						if ch:IsA("Model") then
+							local bp = ch:FindFirstChild("HumanoidRootPart") or getInteractPart(ch)
+							if bp then
+								foundBunny = true
+								mark(ch, "Bunny", "Deep Sea Bunny", bp)
+							end
+						end
+					end
+					if not foundBunny then
+						mark(inst, "Bunny", "Deep Sea Bunny")
+					end
+				end
 			elseif it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "DwellerPickup" then
 				if Config.espItemsEnabled and not isItemBlacklisted(inst) then
 					mark(inst, "Item", dName)
@@ -2344,6 +2475,9 @@ _G.__CsPressureNcHandler = function(self, method, ...)
 	elseif method == "PlayLocalSound" and self == SoundService then
 		local snd = (...)
 		if typeof(snd) == "Instance" and snd:IsA("Sound") then
+			if State.liveActive and liveLog then
+				liveLog(string.format("LOCAL_SND: %s | id=%s vol=%.2f", snd.Name, tostring(snd.SoundId), snd.Volume), "LOCSND|" .. snd.Name .. "|" .. tostring(snd.SoundId))
+			end
 			local low = string.lower(snd.Name)
 			if not isMonsterAlertSoundName(low) then
 				if Config.muteAllNoMonsters then
@@ -2689,6 +2823,26 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 end))
 
 -- === STACK-SAFE, DUPLICATE-SAFE INSTANT AUTO-LOOT ===
+local function getEntryStackCount(obj)
+	if not obj then return 0 end
+	if obj:IsA("IntValue") or obj:IsA("NumberValue") then
+		return obj.Value
+	end
+	for _, attr in ipairs({ "Amount", "Count", "Uses", "Copies", "Quantity", "Stack" }) do
+		local v = obj:GetAttribute(attr)
+		if type(v) == "number" then return v end
+	end
+	for _, ch in ipairs(obj:GetChildren()) do
+		if ch:IsA("IntValue") or ch:IsA("NumberValue") then
+			local ln = string.lower(ch.Name)
+			if ln == "amount" or ln == "count" or ln == "uses" or ln == "quantity" or ln == "stack" then
+				return ch.Value
+			end
+		end
+	end
+	return 1
+end
+
 local function getInventoryToolsAndCount()
 	local tools = {}
 	local seenNames = {}
@@ -2697,9 +2851,11 @@ local function getInventoryToolsAndCount()
 	local inv = pf and pf:FindFirstChild("Inventory")
 	if inv then
 		for _, ch in ipairs(inv:GetChildren()) do
-			table.insert(tools, ch)
-			seenNames[ch.Name] = true
-			slotCount = slotCount + 1
+			if getEntryStackCount(ch) > 0 then
+				table.insert(tools, ch)
+				seenNames[ch.Name] = true
+				slotCount = slotCount + 1
+			end
 		end
 	end
 	local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
@@ -2726,9 +2882,49 @@ local function getInventoryToolsAndCount()
 	return tools, slotCount
 end
 
-local function isStackFullInPlayerFolder(kindKeyword)
+local function getOwnedStackCount(keyword, excludeKeyword)
+	local bestCount = 0
+	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+	local inv = pf and pf:FindFirstChild("Inventory")
+	if inv then
+		local invSum = 0
+		for _, ch in ipairs(inv:GetChildren()) do
+			local low = string.lower(ch.Name .. " " .. tostring(ch:GetAttribute("DisplayName") or ""))
+			if low:find(keyword, 1, true) and (not excludeKeyword or not low:find(excludeKeyword, 1, true)) then
+				local c = getEntryStackCount(ch)
+				if c > 0 then invSum = invSum + c end
+			end
+		end
+		bestCount = math.max(bestCount, invSum)
+	end
+	local bpSum = 0
+	local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+	local char = localPlayer and localPlayer.Character
+	for _, holder in ipairs({ bp, char }) do
+		if holder then
+			for _, ch in ipairs(holder:GetChildren()) do
+				if ch:IsA("Tool") then
+					local low = string.lower(ch.Name .. " " .. tostring(ch:GetAttribute("DisplayName") or ""))
+					if low:find(keyword, 1, true) and (not excludeKeyword or not low:find(excludeKeyword, 1, true)) then
+						local c = getEntryStackCount(ch)
+						if c > 0 then bpSum = bpSum + c end
+					end
+				end
+			end
+		end
+	end
+	return math.max(bestCount, bpSum)
+end
+
+local function isStackFullInPlayerFolder(exactCurName, exactMaxName, kindKeyword)
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 	if not pf then return false end
+	local cObj = exactCurName and pf:FindFirstChild(exactCurName)
+	local mObj = exactMaxName and pf:FindFirstChild(exactMaxName)
+	if cObj and (cObj:IsA("IntValue") or cObj:IsA("NumberValue")) then
+		local maxV = (mObj and (mObj:IsA("IntValue") or mObj:IsA("NumberValue"))) and mObj.Value or 5
+		return cObj.Value >= maxV
+	end
 	local curVal, maxVal = nil, nil
 	for _, ch in ipairs(pf:GetChildren()) do
 		if ch:IsA("IntValue") or ch:IsA("NumberValue") then
@@ -2741,18 +2937,6 @@ local function isStackFullInPlayerFolder(kindKeyword)
 	end
 	if curVal ~= nil then
 		return curVal >= (maxVal or 5)
-	end
-	local inv = pf:FindFirstChild("Inventory")
-	if inv then
-		for _, ch in ipairs(inv:GetChildren()) do
-			if string.lower(ch.Name):find(kindKeyword, 1, true) then
-				local cnt = ch:GetAttribute("Count") or ch:GetAttribute("Amount") or ch:GetAttribute("Copies")
-				local mx = ch:GetAttribute("MaxStack") or 5
-				if type(cnt) == "number" and cnt >= mx then
-					return true
-				end
-			end
-		end
 	end
 	return false
 end
@@ -2791,39 +2975,43 @@ local function shouldAutoCollectInstance(inst)
 	local combined = string.lower(tostring(inst.Name) .. " " .. dName .. " " .. iName)
 	local tools, slotCount = getInventoryToolsAndCount()
 
-	-- 2. Batteries / NeoStyk / Oxygen (STOP when 5/5 full so no buzzing!)
-	if it == "Battery" then
-		return not isStackFullInPlayerFolder("batter")
+	-- 2. Batteries / NeoStyk / Oxygen (match BOTH InteractionType AND Name! STOP when 5/5 full!)
+	if it == "Battery" or combined:find("battery", 1, true) or combined:find("batteries", 1, true) then
+		return not isStackFullInPlayerFolder("Batteries", "MaxBatteries", "batter")
 	end
-	if it == "NeoStykPickup" then
-		return not isStackFullInPlayerFolder("neostyk")
+	if it == "NeoStykPickup" or combined:find("neostyk", 1, true) then
+		return not isStackFullInPlayerFolder("NeoStyk", "MaxNeoStyk", "neostyk")
 	end
 	if it == "OxygenTank" then
 		return true
 	end
 
-	-- 3. Keys / Passwords / CodeBreacher (strictly skip duplicates, matches both InteractionType and Name!)
+	-- 3. Keys / Passwords / CodeBreacher (CodeBreacher limit = 3; Keycards = 1 per type!)
 	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
 		or combined:find("keycard", 1, true) or combined:find("key card", 1, true)
+		or combined:find("ridgekey", 1, true)
 		or combined:find("codebreacher", 1, true) or combined:find("code breacher", 1, true) then
 		if not Config.lootKeys then return false end
 		local isInnerPickup = (it == "InnerKeyCard") or combined:find("inner", 1, true) ~= nil or combined:find("purple", 1, true) ~= nil
 		local isBreacherPickup = combined:find("breacher", 1, true) ~= nil
 		local isPassPickup = (it == "PasswordPaper") or combined:find("password", 1, true) ~= nil
-		if isPassPickup and localPlayer:GetAttribute("Code") ~= nil and tostring(localPlayer:GetAttribute("Code")) ~= "" then
-			return false
+
+		if isBreacherPickup then
+			local ownedB = getOwnedStackCount("breacher")
+			return ownedB < 3 and (ownedB > 0 or slotCount < 7)
 		end
-		for _, t in ipairs(tools) do
-			local tLow = string.lower(tostring(t.Name) .. " " .. tostring(t:GetAttribute("DisplayName") or ""))
-			if t.Name == inst.Name or t.Name == dName or t.Name == iName then return false end
-			if isInnerPickup and (tLow:find("inner", 1, true) or tLow:find("purple", 1, true)) then return false end
-			if isBreacherPickup and tLow:find("breacher", 1, true) then return false end
-			if isPassPickup and (tLow:find("password", 1, true) or tLow:find("paper", 1, true)) then return false end
-			if (not isInnerPickup and not isBreacherPickup and not isPassPickup)
-				and (tLow:find("keycard", 1, true) or tLow:find("key card", 1, true))
-				and not tLow:find("inner", 1, true) and not tLow:find("purple", 1, true) then
+		if isPassPickup then
+			if localPlayer:GetAttribute("Code") ~= nil and tostring(localPlayer:GetAttribute("Code")) ~= "" then
 				return false
 			end
+			return getOwnedStackCount("password") == 0
+		end
+		if isInnerPickup then
+			return getOwnedStackCount("inner") == 0 and getOwnedStackCount("purple") == 0
+		end
+		-- Standard / Ridge KeyCard: hold max 1
+		if getOwnedStackCount("keycard", "inner") > 0 or getOwnedStackCount("key card", "inner") > 0 or getOwnedStackCount("ridgekey", "inner") > 0 then
+			return false
 		end
 		return true
 	end
@@ -3073,18 +3261,19 @@ local function tryActivateSwitchesAndValves(rootPos, maxDist)
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		if inst:IsDescendantOf(Workspace) and not isShopItem(inst) then
 			local lastT = State.switchCooldown[inst]
-			if not lastT or (now - lastT) > 0.6 then
+			if not lastT or (now - lastT) >= 0.18 then
 				local it = tostring(inst:GetAttribute("InteractionType") or "")
 				if it ~= "Turret" and it ~= "CustomTurret" and it ~= "DoorBase" and it ~= "DoubleDoor" and it ~= "BigDoor"
 					and it ~= "LockerBase" and it ~= "MonsterLocker" and it ~= "DrawerBase" and it ~= "ItemLocker"
-					and it ~= "Bed" and it ~= "CurrencyBase" and it ~= "ItemBase" then
+					and it ~= "Bed" and it ~= "CurrencyBase" and it ~= "ItemBase" and it ~= "SeaBunny"
+					and it ~= "ChaseFan" and it ~= "ChaseSteam" and it ~= "RepairSystem" and it ~= "Generator" then
 					local low = string.lower(it .. " " .. inst.Name)
 					if it == "TurretControls" or it == "Vent" or it == "Lever" or it == "Valve"
 						or low:find("turret") or low:find("valve") or low:find("vent") or low:find("grate")
 						or low:find("hatch") or low:find("gas") or low:find("breaker") or low:find("lever")
 						or low:find("switch") or low:find("panel") then
 						local part = getInteractPart(inst)
-						if part and (rootPos - part.Position).Magnitude <= math.min(maxDist, 12) then
+						if part and (rootPos - part.Position).Magnitude <= math.min(maxDist or 9.5, 9.5) then
 							if fireAllPromptsIn(inst, nil, 0) then
 								State.switchCooldown[inst] = now
 							end
@@ -3272,14 +3461,35 @@ local function applySoundGroupVolumes()
 	end
 end
 
+local function anyAudioMuteEnabled()
+	return Config.muteMusic or Config.muteLootSfx or Config.muteImagSfx or Config.muteAllNoMonsters or Config.noImaginary
+end
+
+local function scanRoomSoundsAsync(room)
+	if not (room and room.Parent) or not anyAudioMuteEnabled() then return end
+	task.spawn(function()
+		local n = 0
+		for _, d in ipairs(room:GetDescendants()) do
+			if State.unloaded or not room.Parent then return end
+			if d:IsA("Sound") then
+				hookTargetedSound(d)
+			end
+			n = n + 1
+			if n % 120 == 0 then task.wait() end
+		end
+	end)
+end
+
 local function sweepAndMuteAllSounds()
 	applySoundGroupVolumes()
-	-- Only check lightweight, exact sound containers (NEVER Workspace:GetDescendants!)
 	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local containers = {
 		Workspace:FindFirstChild("FriendPart"),
 		Workspace:FindFirstChild("AmbiencePart"),
 		Workspace:FindFirstChild("FinaleSong"),
+		Workspace.CurrentCamera,
+		pg,
 		gf and gf:FindFirstChild("Ambience"),
 	}
 	for _, cont in ipairs(containers) do
@@ -3291,6 +3501,15 @@ local function sweepAndMuteAllSounds()
 	end
 	for _, ch in ipairs(Workspace:GetChildren()) do
 		if ch:IsA("Sound") then hookTargetedSound(ch) end
+	end
+	-- Async chunked pass over active rooms (only when any mute toggle is ON — 0 FPS drop!)
+	if anyAudioMuteEnabled() and gf then
+		local rooms = gf:FindFirstChild("Rooms")
+		if rooms then
+			for _, rm in ipairs(rooms:GetChildren()) do
+				scanRoomSoundsAsync(rm)
+			end
+		end
 	end
 	-- Restore any previously muted sound if its category was turned back OFF
 	for snd in pairs(State.origSoundVol) do
@@ -3304,7 +3523,6 @@ local function sweepAndMuteAllSounds()
 	end
 end
 
--- Watch ONLY lightweight exact sound containers (zero lag!)
 local function watchContainerSounds(cont)
 	if not cont then return end
 	for _, d in ipairs(cont:GetDescendants()) do
@@ -3330,10 +3548,44 @@ for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong" }) do
 	local existing = Workspace:FindFirstChild(cname)
 	if existing then watchContainerSounds(existing) end
 end
+if Workspace.CurrentCamera then watchContainerSounds(Workspace.CurrentCamera) end
 do
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then watchContainerSounds(pg) end
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local amb = gf and gf:FindFirstChild("Ambience")
 	if amb then watchContainerSounds(amb) end
+	local rooms = gf and gf:FindFirstChild("Rooms")
+	if rooms then
+		addConn(rooms.ChildAdded:Connect(function(rm)
+			if not State.unloaded and anyAudioMuteEnabled() then
+				task.delay(0.15, scanRoomSoundsAsync, rm)
+			end
+		end))
+	end
+end
+
+-- Safe non-breaking hook on MainClient.GenerateSound (ALWAYS returns original Sound, NEVER nil!)
+do
+	local mcSnd = resolveMainClient()
+	if mcSnd and type(mcSnd.GenerateSound) == "function" and not State.origHooks.genSound then
+		local origGen = mcSnd.GenerateSound
+		State.origHooks.genSound = origGen
+		mcSnd.GenerateSound = function(sndArg, ...)
+			local res = origGen(sndArg, ...)
+			if not State.unloaded then
+				if State.liveActive and liveLog then
+					local nm = (typeof(sndArg) == "Instance" and sndArg.Name) or tostring(sndArg)
+					local idStr = (typeof(res) == "Instance" and res:IsA("Sound")) and tostring(res.SoundId) or ""
+					liveLog(string.format("GEN_SND: %s | id=%s", nm, idStr), "GENSND|" .. nm .. "|" .. idStr)
+				end
+				if typeof(res) == "Instance" and res:IsA("Sound") and anyAudioMuteEnabled() then
+					hookTargetedSound(res)
+				end
+			end
+			return res
+		end
+	end
 end
 
 local function hookCharacterSounds(charModel)
@@ -3441,12 +3693,35 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 end)
 
--- === NOCLIP STEPPED ===
+local function isInBossOrChaseSequence(mc)
+	if not mc then return false end
+	if mc.IsTeleporting == true then return true end
+	if type(mc.Swimming) == "table" and mc.Swimming.State == true then return true end
+	if type(mc.ChaseLocal) == "table" then
+		if mc.ChaseLocal.Active == true or mc.ChaseLocal.Playing == true
+			or mc.ChaseLocal.InChase == true or mc.ChaseLocal.Chasing == true or mc.ChaseLocal.Started == true then
+			return true
+		end
+	end
+	local rm = mc.Zones and mc.Zones.CurrentRoom
+	if rm then
+		local rLow = string.lower(tostring(rm))
+		if rLow:find("abom", 1, true) or rLow:find("chase", 1, true) or rLow:find("glider", 1, true)
+			or rLow:find("firewall", 1, true) or rLow:find("searchlight", 1, true) or rLow:find("trench", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
+-- === NOCLIP STEPPED (AUTO-PAUSES IN ABOMINATION / CHASE / SWIMMING SO YOU NEVER FALL UNDER MAP!) ===
 addConn(RunService.Stepped:Connect(function()
 	if State.unloaded then return end
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
-	if Config.noClip then
+	local mc = resolveMainClient()
+	local allowNoClip = Config.noClip and not isInBossOrChaseSequence(mc)
+	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
 				if State.savedCollide[p] == nil then State.savedCollide[p] = true end
@@ -3487,26 +3762,34 @@ do
 			if eq then hookConsumableTool(eq) end
 		end
 
+		local gfNow = Workspace:FindFirstChild("GameplayFolder")
+		local roomsNow = gfNow and gfNow:FindFirstChild("Rooms")
+
 		-- Track safe room floor CFrame
-		if hrp and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and mc and not mc.PlayerDead then
-			local gf = Workspace:FindFirstChild("GameplayFolder")
-			local rooms = gf and gf:FindFirstChild("Rooms")
-			if rooms then
-				floorRay.FilterDescendantsInstances = { rooms }
-				local down = Workspace:Raycast(hrp.Position, Vector3.new(0, -15, 0), floorRay)
-				local up = Workspace:Raycast(hrp.Position, Vector3.new(0, 65, 0), floorRay)
-				if down and up then
-					State.lastGroundedCF = hrp.CFrame
-				end
+		if hrp and roomsNow and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and mc and not mc.PlayerDead then
+			floorRay.FilterDescendantsInstances = { roomsNow }
+			local down = Workspace:Raycast(hrp.Position, Vector3.new(0, -15, 0), floorRay)
+			local up = Workspace:Raycast(hrp.Position, Vector3.new(0, 65, 0), floorRay)
+			if down and up then
+				State.lastGroundedCF = hrp.CFrame
 			end
 		end
 
-		-- Anti-Void / Fall Rescue
-		if Config.antiVoid and hrp and char and not Config.flyEnabled and not State.isAvoiding and isInRun() then
-			local swimming = mc and mc.Swimming and mc.Swimming.State
-			local fellBelowRef = State.lastGroundedCF and (hrp.Position.Y < State.lastGroundedCF.Position.Y - 42)
-			local fellDeep = hrp.Position.Y < -85
-			if (fellBelowRef or fellDeep) and not swimming and (now - lastVoidRescue) > 1.0 then
+		-- Smart Anti-Void / Fall Rescue (NEVER interrupts Abomination, Chase, Searchlights, or legit drop shafts!)
+		if Config.antiVoid and hrp and char and not Config.flyEnabled and not State.isAvoiding and isInRun() and not isInBossOrChaseSequence(mc) then
+			local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 75
+			local nearKillPlane = hrp.Position.Y < killPlane
+			local fallingHardInVoid = false
+			if not nearKillPlane and State.lastGroundedCF and hrp.Position.Y < (State.lastGroundedCF.Position.Y - 85) and hrp.AssemblyLinearVelocity.Y < -85 then
+				if roomsNow then
+					floorRay.FilterDescendantsInstances = { roomsNow }
+					-- Only treat as void if NO room geometry exists within 260 studs below the player!
+					if Workspace:Raycast(hrp.Position, Vector3.new(0, -260, 0), floorRay) == nil then
+						fallingHardInVoid = true
+					end
+				end
+			end
+			if (nearKillPlane or fallingHardInVoid) and (now - lastVoidRescue) > 1.5 then
 				local safeCF = getSafeRoomCFrame()
 				if safeCF then
 					lastVoidRescue = now
@@ -3758,21 +4041,21 @@ do
 			end
 		end
 
-		-- Fast Instant Doors (every 0.08s — catches NoClip / high WalkSpeed!), Switches/Vents & Auto-Loot (every 0.14s)
-		if hrp and Config.autoDoors and (now - lastDoorTick) >= 0.08 then
+		-- Fast Instant Doors & Switches/Vents/TurretControls (every 0.08s — zero delay!) + Auto-Loot (every 0.14s)
+		if hrp and (Config.autoDoors or Config.autoSwitches) and (now - lastDoorTick) >= 0.08 then
 			lastDoorTick = now
-			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-				tryOpenDoorInstance(inst, hrp.Position, 10)
+			if Config.autoDoors then
+				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+					tryOpenDoorInstance(inst, hrp.Position, 10)
+				end
+			end
+			if Config.autoSwitches then
+				tryActivateSwitchesAndValves(hrp.Position, 9.5)
 			end
 		end
-		if hrp and (Config.autoLoot or Config.autoSwitches) and (now - lastDoorLootTick) >= 0.14 then
+		if hrp and Config.autoLoot and (now - lastDoorLootTick) >= 0.14 then
 			lastDoorLootTick = now
-			if Config.autoSwitches then
-				tryActivateSwitchesAndValves(hrp.Position, math.min(Config.autoLootRange or 13, 12))
-			end
-			if Config.autoLoot then
-				tryCollectNearbyLoot(hrp.Position, Config.autoLootRange or 13)
-			end
+			tryCollectNearbyLoot(hrp.Position, Config.autoLootRange or 13)
 		end
 
 		-- Monster Evasion (A-200 -> Locker at <= a200LockerDist; Standard rushers -> Sky Safe Zone)
@@ -4363,7 +4646,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.4 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.5 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4831,6 +5114,7 @@ _G.__CsPressureCleanup = function()
 		mc.CantOverrideCFrame = false
 		if mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end
 
+		if State.origHooks.genSound then mc.GenerateSound = State.origHooks.genSound end
 		if State.origHooks.eyefest and mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
 			mc.LocalEntities.List.Eyefestation.new = State.origHooks.eyefest
 		end
@@ -4859,4 +5143,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
