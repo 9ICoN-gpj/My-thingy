@@ -267,7 +267,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.3 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.4 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -423,7 +423,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.3 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.4 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -579,7 +579,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.3 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.4 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -979,7 +979,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v3.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -1008,7 +1008,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.3] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v3.4] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1063,7 +1063,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v3.3 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v3.4 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1145,17 +1145,48 @@ end
 -- === WINDUI LOADER & BRIDGE ===
 local activeWindow = nil
 local WindUI = nil
+local winduiFactory = nil
 local windOpenHint = nil
+local uiSyncers = {}
+local isSyncingUI = false
 
-do
-	local okW, lib = pcall(function()
-		return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
-	end)
+local function loadFreshWindUI()
+	if not winduiFactory then
+		local okS, rawSrc = pcall(function()
+			return game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua")
+		end)
+		if not okS or type(rawSrc) ~= "string" then
+			return nil, tostring(rawSrc)
+		end
+		local fn, err = loadstring(rawSrc)
+		if type(fn) ~= "function" then
+			return nil, tostring(err)
+		end
+		winduiFactory = fn
+	end
+	local okW, lib = pcall(winduiFactory)
 	if not okW or type(lib) ~= "table" then
-		warn("[Hadal Pressure] Failed to load WindUI:", tostring(lib))
-		return
+		return nil, tostring(lib)
 	end
 	WindUI = lib
+	return WindUI
+end
+
+do
+	local lib, err = loadFreshWindUI()
+	if not lib then
+		warn("[Hadal Pressure] Failed to load WindUI:", tostring(err))
+		return
+	end
+end
+
+local function syncWindUIFromConfig()
+	if isSyncingUI or State.unloaded then return end
+	isSyncingUI = true
+	for _, fn in ipairs(uiSyncers) do
+		pcall(fn)
+	end
+	isSyncingUI = false
 end
 
 local function notifyUser(title, content, icon, duration)
@@ -2013,8 +2044,9 @@ local function scanAndRefreshEsp()
 				mark(inst, "Trap", it == "Trickster" and "FAKE DOOR" or ("TRAP: " .. tostring(it)))
 			elseif Config.espLockersEnabled and (it == "LockerBase" or it == "Bed") and not inst:GetAttribute("OneTimeUse") then
 				mark(inst, "Locker", it == "Bed" and "Bed" or "Locker")
-			elseif it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock" then
-				if Config.espDoorsEnabled then
+			elseif it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock"
+				or (type(it) == "string" and (string.lower(it):find("door", 1, true) ~= nil or (string.lower(it):find("lock", 1, true) ~= nil and not string.lower(it):find("locker", 1, true)))) then
+				if Config.espDoorsEnabled and it ~= "Trickster" and not inst:FindFirstAncestor("TricksterRoom") then
 					local ov = inst:FindFirstChild("OpenValue")
 					if not (ov and ov.Value) then
 						local sign = ""
@@ -2023,11 +2055,13 @@ local function scanAndRefreshEsp()
 						local tl = sg and sg:FindFirstChild("TextLabel")
 						if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
 						local nc = inst:GetAttribute("NumberColor")
+						local isRed = typeof(nc) == "Color3" and nc.R > 0.7 and nc.G < 0.2 and nc.B < 0.2
+						local isPurple = typeof(nc) == "Color3" and nc.B > 0.55 and nc.R > 0.2 and nc.G < 0.35
 						local isOrange = (inst:GetAttribute("ProgressDoor") == true) or (typeof(nc) == "Color3" and nc.R > 0.45 and nc.G > 0.25 and nc.B < 0.2)
 						local isInner = (it == "InnerLock") or (inst:GetAttribute("InnerDoor") == true)
 						local lk = inst:GetAttribute("Locked") and " (Locked)" or ""
-						local baseLbl = isInner and "Inner Door" or (isOrange and "Orange Door" or "Door")
-						local colOv = isInner and Color3.fromRGB(195, 95, 255) or nil
+						local baseLbl = isRed and "Red Door" or (isInner and "Inner Door" or (isOrange and "Orange Door" or "Door"))
+						local colOv = isRed and Color3.fromRGB(255, 70, 70) or ((isPurple or isInner) and Color3.fromRGB(195, 95, 255) or nil)
 						mark(inst, "Door", baseLbl .. sign .. lk, nil, colOv)
 					end
 				end
@@ -2966,55 +3000,67 @@ end
 
 local function tryOpenDoorInstance(inst, rootPos, maxDist)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
+	if inst:FindFirstAncestor("TricksterRoom") then return false end
 	local it = inst:GetAttribute("InteractionType")
 	if it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" then
 		local ov = inst:FindFirstChild("OpenValue")
 		if ov and ov.Value then return false end
 		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
 			local lockMain = inst.Lock:FindFirstChild("Main") or getInteractPart(inst.Lock)
-			if lockMain and (rootPos - lockMain.Position).Magnitude <= (maxDist or 13) then
+			if lockMain and (rootPos - lockMain.Position).Magnitude <= math.min(maxDist or 9, 9) then
+				local acted = false
+				-- 1. If player holds KeyCard / RidgeKeyCard / CodeBreacher, ALWAYS swipe (never blocked by stale keypad code!)
+				if hasUnlockCardFor(false) then
+					if fireAllPromptsIn(inst.Lock, inst, 0.35) then
+						acted = true
+					end
+				end
+				-- 2. Also submit keypad code if available and door has RemoteFunction
 				local code = resolveDoorKeypadCode(inst)
 				local rf = lockMain:FindFirstChild("RemoteFunction") or inst.Lock:FindFirstChildWhichIsA("RemoteFunction", true)
 				if code and rf then
 					local now = os.clock()
-					local last = State.lockCooldown[inst]
-					if not last or (now - last) > 0.8 then
-						State.lockCooldown[inst] = now
+					local last = State.lockCooldown[rf]
+					if not last or (now - last) > 0.45 then
+						State.lockCooldown[rf] = now
 						task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
+						acted = true
 					end
-					return true
 				end
-				-- Only swipe if player actually holds a KeyCard / RidgeKeyCard / CodeBreacher (prevents screen shake!)
-				if hasUnlockCardFor(false) then
-					return fireAllPromptsIn(inst.Lock, inst, 0.8)
-				end
+				return acted
 			end
 		else
-			local doorRoot = getInteractPart(inst)
-			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= (maxDist or 13) then
+			local doorRoot = inst:FindFirstChild("Root") or getInteractPart(inst)
+			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= math.min(maxDist or 10, 10) then
 				local rem = doorRoot:FindFirstChild("RemoteEvent") or inst:FindFirstChild("RemoteEvent")
-				if rem and (doorRoot:GetAttribute("HasEvent") or inst:GetAttribute("HasEvent")) then
-					pcall(function() rem:FireServer(true) end)
+				if rem then
+					local now = os.clock()
+					local lastR = State.lockCooldown[rem]
+					if not lastR or (now - lastR) >= 0.2 then
+						State.lockCooldown[rem] = now
+						pcall(function() rem:FireServer(true) end)
+					end
 				end
-				if fireAllPromptsIn(inst, inst, 0.35) then
+				if fireAllPromptsIn(inst, inst, 0.2) then
 					return true
 				end
+				return rem ~= nil
 			end
 		end
 	elseif it == "LargeRoundDoor" then
 		local ov = inst:FindFirstChild("OpenValue")
 		local rem = inst:FindFirstChild("RemoteEvent")
 		local tp = getInteractPart(inst)
-		if rem and tp and not (ov and ov.Value) and (rootPos - tp.Position).Magnitude <= (maxDist or 16) then
+		if rem and tp and not (ov and ov.Value) and (rootPos - tp.Position).Magnitude <= math.min(maxDist or 14, 15) then
 			pcall(function() rem:FireServer() end)
 			return true
 		end
 	elseif it == "InnerLock" then
 		local lm = getInteractPart(inst)
-		if lm and (rootPos - lm.Position).Magnitude <= (maxDist or 13) then
+		if lm and (rootPos - lm.Position).Magnitude <= math.min(maxDist or 9, 9) then
 			-- Only swipe if player actually holds InnerKeyCard or CodeBreacher (prevents screen shake!)
 			if hasUnlockCardFor(true) then
-				return fireAllPromptsIn(inst, inst, 0.8)
+				return fireAllPromptsIn(inst, inst, 0.35)
 			end
 		end
 	end
@@ -3424,6 +3470,7 @@ do
 	local lastImagTick = 0
 	local lastTurretTick = 0
 	local lastQteTick = 0
+	local lastDoorTick = 0
 	local lastDoorLootTick = 0
 	local lastSafeSyncTick = 0
 	local lastHangerTick = 0
@@ -3711,16 +3758,17 @@ do
 			end
 		end
 
-		-- Fast Instant Doors, Switches/Vents & Stack-Safe Auto-Loot (every 0.14s)
-		if hrp and (Config.autoDoors or Config.autoLoot or Config.autoSwitches) and (now - lastDoorLootTick) >= 0.14 then
-			lastDoorLootTick = now
-			if Config.autoDoors then
-				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-					tryOpenDoorInstance(inst, hrp.Position, 13)
-				end
+		-- Fast Instant Doors (every 0.08s — catches NoClip / high WalkSpeed!), Switches/Vents & Auto-Loot (every 0.14s)
+		if hrp and Config.autoDoors and (now - lastDoorTick) >= 0.08 then
+			lastDoorTick = now
+			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+				tryOpenDoorInstance(inst, hrp.Position, 10)
 			end
+		end
+		if hrp and (Config.autoLoot or Config.autoSwitches) and (now - lastDoorLootTick) >= 0.14 then
+			lastDoorLootTick = now
 			if Config.autoSwitches then
-				tryActivateSwitchesAndValves(hrp.Position, math.min(Config.autoLootRange or 13, 16))
+				tryActivateSwitchesAndValves(hrp.Position, math.min(Config.autoLootRange or 13, 12))
 			end
 			if Config.autoLoot then
 				tryCollectNearbyLoot(hrp.Position, Config.autoLootRange or 13)
@@ -4083,7 +4131,7 @@ local CfgSys = (function()
 		return false, "Save failed"
 	end
 
-	local function load(rawName, isAuto, rebuildFn)
+	local function load(rawName, isAuto, rebuildFn, skipApply)
 		if not hasFS then return false, T("cfg_nofs") end
 		local name = cleanName(rawName)
 		if name == "" then return false, T("cfg_empty") end
@@ -4095,6 +4143,7 @@ local CfgSys = (function()
 		local okD, dec = pcall(function() return HttpService:JSONDecode(raw) end)
 		if not okD or type(dec) ~= "table" then return false, "Invalid JSON" end
 
+		local prevLang = CurrentLang
 		State.activeConfigName = name
 		local data = type(dec.data) == "table" and dec.data or dec
 		for k, v in pairs(data) do
@@ -4118,11 +4167,20 @@ local CfgSys = (function()
 			CurrentLang = dec.__lang
 			if ensureDirs() then pcall(writefile, LANG_FILE, CurrentLang) end
 		end
-		applyAll()
 		if type(dec.hud) == "table" and not (isAuto and State.hasSavedLayoutFile) then
 			applyHudLayout(dec.hud)
 		end
-		if rebuildFn then task.defer(rebuildFn) end
+		if not skipApply then
+			applyAll()
+			if activeWindow and type(activeWindow.SetToggleKey) == "function" then
+				pcall(function() activeWindow:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end)
+			end
+			if CurrentLang ~= prevLang and rebuildFn then
+				task.defer(rebuildFn)
+			else
+				syncWindUIFromConfig()
+			end
+		end
 		return true, T("cfg_loaded") .. name
 	end
 
@@ -4158,6 +4216,7 @@ local CfgSys = (function()
 		delete = delete,
 		toggleAuto = toggleAuto,
 		getAuto = getAuto,
+		applyAll = applyAll,
 		saveLang = function(c) if ensureDirs() then pcall(writefile, LANG_FILE, c) end end,
 	}
 end)()
@@ -4200,12 +4259,80 @@ local function getBlacklistArray()
 	return out
 end
 
+local function regSync(fn)
+	table.insert(uiSyncers, fn)
+end
+
+local function bindToggle(sec, title, cfgKey, onChange)
+	local el = sec:Toggle({
+		Title = title,
+		Value = Config[cfgKey] == true,
+		Callback = function(v)
+			if isSyncingUI then return end
+			Config[cfgKey] = v == true
+			if onChange then onChange(v == true) end
+		end,
+	})
+	regSync(function()
+		if el and type(el.Set) == "function" then el:Set(Config[cfgKey] == true) end
+	end)
+	return el
+end
+
+local function bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
+	local el = sec:Slider({
+		Title = title,
+		Step = step,
+		Value = { Min = minV, Max = maxV, Default = Config[cfgKey] },
+		Callback = function(v)
+			if isSyncingUI then return end
+			local num = tonumber(v)
+			if num then
+				Config[cfgKey] = num
+				if onChange then onChange(num) end
+			end
+		end,
+	})
+	regSync(function()
+		if el and type(el.Set) == "function" then el:Set(Config[cfgKey]) end
+	end)
+	return el
+end
+
+local function bindDropdown(sec, opts, getValFn, onChange)
+	local el = sec:Dropdown({
+		Title = opts.Title,
+		Values = opts.Values,
+		Value = getValFn(),
+		Multi = opts.Multi,
+		AllowNone = opts.AllowNone,
+		Callback = function(val)
+			if isSyncingUI then return end
+			if onChange then onChange(val) end
+		end,
+	})
+	regSync(function()
+		if not el then return end
+		local v = getValFn()
+		if type(el.Select) == "function" then el:Select(v)
+		elseif type(el.Set) == "function" then el:Set(v) end
+	end)
+	return el
+end
+
 rebuildWindUI = function(silent)
-	if State.unloaded or not WindUI then return end
+	if State.unloaded then return end
 	local keepClosed = (silent == true) and (activeWindow ~= nil) and (not isWindWindowOpen())
+	table.clear(uiSyncers)
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
 		activeWindow = nil
+		-- CRITICAL: Window:Destroy() kills WindUI's internal ScreenGui, so reload a fresh WindUI instance!
+		local fresh = loadFreshWindUI()
+		if not fresh then return end
+	elseif not WindUI then
+		local fresh = loadFreshWindUI()
+		if not fresh then return end
 	end
 
 	local Window = WindUI:CreateWindow({
@@ -4236,36 +4363,28 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.3 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.4 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
 	local tabEsp = Window:Tab({ Title = T("tab_visuals"), Icon = "eye" })
 	do
 		local secMain = tabEsp:Section({ Title = T("sec_esp_main"), Opened = true })
-		secMain:Toggle({ Title = T("opt_esp_master"), Value = Config.espEnabled, Callback = function(v) Config.espEnabled = v scanAndRefreshEsp() end })
-		secMain:Toggle({ Title = T("opt_esp_fade"), Value = Config.espFade, Callback = function(v) Config.espFade = v scanAndRefreshEsp() end })
-		secMain:Slider({
-			Title = T("opt_esp_maxdist"),
-			Step = 25,
-			Value = { Min = 50, Max = 1000, Default = Config.espMaxDist },
-			Callback = function(v) Config.espMaxDist = v scanAndRefreshEsp() end,
-		})
+		bindToggle(secMain, T("opt_esp_master"), "espEnabled", function() scanAndRefreshEsp() end)
+		bindToggle(secMain, T("opt_esp_fade"), "espFade", function() scanAndRefreshEsp() end)
+		bindSlider(secMain, T("opt_esp_maxdist"), 25, 50, 1000, "espMaxDist", function() scanAndRefreshEsp() end)
 
 		local palLabels = getPaletteLabels()
 		local function addEspBlock(parentSec, langTitleKey, meta)
 			local title = T(langTitleKey)
-			parentSec:Toggle({ Title = title, Value = Config[meta.en], Callback = function(v) Config[meta.en] = v scanAndRefreshEsp() end })
-			parentSec:Toggle({ Title = title .. " • " .. T("sub_dot"), Value = Config[meta.dot], Callback = function(v) Config[meta.dot] = v scanAndRefreshEsp() end })
-			parentSec:Toggle({ Title = title .. " • " .. T("sub_name"), Value = Config[meta.name], Callback = function(v) Config[meta.name] = v scanAndRefreshEsp() end })
-			parentSec:Toggle({ Title = title .. " • " .. T("sub_dist"), Value = Config[meta.dist], Callback = function(v) Config[meta.dist] = v scanAndRefreshEsp() end })
-			parentSec:Toggle({ Title = title .. " • " .. T("sub_chams"), Value = Config[meta.chams], Callback = function(v) Config[meta.chams] = v scanAndRefreshEsp() end })
-			parentSec:Dropdown({
-				Title = title .. " • " .. T("sub_color"),
-				Values = palLabels,
-				Value = palLabels[Config[meta.col]] or palLabels[1],
-				Callback = function(val) Config[meta.col] = findPaletteIdx(val) scanAndRefreshEsp() end,
-			})
+			bindToggle(parentSec, title, meta.en, function() scanAndRefreshEsp() end)
+			bindToggle(parentSec, title .. " • " .. T("sub_dot"), meta.dot, function() scanAndRefreshEsp() end)
+			bindToggle(parentSec, title .. " • " .. T("sub_name"), meta.name, function() scanAndRefreshEsp() end)
+			bindToggle(parentSec, title .. " • " .. T("sub_dist"), meta.dist, function() scanAndRefreshEsp() end)
+			bindToggle(parentSec, title .. " • " .. T("sub_chams"), meta.chams, function() scanAndRefreshEsp() end)
+			bindDropdown(parentSec, { Title = title .. " • " .. T("sub_color"), Values = palLabels },
+				function() return palLabels[Config[meta.col]] or palLabels[1] end,
+				function(val) Config[meta.col] = findPaletteIdx(val) scanAndRefreshEsp() end)
 		end
 
 		local secEnemies = tabEsp:Section({ Title = T("sec_esp_enemies"), Opened = false })
@@ -4287,45 +4406,27 @@ rebuildWindUI = function(silent)
 	local tabSafe = Window:Tab({ Title = T("tab_safety"), Icon = "shield" })
 	do
 		local secSurv = tabSafe:Section({ Title = T("sec_survival"), Opened = true })
-		secSurv:Toggle({ Title = T("opt_godmode"), Value = Config.godMode, Callback = function(v) setGodMode(v) end })
-		secSurv:Toggle({ Title = T("opt_antivoid"), Value = Config.antiVoid, Callback = function(v) Config.antiVoid = v end })
-		secSurv:Toggle({ Title = T("opt_autoresist"), Value = Config.autoResist, Callback = function(v) Config.autoResist = v end })
-		secSurv:Toggle({ Title = T("opt_immunity"), Value = Config.enemyImmunity, Callback = function(v) setEnemyImmunity(v) end })
-		secSurv:Toggle({ Title = T("opt_noturrets"), Value = Config.noTurrets, Callback = function(v) Config.noTurrets = v end })
-		secSurv:Toggle({ Title = T("opt_noeyefest"), Value = Config.noEyefestation, Callback = function(v) setNoEyefestation(v) end })
-		secSurv:Toggle({ Title = T("opt_nosearch"), Value = Config.noSearchlights, Callback = function(v) setNoSearchlights(v) end })
-		secSurv:Toggle({ Title = T("opt_noimag"), Value = Config.noImaginary, Callback = function(v) Config.noImaginary = v if v then sweepAndMuteAllSounds() enforceHardBlacklistOnWorkspace() end end })
-		secSurv:Toggle({ Title = T("opt_infoxygen"), Value = Config.infOxygen, Callback = function(v) setInfOxygen(v) end })
+		bindToggle(secSurv, T("opt_godmode"), "godMode", setGodMode)
+		bindToggle(secSurv, T("opt_antivoid"), "antiVoid")
+		bindToggle(secSurv, T("opt_autoresist"), "autoResist")
+		bindToggle(secSurv, T("opt_immunity"), "enemyImmunity", setEnemyImmunity)
+		bindToggle(secSurv, T("opt_noturrets"), "noTurrets")
+		bindToggle(secSurv, T("opt_noeyefest"), "noEyefestation", setNoEyefestation)
+		bindToggle(secSurv, T("opt_nosearch"), "noSearchlights", setNoSearchlights)
+		bindToggle(secSurv, T("opt_noimag"), "noImaginary", function(v)
+			if v then sweepAndMuteAllSounds() enforceHardBlacklistOnWorkspace() end
+		end)
+		bindToggle(secSurv, T("opt_infoxygen"), "infOxygen", setInfOxygen)
 
 		local secEv = tabSafe:Section({ Title = T("sec_evasion"), Opened = true })
-		secEv:Toggle({ Title = T("opt_mon_alert"), Value = Config.monsterAlert, Callback = function(v) Config.monsterAlert = v end })
-		secEv:Toggle({ Title = T("opt_autohide"), Value = Config.autoHideLocker, Callback = function(v) Config.autoHideLocker = v end })
-		secEv:Slider({
-			Title = T("opt_a200_dist"),
-			Step = 5,
-			Value = { Min = 40, Max = 150, Default = Config.a200LockerDist },
-			Callback = function(v) Config.a200LockerDist = v end,
-		})
-		secEv:Toggle({
-			Title = T("opt_avoid_sky"),
-			Value = Config.avoidSkyZone,
-			Callback = function(v)
-				Config.avoidSkyZone = v
-				if not v and State.isAvoiding then returnFromSafeZone(State.avoidSavedCF) end
-			end,
-		})
-		secEv:Slider({
-			Title = T("opt_trigger_dist"),
-			Step = 10,
-			Value = { Min = 100, Max = 600, Default = Config.triggerDist },
-			Callback = function(v) Config.triggerDist = v end,
-		})
-		secEv:Slider({
-			Title = T("opt_safe_height"),
-			Step = 10,
-			Value = { Min = 80, Max = 300, Default = Config.safeHeight },
-			Callback = function(v) Config.safeHeight = v end,
-		})
+		bindToggle(secEv, T("opt_mon_alert"), "monsterAlert")
+		bindToggle(secEv, T("opt_autohide"), "autoHideLocker")
+		bindSlider(secEv, T("opt_a200_dist"), 5, 40, 150, "a200LockerDist")
+		bindToggle(secEv, T("opt_avoid_sky"), "avoidSkyZone", function(v)
+			if not v and State.isAvoiding then returnFromSafeZone(State.avoidSavedCF) end
+		end)
+		bindSlider(secEv, T("opt_trigger_dist"), 10, 100, 600, "triggerDist")
+		bindSlider(secEv, T("opt_safe_height"), 10, 80, 300, "safeHeight")
 		secEv:Button({
 			Title = T("opt_unstuck_btn"),
 			Icon = "corner-down-left",
@@ -4340,14 +4441,12 @@ rebuildWindUI = function(silent)
 	local tabAuto = Window:Tab({ Title = T("tab_auto"), Icon = "zap" })
 	do
 		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = true })
-		secItems:Toggle({ Title = T("opt_inst_med_syr"), Value = Config.instantMedSyringe, Callback = function(v) Config.instantMedSyringe = v end })
-		secItems:Toggle({ Title = T("opt_painless_syr"), Value = Config.painlessSyringe, Callback = function(v) Config.painlessSyringe = v end })
-		secItems:Dropdown({
+		bindToggle(secItems, T("opt_inst_med_syr"), "instantMedSyringe")
+		bindToggle(secItems, T("opt_painless_syr"), "painlessSyringe")
+		bindDropdown(secItems, {
 			Title = T("opt_give_item"),
 			Values = { "Medkit", "SPRINT", "NeoStyk", "CodeBreacher", "NormalKeyCard", "RidgeKeyCard", "InnerKeyCard", "Flashlight", "Lantern" },
-			Value = Config.selectedGiveItem,
-			Callback = function(val) Config.selectedGiveItem = tostring(val) end,
-		})
+		}, function() return Config.selectedGiveItem end, function(val) Config.selectedGiveItem = tostring(val) end)
 		secItems:Button({
 			Title = T("opt_give_btn"),
 			Icon = "package-plus",
@@ -4378,106 +4477,80 @@ rebuildWindUI = function(silent)
 		})
 
 		local secLoot = tabAuto:Section({ Title = T("sec_autoloot"), Opened = true })
-		secLoot:Toggle({ Title = T("opt_inst_prompts"), Value = Config.instantPrompts, Callback = function(v) setInstantPrompts(v) end })
-		secLoot:Toggle({ Title = T("opt_auto_loot"), Value = Config.autoLoot, Callback = function(v) Config.autoLoot = v end })
-		secLoot:Slider({
-			Title = T("opt_loot_range"),
-			Step = 1,
-			Value = { Min = 6, Max = 16, Default = Config.autoLootRange },
-			Callback = function(v) Config.autoLootRange = v end,
-		})
-		secLoot:Toggle({ Title = T("opt_loot_research"), Value = Config.lootResearch, Callback = function(v) Config.lootResearch = v end })
-		secLoot:Toggle({ Title = T("opt_loot_keys"), Value = Config.lootKeys, Callback = function(v) Config.lootKeys = v end })
-		secLoot:Toggle({ Title = T("opt_smart_flash"), Value = Config.smartFlashlightSwap, Callback = function(v) Config.smartFlashlightSwap = v end })
-		secLoot:Dropdown({
+		bindToggle(secLoot, T("opt_inst_prompts"), "instantPrompts", setInstantPrompts)
+		bindToggle(secLoot, T("opt_auto_loot"), "autoLoot")
+		bindSlider(secLoot, T("opt_loot_range"), 1, 6, 16, "autoLootRange")
+		bindToggle(secLoot, T("opt_loot_research"), "lootResearch")
+		bindToggle(secLoot, T("opt_loot_keys"), "lootKeys")
+		bindToggle(secLoot, T("opt_smart_flash"), "smartFlashlightSwap")
+		bindDropdown(secLoot, {
 			Title = T("opt_item_blacklist"),
 			Values = IgnorableItemsList,
-			Value = getBlacklistArray(),
 			Multi = true,
 			AllowNone = true,
-			Callback = function(sel)
-				Config.itemBlacklist = {}
-				if type(sel) == "table" then
-					for k, v in pairs(sel) do
-						if v == true then Config.itemBlacklist[k] = true
-						elseif type(v) == "string" then Config.itemBlacklist[v] = true end
-					end
+		}, getBlacklistArray, function(sel)
+			Config.itemBlacklist = {}
+			if type(sel) == "table" then
+				for k, v in pairs(sel) do
+					if v == true then Config.itemBlacklist[k] = true
+					elseif type(v) == "string" then Config.itemBlacklist[v] = true end
 				end
-				enforceHardBlacklistOnWorkspace()
-				scanAndRefreshEsp()
-			end,
-		})
+			end
+			enforceHardBlacklistOnWorkspace()
+			scanAndRefreshEsp()
+		end)
 
 		local secDQ = tabAuto:Section({ Title = T("sec_doors_qte"), Opened = false })
-		secDQ:Toggle({ Title = T("opt_auto_doors"), Value = Config.autoDoors, Callback = function(v) Config.autoDoors = v end })
-		secDQ:Toggle({ Title = T("opt_auto_switches"), Value = Config.autoSwitches, Callback = function(v) Config.autoSwitches = v end })
-		secDQ:Toggle({ Title = T("opt_auto_qte"), Value = Config.autoQTE, Callback = function(v) Config.autoQTE = v end })
+		bindToggle(secDQ, T("opt_auto_doors"), "autoDoors")
+		bindToggle(secDQ, T("opt_auto_switches"), "autoSwitches")
+		bindToggle(secDQ, T("opt_auto_qte"), "autoQTE")
 
 		local secRush = tabAuto:Section({ Title = T("sec_speedrun"), Opened = false })
-		secRush:Toggle({
-			Title = T("opt_auto_rush"),
-			Value = Config.autoRoomRush,
-			Callback = function(v)
-				Config.autoRoomRush = v
-				if not v and State.isAvoiding and not Config.avoidSkyZone then returnFromSafeZone(State.avoidSavedCF) end
-			end,
-		})
-		secRush:Slider({
-			Title = T("opt_rush_delay"),
-			Step = 0.05,
-			Value = { Min = 0.4, Max = 2.5, Default = Config.rushDelaySec },
-			Callback = function(v) Config.rushDelaySec = v end,
-		})
-		secRush:Toggle({ Title = T("opt_rush_collect"), Value = Config.rushCollect, Callback = function(v) Config.rushCollect = v end })
-		secRush:Toggle({ Title = T("opt_rush_safe"), Value = Config.rushSafeZone, Callback = function(v) Config.rushSafeZone = v end })
+		bindToggle(secRush, T("opt_auto_rush"), "autoRoomRush", function(v)
+			if not v and State.isAvoiding and not Config.avoidSkyZone then returnFromSafeZone(State.avoidSavedCF) end
+		end)
+		bindSlider(secRush, T("opt_rush_delay"), 0.05, 0.4, 2.5, "rushDelaySec")
+		bindToggle(secRush, T("opt_rush_collect"), "rushCollect")
+		bindToggle(secRush, T("opt_rush_safe"), "rushSafeZone")
 	end
 
 	-- 4. MOVEMENT & WORLD
 	local tabMove = Window:Tab({ Title = T("tab_move"), Icon = "gauge" })
 	do
 		local secM = tabMove:Section({ Title = T("sec_movement"), Opened = true })
-		secM:Toggle({ Title = T("opt_fly"), Value = Config.flyEnabled, Callback = function(v) setFlyEnabled(v) end })
-		secM:Keybind({
+		bindToggle(secM, T("opt_fly"), "flyEnabled", setFlyEnabled)
+		local kbFly = secM:Keybind({
 			Title = T("opt_fly_key"),
 			Value = Config.flyKey and Config.flyKey.Name or "X",
-			Callback = function(v) Config.flyKey = parseKeybindArg(v) end,
+			Callback = function(v)
+				if isSyncingUI then return end
+				Config.flyKey = parseKeybindArg(v)
+			end,
 		})
-		secM:Slider({
-			Title = T("opt_fly_speed"),
-			Step = 5,
-			Value = { Min = 20, Max = 160, Default = Config.flySpeed },
-			Callback = function(v) Config.flySpeed = v end,
-		})
-		secM:Toggle({ Title = T("opt_walkspeed"), Value = Config.walkSpeedBoost, Callback = function(v) Config.walkSpeedBoost = v end })
-		secM:Slider({
-			Title = T("opt_walk_val"),
-			Step = 1,
-			Value = { Min = 16, Max = 50, Default = Config.walkSpeedVal },
-			Callback = function(v) Config.walkSpeedVal = v end,
-		})
-		secM:Toggle({ Title = T("opt_crouchspeed"), Value = Config.crouchSpeedBoost, Callback = function(v) Config.crouchSpeedBoost = v if not v then local mc = resolveMainClient() if mc and mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end end end })
-		secM:Slider({
-			Title = T("opt_crouch_val"),
-			Step = 1,
-			Value = { Min = 10, Max = 40, Default = Config.crouchSpeedVal },
-			Callback = function(v) Config.crouchSpeedVal = v end,
-		})
-		secM:Toggle({ Title = T("opt_swimspeed"), Value = Config.swimSpeedBoost, Callback = function(v) Config.swimSpeedBoost = v end })
-		secM:Slider({
-			Title = T("opt_swim_val"),
-			Step = 2,
-			Value = { Min = 18, Max = 110, Default = Config.swimSpeedVal },
-			Callback = function(v) Config.swimSpeedVal = v end,
-		})
-		secM:Toggle({ Title = T("opt_noclip"), Value = Config.noClip, Callback = function(v) Config.noClip = v end })
+		regSync(function()
+			if kbFly and type(kbFly.Set) == "function" and Config.flyKey then kbFly:Set(Config.flyKey.Name) end
+		end)
+		bindSlider(secM, T("opt_fly_speed"), 5, 20, 160, "flySpeed")
+		bindToggle(secM, T("opt_walkspeed"), "walkSpeedBoost")
+		bindSlider(secM, T("opt_walk_val"), 1, 16, 50, "walkSpeedVal")
+		bindToggle(secM, T("opt_crouchspeed"), "crouchSpeedBoost", function(v)
+			if not v then
+				local mc = resolveMainClient()
+				if mc and mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end
+			end
+		end)
+		bindSlider(secM, T("opt_crouch_val"), 1, 10, 40, "crouchSpeedVal")
+		bindToggle(secM, T("opt_swimspeed"), "swimSpeedBoost")
+		bindSlider(secM, T("opt_swim_val"), 2, 18, 110, "swimSpeedVal")
+		bindToggle(secM, T("opt_noclip"), "noClip")
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
-		secW:Toggle({ Title = T("opt_fullbright"), Value = Config.fullbright, Callback = function(v) setFullbright(v) end })
-		secW:Toggle({ Title = T("opt_mute_music"), Value = Config.muteMusic, Callback = function(v) Config.muteMusic = v sweepAndMuteAllSounds() end })
-		secW:Toggle({ Title = T("opt_mute_loot_sfx"), Value = Config.muteLootSfx, Callback = function(v) Config.muteLootSfx = v sweepAndMuteAllSounds() end })
-		secW:Toggle({ Title = T("opt_mute_imag_sfx"), Value = Config.muteImagSfx, Callback = function(v) Config.muteImagSfx = v sweepAndMuteAllSounds() end })
-		secW:Toggle({ Title = T("opt_mute_all_nomon"), Value = Config.muteAllNoMonsters, Callback = function(v) Config.muteAllNoMonsters = v sweepAndMuteAllSounds() end })
-		secW:Toggle({ Title = T("opt_radar_hud"), Value = Config.radarHud, Callback = function(v) Config.radarHud = v radarFrame.Visible = v end })
+		bindToggle(secW, T("opt_fullbright"), "fullbright", setFullbright)
+		bindToggle(secW, T("opt_mute_music"), "muteMusic", function() sweepAndMuteAllSounds() end)
+		bindToggle(secW, T("opt_mute_loot_sfx"), "muteLootSfx", function() sweepAndMuteAllSounds() end)
+		bindToggle(secW, T("opt_mute_imag_sfx"), "muteImagSfx", function() sweepAndMuteAllSounds() end)
+		bindToggle(secW, T("opt_mute_all_nomon"), "muteAllNoMonsters", function() sweepAndMuteAllSounds() end)
+		bindToggle(secW, T("opt_radar_hud"), "radarHud", function(v) radarFrame.Visible = v end)
 	end
 
 	-- 5. GUIDE
@@ -4772,15 +4845,18 @@ _G.__CsPressureCleanup = function()
 end
 
 do
-	rebuildWindUI(false)
 	local autoName = CfgSys.getAuto()
+	if autoName and autoName ~= "" then
+		CfgSys.load(autoName, true, nil, true)
+	end
+	rebuildWindUI(false)
 	if autoName and autoName ~= "" then
 		task.defer(function()
 			if not State.unloaded then
-				CfgSys.load(autoName, true, function() rebuildWindUI(true) end)
+				CfgSys.applyAll()
 			end
 		end)
 	end
 end
 
-print("[Hadal Pressure v3.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
