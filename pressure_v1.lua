@@ -269,7 +269,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.6 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.7 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -425,7 +425,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.6 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.7 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -581,7 +581,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.6 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.7 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -603,21 +603,81 @@ local LangData = {
 
 local GuideTopics = {
 	{
-		id = "g_esp_loot",
-		title = { ru = "Визуал (ESP) и Жёсткий Анти-подбор", en = "Visuals (ESP) & Hard Anti-Pickup", uk = "Візуал (ESP) і Жорсткий Анти-підбір" },
+		id = "g_quickstart",
+		title = {
+			ru = "1. Быстрый старт и рекомендуемые пресеты",
+			en = "1. Quick Start & Recommended Presets",
+			uk = "1. Швидкий старт і рекомендовані пресети",
+		},
 		body = {
-			ru = "• Вкладка «Визуал (ESP)» настраивается отдельно для каждой из 10 категорий (Вкл/Выкл, Точка, Название, Метраж, Контур, Цвет) без лимита в 31 Highlight.\n• Прогресс-двери (оранжевые ProgressDoor и обычные DoorBase / BigDoor) и зелёный маяк выхода Босса в Searchlights определяются автоматически.\n• Мульти-список «Анти-подбор и скрытие ESP»: выбранные там предметы или группа «All Lights (Все фонари/лампы)» скрываются из ESP, игнорируются авто-сбором и физически отключают кнопку E (ProximityPrompt), чтобы ты не смог подобрать лампу даже случайным нажатием.",
-			en = "• Visuals (ESP) configures each of the 10 categories individually (Enable, Dot, Name, Distance, Glow, Color) with no 31-Highlight limit.\n• Progression Doors (orange ProgressDoor & BigDoor/DoorBase) and the green Searchlights exit beacon are tracked automatically.\n• 'Hard Ignore': checked items or 'All Lights' are hidden from ESP, skipped by Auto-Loot, and have their ProximityPrompt disabled so even pressing E manually cannot pick them up.",
-			uk = "• Вкладка «Візуал (ESP)» налаштовується окремо для кожної з 10 категорій без ліміту в 31 Highlight.\n• Прогрес-двері (помаранчеві ProgressDoor та BigDoor/DoorBase) і зелений маяк виходу Боса у Searchlights визначаються автоматично.\n• «Анти-підбір і приховування ESP»: обрані предмети або «All Lights» приховуються з ESP, ігноруються авто-збором і вимикають кнопку E, щоб ти не підібрав лампу навіть випадково.",
+			ru = "• Меню открывается и закрывается клавишей RightShift (можно сменить в Настройках) или кнопкой «Hadal Pressure» сверху.\n• Пока меню открыто, курсор автоматически разблокирован; как только меню закрывается — камера снова управляется мышью.\n• Пресет «Чистая основа / своя музыка»: включи «Включить ESP» (оставь только Ключи, Двери, Монстры и Кролики) + «Удалять Imaginary Friends» + «Убрать музыку и эмбиент игры» (или «Убрать ВСЕ звуки игры — оставить только монстров»). Никакого вмешательства в физику или сетевые вызовы.\n• Пресет «Комфортный забег»: ESP + Авто-отпор + Заморозка Статуй/Сквидлов/Двеллеров + Анти-Eyefestation + Анти-Searchlights + Авто-сбор (Research + Ключи) + Мгновенные двери и рубильники + Ускорение ходьбы/присяда.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога + Анти-смерть + Небесная сейв-зона + Авто-шкаф (для A-200) + Авто-QTE + Автопрохождение комнат.",
+			en = "• Open/close the menu with RightShift (rebindable in Settings) or the top 'Hadal Pressure' button.\n• While the menu is open, your cursor is unlocked automatically; closing it immediately restores camera look.\n• 'Legit / Own Music' preset: Enable ESP (Keys, Doors, Monsters, Bunnies only) + Remove Imaginary Friends + Mute Game Music & Ambience (or Mute ALL Game Audio — Keep Only Monsters). Zero physics or network tampering.\n• 'Smooth Run' preset: ESP + Auto Resist + Freeze Statues/Squiddles/Dwellers + No Eyefestation + No Searchlights + Auto-Loot (Research + Keys) + Instant Doors & Switches + Walk/Crouch Speed.\n• '4★ / 350%+ Farm' preset: God Mode + Anti-Void + Sky Safe Zone + Auto Locker (for A-200) + Auto-QTE + Auto Advance Rooms.",
+			uk = "• Меню відкривається і закривається клавішею RightShift (змінюється в Налаштуваннях) або кнопкою «Hadal Pressure» зверху.\n• Поки меню відкрите, курсор автоматично розблокований; після закриття камера знову керується мишею.\n• Пресет «Чиста основа / своя музика»: увімкни ESP (лише Ключі, Двері, Монстри й Кролики) + Видаляти Imaginary Friends + Прибрати музику та ембієнт (або Прибрати ВСІ звуки гри — залишити лише монстрів).\n• Пресет «Комфортний забіг»: ESP + Авто-відсіч + Заморозка Статуй/Сквідлів/Двеллерів + Анти-Eyefestation + Анти-Searchlights + Авто-збір + Миттєві двері й рубильники + Прискорення.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога + Анти-смерть + Небесна сейв-зона + Авто-шафа (для A-200) + Авто-QTE + Автопроходження кімнат.",
 		},
 	},
 	{
-		id = "g_scanner",
-		title = { ru = "Бесконечный LIVE-сканер действий", en = "Infinite LIVE Action Scanner", uk = "Нескінченний LIVE-сканер дій" },
+		id = "g_esp",
+		title = {
+			ru = "2. Визуал (ESP) — 10 категорий и тонкая настройка",
+			en = "2. Visuals (ESP) — 10 Categories & Customization",
+			uk = "2. Візуал (ESP) — 10 категорій і тонке налаштування",
+		},
 		body = {
-			ru = "• Открытие сканера и режим START LIVE не блокируют поворот камеры — ты свободно бегаешь и крутишь обзор.\n• Сканер пишет бесконечный лог с авто-вырезкой повторов ([xN]) и авто-сохранением в workspace/pressure_diag.txt каждые 15 секунд.\n• Чтобы нажать COPY LOG во время забега, нажми RightShift (курсор разблокируется) и кликни COPY LOG.",
-			en = "• Opening the scanner or pressing START LIVE leaves your camera completely free.\n• Records infinitely with automatic deduplication ([xN]) and auto-flushes to workspace/pressure_diag.txt every 15 seconds.\n• Press RightShift to unlock the cursor and click COPY LOG.",
-			uk = "• Відкриття сканера та режим START LIVE не блокують камеру — ти вільно бігаєш і крутиш огляд.\n• Пише нескінченний лог з авто-вирізкою повторів ([xN]) та авто-збереженням у workspace/pressure_diag.txt кожні 15 секунд.\n• Натисни RightShift, щоб розблокувати курсор і натиснути COPY LOG.",
+			ru = "• Каждая из 10 категорий настраивается независимо: Вкл/Выкл, Точка (Dot), Название (Name), Метраж (Dist), Контур (Highlight) и Цвет из 8 оттенков.\n• Можно оставить чистую точку (Dot) без текста и контура — например, для Дверей или Research, чтобы не захламлять экран.\n• Категории:\n  — Монстры и Угрозы: все рашеры (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger), Wall Dweller, Eyefestation, Searchlights, Squiddle, Статуи, активные Турели.\n  — Deep Sea Bunnies (Кролики): находит все модели SeaBunny в комнатах кроликов.\n  — Реальный выход Босса: ищет зелёный маяк (ExitDoor / FinalAreaDoors) на финальном Searchlights.\n  — Генераторы: подсвечивает только непочиненные генераторы (после починки метка пропадает сама).\n  — Ключ-карты, Коды и Breacher: NormalKeyCard, RidgeKeyCard, InnerKeyCard, CodeBreacher и записки с паролем (показывает сам код прямо на метке!).\n  — Прогресс-двери: оранжевые (Orange Door), обычные (Door), красные (Red Door) и фиолетовые боковые (Inner Door). Открытые двери автоматически скрываются.\n  — Фейк-двери и Ловушки: Trickster (Good People), Void Locker, растяжки (Tripwire) и мины.\n  — Шкафы/Кровати, Research ($) и Предметы.\n• Ползунок «Макс. дальность»: значение 1000 включает неограниченную дальность (∞). «Тускнеть вдали» плавно уменьшает и приглушает далёкие метки.",
+			en = "• Each of the 10 categories has independent toggles: Enable, Dot, Name, Distance, Glow (Highlight), and Color (8 choices).\n• You can use Dot-only mode with Name/Dist/Glow off for clean clutter-free tracking on Doors or Research.\n• Categories:\n  — Monsters & Threats: all rushers (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger), Wall Dweller, Eyefestation, Searchlights, Squiddle, Statues, active Turrets.\n  — Deep Sea Bunnies: tracks every SeaBunny model inside bunny rooms.\n  — Boss Real Exit: highlights the green exit beacon (ExitDoor / FinalAreaDoors) in Searchlights.\n  — Generators: tracks only unrepaired generators (auto-hides once fixed).\n  — Keycards, Codes & Breachers: Normal/Ridge/Inner KeyCards, CodeBreachers, and PasswordPapers (displays the actual keypad code!).\n  — Progression Doors: Orange, Normal, Red, and purple Inner Doors. Already-opened doors auto-hide.\n  — Fake Doors & Traps: Trickster (Good People), Void Lockers, Tripwires, and Mines.\n  — Lockers/Beds, Research ($), and Items.\n• Max Distance at 1000 = unlimited (∞). 'Fade When Far' scales and dims distant markers.",
+			uk = "• Кожна з 10 категорій має окремі перемикачі: Увімк/Вимк, Крапка (Dot), Назва, Метраж, Контур (Highlight) і Колір.\n• Можна залишити лише Крапку (Dot) без тексту і контуру для чистого екрана.\n• Категорії:\n  — Монстри та Загрози: усі рашери (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger), Wall Dweller, Eyefestation, Searchlights, Squiddle, Статуї, активні Турелі.\n  — Deep Sea Bunnies: знаходить усі моделі SeaBunny.\n  — Реальний вихід Боса: зелений маяк у Searchlights.\n  — Генератори: лише неполагоджені.\n  — Ключ-карти, Коди та Breacher: усі карти, CodeBreacher і папірці з паролем (код показується прямо на мітці!).\n  — Прогрес-двері: помаранчеві, звичайні, червоні та фіолетові Inner Door (відкриті зникають самі).\n  — Фейк-двері та Пастки: Trickster, Void Locker, розтяжки й міни.\n  — Шафи/Ліжка, Research ($) і Предмети.\n• Макс. дальність 1000 = без обмежень (∞).",
+		},
+	},
+	{
+		id = "g_safety",
+		title = {
+			ru = "3. Защита, Бог, Анти-смерть и Уклонение",
+			en = "3. Safety, God Mode, Anti-Void & Monster Evasion",
+			uk = "3. Захист, Бог, Анти-смерть і Ухилення",
+		},
+		body = {
+			ru = "• Скрипт работает на 100% без метатабличных хуков (__namecall), поэтому не вызывает C stack overflow, не ломает камеру/тело от первого лица и не роняет модули игры.\n• Режим Бога (God Mode): включает нативный флаг неуязвимости MainClient.LocalDamage.DamageImunity и тег GodMode.\n• Анти-смерть при падении: спасает при реальном падении в пустоту под карту, но автоматически отключается в Abomination, Searchlights, Trench, Firewall и во время плавания, чтобы никогда не ломать боссов и спуски.\n• Авто-отпор: сам побеждает Redeemer/Hanger призрака, Dozer, сбрасывает паразитов, чистит попапы p.AI.nter, вырывается из BottomFeeder и Void Locker.\n• Заморозка врагов: удерживает Статуи/Candlebearers на месте, сбрасывает агрессию Сквидлов, отпугивает Wall Dweller и обезвреживает фейк-двери Trickster.\n• Анти-Eyefestation / Анти-Searchlights / Анти-Турели / Бесконечный кислород: блокируют притягивание камеры, лучи прожекторов, наведение турелей и трату воздуха.\n• Удалять Imaginary Friends: глушит их реплики (FriendPart + TalkDisabled/ConvoDisabled), скрывает их модели и блокирует пульт ToyRemote.\n• Уклонение: «Небесная сейв-зона» поднимает вверх на платформу от обычных рашеров и гарантированно возвращает обратно на пол комнаты; «Авто-шкаф» автоматически прячет в ближайший шкаф от A-200/A-80 (или от всех рашеров, если сейв-зона выключена). Кнопка «Unstuck» в любой момент вернёт на пол текущей комнаты.",
+			en = "• Runs 100% without metatable hooks (__namecall) — zero C stack overflows, zero first-person body glitches, and zero broken game modules.\n• God Mode: enables native MainClient.LocalDamage.DamageImunity and the GodMode tag.\n• Anti-Void: rescues you from real void falls while automatically pausing during Abomination, Searchlights, Trench, Firewall, and Swimming so bosses never break.\n• Auto Resist: auto-beats Redeemer/Hanger ghost, Dozer, shakes off parasites, clears p.AI.nter popups, and escapes BottomFeeder & Void Lockers.\n• Freeze Enemies: keeps Statues/Candlebearers frozen, resets Squiddle aggression, scares Wall Dwellers, and disarms Trickster fake doors.\n• No Eyefestation / No Searchlights / No Turrets / Infinite Oxygen: stops gaze pull, spotlight detection, turret targeting, and oxygen drain.\n• Remove Imaginary Friends: disables Friend chatter (TalkDisabled/ConvoDisabled + FriendPart mute), hides friend models, and blocks ToyRemote.\n• Evasion: 'Sky Safe Zone' lifts you above normal rushers and returns you cleanly; 'Auto Locker' hides in the nearest safe locker for A-200/A-80 (or all rushers if Sky Zone is off). 'Unstuck' returns you to the current room floor anytime.",
+			uk = "• Працює на 100% без метатабличних хуків (__namecall) — жодних C stack overflow, багів камери від першої особи чи крашів гри.\n• Режим Бога: вмикає нативний DamageImunity і тег GodMode.\n• Анти-смерть: рятує при реальному падінні у безодню, але автоматично стає на паузу в Abomination, Searchlights, Trench, Firewall та під час плавання.\n• Авто-відсіч: автоматично долає примару Hanger, Dozer, паразитів, попапи p.AI.nter, BottomFeeder і Void Locker.\n• Заморозка ворогів: тримає Статуї, скидає Сквідлів, відлякує Wall Dweller і знешкоджує фейк-двері.\n• Видаляти Imaginary Friends: вимикає їхні репліки, ховає моделі й блокує ToyRemote.\n• Ухилення: Небесна сейв-зона рятує від звичайних рашерів, Авто-шафа — від A-200/A-80. Кнопка Unstuck повертає на підлогу кімнати.",
+		},
+	},
+	{
+		id = "g_auto",
+		title = {
+			ru = "4. Авто-сбор, Жёсткий Анти-подбор, Двери и 4★ Раш",
+			en = "4. Auto-Loot, Hard Ignore, Doors & 4★ Runner",
+			uk = "4. Авто-збір, Анти-підбір, Двері та 4★ Раш",
+		},
+		body = {
+			ru = "• Мгновенные Медкиты и Шприцы: ускоряет анимацию использования; «Безболезненный Шприц» включает временную защиту на время укола, убирая урон 1–6 HP.\n• Мгновенное нажатие (Hold = 0): убирает удержание E на всех дверях, замках, ящиках и предметах (включая свежезаспавненные замки).\n• Авто-сбор лута:\n  — Research ($5–$500, колбы $50, Blueprint $75): собирается весь, никогда не блокируется списком анти-подбора.\n  — Ключи и пароли: подбирает NormalKeyCard / RidgeKeyCard / InnerKeyCard (макс. 1 каждого вида, без спама), записки с паролями и CodeBreacher (до 3 штук на руках!).\n  — Батарейки и NeoStyk: автоматически останавливаются ровно на 5/5.\n  — Умная замена фонарика: подбирает новый фонарь только если его заряд выше твоего текущего.\n• Жёсткий Анти-подбор и скрытие ESP: выбранные предметы или «All Lights (Все фонари/лампы)» скрываются из ESP, игнорируются авто-сбором и физически отключают кнопку E, чтобы не подобрать их случайно. Карты и колба $50 никогда не попадают под «All Lights».\n• Двери, рубильники и QTE: мгновенно открывает обычные/двойные/круглые двери, свайпает карту (только если она реально есть, без тряски экрана), вводит коды, включает рубильники турелей, вентиляции и краны (проверка каждые 0.08с), решает мини-игры (генераторы, Pandemonium, радио, кольца, тетрадь Baldi).\n• 4★ Автопрохождение: сам проходит комнаты, собирает ключи/код для запертых дверей и пережидает монстров.",
+			en = "• Instant Medkits & Syringes: speeds up use animations; 'Painless Syringe' grants brief immunity during injection so you take 0 self-damage.\n• Instant Prompts (Hold = 0): removes hold time on all doors, locks, drawers, and pickups (including newly shown prompts).\n• Auto-Loot:\n  — Research ($5–$500, $50 DNA vials, $75 Blueprints): always collected, never blocked by item blacklist.\n  — Keys & Passwords: grabs Normal/Ridge/Inner KeyCards (max 1 per type, no spam), PasswordPapers, and CodeBreachers (stacks up to 3!).\n  — Batteries & NeoStyk: automatically stops at 5/5.\n  — Smart Flashlight Upgrade: only swaps if the ground light has higher charge.\n• Hard Ignore: selected items or 'All Lights' are hidden from ESP, skipped by Auto-Loot, and have their E prompt disabled so you cannot pick them up accidentally. KeyCards and $50 vials are never affected by 'All Lights'.\n• Doors, Switches & QTEs: opens doors/airlocks, swipes cards only when owned (no screen shake), enters keypad codes, flips turret switches/vents/valves (0.08s fast tick), and solves all QTEs.\n• 4★ Auto Runner: advances rooms automatically, fetches keys/codes for locked doors, and waits out monsters.",
+			uk = "• Миттєві Медкіти та Шприци: прискорює анімацію; Безболісний Шприц прибирає самошкоду 1–6 HP.\n• Миттєве натискання (Hold = 0): прибирає утримання E на всіх дверях, замках і луті.\n• Авто-збір:\n  — Весь Research ($5–$500, колби $50, Blueprint $75).\n  — Ключі (макс. 1 кожного типу), паролі та CodeBreacher (до 3 шт.).\n  — Батарейки та NeoStyk зупиняються рівно на 5/5.\n  — Розумна заміна ліхтарика — лише якщо заряд вищий.\n• Анти-підбір: обрані предмети або «All Lights» ховаються з ESP і вимикають кнопку E (карти й колба $50 не блокуються).\n• Двері, рубильники й QTE: відкриває двері/замки, перемикає турелі й вентиляцію за 0.08с, вирішує QTE.\n• 4★ Автопроходження: проходить кімнати та перечікує монстрів.",
+		},
+	},
+	{
+		id = "g_move_audio",
+		title = {
+			ru = "5. Движение, Звуки (игра со своей музыкой) и Радар",
+			en = "5. Movement, Audio Muting (Own Music) & Radar",
+			uk = "5. Рух, Звуки (гра зі своєю музикою) та Радар",
+		},
+		body = {
+			ru = "• Полёт (Fly): WASD + Space (вверх) / Ctrl или C (вниз). По умолчанию включается и выключается клавишей X (удобно, если застрял в стене).\n• Ускорение ходьбы / присяда / плавания: работает через нативные параметры CameraModule и Swimming без рывков.\n• Ноуклип (NoClip): позволяет проходить сквозь стены и двери; автоматически ставится на паузу во время Abomination / погони / плавания, чтобы ты не проваливался под пол.\n• Полная яркость + Без тумана: убирает темноту и атмосферный туман.\n• Управление звуком (без просадок FPS — работает через лёгкий асинхронный скан без утечек памяти):\n  — Убрать музыку и эмбиент игры: глушит фоновую музыку, эмбиент комнат, гул ламп, воду, грибы, лифт и фоновый трек админ-панели.\n  — Глушить звуки подбора поинтов: убирает звуки подбора Research, карт и лута.\n  — Глушить звуки Imaginary Friends: убирает голос друзей.\n  — Убрать ВСЕ звуки игры (оставить только монстров): оставляет слышимыми только рашеров (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, A-200, Harbinger) и Wall Dweller, а всё остальное делает тихим — идеально для игры под свою музыку.\n• HUD Радар: компактное перетаскиваемое окно (позиция сохраняется сама), показывает номер комнаты, дистанцию и направление монстра (▲ приближается / ▼ удаляется) и расстояние до ближайшего шкафа.",
+			en = "• Fly: WASD + Space (up) / Ctrl or C (down). Quick-toggle key defaults to X.\n• Walk / Crouch / Swim Speed: uses native CameraModule & Swimming speeds smoothly.\n• NoClip: walk through walls/doors; automatically pauses during Abomination / chase / swimming so you never clip under the map.\n• Fullbright + No Fog: removes darkness and fog.\n• Audio Muting (zero FPS drop — lightweight async sweep with no signal leaks):\n  — Mute Game Music & Ambience: silences music, room ambience, neon buzz, water leaks, fungi, elevator, and background tracks.\n  — Mute Research & Loot Pickup Sounds: mutes currency/keycard/item pickup audio.\n  — Mute Imaginary Friends Sounds: silences Friend voice lines.\n  — Mute ALL Game Audio (Keep Only Monsters): keeps only rushers & Wall Dweller audible — ideal for playing with your own music.\n• HUD Radar: draggable overlay (auto-saves position) showing Room #, Threat distance/direction (▲ closer / ▼ leaving), and nearest Locker distance.",
+			uk = "• Політ (Fly): WASD + Space (вгору) / Ctrl або C (вниз), швидка клавіша X.\n• Прискорення ходьби / присяду / плавання працює через нативні параметри CameraModule та Swimming.\n• Ноукліп: автоматично стає на паузу під час Abomination / погоні / плавання.\n• Керування звуком (без просідань FPS і витоків пам'яті):\n  — Прибрати музику та ембієнт: глушить музику, ембієнт, лампи, воду, гриби й ліфт.\n  — Глушити звуки підбору та Imaginary Friends.\n  — Прибрати ВСІ звуки гри (залишити лише монстрів): ідеально для гри під свою музику.\n• HUD Радар: перетягується мишею (позиція зберігається), показує кімнату, загрозу (▲/▼) і найближчу шафу.",
+		},
+	},
+	{
+		id = "g_configs_scanner",
+		title = {
+			ru = "6. Сетапы (Конфиги), LIVE-сканер и Выгрузка",
+			en = "6. Configs (Setups), LIVE Scanner & Unload",
+			uk = "6. Сетапи (Конфіги), LIVE-сканер і Вивантаження",
+		},
+		body = {
+			ru = "• Сетапы (Конфиги): введи имя и нажми «Сохранить» — сохраняются все тумблеры, цвета ESP, чёрный список, язык и позиции окон.\n• «Загрузить» применяет выбранный сетап на месте без закрытия меню (защита от случайного сброса тумблеров синхронизирует все кнопки автоматически).\n• «Автозагрузка (★)» помечает сетап звёздочкой — при следующем запуске скрипта он загрузится сам до открытия окна.\n• Встроенный LIVE-сканер: не блокирует камеру! «SCAN NOW» делает мгновенный снимок (инвентарь, играющие звуки, ошибки консоли), «START LIVE» пишет события в реальном времени с вырезкой дублей ([xN]) и авто-сохранением в workspace/pressure_diag.txt. Чтобы скопировать лог в забеге, нажми RightShift → «COPY LOG».\n• «Открыть консоль Roblox» открывает DevConsole даже если F9 не работает. «Выгрузить скрипт» полностью очищает все окна, ESP, звуки и соединения.",
+			en = "• Configs (Setups): type a name and click Save — stores all toggles, ESP colors, blacklist, language, and HUD positions.\n• Load applies the setup in-place without closing the menu and syncs every UI control cleanly.\n• Auto-Load (★) marks a setup to load automatically before the window builds on next launch.\n• Built-in LIVE Scanner: keeps your camera completely free! 'SCAN NOW' takes an instant snapshot (inventory, playing sounds, console errors); 'START LIVE' records deduplicated events ([xN]) and auto-saves to workspace/pressure_diag.txt. Press RightShift → 'COPY LOG' anytime.\n• 'Open Roblox DevConsole' opens the console without F9. 'Unload Script' cleanly restores audio, lighting, ESP, and disconnects everything.",
+			uk = "• Сетапи (Конфіги): введи назву і натисни «Зберегти» — зберігає всі перемикачі, кольори ESP, чорний список, мову й позиції вікон.\n• «Завантажити» застосовує сетап без закриття меню.\n• «Автозавантаження (★)» автоматично підвантажує сетап при старті.\n• LIVE-сканер не блокує камеру: «SCAN NOW» робить знімок, «START LIVE» записує події без дублів ([xN]) у workspace/pressure_diag.txt.\n• «Вивантажити скрипт» повністю прибирає всі елементи, ESP і відновлює звуки.",
 		},
 	},
 }
@@ -717,6 +777,8 @@ local State = {
 	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
 	switchCooldown = setmetatable({}, { __mode = "k" }),
+	pickupCooldown = setmetatable({}, { __mode = "k" }),
+	syncGuardUntil = 0,
 	lastToyRemoteAt = 0,
 	knownMonsters = {},
 	activeRushers = {},
@@ -981,7 +1043,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v3.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -1010,7 +1072,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.6] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v3.7] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1082,7 +1144,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.6 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.7 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1254,9 +1316,14 @@ do
 	end
 end
 
+local function isUiSyncGuarded()
+	return isSyncingUI or (os.clock() < State.syncGuardUntil)
+end
+
 local function syncWindUIFromConfig()
 	if isSyncingUI or State.unloaded then return end
 	isSyncingUI = true
+	State.syncGuardUntil = os.clock() + 0.45
 	for _, fn in ipairs(uiSyncers) do
 		pcall(fn)
 	end
@@ -2293,6 +2360,7 @@ local function scanAndRefreshEsp()
 				if e.hl then e.hl.Enabled = false end
 			else
 				e.bb.Enabled = true
+				e.dot.Visible = Config[meta.dot] == true
 				if e.hl then e.hl.Enabled = true end
 
 				if Config.espFade then
@@ -2411,114 +2479,13 @@ local function isExtraNoiseSoundName(name)
 		or low:find("voidbreathing", 1, true) ~= nil
 end
 
--- === ZERO-REENTRANCY __NAMECALL GUARD (ZERO ':' CALLS + checkcaller() -> NO C STACK OVERFLOW!) ===
-local evLocalDamage = Events and FindFirstChild(Events, "LocalDamage")
-local evChangeHealth = Events and FindFirstChild(Events, "ChangeHealth")
-local evRag = Events and FindFirstChild(Events, "Rag")
-local evActivate = Events and FindFirstChild(Events, "Activate")
-local evPlaySound = Events and FindFirstChild(Events, "PlaySound")
-local isCheckCaller = typeof(checkcaller) == "function" and checkcaller or nil
+-- === ZERO METATABLE HOOKS (100% PURE LUAU -> NO C STACK OVERFLOW, NO CAMERA/BODY GLITCH, NO FREEZES!) ===
+_G.__CsPressureNcHandler = nil
 
-_G.__CsPressureNcHandler = function(self, method, ...)
-	if State.unloaded or not Events then
-		return false
-	end
-	if isCheckCaller and isCheckCaller() then
-		return false
-	end
-	if method == "FireServer" then
-		local inSyringeWindow = Config.painlessSyringe and (os.clock() < State.painlessUntil)
-		if (Config.godMode or inSyringeWindow) and self == evLocalDamage then
-			return true, nil
-		end
-		if (Config.godMode or inSyringeWindow) and self == evChangeHealth then
-			local delta = ...
-			if type(delta) == "number" and delta < 0 then
-				return true, nil
-			end
-		end
-		if Config.godMode and self == evRag then
-			local a1 = (...)
-			if a1 == true then
-				return true, nil
-			end
-		end
-		if Config.noImaginary and self == evActivate then
-			local a1 = (...)
-			local s1 = tostring(a1 or "")
-			if s1 == "ToyRemote" or s1 == "BlueToyRemote" or string.find(s1, "ToyRemote", 1, true) then
-				return true, nil
-			end
-		end
-		if (Config.muteLootSfx or Config.muteAllNoMonsters) and self == evPlaySound then
-			local a1 = (...)
-			local s1 = string.lower(tostring(a1 or ""))
-			if not isMonsterAlertSoundName(s1) then
-				if Config.muteAllNoMonsters
-					or string.find(s1, "keycard", 1, true) or string.find(s1, "codebreacher", 1, true)
-					or string.find(s1, "sprint", 1, true) or string.find(s1, "neostyk", 1, true)
-					or string.find(s1, "medkit", 1, true) or string.find(s1, "battery", 1, true)
-					or string.find(s1, "pickup", 1, true) or string.find(s1, "currency", 1, true)
-					or string.find(s1, "research", 1, true) or string.find(s1, "document", 1, true) then
-					return true, nil
-				end
-			end
-		end
-		local parent = self.Parent
-		if parent then
-			local sName = self.Name
-			if sName == "RemoteEvent" then
-				local it = GetAttribute(parent, "InteractionType")
-				if Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
-					local _, spotted = ...
-					if spotted == true then
-						return true, nil
-					end
-				end
-				if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and (it == "Turret" or it == "CustomTurret") then
-					return true, nil
-				end
-				if (Config.godMode or Config.enemyImmunity) and it == "Trickster" then
-					return true, nil
-				end
-			elseif (Config.noTurrets or Config.godMode or Config.enemyImmunity) and sName == "DesiredLocation" and parent.Name == "TurretSpawn" then
-				local a1, a2 = ...
-				if a1 == true and a2 == nil then
-					return true, nil
-				end
-			end
-		end
-	elseif method == "InvokeServer" then
-		if self.Name == "RemoteFunction" and (self.Parent == Workspace or self.Parent == nil) then
-			local a1 = (...)
-			if a1 == "Disabled Connections" or (typeof(a1) == "string" and FindFirstChild(Events, a1)) then
-				return true, nil
-			end
-		end
-	end
-	return false
-end
-
-if not _G.__CsPressureNcInstalled and typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
-	_G.__CsPressureNcInstalled = true
-	local wrap = newcclosure or function(f) return f end
-	local oldNc
-	oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
-		if isCheckCaller and isCheckCaller() then
-			return oldNc(self, ...)
-		end
-		local method = getnamecallmethod()
-		if method == "FireServer" or method == "InvokeServer" then
-			local handler = _G.__CsPressureNcHandler
-			if handler then
-				local block, ret = handler(self, method, ...)
-				if block then
-					return ret
-				end
-			end
-		end
-		return oldNc(self, ...)
-	end))
+local function getEventsFolder()
+	if Events and Events.Parent then return Events end
+	Events = ReplicatedStorage:FindFirstChild("Events")
+	return Events
 end
 
 -- === MAINCLIENT MODULE HOOKS ===
@@ -2569,6 +2536,14 @@ do
 			mc.AtmosphereManage.ChangeAtmosphere = function(arg)
 				if not State.unloaded and Config.fullbright then return end
 				return orig(arg)
+			end
+		end
+		if type(mc.ImaginaryFriend) == "table" and type(mc.ImaginaryFriend.new) == "function" then
+			local origImNew = mc.ImaginaryFriend.new
+			State.origHooks.imagNew = origImNew
+			mc.ImaginaryFriend.new = function(...)
+				if not State.unloaded and Config.noImaginary then return nil end
+				return origImNew(...)
 			end
 		end
 	end
@@ -3060,11 +3035,14 @@ local function shouldAutoCollectInstance(inst)
 end
 
 local function interactWithPickupInstant(inst, hrp)
-	if Config.muteLootSfx then
-		State.suppressPickupSfxUntil = os.clock() + 0.45
+	local now = os.clock()
+	local lastP = State.pickupCooldown[inst]
+	if lastP and (now - lastP) < 0.25 then return false end
+	if Config.muteLootSfx or Config.muteAllNoMonsters then
+		State.suppressPickupSfxUntil = now + 0.45
 	end
 	local triggered = false
-	for _, d in ipairs(inst:GetDescendants()) do
+	local function tryPrompt(d)
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
@@ -3073,6 +3051,12 @@ local function interactWithPickupInstant(inst, hrp)
 				pcall(fireproximityprompt, d)
 				triggered = true
 			end
+		end
+	end
+	tryPrompt(inst)
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("ProximityPrompt") then
+			tryPrompt(d)
 		elseif d:IsA("ClickDetector") and fireclickdetector then
 			pcall(fireclickdetector, d)
 			triggered = true
@@ -3089,6 +3073,9 @@ local function interactWithPickupInstant(inst, hrp)
 		pcall(firetouchinterest, hrp, inst, 0)
 		pcall(firetouchinterest, hrp, inst, 1)
 		triggered = true
+	end
+	if triggered then
+		State.pickupCooldown[inst] = now
 	end
 	return triggered
 end
@@ -3478,28 +3465,22 @@ local function syncSoundGroup(sg)
 	local low = string.lower(sg.Name)
 	local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
 	local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("ost", 1, true) or low:find("bgm", 1, true)
-	-- Only mute Music group automatically; SFX group is muted per-sound so Monster SFX inside SFX group stay audible!
+	-- Mute Music group via SoundGroup; SFX sounds are silenced per-sound so Monsters stay audible!
 	local wantMute = (Config.muteMusic or Config.muteAllNoMonsters) and isMus and not isMon
 	setSoundSilenced(sg, wantMute)
 end
 
-local function hookTargetedSound(snd)
+-- ZERO connection leaks: NEVER attach GetPropertyChangedSignal("Volume") to thousands of room sounds!
+local function applySilenceToSound(snd)
 	if not (snd and snd:IsA("Sound")) then return end
 	if snd.SoundGroup then syncSoundGroup(snd.SoundGroup) end
-	setSoundSilenced(snd, shouldSilenceSound(snd))
-	if snd:GetAttribute("CsSndHooked") then return end
-	snd:SetAttribute("CsSndHooked", true)
-	addConn(snd:GetPropertyChangedSignal("Volume"):Connect(function()
-		if not State.unloaded and snd.Volume > 0 and shouldSilenceSound(snd) then
-			if State.origSoundVol[snd] == nil then State.origSoundVol[snd] = snd.Volume end
-			snd.Volume = 0
+	if shouldSilenceSound(snd) then
+		if snd.Volume > 0 then
+			setSoundSilenced(snd, true)
 		end
-	end))
-	addConn(snd:GetPropertyChangedSignal("SoundId"):Connect(function()
-		if not State.unloaded then
-			setSoundSilenced(snd, shouldSilenceSound(snd))
-		end
-	end))
+	elseif State.origSoundVol[snd] ~= nil then
+		setSoundSilenced(snd, false)
+	end
 end
 
 local function applySoundGroupVolumes()
@@ -3507,7 +3488,7 @@ local function applySoundGroupVolumes()
 		if ch:IsA("SoundGroup") then
 			syncSoundGroup(ch)
 		elseif ch:IsA("Sound") then
-			hookTargetedSound(ch)
+			applySilenceToSound(ch)
 		end
 	end
 	for sg in pairs(knownSoundGroups) do
@@ -3519,112 +3500,106 @@ local function anyAudioMuteEnabled()
 	return Config.muteMusic or Config.muteLootSfx or Config.muteImagSfx or Config.muteAllNoMonsters or Config.noImaginary
 end
 
-local function scanRoomSoundsAsync(room)
-	if not (room and room.Parent) or not anyAudioMuteEnabled() then return end
-	task.spawn(function()
-		local n = 0
-		for _, d in ipairs(room:GetDescendants()) do
-			if State.unloaded or not room.Parent then return end
-			if d:IsA("Sound") then
-				hookTargetedSound(d)
+local audioSweepRunning = false
+local function sweepAndMuteAllSounds()
+	applySoundGroupVolumes()
+	if not anyAudioMuteEnabled() then
+		for snd in pairs(State.origSoundVol) do
+			if snd and snd.Parent then
+				setSoundSilenced(snd, false)
+			else
+				State.origSoundVol[snd] = nil
 			end
-			n = n + 1
-			if n % 120 == 0 then task.wait() end
 		end
+		return
+	end
+	if audioSweepRunning then return end
+	audioSweepRunning = true
+	task.spawn(function()
+		local ok = pcall(function()
+			local gf = Workspace:FindFirstChild("GameplayFolder")
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local mainClientFolder = pg and pg:FindFirstChild("Main") and pg.Main:FindFirstChild("Client")
+			local adminProps = pg and pg:FindFirstChild("_ReplicatedPropsAdminPanel")
+			local fastContainers = {
+				Workspace:FindFirstChild("FriendPart"),
+				Workspace:FindFirstChild("AmbiencePart"),
+				Workspace:FindFirstChild("FinaleSong"),
+				Workspace:FindFirstChild("Elevator"),
+				Workspace.CurrentCamera,
+				gf and gf:FindFirstChild("Ambience"),
+				mainClientFolder,
+				adminProps,
+			}
+			local checked = 0
+			for _, cont in ipairs(fastContainers) do
+				if State.unloaded then return end
+				if cont and cont.Parent then
+					for _, d in ipairs(cont:GetDescendants()) do
+						if d:IsA("Sound") then applySilenceToSound(d) end
+						checked = checked + 1
+						if checked % 100 == 0 then task.wait() end
+					end
+				end
+			end
+			for _, ch in ipairs(Workspace:GetChildren()) do
+				if ch:IsA("Sound") then applySilenceToSound(ch) end
+			end
+			-- Chunked async sweep over active rooms (80 instances per frame = 0 FPS drop, 0 leaked connections!)
+			local rooms = gf and gf:FindFirstChild("Rooms")
+			if rooms then
+				for _, rm in ipairs(rooms:GetChildren()) do
+					if State.unloaded or not anyAudioMuteEnabled() then return end
+					if rm and rm.Parent then
+						for _, d in ipairs(rm:GetDescendants()) do
+							if State.unloaded or not rm.Parent then break end
+							if d:IsA("Sound") then applySilenceToSound(d) end
+							checked = checked + 1
+							if checked % 80 == 0 then task.wait() end
+						end
+					end
+				end
+			end
+			-- Restore any sound whose category was toggled back OFF
+			for snd in pairs(State.origSoundVol) do
+				if snd and snd.Parent then
+					if snd:IsA("Sound") and not shouldSilenceSound(snd) then
+						setSoundSilenced(snd, false)
+					end
+				else
+					State.origSoundVol[snd] = nil
+				end
+			end
+		end)
+		audioSweepRunning = false
 	end)
 end
 
-local function sweepAndMuteAllSounds()
-	applySoundGroupVolumes()
-	local gf = Workspace:FindFirstChild("GameplayFolder")
-	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local containers = {
-		Workspace:FindFirstChild("FriendPart"),
-		Workspace:FindFirstChild("AmbiencePart"),
-		Workspace:FindFirstChild("FinaleSong"),
-		Workspace:FindFirstChild("Elevator"),
-		Workspace.CurrentCamera,
-		pg,
-		gf and gf:FindFirstChild("Ambience"),
-	}
-	for _, cont in ipairs(containers) do
-		if cont then
-			for _, d in ipairs(cont:GetDescendants()) do
-				if d:IsA("Sound") then hookTargetedSound(d) end
-			end
+-- Periodic lightweight audio maintainer (runs only when any mute toggle is ON, 0 lag!)
+task.spawn(function()
+	while not State.unloaded do
+		if anyAudioMuteEnabled() then
+			sweepAndMuteAllSounds()
 		end
+		task.wait(0.85)
 	end
-	for _, ch in ipairs(Workspace:GetChildren()) do
-		if ch:IsA("Sound") then hookTargetedSound(ch) end
-	end
-	-- Async chunked pass over active rooms (only when any mute toggle is ON — 0 FPS drop!)
-	if anyAudioMuteEnabled() and gf then
-		local rooms = gf:FindFirstChild("Rooms")
-		if rooms then
-			for _, rm in ipairs(rooms:GetChildren()) do
-				scanRoomSoundsAsync(rm)
-			end
-		end
-	end
-	-- Restore any previously muted sound if its category was turned back OFF
-	for snd in pairs(State.origSoundVol) do
-		if snd and snd.Parent then
-			if snd:IsA("Sound") and not shouldSilenceSound(snd) then
-				setSoundSilenced(snd, false)
-			end
-		else
-			State.origSoundVol[snd] = nil
-		end
-	end
-end
+end)
 
-local function watchContainerSounds(cont)
-	if not cont then return end
-	for _, d in ipairs(cont:GetDescendants()) do
-		if d:IsA("Sound") then hookTargetedSound(d) end
-	end
-	addConn(cont.DescendantAdded:Connect(function(d)
-		if not State.unloaded and d:IsA("Sound") then
-			hookTargetedSound(d)
-		end
-	end))
-end
-
+-- Only watch top-level Workspace.ChildAdded, Character footsteps/sounds, and SoundService (ZERO Rooms/PlayerGui DescendantAdded!)
 addConn(Workspace.ChildAdded:Connect(function(ch)
-	if State.unloaded then return end
+	if State.unloaded or not anyAudioMuteEnabled() then return end
 	if ch:IsA("Sound") then
-		hookTargetedSound(ch)
+		applySilenceToSound(ch)
 	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
-		watchContainerSounds(ch)
+		task.defer(function()
+			if ch and ch.Parent then
+				for _, d in ipairs(ch:GetDescendants()) do
+					if d:IsA("Sound") then applySilenceToSound(d) end
+				end
+			end
+		end)
 	end
 end))
-
-for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong", "Elevator" }) do
-	local existing = Workspace:FindFirstChild(cname)
-	if existing then watchContainerSounds(existing) end
-end
-if Workspace.CurrentCamera then watchContainerSounds(Workspace.CurrentCamera) end
-do
-	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	if pg then watchContainerSounds(pg) end
-	local gf = Workspace:FindFirstChild("GameplayFolder")
-	local amb = gf and gf:FindFirstChild("Ambience")
-	if amb then watchContainerSounds(amb) end
-	local rooms = gf and gf:FindFirstChild("Rooms")
-	if rooms then
-		-- Catch dynamically spawned room sounds (light_shatter*, Door_Enhanced, KeycardJingle, WindChime, Fungi*, Tripwire*, Trickster*) with 0 lag!
-		addConn(rooms.DescendantAdded:Connect(function(d)
-			if not State.unloaded and anyAudioMuteEnabled() and d:IsA("Sound") then
-				hookTargetedSound(d)
-			end
-		end))
-		addConn(rooms.ChildAdded:Connect(function(rm)
-			if not State.unloaded and anyAudioMuteEnabled() then
-				task.delay(0.15, scanRoomSoundsAsync, rm)
-			end
-		end))
-	end
-end
 
 -- Safe non-breaking hook on MainClient.GenerateSound (ALWAYS returns original Sound, NEVER nil!)
 do
@@ -3641,7 +3616,7 @@ do
 					liveLog(string.format("GEN_SND: %s | id=%s", nm, idStr), "GENSND|" .. nm .. "|" .. idStr)
 				end
 				if typeof(res) == "Instance" and res:IsA("Sound") and anyAudioMuteEnabled() then
-					hookTargetedSound(res)
+					applySilenceToSound(res)
 				end
 			end
 			return res
@@ -3652,8 +3627,8 @@ end
 local function hookCharacterSounds(charModel)
 	if not charModel then return end
 	addConn(charModel.DescendantAdded:Connect(function(d)
-		if not State.unloaded and d:IsA("Sound") then
-			hookTargetedSound(d)
+		if not State.unloaded and anyAudioMuteEnabled() and d:IsA("Sound") then
+			applySilenceToSound(d)
 		end
 	end))
 end
@@ -3661,9 +3636,9 @@ if localPlayer and localPlayer.Character then hookCharacterSounds(localPlayer.Ch
 if localPlayer then addConn(localPlayer.CharacterAdded:Connect(hookCharacterSounds)) end
 
 addConn(SoundService.DescendantAdded:Connect(function(d)
-	if State.unloaded then return end
+	if State.unloaded or not anyAudioMuteEnabled() then return end
 	if d:IsA("Sound") then
-		hookTargetedSound(d)
+		applySilenceToSound(d)
 	elseif d:IsA("SoundGroup") then
 		applySoundGroupVolumes()
 	end
@@ -3815,6 +3790,7 @@ do
 	addConn(RunService.Heartbeat:Connect(function()
 		if State.unloaded then return end
 		local now = os.clock()
+		if not (Events and Events.Parent) then Events = ReplicatedStorage:FindFirstChild("Events") end
 		local mc = resolveMainClient()
 		local char, hrp = getRoot()
 
@@ -3866,8 +3842,16 @@ do
 			end
 		end
 
-		-- Oxygen & Swim Speed
-		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue.Value < 100 then
+		-- Native Painless Syringe & GodMode immunity sync (pure Luau, ZERO metatable hooks!)
+		if mc and type(mc.LocalDamage) == "table" then
+			local wantImm = Config.godMode or (Config.painlessSyringe and (now < State.painlessUntil))
+			if mc.LocalDamage.DamageImunity ~= wantImm then
+				mc.LocalDamage.DamageImunity = wantImm
+			end
+		end
+
+		-- Oxygen & Swim Speed (nil-safe!)
+		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue and mc.OxygenTank.TankValue.Value < 100 then
 			mc.OxygenTank.TankValue.Value = 100
 		end
 		if mc and Config.swimSpeedBoost and mc.Swimming and mc.Swimming.SwimmingSpeed ~= Config.swimSpeedVal then
@@ -3877,10 +3861,14 @@ do
 		-- Remove / Hide Imaginary Friends safely (NEVER touch PlayerGui.Main, LocalPlayer, WindUI, or mc.ImaginaryFriend back-refs!)
 		if (Config.noImaginary or Config.muteImagSfx) and (now - lastImagTick) >= 0.4 then
 			lastImagTick = now
+			if mc and type(mc.ImaginaryFriend) == "table" then
+				mc.ImaginaryFriend.TalkDisabled = true
+				mc.ImaginaryFriend.ConvoDisabled = true
+			end
 			local fp = Workspace:FindFirstChild("FriendPart")
 			if fp then
 				for _, s in ipairs(fp:GetDescendants()) do
-					if s:IsA("Sound") then hookTargetedSound(s) end
+					if s:IsA("Sound") then applySilenceToSound(s) end
 				end
 				if Config.noImaginary and fp:IsA("BasePart") then
 					fp.Transparency = 1
@@ -3952,6 +3940,7 @@ do
 
 		-- Auto Resist & Throttled Entity Freezes
 		if isAutoResistOn() and mc then
+			pcall(function()
 			if (now - lastHangerTick) > 0.35 then
 				for _, ch in ipairs(Workspace:GetChildren()) do
 					if ch.Name == "Root" and ch:FindFirstChild("HangerStab") and ch:GetAttribute("Active") then
@@ -4055,6 +4044,7 @@ do
 					mc.SkinlessClient.JumpscareTime = -1
 				end
 			end
+			end)
 		end
 
 		if Config.autoQTE and mc and (now - lastQteTick) >= 0.25 then
@@ -4106,17 +4096,19 @@ do
 		if hrp and (Config.autoDoors or Config.autoSwitches) and (now - lastDoorTick) >= 0.08 then
 			lastDoorTick = now
 			if Config.autoDoors then
-				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-					tryOpenDoorInstance(inst, hrp.Position, 10)
-				end
+				pcall(function()
+					for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+						tryOpenDoorInstance(inst, hrp.Position, 10)
+					end
+				end)
 			end
 			if Config.autoSwitches then
-				tryActivateSwitchesAndValves(hrp.Position, 9.5)
+				pcall(tryActivateSwitchesAndValves, hrp.Position, 9.5)
 			end
 		end
 		if hrp and Config.autoLoot and (now - lastDoorLootTick) >= 0.14 then
 			lastDoorLootTick = now
-			tryCollectNearbyLoot(hrp.Position, Config.autoLootRange or 13)
+			pcall(tryCollectNearbyLoot, hrp.Position, Config.autoLootRange or 13)
 		end
 
 		-- Monster Evasion (A-200 -> Locker at <= a200LockerDist; Standard rushers -> Sky Safe Zone)
@@ -4457,6 +4449,7 @@ local CfgSys = (function()
 		setFlyEnabled(Config.flyEnabled)
 		radarFrame.Visible = Config.radarHud
 		enforceHardBlacklistOnWorkspace()
+		clearAllEsp()
 		scanAndRefreshEsp()
 		if WindUI and type(WindUI.SetTheme) == "function" then
 			pcall(function() WindUI:SetTheme(Config.uiTheme) end)
@@ -4523,6 +4516,12 @@ local CfgSys = (function()
 				task.defer(rebuildFn)
 			else
 				syncWindUIFromConfig()
+				task.delay(0.5, function()
+					if not State.unloaded then
+						clearAllEsp()
+						scanAndRefreshEsp()
+					end
+				end)
 			end
 		end
 		return true, T("cfg_loaded") .. name
@@ -4612,7 +4611,7 @@ local function bindToggle(sec, title, cfgKey, onChange)
 		Title = title,
 		Value = Config[cfgKey] == true,
 		Callback = function(v)
-			if isSyncingUI then return end
+			if isUiSyncGuarded() then return end
 			Config[cfgKey] = v == true
 			if onChange then onChange(v == true) end
 		end,
@@ -4629,7 +4628,7 @@ local function bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
 		Step = step,
 		Value = { Min = minV, Max = maxV, Default = Config[cfgKey] },
 		Callback = function(v)
-			if isSyncingUI then return end
+			if isUiSyncGuarded() then return end
 			local num = tonumber(v)
 			if num then
 				Config[cfgKey] = num
@@ -4651,7 +4650,7 @@ local function bindDropdown(sec, opts, getValFn, onChange)
 		Multi = opts.Multi,
 		AllowNone = opts.AllowNone,
 		Callback = function(val)
-			if isSyncingUI then return end
+			if isUiSyncGuarded() then return end
 			if onChange then onChange(val) end
 		end,
 	})
@@ -4702,12 +4701,13 @@ rebuildWindUI = function(silent)
 	})
 	activeWindow = Window
 	windOpenHint = true
+	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
 		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.6 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.7 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4867,7 +4867,7 @@ rebuildWindUI = function(silent)
 			Title = T("opt_fly_key"),
 			Value = Config.flyKey and Config.flyKey.Name or "X",
 			Callback = function(v)
-				if isSyncingUI then return end
+				if isUiSyncGuarded() then return end
 				Config.flyKey = parseKeybindArg(v)
 			end,
 		})
@@ -5182,6 +5182,7 @@ _G.__CsPressureCleanup = function()
 		if State.origHooks.eden and mc.LocalEdentree then mc.LocalEdentree.raycastEdentree = State.origHooks.eden end
 		if State.origHooks.fish and mc.LocalFish then mc.LocalFish.AttackFunction = State.origHooks.fish end
 		if State.origHooks.atmos and mc.AtmosphereManage then mc.AtmosphereManage.ChangeAtmosphere = State.origHooks.atmos end
+		if State.origHooks.imagNew and type(mc.ImaginaryFriend) == "table" then mc.ImaginaryFriend.new = State.origHooks.imagNew end
 	end
 
 	for _, c in ipairs(State.connections) do pcall(function() c:Disconnect() end) end
@@ -5204,4 +5205,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
