@@ -226,8 +226,10 @@ local LangData = {
 		opt_noclip = "Ноуклип (сквозь стены)",
 
 		opt_fullbright = "Полная яркость + Без тумана",
+		opt_mute_music = "Убрать музыку и эмбиент игры",
 		opt_mute_loot_sfx = "Глушить звуки подбора поинтов (Research и лут)",
 		opt_mute_imag_sfx = "Глушить звуки Imaginary Friends (друзей)",
+		opt_mute_all_nomon = "Убрать ВСЕ звуки игры (оставить только монстров)",
 		opt_radar_hud = "HUD Радар (Комната / Угроза / Шкаф)",
 
 		opt_language = "Язык интерфейса",
@@ -265,7 +267,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.2 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.3 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -380,8 +382,10 @@ local LangData = {
 		opt_noclip = "NoClip (Through Walls)",
 
 		opt_fullbright = "Fullbright + No Fog",
+		opt_mute_music = "Mute Game Music & Ambience",
 		opt_mute_loot_sfx = "Mute Research & Loot Pickup Sounds",
 		opt_mute_imag_sfx = "Mute Imaginary Friends Sounds",
+		opt_mute_all_nomon = "Mute ALL Game Audio (Keep Only Monsters)",
 		opt_radar_hud = "HUD Radar (Room / Threat / Locker)",
 
 		opt_language = "Interface Language",
@@ -419,7 +423,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.2 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.3 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -534,8 +538,10 @@ local LangData = {
 		opt_noclip = "Ноукліп (крізь стіни)",
 
 		opt_fullbright = "Повна яскравість + Без тумана",
+		opt_mute_music = "Прибрати музику та ембієнт гри",
 		opt_mute_loot_sfx = "Глушити звуки підбору поінтів (Research і лут)",
 		opt_mute_imag_sfx = "Глушити звуки Imaginary Friends (друзів)",
+		opt_mute_all_nomon = "Прибрати ВСІ звуки гри (залишити лише монстрів)",
 		opt_radar_hud = "HUD Радар (Кімната / Загроза / Шкаф)",
 
 		opt_language = "Мова інтерфейсу",
@@ -573,7 +579,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.2 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.3 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -686,8 +692,10 @@ local Config = {
 	noClip = false,
 
 	fullbright = false,
+	muteMusic = false,
 	muteLootSfx = false,
 	muteImagSfx = false,
+	muteAllNoMonsters = false,
 	radarHud = false,
 
 	uiTheme = "Dark",
@@ -703,6 +711,7 @@ local State = {
 	modifiedPrompts = {},
 	blockedPrompts = {},
 	suppressPickupSfxUntil = 0,
+	origSoundVol = setmetatable({}, { __mode = "k" }),
 	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
 	switchCooldown = setmetatable({}, { __mode = "k" }),
@@ -970,7 +979,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v3.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v3.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -999,7 +1008,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v3.2] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v3.3] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1054,7 +1063,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v3.2 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v3.3 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -2261,14 +2270,17 @@ _G.__CsPressureNcHandler = function(self, method, ...)
 				return true, nil
 			end
 		end
-		if Config.muteLootSfx and self == Events:FindFirstChild("PlaySound") then
+		if (Config.muteLootSfx or Config.muteAllNoMonsters) and self == Events:FindFirstChild("PlaySound") then
 			local a1 = (...)
 			local s1 = string.lower(tostring(a1 or ""))
-			if s1:find("keycard", 1, true) or s1:find("codebreacher", 1, true)
-				or s1:find("sprint", 1, true) or s1:find("neostyk", 1, true) or s1:find("medkit", 1, true)
-				or s1:find("battery", 1, true) or s1:find("pickup", 1, true) or s1:find("currency", 1, true)
-				or s1:find("research", 1, true) or s1:find("document", 1, true) then
-				return true, nil
+			if not isMonsterAlertSoundName(s1) then
+				if Config.muteAllNoMonsters
+					or s1:find("keycard", 1, true) or s1:find("codebreacher", 1, true)
+					or s1:find("sprint", 1, true) or s1:find("neostyk", 1, true) or s1:find("medkit", 1, true)
+					or s1:find("battery", 1, true) or s1:find("pickup", 1, true) or s1:find("currency", 1, true)
+					or s1:find("research", 1, true) or s1:find("document", 1, true) then
+					return true, nil
+				end
 			end
 		end
 		if Config.noSearchlights and self.Name == "RemoteEvent" and self.Parent then
@@ -2299,11 +2311,16 @@ _G.__CsPressureNcHandler = function(self, method, ...)
 		local snd = (...)
 		if typeof(snd) == "Instance" and snd:IsA("Sound") then
 			local low = string.lower(snd.Name)
-			if Config.muteLootSfx and (os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(snd.Name)) then
-				return true, nil
-			end
-			if (Config.muteImagSfx or Config.noImaginary) and (low:find("imaginary", 1, true) or low:find("friend", 1, true)) then
-				return true, nil
+			if not isMonsterAlertSoundName(low) then
+				if Config.muteAllNoMonsters then
+					return true, nil
+				end
+				if Config.muteLootSfx and (os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(snd.Name)) then
+					return true, nil
+				end
+				if (Config.muteImagSfx or Config.noImaginary) and (low:find("imaginary", 1, true) or low:find("friend", 1, true)) then
+					return true, nil
+				end
 			end
 		end
 	elseif method == "InvokeServer" then
@@ -3121,94 +3138,163 @@ addConn(CollectionService:GetInstanceAddedSignal("ClientNodeMonster"):Connect(fu
 	task.defer(registerMonster, inst, "NodeMonster")
 end))
 
-local function trySilenceTargetedSound(d)
-	if State.unloaded or not (d and d:IsA("Sound")) then return end
-	if not (Config.muteLootSfx or Config.muteImagSfx or Config.noImaginary) then return end
+local function isMusicOrAmbienceSound(snd)
+	if not (snd and snd:IsA("Sound")) then return false end
+	local sLow = string.lower(snd.Name)
+	local pName = snd.Parent and snd.Parent.Name or ""
+	local pLow = string.lower(pName)
+	if isMonsterAlertSoundName(sLow) or isMonsterAlertSoundName(pLow) then return false end
+	if pName == "Ambience" or pName == "AmbiencePart" or pName == "FinaleSong" then return true end
+	return sLow:find("music", 1, true) ~= nil or sLow:find("ambien", 1, true) ~= nil
+		or sLow:find("searchlights", 1, true) ~= nil or sLow:find("r100", 1, true) ~= nil
+		or sLow:find("finale", 1, true) ~= nil or sLow:find("ost", 1, true) ~= nil
+		or sLow:find("song", 1, true) ~= nil or sLow:find("theme", 1, true) ~= nil
+		or sLow:find("loop", 1, true) ~= nil or sLow:find("cinematic", 1, true) ~= nil
+		or sLow:find("soundtrack", 1, true) ~= nil
+end
+
+local function shouldSilenceSound(d)
+	if State.unloaded or not (d and d:IsA("Sound")) then return false end
 	local sName = d.Name
 	local pName = d.Parent and d.Parent.Name or ""
 	local lowCombined = string.lower(sName .. " " .. pName)
-	if isMonsterAlertSoundName(lowCombined) then return end
+	if isMonsterAlertSoundName(lowCombined) then return false end
 
+	if Config.muteAllNoMonsters then
+		return true
+	end
+	if Config.muteMusic and isMusicOrAmbienceSound(d) then
+		return true
+	end
 	if (Config.muteImagSfx or Config.noImaginary) then
 		if pName == "FriendPart" or sName == "SoundTrigger" or lowCombined:find("imaginary", 1, true) or lowCombined:find("friend", 1, true) then
-			d.Volume = 0
-			return
+			return true
 		end
 	end
-
 	if Config.muteLootSfx then
 		if os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(sName) or isLootPickupSoundName(pName) then
-			d.Volume = 0
-			return
+			return true
 		end
+	end
+	return false
+end
+
+local function setSoundSilenced(snd, silence)
+	if not (snd and (snd:IsA("Sound") or snd:IsA("SoundGroup"))) then return end
+	if silence then
+		if State.origSoundVol[snd] == nil and snd.Volume > 0 then
+			State.origSoundVol[snd] = snd.Volume
+		end
+		if snd.Volume ~= 0 then
+			snd.Volume = 0
+		end
+	elseif State.origSoundVol[snd] ~= nil then
+		snd.Volume = State.origSoundVol[snd]
+		State.origSoundVol[snd] = nil
 	end
 end
 
-local function hookFriendSound(snd)
+local function hookTargetedSound(snd)
 	if not (snd and snd:IsA("Sound")) then return end
-	if Config.muteImagSfx or Config.noImaginary then
-		snd.Volume = 0
-	end
-	if snd:GetAttribute("CsFriendHooked") then return end
-	snd:SetAttribute("CsFriendHooked", true)
+	setSoundSilenced(snd, shouldSilenceSound(snd))
+	if snd:GetAttribute("CsSndHooked") then return end
+	snd:SetAttribute("CsSndHooked", true)
 	addConn(snd:GetPropertyChangedSignal("Volume"):Connect(function()
-		if not State.unloaded and (Config.muteImagSfx or Config.noImaginary) and snd.Volume > 0 then
+		if not State.unloaded and snd.Volume > 0 and shouldSilenceSound(snd) then
+			if State.origSoundVol[snd] == nil then State.origSoundVol[snd] = snd.Volume end
 			snd.Volume = 0
 		end
 	end))
 	addConn(snd:GetPropertyChangedSignal("SoundId"):Connect(function()
-		if not State.unloaded and (Config.muteImagSfx or Config.noImaginary) then
-			snd.Volume = 0
+		if not State.unloaded then
+			setSoundSilenced(snd, shouldSilenceSound(snd))
 		end
 	end))
 end
 
-local function sweepAndMuteAllSounds()
-	local fp = Workspace:FindFirstChild("FriendPart")
-	if fp then
-		for _, d in ipairs(fp:GetDescendants()) do
-			if d:IsA("Sound") then hookFriendSound(d) end
-		end
-	end
-	for _, root in ipairs({ SoundService, Workspace }) do
-		for _, ch in ipairs(root:GetChildren()) do
-			if ch:IsA("Sound") then trySilenceTargetedSound(ch) end
-		end
-	end
-	local mc = resolveMainClient()
-	if mc and typeof(mc.SoundsFolder) == "Instance" then
-		for _, d in ipairs(mc.SoundsFolder:GetDescendants()) do
-			if d:IsA("Sound") then
-				trySilenceTargetedSound(d)
-			end
-		end
-	end
-	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local mainGui = pg and pg:FindFirstChild("Main")
-	if mainGui then
-		for _, ch in ipairs(mainGui:GetChildren()) do
-			if ch:IsA("Sound") then trySilenceTargetedSound(ch) end
+local function applySoundGroupVolumes()
+	for _, ch in ipairs(SoundService:GetChildren()) do
+		if ch:IsA("SoundGroup") then
+			local low = string.lower(ch.Name)
+			local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
+			local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("ost", 1, true) or low:find("bgm", 1, true)
+			local wantMute = (Config.muteAllNoMonsters and not isMon) or (Config.muteMusic and isMus)
+			setSoundSilenced(ch, wantMute)
+		elseif ch:IsA("Sound") then
+			hookTargetedSound(ch)
 		end
 	end
 end
 
--- Watch ONLY top-level Workspace.ChildAdded, Character.DescendantAdded, and SoundService.DescendantAdded (0 lag!)
+local function sweepAndMuteAllSounds()
+	applySoundGroupVolumes()
+	-- Only check lightweight, exact sound containers (NEVER Workspace:GetDescendants!)
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local containers = {
+		Workspace:FindFirstChild("FriendPart"),
+		Workspace:FindFirstChild("AmbiencePart"),
+		Workspace:FindFirstChild("FinaleSong"),
+		gf and gf:FindFirstChild("Ambience"),
+	}
+	for _, cont in ipairs(containers) do
+		if cont then
+			for _, d in ipairs(cont:GetDescendants()) do
+				if d:IsA("Sound") then hookTargetedSound(d) end
+			end
+		end
+	end
+	for _, ch in ipairs(Workspace:GetChildren()) do
+		if ch:IsA("Sound") then hookTargetedSound(ch) end
+	end
+	-- Restore any previously muted sound if its category was turned back OFF
+	for snd in pairs(State.origSoundVol) do
+		if snd and snd.Parent then
+			if snd:IsA("Sound") and not shouldSilenceSound(snd) then
+				setSoundSilenced(snd, false)
+			end
+		else
+			State.origSoundVol[snd] = nil
+		end
+	end
+end
+
+-- Watch ONLY lightweight exact sound containers (zero lag!)
+local function watchContainerSounds(cont)
+	if not cont then return end
+	for _, d in ipairs(cont:GetDescendants()) do
+		if d:IsA("Sound") then hookTargetedSound(d) end
+	end
+	addConn(cont.DescendantAdded:Connect(function(d)
+		if not State.unloaded and d:IsA("Sound") then
+			hookTargetedSound(d)
+		end
+	end))
+end
+
 addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
 	if ch:IsA("Sound") then
-		trySilenceTargetedSound(ch)
-	elseif ch.Name == "FriendPart" then
-		for _, d in ipairs(ch:GetDescendants()) do
-			if d:IsA("Sound") then hookFriendSound(d) end
-		end
+		hookTargetedSound(ch)
+	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" then
+		watchContainerSounds(ch)
 	end
 end))
+
+for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong" }) do
+	local existing = Workspace:FindFirstChild(cname)
+	if existing then watchContainerSounds(existing) end
+end
+do
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local amb = gf and gf:FindFirstChild("Ambience")
+	if amb then watchContainerSounds(amb) end
+end
 
 local function hookCharacterSounds(charModel)
 	if not charModel then return end
 	addConn(charModel.DescendantAdded:Connect(function(d)
 		if not State.unloaded and d:IsA("Sound") then
-			trySilenceTargetedSound(d)
+			hookTargetedSound(d)
 		end
 	end))
 end
@@ -3216,14 +3302,17 @@ if localPlayer and localPlayer.Character then hookCharacterSounds(localPlayer.Ch
 if localPlayer then addConn(localPlayer.CharacterAdded:Connect(hookCharacterSounds)) end
 
 addConn(SoundService.DescendantAdded:Connect(function(d)
-	if not State.unloaded and d:IsA("Sound") then
-		trySilenceTargetedSound(d)
+	if State.unloaded then return end
+	if d:IsA("Sound") then
+		hookTargetedSound(d)
+	elseif d:IsA("SoundGroup") then
+		applySoundGroupVolumes()
 	end
 end))
 
 addConn(ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 	if State.unloaded or plr ~= localPlayer then return end
-	if Config.muteLootSfx then
+	if Config.muteLootSfx or Config.muteAllNoMonsters then
 		local target = prompt.Parent and (prompt.Parent:FindFirstAncestorOfClass("Model") or prompt.Parent)
 		local it = target and target:GetAttribute("InteractionType")
 		if it == "CurrencyBase" or it == "ItemBase" or it == "Battery" or it == "NeoStykPickup"
@@ -3394,25 +3483,33 @@ do
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 		end
 
-		-- Remove / Hide Imaginary Friends (dedicated lastImagTick — actually runs every 0.25s!)
-		if (Config.noImaginary or Config.muteImagSfx) and (now - lastImagTick) >= 0.25 then
+		-- Remove / Hide Imaginary Friends safely (NEVER touch PlayerGui.Main, LocalPlayer, WindUI, or mc.ImaginaryFriend back-refs!)
+		if (Config.noImaginary or Config.muteImagSfx) and (now - lastImagTick) >= 0.4 then
 			lastImagTick = now
 			local fp = Workspace:FindFirstChild("FriendPart")
 			if fp then
 				for _, s in ipairs(fp:GetDescendants()) do
-					if s:IsA("Sound") then hookFriendSound(s) end
+					if s:IsA("Sound") then hookTargetedSound(s) end
+				end
+				if Config.noImaginary and fp:IsA("BasePart") then
+					fp.Transparency = 1
 				end
 			end
 			if Config.noImaginary then
-				local function hideFriendObject(obj)
-					if not (obj and obj.Parent) then return end
-					if obj:IsA("BasePart") then
-						obj.Transparency = 1
-					elseif obj:IsA("LayerCollector") then
-						obj.Enabled = false
-					elseif obj:IsA("GuiObject") then
-						obj.Visible = false
+				local function isSafeFriendModel(obj)
+					if not (obj and obj.Parent) then return false end
+					if obj == Workspace or obj == localPlayer or obj == char or obj:IsA("Player") or obj:IsA("Camera") or obj:IsA("Terrain") then
+						return false
 					end
+					if not (obj:IsA("Model") or obj:IsA("BasePart")) then return false end
+					local low = string.lower(obj.Name)
+					return low:find("imaginary", 1, true) ~= nil
+						or low == "redfriend" or low == "bluefriend" or low == "friendmodel"
+				end
+
+				local function hideFriendModelOnly(obj)
+					if not isSafeFriendModel(obj) then return end
+					if obj:IsA("BasePart") then obj.Transparency = 1 end
 					for _, d in ipairs(obj:GetDescendants()) do
 						if d:IsA("BasePart") or d:IsA("Decal") or d:IsA("Texture") then
 							d.Transparency = 1
@@ -3420,58 +3517,28 @@ do
 							d.Volume = 0
 						elseif d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("Highlight") then
 							d.Enabled = false
-						elseif d:IsA("GuiObject") then
-							d.Visible = false
 						end
 					end
 				end
 
-				-- Hide any models/GUIs referenced directly inside mc.ImaginaryFriend (Red & Blue friends!)
-				if mc and type(mc.ImaginaryFriend) == "table" then
-					pcall(function()
-						if type(mc.ImaginaryFriend.Despawn) == "function" then
-							pcall(mc.ImaginaryFriend.Despawn, mc.ImaginaryFriend)
-						end
-						for _, v in pairs(mc.ImaginaryFriend) do
-							if typeof(v) == "Instance" then
-								hideFriendObject(v)
-							elseif type(v) == "table" then
-								for _, subV in pairs(v) do
-									if typeof(subV) == "Instance" then hideFriendObject(subV) end
-								end
-							end
-						end
-					end)
-				end
-
-				-- Hide any friend models in CurrentCamera, Workspace, GameplayFolder
-				for _, cont in ipairs({ Workspace.CurrentCamera, Workspace, Workspace:FindFirstChild("GameplayFolder") }) do
+				for _, cont in ipairs({ Workspace.CurrentCamera, Workspace }) do
 					if cont then
 						for _, ch in ipairs(cont:GetChildren()) do
-							if not ch:IsA("Player") and ch ~= char then
-								local low = string.lower(ch.Name)
-								if low:find("imaginary") or low:find("notsoimaginary") or low == "friend"
-									or low == "redfriend" or low == "bluefriend" or low == "friendmodel" then
-									hideFriendObject(ch)
-								end
+							if isSafeFriendModel(ch) then
+								hideFriendModelOnly(ch)
 							end
 						end
 					end
 				end
 
+				-- Only hide explicit ImaginaryFriend overlay inside PlayerGui.Main (NEVER disable PlayerGui.Main itself!)
 				local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-				if pg then
-					for _, g in ipairs(pg:GetChildren()) do
-						local low = string.lower(g.Name)
-						if (low:find("imaginary") or low:find("friend")) and g:IsA("ScreenGui") then
-							g.Enabled = false
-						end
-					end
-					local mainGui = pg:FindFirstChild("Main")
-					if mainGui then
-						for _, child in ipairs(mainGui:GetChildren()) do
+				local mainGui = pg and pg:FindFirstChild("Main")
+				if mainGui then
+					for _, child in ipairs(mainGui:GetChildren()) do
+						if child:IsA("GuiObject") then
 							local low = string.lower(child.Name)
-							if (low:find("imaginary") or low:find("friend")) and child:IsA("GuiObject") then
+							if low:find("imaginary", 1, true) then
 								child.Visible = false
 							end
 						end
@@ -3994,7 +4061,7 @@ local CfgSys = (function()
 		setInfOxygen(Config.infOxygen)
 		setInstantPrompts(Config.instantPrompts)
 		setFullbright(Config.fullbright)
-		if Config.muteLootSfx or Config.muteImagSfx or Config.noImaginary then sweepAndMuteAllSounds() end
+		sweepAndMuteAllSounds()
 		setFlyEnabled(Config.flyEnabled)
 		radarFrame.Visible = Config.radarHud
 		enforceHardBlacklistOnWorkspace()
@@ -4169,7 +4236,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.2 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.3 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4406,8 +4473,10 @@ rebuildWindUI = function(silent)
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
 		secW:Toggle({ Title = T("opt_fullbright"), Value = Config.fullbright, Callback = function(v) setFullbright(v) end })
-		secW:Toggle({ Title = T("opt_mute_loot_sfx"), Value = Config.muteLootSfx, Callback = function(v) Config.muteLootSfx = v if v then sweepAndMuteAllSounds() end end })
-		secW:Toggle({ Title = T("opt_mute_imag_sfx"), Value = Config.muteImagSfx, Callback = function(v) Config.muteImagSfx = v if v then sweepAndMuteAllSounds() end end })
+		secW:Toggle({ Title = T("opt_mute_music"), Value = Config.muteMusic, Callback = function(v) Config.muteMusic = v sweepAndMuteAllSounds() end })
+		secW:Toggle({ Title = T("opt_mute_loot_sfx"), Value = Config.muteLootSfx, Callback = function(v) Config.muteLootSfx = v sweepAndMuteAllSounds() end })
+		secW:Toggle({ Title = T("opt_mute_imag_sfx"), Value = Config.muteImagSfx, Callback = function(v) Config.muteImagSfx = v sweepAndMuteAllSounds() end })
+		secW:Toggle({ Title = T("opt_mute_all_nomon"), Value = Config.muteAllNoMonsters, Callback = function(v) Config.muteAllNoMonsters = v sweepAndMuteAllSounds() end })
 		secW:Toggle({ Title = T("opt_radar_hud"), Value = Config.radarHud, Callback = function(v) Config.radarHud = v radarFrame.Visible = v end })
 	end
 
@@ -4653,9 +4722,15 @@ _G.__CsPressureCleanup = function()
 	restoreCursor()
 	stopFly()
 	restoreBlockedPrompts()
+	Config.muteMusic = false
 	Config.muteLootSfx = false
 	Config.muteImagSfx = false
+	Config.muteAllNoMonsters = false
 	Config.noImaginary = false
+	for snd, vol in pairs(State.origSoundVol) do
+		if snd and snd.Parent then pcall(function() snd.Volume = vol end) end
+	end
+	table.clear(State.origSoundVol)
 
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
@@ -4708,4 +4783,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
