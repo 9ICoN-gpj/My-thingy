@@ -29,6 +29,12 @@ local CONTACT_URL = "https://t.me/mi_sonik"
 local localPlayer = Players.LocalPlayer
 local Events = ReplicatedStorage:FindFirstChild("Events")
 
+local IGNORE_WS = {
+	Camera = true, Terrain = true, GameplayFolder = true, AddTempStuffHere = true,
+	EntrySubmarine = true, VisualWaypoints = true, VoxelParticles = true,
+	CsPressureSafePad = true,
+}
+
 -- === RESOLVE MAINCLIENT ===
 local MainClient = nil
 local function resolveMainClient()
@@ -1525,12 +1531,6 @@ local RUSHER_NAMES = {
 	Pandesmoker = true, WitchingHour = true,
 }
 
-local IGNORE_WS = {
-	Camera = true, Terrain = true, GameplayFolder = true, AddTempStuffHere = true,
-	EntrySubmarine = true, VisualWaypoints = true, VoxelParticles = true,
-	CsPressureSafePad = true,
-}
-
 local function isA200Monster(inst)
 	if not inst then return false end
 	local low = string.lower(inst.Name)
@@ -1689,28 +1689,58 @@ local function findNearestSafeLocker(maxDist)
 end
 
 -- === HARD ITEM BLACKLIST (BLOCKS ESP + AUTO-LOOT + MANUAL 'E' KEY!) ===
-local function isLightSourceItem(inst, dName)
-	local combined = string.lower(tostring(inst and inst.Name or "") .. " " .. tostring(dName or "") .. " " .. tostring(inst and inst:GetAttribute("ItemName") or ""))
-	if combined:find("flashlight", 1, true) or combined:find("lantern", 1, true)
-		or combined:find("lamp", 1, true) or combined:find("light", 1, true)
-		or combined:find("beacon", 1, true) or combined:find("torch", 1, true)
-		or combined:find("candle", 1, true) or combined:find("glow", 1, true)
-		or combined:find("handcrank", 1, true) or combined:find("hand-crank", 1, true)
-		or combined:find("windup", 1, true) or combined:find("necrobloxicon", 1, true) then
+local function isShopItem(inst)
+	if not inst then return true end
+	if inst:GetAttribute("Price") ~= nil or inst:GetAttribute("ShopItem") == true or inst:GetAttribute("Cost") ~= nil then
 		return true
 	end
-	if typeof(inst) == "Instance" then
-		for _, d in ipairs(inst:GetDescendants()) do
-			if d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight") then
-				return true
-			end
+	local cur = inst.Parent
+	while cur and cur ~= Workspace do
+		local low = string.lower(cur.Name)
+		if low:find("shop", 1, true) or low:find("sebastian", 1, true) or low:find("store", 1, true) or low:find("vendor", 1, true) then
+			return true
 		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isToyRemoteName(nm)
+	local low = string.lower(tostring(nm or ""))
+	return low:find("toyremote", 1, true) ~= nil or low:find("toy remote", 1, true) ~= nil
+		or low:find("bluetoyremote", 1, true) ~= nil
+end
+
+local function isLightSourceItem(inst, dName)
+	-- NEVER match Research currency, KeyCards, Passwords, Batteries, or Syringes by PointLight!
+	if typeof(inst) == "Instance" then
+		local it = inst:GetAttribute("InteractionType")
+		if it == "CurrencyBase" or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
+			or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "Document" then
+			return false
+		end
+	end
+	local combined = string.lower(tostring(inst and inst.Name or "") .. " " .. tostring(dName or "") .. " " .. tostring(inst and inst:GetAttribute("ItemName") or ""))
+	if combined:find("flashlight", 1, true) or combined:find("lantern", 1, true)
+		or combined:find("flashbeacon", 1, true) or combined:find("flash beacon", 1, true)
+		or combined:find("gummylight", 1, true) or combined:find("splorglight", 1, true)
+		or combined:find("blacklight", 1, true) or combined:find("winduplight", 1, true)
+		or combined:find("windup", 1, true) or combined:find("handcrank", 1, true)
+		or combined:find("hand-crank", 1, true) or combined:find("hand crank", 1, true)
+		or combined:find("necrobloxicon", 1, true) or combined:find("glowstick", 1, true)
+		or combined:find("torch", 1, true) or combined:find("candle", 1, true)
+		or combined:find("lamp", 1, true) then
+		return true
 	end
 	return false
 end
 
 local function isItemBlacklisted(inst)
 	if not inst or not next(Config.itemBlacklist) then return false end
+	-- Research currency is NEVER filtered by the item blacklist (controlled by lootResearch toggle)
+	local it = inst:GetAttribute("InteractionType")
+	if it == "CurrencyBase" then return false end
+
 	local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
 	local iName = tostring(inst:GetAttribute("ItemName") or inst.Name)
 	if Config.itemBlacklist[inst.Name] or Config.itemBlacklist[dName] or Config.itemBlacklist[iName] then
@@ -2122,104 +2152,6 @@ local function scanAndRefreshEsp()
 	end
 end
 
--- === SINGLE-INSTALL __NAMECALL GUARD (PREVENTS C STACK OVERFLOW ON RELOAD!) ===
-_G.__CsPressureNcHandler = function(self, method, ...)
-	if State.unloaded or not Events then
-		return false
-	end
-	if method == "FireServer" then
-		local inSyringeWindow = Config.painlessSyringe and (os.clock() < State.painlessUntil)
-		if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("LocalDamage") then
-			return true, nil
-		end
-		if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("ChangeHealth") then
-			local delta = ...
-			if type(delta) == "number" and delta < 0 then
-				return true, nil
-			end
-		end
-		if Config.godMode and self == Events:FindFirstChild("Rag") then
-			local a1 = (...)
-			if a1 == true then
-				return true, nil
-			end
-		end
-		if Config.noImaginary and self == Events:FindFirstChild("Activate") then
-			local a1 = (...)
-			local s1 = tostring(a1 or "")
-			if s1 == "ToyRemote" or s1 == "BlueToyRemote" or s1:find("ToyRemote", 1, true) then
-				return true, nil
-			end
-		end
-		if Config.muteLootSfx and self == Events:FindFirstChild("PlaySound") then
-			local a1 = (...)
-			local s1 = string.lower(tostring(a1 or ""))
-			if s1:find("keycard", 1, true) or s1:find("codebreacher", 1, true)
-				or s1:find("sprint", 1, true) or s1:find("neostyk", 1, true) or s1:find("medkit", 1, true)
-				or s1:find("battery", 1, true) or s1:find("pickup", 1, true) or s1:find("currency", 1, true)
-				or s1:find("research", 1, true) or s1:find("document", 1, true) then
-				return true, nil
-			end
-		end
-		if Config.noSearchlights and self.Name == "RemoteEvent" and self.Parent then
-			local it = GetAttribute(self.Parent, "InteractionType")
-			if it == "Searchlight" or it == "SearchlightBezier" then
-				local _, spotted = ...
-				if spotted == true then
-					return true, nil
-				end
-			end
-		end
-		if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and self.Parent then
-			if self.Name == "DesiredLocation" and self.Parent.Name == "TurretSpawn" then
-				local a1, a2 = ...
-				if a1 == true and a2 == nil then
-					return true, nil
-				end
-			elseif self.Name == "RemoteEvent" and (GetAttribute(self.Parent, "InteractionType") == "Turret" or GetAttribute(self.Parent, "InteractionType") == "CustomTurret") then
-				return true, nil
-			end
-		end
-		if (Config.godMode or Config.enemyImmunity) and self.Parent then
-			if self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Trickster" then
-				return true, nil
-			end
-		end
-	elseif method == "InvokeServer" then
-		if self.Name == "RemoteFunction" and (self.Parent == Workspace or self.Parent == nil) then
-			local a1 = (...)
-			if a1 == "Disabled Connections" or (typeof(a1) == "string" and FindFirstChild(Events, a1)) then
-				return true, nil
-			end
-		end
-	end
-	return false
-end
-
-if not _G.__CsPressureNcInstalled and typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
-	_G.__CsPressureNcInstalled = true
-	local wrap = newcclosure or function(f) return f end
-	local oldNc
-	oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
-		local method = getnamecallmethod()
-		if method == "FireServer" or method == "InvokeServer" then
-			local handler = _G.__CsPressureNcHandler
-			if handler then
-				local block, ret = handler(self, method, ...)
-				if block then
-					return ret
-				end
-			end
-		end
-		return oldNc(self, ...)
-	end))
-end
-
--- === MAINCLIENT MODULE HOOKS ===
-local function isAutoResistOn()
-	return Config.autoResist or Config.autoQTE or Config.enemyImmunity or Config.godMode
-end
-
 local function isMonsterAlertSoundName(low)
 	return low:find("angler", 1, true) ~= nil
 		or low:find("blitz", 1, true) ~= nil
@@ -2298,6 +2230,115 @@ local function isExtraNoiseSoundName(name)
 		or low:find("turretdespawn", 1, true) ~= nil
 		or low:find("trickster", 1, true) ~= nil
 		or low:find("voidbreathing", 1, true) ~= nil
+end
+
+-- === SINGLE-INSTALL __NAMECALL GUARD (PREVENTS C STACK OVERFLOW ON RELOAD!) ===
+_G.__CsPressureNcHandler = function(self, method, ...)
+	if State.unloaded or not Events then
+		return false
+	end
+	if method == "FireServer" then
+		local inSyringeWindow = Config.painlessSyringe and (os.clock() < State.painlessUntil)
+		if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("LocalDamage") then
+			return true, nil
+		end
+		if (Config.godMode or inSyringeWindow) and self == Events:FindFirstChild("ChangeHealth") then
+			local delta = ...
+			if type(delta) == "number" and delta < 0 then
+				return true, nil
+			end
+		end
+		if Config.godMode and self == Events:FindFirstChild("Rag") then
+			local a1 = (...)
+			if a1 == true then
+				return true, nil
+			end
+		end
+		if Config.noImaginary and self == Events:FindFirstChild("Activate") then
+			local a1 = (...)
+			local s1 = tostring(a1 or "")
+			if s1 == "ToyRemote" or s1 == "BlueToyRemote" or s1:find("ToyRemote", 1, true) then
+				return true, nil
+			end
+		end
+		if Config.muteLootSfx and self == Events:FindFirstChild("PlaySound") then
+			local a1 = (...)
+			local s1 = string.lower(tostring(a1 or ""))
+			if s1:find("keycard", 1, true) or s1:find("codebreacher", 1, true)
+				or s1:find("sprint", 1, true) or s1:find("neostyk", 1, true) or s1:find("medkit", 1, true)
+				or s1:find("battery", 1, true) or s1:find("pickup", 1, true) or s1:find("currency", 1, true)
+				or s1:find("research", 1, true) or s1:find("document", 1, true) then
+				return true, nil
+			end
+		end
+		if Config.noSearchlights and self.Name == "RemoteEvent" and self.Parent then
+			local it = GetAttribute(self.Parent, "InteractionType")
+			if it == "Searchlight" or it == "SearchlightBezier" then
+				local _, spotted = ...
+				if spotted == true then
+					return true, nil
+				end
+			end
+		end
+		if (Config.noTurrets or Config.godMode or Config.enemyImmunity) and self.Parent then
+			if self.Name == "DesiredLocation" and self.Parent.Name == "TurretSpawn" then
+				local a1, a2 = ...
+				if a1 == true and a2 == nil then
+					return true, nil
+				end
+			elseif self.Name == "RemoteEvent" and (GetAttribute(self.Parent, "InteractionType") == "Turret" or GetAttribute(self.Parent, "InteractionType") == "CustomTurret") then
+				return true, nil
+			end
+		end
+		if (Config.godMode or Config.enemyImmunity) and self.Parent then
+			if self.Name == "RemoteEvent" and GetAttribute(self.Parent, "InteractionType") == "Trickster" then
+				return true, nil
+			end
+		end
+	elseif method == "PlayLocalSound" and self == SoundService then
+		local snd = (...)
+		if typeof(snd) == "Instance" and snd:IsA("Sound") then
+			local low = string.lower(snd.Name)
+			if Config.muteLootSfx and (os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(snd.Name)) then
+				return true, nil
+			end
+			if (Config.muteImagSfx or Config.noImaginary) and (low:find("imaginary", 1, true) or low:find("friend", 1, true)) then
+				return true, nil
+			end
+		end
+	elseif method == "InvokeServer" then
+		if self.Name == "RemoteFunction" and (self.Parent == Workspace or self.Parent == nil) then
+			local a1 = (...)
+			if a1 == "Disabled Connections" or (typeof(a1) == "string" and FindFirstChild(Events, a1)) then
+				return true, nil
+			end
+		end
+	end
+	return false
+end
+
+if not _G.__CsPressureNcInstalled and typeof(hookmetamethod) == "function" and typeof(getnamecallmethod) == "function" then
+	_G.__CsPressureNcInstalled = true
+	local wrap = newcclosure or function(f) return f end
+	local oldNc
+	oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+		local method = getnamecallmethod()
+		if method == "FireServer" or method == "InvokeServer" or method == "PlayLocalSound" then
+			local handler = _G.__CsPressureNcHandler
+			if handler then
+				local block, ret = handler(self, method, ...)
+				if block then
+					return ret
+				end
+			end
+		end
+		return oldNc(self, ...)
+	end))
+end
+
+-- === MAINCLIENT MODULE HOOKS ===
+local function isAutoResistOn()
+	return Config.autoResist or Config.autoQTE or Config.enemyImmunity or Config.godMode
 end
 
 do
@@ -2532,11 +2573,6 @@ local function isMedkitName(nm)
 	return low:find("medkit", 1, true) ~= nil or low:find("bandage", 1, true) ~= nil
 end
 
-local function isToyRemoteName(nm)
-	local low = string.lower(tostring(nm or ""))
-	return low:find("remote", 1, true) ~= nil or low:find("imaginary", 1, true) ~= nil or low:find("friend", 1, true) ~= nil
-end
-
 local function hookConsumableTool(tool)
 	if not (tool and tool:IsA("Tool")) then return end
 	if tool:GetAttribute("CsConsumableHooked") then return end
@@ -2670,22 +2706,6 @@ local function isStackFullInPlayerFolder(kindKeyword)
 	return false
 end
 
-local function isShopItem(inst)
-	if not inst then return true end
-	if inst:GetAttribute("Price") ~= nil or inst:GetAttribute("ShopItem") == true or inst:GetAttribute("Cost") ~= nil then
-		return true
-	end
-	local cur = inst.Parent
-	while cur and cur ~= Workspace do
-		local low = string.lower(cur.Name)
-		if low:find("shop", 1, true) or low:find("sebastian", 1, true) or low:find("store", 1, true) or low:find("vendor", 1, true) then
-			return true
-		end
-		cur = cur.Parent
-	end
-	return false
-end
-
 local function getChargePercent(obj)
 	if not obj then return 100 end
 	for _, attr in ipairs({ "Charge", "Battery", "Durability", "Power", "Energy" }) do
@@ -2706,18 +2726,19 @@ end
 local function shouldAutoCollectInstance(inst)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
 	if isShopItem(inst) then return false end
-	if isItemBlacklisted(inst) then return false end
 
 	local it = inst:GetAttribute("InteractionType")
+	-- 1. Research ($5, $10, $15, $25, $50 DNA Vial, $75 Blueprint, $100-$500) — ALWAYS before item blacklist!
+	if it == "CurrencyBase" then
+		return Config.lootResearch
+	end
+
+	if isItemBlacklisted(inst) then return false end
+
 	local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
 	local iName = tostring(inst:GetAttribute("ItemName") or inst.Name)
 	local combined = string.lower(tostring(inst.Name) .. " " .. dName .. " " .. iName)
 	local tools, slotCount = getInventoryToolsAndCount()
-
-	-- 1. Research ($5, $10, $15, $25, $50 DNA vial, $75 Blueprint, $100-$500)
-	if it == "CurrencyBase" or inst:GetAttribute("Amount") ~= nil or inst:GetAttribute("Vial") ~= nil or combined:find("currency", 1, true) or combined:find("research", 1, true) then
-		return Config.lootResearch
-	end
 
 	-- 2. Batteries / NeoStyk / Oxygen (STOP when 5/5 full so no buzzing!)
 	if it == "Battery" then
@@ -2730,7 +2751,7 @@ local function shouldAutoCollectInstance(inst)
 		return true
 	end
 
-	-- 3. Keys / Passwords / CodeBreacher (no duplicates!)
+	-- 3. Keys / Passwords / CodeBreacher (strictly skip duplicates, matches both InteractionType and Name!)
 	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
 		or combined:find("keycard", 1, true) or combined:find("key card", 1, true)
 		or combined:find("codebreacher", 1, true) or combined:find("code breacher", 1, true) then
@@ -2799,6 +2820,7 @@ local function interactWithPickupInstant(inst, hrp)
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
+			if d.MaxActivationDistance < 26 then d.MaxActivationDistance = 26 end
 			if fireproximityprompt then
 				pcall(fireproximityprompt, d)
 				triggered = true
@@ -2823,9 +2845,16 @@ local function interactWithPickupInstant(inst, hrp)
 	return triggered
 end
 
+local function isWithinLootRadius(rootPos, partPos, r)
+	local dx = rootPos.X - partPos.X
+	local dz = rootPos.Z - partPos.Z
+	local dy = math.abs(rootPos.Y - partPos.Y)
+	return (dx * dx + dz * dz) <= (r * r) and dy <= 12
+end
+
 local function tryCollectNearbyLoot(rootPos, range)
 	local _, hrp = getRoot()
-	local r = math.min(range or Config.autoLootRange or 13, 14)
+	local r = math.min(range or Config.autoLootRange or 13, 18)
 	local picked = false
 
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
@@ -2833,7 +2862,7 @@ local function tryCollectNearbyLoot(rootPos, range)
 			local it = inst:GetAttribute("InteractionType")
 			if it ~= "DrawerBase" and it ~= "ItemLocker" and it ~= "LockerBase" and it ~= "MonsterLocker" and it ~= "Bed" then
 				local part = getInteractPart(inst)
-				if part and (rootPos - part.Position).Magnitude <= r then
+				if part and isWithinLootRadius(rootPos, part.Position, r) then
 					if shouldAutoCollectInstance(inst) then
 						if interactWithPickupInstant(inst, hrp) then
 							picked = true
@@ -2907,6 +2936,7 @@ local function fireAllPromptsIn(container, cooldownKey, cdSec)
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
+			if d.MaxActivationDistance < 24 then d.MaxActivationDistance = 24 end
 			pcall(fireproximityprompt, d)
 			fired = true
 		end
@@ -2991,7 +3021,7 @@ local function tryActivateSwitchesAndValves(rootPos, maxDist)
 						or low:find("hatch") or low:find("gas") or low:find("breaker") or low:find("lever")
 						or low:find("switch") or low:find("panel") then
 						local part = getInteractPart(inst)
-						if part and (rootPos - part.Position).Magnitude <= math.max(maxDist, 18) then
+						if part and (rootPos - part.Position).Magnitude <= math.min(maxDist, 12) then
 							if fireAllPromptsIn(inst, nil, 0) then
 								State.switchCooldown[inst] = now
 							end
@@ -3145,6 +3175,21 @@ local function sweepAndMuteAllSounds()
 			if ch:IsA("Sound") then trySilenceTargetedSound(ch) end
 		end
 	end
+	local mc = resolveMainClient()
+	if mc and typeof(mc.SoundsFolder) == "Instance" then
+		for _, d in ipairs(mc.SoundsFolder:GetDescendants()) do
+			if d:IsA("Sound") then
+				trySilenceTargetedSound(d)
+			end
+		end
+	end
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local mainGui = pg and pg:FindFirstChild("Main")
+	if mainGui then
+		for _, ch in ipairs(mainGui:GetChildren()) do
+			if ch:IsA("Sound") then trySilenceTargetedSound(ch) end
+		end
+	end
 end
 
 -- Watch ONLY top-level Workspace.ChildAdded, Character.DescendantAdded, and SoundService.DescendantAdded (0 lag!)
@@ -3287,6 +3332,8 @@ do
 	floorRay.FilterType = Enum.RaycastFilterType.Include
 
 	local lastImmunityTick = 0
+	local lastImagTick = 0
+	local lastTurretTick = 0
 	local lastQteTick = 0
 	local lastDoorLootTick = 0
 	local lastSafeSyncTick = 0
@@ -3347,57 +3394,95 @@ do
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 		end
 
-		-- Remove Imaginary Friends (O(1) lightweight check — zero lag!)
-		if Config.noImaginary and (now - lastImmunityTick) >= 0.45 then
+		-- Remove / Hide Imaginary Friends (dedicated lastImagTick — actually runs every 0.25s!)
+		if (Config.noImaginary or Config.muteImagSfx) and (now - lastImagTick) >= 0.25 then
+			lastImagTick = now
 			local fp = Workspace:FindFirstChild("FriendPart")
 			if fp then
 				for _, s in ipairs(fp:GetDescendants()) do
-					if s:IsA("Sound") then s.Volume = 0 end
+					if s:IsA("Sound") then hookFriendSound(s) end
 				end
-				pcall(function() fp:Destroy() end)
 			end
-			local cam = Workspace.CurrentCamera
-			if cam then
-				for _, ch in ipairs(cam:GetChildren()) do
-					if ch:IsA("Model") then
-						local low = string.lower(ch.Name)
-						if low:find("imaginary") or low:find("friend") then
-							pcall(function() ch:Destroy() end)
+			if Config.noImaginary then
+				local function hideFriendObject(obj)
+					if not (obj and obj.Parent) then return end
+					if obj:IsA("BasePart") then
+						obj.Transparency = 1
+					elseif obj:IsA("LayerCollector") then
+						obj.Enabled = false
+					elseif obj:IsA("GuiObject") then
+						obj.Visible = false
+					end
+					for _, d in ipairs(obj:GetDescendants()) do
+						if d:IsA("BasePart") or d:IsA("Decal") or d:IsA("Texture") then
+							d.Transparency = 1
+						elseif d:IsA("Sound") then
+							d.Volume = 0
+						elseif d:IsA("BillboardGui") or d:IsA("SurfaceGui") or d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("Highlight") then
+							d.Enabled = false
+						elseif d:IsA("GuiObject") then
+							d.Visible = false
 						end
 					end
 				end
-			end
-			for _, ch in ipairs(Workspace:GetChildren()) do
-				if not ch:IsA("Player") and ch ~= char then
-					local low = string.lower(ch.Name)
-					if low:find("imaginary") or low:find("notsoimaginary") or low == "friendpart"
-						or low == "redfriend" or low == "bluefriend" then
-						pcall(function() ch:Destroy() end)
+
+				-- Hide any models/GUIs referenced directly inside mc.ImaginaryFriend (Red & Blue friends!)
+				if mc and type(mc.ImaginaryFriend) == "table" then
+					pcall(function()
+						if type(mc.ImaginaryFriend.Despawn) == "function" then
+							pcall(mc.ImaginaryFriend.Despawn, mc.ImaginaryFriend)
+						end
+						for _, v in pairs(mc.ImaginaryFriend) do
+							if typeof(v) == "Instance" then
+								hideFriendObject(v)
+							elseif type(v) == "table" then
+								for _, subV in pairs(v) do
+									if typeof(subV) == "Instance" then hideFriendObject(subV) end
+								end
+							end
+						end
+					end)
+				end
+
+				-- Hide any friend models in CurrentCamera, Workspace, GameplayFolder
+				for _, cont in ipairs({ Workspace.CurrentCamera, Workspace, Workspace:FindFirstChild("GameplayFolder") }) do
+					if cont then
+						for _, ch in ipairs(cont:GetChildren()) do
+							if not ch:IsA("Player") and ch ~= char then
+								local low = string.lower(ch.Name)
+								if low:find("imaginary") or low:find("notsoimaginary") or low == "friend"
+									or low == "redfriend" or low == "bluefriend" or low == "friendmodel" then
+									hideFriendObject(ch)
+								end
+							end
+						end
 					end
 				end
-			end
-			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-			if pg then
-				for _, g in ipairs(pg:GetChildren()) do
-					local low = string.lower(g.Name)
-					if (low:find("imaginary") or low:find("friend")) and g:IsA("ScreenGui") then
-						g.Enabled = false
+
+				local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+				if pg then
+					for _, g in ipairs(pg:GetChildren()) do
+						local low = string.lower(g.Name)
+						if (low:find("imaginary") or low:find("friend")) and g:IsA("ScreenGui") then
+							g.Enabled = false
+						end
 					end
-				end
-				local mainGui = pg:FindFirstChild("Main")
-				if mainGui then
-					for _, child in ipairs(mainGui:GetChildren()) do
-						local low = string.lower(child.Name)
-						if (low:find("imaginary") or low:find("friend")) and child:IsA("GuiObject") then
-							child.Visible = false
+					local mainGui = pg:FindFirstChild("Main")
+					if mainGui then
+						for _, child in ipairs(mainGui:GetChildren()) do
+							local low = string.lower(child.Name)
+							if (low:find("imaginary") or low:find("friend")) and child:IsA("GuiObject") then
+								child.Visible = false
+							end
 						end
 					end
 				end
 			end
 		end
 
-		-- Disable active Turret attributes when noTurrets is ON
-		if Config.noTurrets and (now - lastImmunityTick) >= 0.25 then
+		-- Disable active Turret attributes when noTurrets is ON (dedicated lastTurretTick)
+		if Config.noTurrets and (now - lastTurretTick) >= 0.25 then
+			lastTurretTick = now
 			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 				local it = inst:GetAttribute("InteractionType")
 				if it == "Turret" or it == "CustomTurret" then
