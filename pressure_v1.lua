@@ -260,7 +260,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v2.8 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.9 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -415,7 +415,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v2.8 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.9 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -570,7 +570,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v2.8 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.9 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -973,7 +973,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v2.8] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v2.9] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -1002,7 +1002,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v2.8] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v2.9] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1057,7 +1057,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v2.8 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v2.9 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -2320,6 +2320,7 @@ do
 			local origGen = mc.GenerateSound
 			State.origHooks.genSound = origGen
 			mc.GenerateSound = function(sndArg, ...)
+				local res = origGen(sndArg, ...)
 				if not State.unloaded then
 					local sName = typeof(sndArg) == "Instance" and sndArg.Name or tostring(sndArg)
 					local sId = (typeof(sndArg) == "Instance" and sndArg:IsA("Sound")) and tostring(sndArg.SoundId) or ""
@@ -2328,18 +2329,18 @@ do
 					end
 					local low = string.lower(sName)
 					if not isMonsterAlertSoundName(low) then
-						if Config.muteAllSfx then
-							return nil
-						end
-						if Config.muteLootSfx and (isLootPickupSoundName(sName) or os.clock() < State.suppressPickupSfxUntil) then
-							return nil
-						end
-						if (Config.muteExtraSfx or Config.noImaginary) and isExtraNoiseSoundName(sName) then
-							return nil
+						local shouldSilence = Config.muteAllSfx
+							or (Config.muteLootSfx and (isLootPickupSoundName(sName) or os.clock() < State.suppressPickupSfxUntil))
+							or ((Config.muteExtraSfx or Config.noImaginary) and isExtraNoiseSoundName(sName))
+						if shouldSilence and typeof(res) == "Instance" and res:IsA("Sound") then
+							if State.mutedSoundOrigVol[res] == nil and res.Volume > 0 then
+								State.mutedSoundOrigVol[res] = res.Volume
+							end
+							res.Volume = 0
 						end
 					end
 				end
-				return origGen(sndArg, ...)
+				return res
 			end
 		end
 		if type(mc.ImaginaryFriend) == "table" and not State.imagHooksInstalled then
@@ -2347,11 +2348,11 @@ do
 			for k, fn in pairs(mc.ImaginaryFriend) do
 				if type(fn) == "function" then
 					local kl = string.lower(tostring(k))
-					if kl:find("spawn") or kl:find("activ") or kl:find("create") or kl:find("add") or kl == "new" or kl == "init" or kl == "start" then
+					if kl:find("spawn") or kl:find("activ") or kl:find("create") or kl:find("add") or kl == "new" or kl == "start" then
 						State.origHooks["imag_" .. tostring(k)] = fn
 						mc.ImaginaryFriend[k] = function(...)
 							if not State.unloaded and Config.noImaginary then
-								return nil
+								return
 							end
 							return fn(...)
 						end
@@ -3226,8 +3227,9 @@ local function applySoundMuteState(d)
 		if State.mutedSoundOrigVol[d] == nil and d.Volume > 0 then
 			State.mutedSoundOrigVol[d] = d.Volume
 		end
-		d.Volume = 0
-		pcall(function() if d.IsPlaying then d:Stop() end end)
+		if d.Volume ~= 0 then
+			d.Volume = 0
+		end
 	elseif State.mutedSoundOrigVol[d] ~= nil then
 		d.Volume = State.mutedSoundOrigVol[d]
 		State.mutedSoundOrigVol[d] = nil
@@ -3239,15 +3241,6 @@ local function watchMuteSound(d)
 	applySoundMuteState(d)
 	if State.hookedSounds[d] then return end
 	State.hookedSounds[d] = true
-	addConn(d:GetPropertyChangedSignal("Playing"):Connect(function()
-		if d.Playing and shouldMuteSoundNow(d) then
-			if State.mutedSoundOrigVol[d] == nil and d.Volume > 0 then
-				State.mutedSoundOrigVol[d] = d.Volume
-			end
-			d.Volume = 0
-			pcall(function() d:Stop() end)
-		end
-	end))
 	addConn(d:GetPropertyChangedSignal("Volume"):Connect(function()
 		if d.Volume > 0 and shouldMuteSoundNow(d) then
 			if State.mutedSoundOrigVol[d] == nil then
@@ -4210,6 +4203,7 @@ end
 
 rebuildWindUI = function(silent)
 	if State.unloaded or not WindUI then return end
+	local keepClosed = (silent == true) and (activeWindow ~= nil) and (not isWindWindowOpen())
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
 		activeWindow = nil
@@ -4243,7 +4237,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.8 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.9 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -4702,6 +4696,9 @@ rebuildWindUI = function(silent)
 	end
 
 	pcall(function() tabEsp:Select() end)
+	if keepClosed then
+		task.defer(function() setMenuOpen(false) end)
+	end
 	if not silent then
 		local kl = Config.menuKey and Config.menuKey.Name or "RightShift"
 		notifyUser("Hadal Pressure", T("wind_loaded") .. kl, "compass", 4)
@@ -4792,4 +4789,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v2.8 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
