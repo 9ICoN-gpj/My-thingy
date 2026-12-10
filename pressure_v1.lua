@@ -258,7 +258,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v2.5 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v2.6 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -411,7 +411,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v2.5 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v2.6 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -564,7 +564,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v2.5 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v2.6 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -692,6 +692,8 @@ local State = {
 	espEntries = {},
 	modifiedPrompts = {},
 	blockedPrompts = {},
+	hookedSounds = setmetatable({}, { __mode = "k" }),
+	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
 	switchCooldown = setmetatable({}, { __mode = "k" }),
 	lastToyRemoteAt = 0,
@@ -961,7 +963,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Hadal Pressure v2.5] Camera stays unlocked. Press START LIVE or SCAN NOW."
+swStatus.Text = "[Hadal Pressure v2.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -990,7 +992,7 @@ swBox.TextWrapped = true
 swBox.MultiLine = true
 swBox.ClearTextOnFocus = false
 swBox.TextEditable = false
-swBox.Text = "[Hadal Pressure v2.5] Click START LIVE before playing, then RightShift -> COPY LOG."
+swBox.Text = "[Hadal Pressure v2.6] Click START LIVE before playing, then RightShift -> COPY LOG."
 swBox.ZIndex = 132
 swBox.Parent = swScroll
 
@@ -1045,7 +1047,7 @@ end
 local function buildSnapshotLines()
 	local mc = resolveMainClient()
 	local out = {
-		"=== HADAL PRESSURE v2.5 DIAGNOSTIC (INFINITE DEDUP) ===",
+		"=== HADAL PRESSURE v2.6 DIAGNOSTIC (INFINITE DEDUP) ===",
 		"InRun=" .. tostring(isInRun()) .. " | MainClient=" .. tostring(mc ~= nil),
 	}
 	if mc then
@@ -1061,6 +1063,14 @@ local function buildSnapshotLines()
 			end
 			table.sort(cmKeys)
 			table.insert(out, "CameraModule: {" .. table.concat(cmKeys, ", ") .. "}")
+		end
+		if type(mc.ImaginaryFriend) == "table" then
+			local imKeys = {}
+			for k, v in pairs(mc.ImaginaryFriend) do
+				table.insert(imKeys, tostring(k) .. ":" .. typeof(v) .. (typeof(v) == "Instance" and ("(" .. v:GetFullName() .. ")") or ""))
+			end
+			table.sort(imKeys)
+			table.insert(out, "ImaginaryFriend: {" .. table.concat(imKeys, ", ") .. "}")
 		end
 	end
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
@@ -1731,7 +1741,7 @@ local function restoreBlockedPrompts()
 end
 
 local function enforceHardBlacklistOnWorkspace()
-	if not next(Config.itemBlacklist) then
+	if not next(Config.itemBlacklist) and not Config.noImaginary then
 		if next(State.blockedPrompts) then restoreBlockedPrompts() end
 		return
 	end
@@ -1739,8 +1749,9 @@ local function enforceHardBlacklistOnWorkspace()
 	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 		if inst:IsDescendantOf(Workspace) and not isShopItem(inst) then
 			local it = inst:GetAttribute("InteractionType")
-			if it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "DwellerPickup" then
-				if isItemBlacklisted(inst) then
+			if it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "DwellerPickup" or it == "ToyRemote" then
+				local isBlockedByImag = Config.noImaginary and (it == "ToyRemote" or isToyRemoteName(inst.Name) or isToyRemoteName(inst:GetAttribute("DisplayName")))
+				if isBlockedByImag or isItemBlacklisted(inst) then
 					for _, d in ipairs(inst:GetDescendants()) do
 						if d:IsA("ProximityPrompt") then
 							if State.blockedPrompts[d] == nil then
@@ -2136,7 +2147,8 @@ _G.__CsPressureNcHandler = function(self, method, ...)
 		end
 		if Config.noImaginary and self == Events:FindFirstChild("Activate") then
 			local a1 = (...)
-			if a1 == "ToyRemote" or a1 == "BlueToyRemote" then
+			local s1 = tostring(a1 or "")
+			if s1 == "ToyRemote" or s1 == "BlueToyRemote" or s1:find("ToyRemote", 1, true) then
 				return true, nil
 			end
 		end
@@ -2223,13 +2235,30 @@ do
 			local origGen = mc.GenerateSound
 			State.origHooks.genSound = origGen
 			mc.GenerateSound = function(sndArg, ...)
-				if not State.unloaded and Config.muteExtraSfx then
+				if not State.unloaded and (Config.muteExtraSfx or Config.noImaginary) then
 					local sName = typeof(sndArg) == "Instance" and sndArg.Name or tostring(sndArg)
 					if isExtraMutedSoundName(sName) then
 						return nil
 					end
 				end
 				return origGen(sndArg, ...)
+			end
+		end
+		if type(mc.ImaginaryFriend) == "table" and not State.imagHooksInstalled then
+			State.imagHooksInstalled = true
+			for k, fn in pairs(mc.ImaginaryFriend) do
+				if type(fn) == "function" then
+					local kl = string.lower(tostring(k))
+					if kl:find("spawn") or kl:find("activ") or kl:find("create") or kl:find("add") or kl == "new" or kl == "init" or kl == "start" then
+						State.origHooks["imag_" .. tostring(k)] = fn
+						mc.ImaginaryFriend[k] = function(...)
+							if not State.unloaded and Config.noImaginary then
+								return nil
+							end
+							return fn(...)
+						end
+					end
+				end
 			end
 		end
 		if mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
@@ -3016,18 +3045,89 @@ addConn(CollectionService:GetInstanceAddedSignal("ClientNodeMonster"):Connect(fu
 	task.defer(registerMonster, inst, "NodeMonster")
 end))
 
+local FRIEND_SOUND_IDS = {
+	["18823051442"] = true, ["129501481670486"] = true, ["18823063750"] = true,
+	["134117144329794"] = true, ["106354740815400"] = true, ["75918147632577"] = true,
+	["101367371581584"] = true, ["106768191194327"] = true, ["18823058317"] = true,
+	["73884462870396"] = true, ["138012286226970"] = true, ["79302087992161"] = true,
+	["91345794790831"] = true, ["18823054996"] = true, ["70373069112267"] = true,
+	["18823064995"] = true, ["95505214062642"] = true, ["18823066748"] = true,
+	["117410639188465"] = true, ["126979998619034"] = true, ["18823064613"] = true,
+	["18823049461"] = true, ["18823068135"] = true, ["18823050139"] = true,
+	["124437057957511"] = true, ["123699313739276"] = true, ["97587825232906"] = true,
+	["101064839305041"] = true, ["140643340715648"] = true, ["128046803535034"] = true,
+	["18823065398"] = true, ["18823069149"] = true, ["139255387751598"] = true,
+	["18823062559"] = true, ["18823068852"] = true, ["95492654431912"] = true,
+	["111479535210701"] = true, ["123264538822233"] = true, ["95769867669464"] = true,
+	["18823055453"] = true, ["101521067389718"] = true, ["134193576710187"] = true,
+	["93614191740174"] = true, ["134064813135590"] = true, ["112747358942977"] = true,
+	["89866894034097"] = true, ["96636155288214"] = true, ["112141457111918"] = true,
+	["74922668187267"] = true, ["127568205090312"] = true, ["97592323432545"] = true,
+	["84499376679593"] = true, ["81041416843226"] = true, ["96912935828051"] = true,
+	["77938114258835"] = true, ["101270935903195"] = true, ["137967245212563"] = true,
+	["76500949103608"] = true, ["127831993722842"] = true, ["124219364754488"] = true,
+	["108139114193164"] = true, ["18823052531"] = true,
+}
+
+local function shouldMuteSoundNow(d)
+	if State.unloaded or not (d and d:IsA("Sound")) then return false end
+	local pName = d.Parent and d.Parent.Name or ""
+	local isFriendSnd = (pName == "FriendPart") or isExtraMutedSoundName(d.Name) or isExtraMutedSoundName(pName)
+	if not isFriendSnd and d.SoundId ~= "" then
+		local numId = tostring(d.SoundId):match("(%d+)")
+		if numId and FRIEND_SOUND_IDS[numId] then
+			isFriendSnd = true
+		end
+	end
+	if isFriendSnd and (Config.noImaginary or Config.muteExtraSfx) then
+		return true
+	end
+	return false
+end
+
 local function watchMuteSound(d)
-	if State.unloaded or not Config.muteExtraSfx or not (d and d:IsA("Sound")) then return end
-	if isExtraMutedSoundName(d.Name) or (d.Parent and isExtraMutedSoundName(d.Parent.Name)) then
+	if not (d and d:IsA("Sound")) then return end
+	if shouldMuteSoundNow(d) then
 		d.Volume = 0
 		pcall(function() if d.IsPlaying then d:Stop() end end)
+	end
+	if State.hookedSounds[d] then return end
+	State.hookedSounds[d] = true
+	addConn(d:GetPropertyChangedSignal("Playing"):Connect(function()
+		if d.Playing and shouldMuteSoundNow(d) then
+			d.Volume = 0
+			pcall(function() d:Stop() end)
+		end
+	end))
+	addConn(d:GetPropertyChangedSignal("Volume"):Connect(function()
+		if d.Volume > 0 and shouldMuteSoundNow(d) then
+			d.Volume = 0
+		end
+	end))
+	addConn(d:GetPropertyChangedSignal("SoundId"):Connect(function()
+		if shouldMuteSoundNow(d) then
+			d.Volume = 0
+			pcall(function() if d.IsPlaying then d:Stop() end end)
+		end
+	end))
+end
+
+local function sweepAndMuteAllSounds()
+	for _, sndRoot in ipairs({ SoundService, Workspace, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
+		if sndRoot then
+			for _, d in ipairs(sndRoot:GetDescendants()) do
+				if d:IsA("Sound") then
+					watchMuteSound(d)
+				end
+			end
+		end
 	end
 end
 
 for _, sndRoot in ipairs({ SoundService, Workspace, localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }) do
 	if sndRoot then
 		addConn(sndRoot.DescendantAdded:Connect(function(d)
-			if Config.muteExtraSfx and d:IsA("Sound") then
+			if d:IsA("Sound") then
 				watchMuteSound(d)
 			end
 		end))
@@ -3194,29 +3294,91 @@ do
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 		end
 
-		-- Remove Imaginary Friends (FriendPart, Models, Screams, UI)
-		if Config.noImaginary and (now - lastImmunityTick) >= 0.25 then
-			if mc and mc.ImaginaryFriend then
+		-- Remove Imaginary Friends (Red & Blue Models, FriendPart, Screams, UI & Remotes)
+		if Config.noImaginary and (now - lastImmunityTick) >= 0.2 then
+			if mc and type(mc.ImaginaryFriend) == "table" then
 				pcall(function()
-					if mc.ImaginaryFriend.Despawn then mc.ImaginaryFriend.Despawn() end
+					if type(mc.ImaginaryFriend.Despawn) == "function" then
+						pcall(mc.ImaginaryFriend.Despawn, mc.ImaginaryFriend)
+						pcall(mc.ImaginaryFriend.Despawn)
+					end
+					if type(mc.ImaginaryFriend.Remove) == "function" then
+						pcall(mc.ImaginaryFriend.Remove, mc.ImaginaryFriend)
+					end
+					if type(mc.ImaginaryFriend.Clear) == "function" then
+						pcall(mc.ImaginaryFriend.Clear, mc.ImaginaryFriend)
+					end
 					mc.ImaginaryFriend.Active = false
+					-- Destroy any Model / Part / Gui stored directly inside mc.ImaginaryFriend or its sub-tables
+					for k, v in pairs(mc.ImaginaryFriend) do
+						if typeof(v) == "Instance" then
+							if v:IsA("Model") or v:IsA("BasePart") or v:IsA("BillboardGui") or v:IsA("SurfaceGui") then
+								pcall(function() v:Destroy() end)
+								mc.ImaginaryFriend[k] = nil
+							elseif v:IsA("LayerCollector") then
+								v.Enabled = false
+							end
+						elseif type(v) == "table" then
+							for subK, subV in pairs(v) do
+								if typeof(subV) == "Instance" and (subV:IsA("Model") or subV:IsA("BasePart") or subV:IsA("BillboardGui")) then
+									pcall(function() subV:Destroy() end)
+									v[subK] = nil
+								end
+							end
+						end
+					end
 				end)
 			end
+
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			if pg then
-				for _, g in ipairs(pg:GetChildren()) do
+				for _, g in ipairs(pg:GetDescendants()) do
 					local low = string.lower(g.Name)
-					if low:find("imaginary") or low:find("friend") then
-						if g:IsA("ScreenGui") then g.Enabled = false end
+					if low:find("imaginary") or low:find("notsoimaginary") or low == "friend" or low == "bluefriend" or low == "redfriend" then
+						if g:IsA("LayerCollector") then g.Enabled = false
+						elseif g:IsA("GuiObject") then g.Visible = false end
 					end
 				end
 			end
-			for _, container in ipairs({ Workspace, Workspace:FindFirstChild("GameplayFolder"), Workspace.CurrentCamera }) do
+
+			local fp = Workspace:FindFirstChild("FriendPart")
+			if fp then
+				for _, s in ipairs(fp:GetDescendants()) do
+					if s:IsA("Sound") then
+						s.Volume = 0
+						pcall(function() s:Stop() end)
+					end
+				end
+				pcall(function() fp:Destroy() end)
+			end
+
+			for _, container in ipairs({ Workspace, Workspace:FindFirstChild("GameplayFolder"), Workspace:FindFirstChild("AddTempStuffHere"), Workspace.CurrentCamera }) do
 				if container then
 					for _, ch in ipairs(container:GetChildren()) do
-						local low = string.lower(ch.Name)
-						if (low:find("imaginary") or low:find("notsoimaginary") or low == "friendpart" or low == "friend" or low == "redfriend") and not ch:IsA("Player") then
-							pcall(function() ch:Destroy() end)
+						if not ch:IsA("Player") and ch ~= char then
+							local low = string.lower(ch.Name)
+							if low:find("imaginary") or low:find("notsoimaginary") or low == "friendpart"
+								or low == "friend" or low == "redfriend" or low == "bluefriend" or low == "friendmodel" then
+								pcall(function() ch:Destroy() end)
+							elseif container == Workspace.CurrentCamera and ch:IsA("Model") then
+								-- Destroy hallucination character rigs parented to CurrentCamera (keep viewmodel arms)
+								if ch:FindFirstChildOfClass("Humanoid") or ch:FindFirstChild("FriendPart", true) or ch:FindFirstChild("Head") then
+									if not low:find("arm") and not low:find("hand") and not low:find("view") then
+										pcall(function() ch:Destroy() end)
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+
+			-- Disable any ToyRemote / BlueToyRemote tool in Character or Backpack
+			for _, holder in ipairs({ char, localPlayer and localPlayer:FindFirstChildOfClass("Backpack") }) do
+				if holder then
+					for _, t in ipairs(holder:GetChildren()) do
+						if t:IsA("Tool") and isToyRemoteName(t.Name) then
+							t.Enabled = false
 						end
 					end
 				end
@@ -3736,6 +3898,7 @@ local CfgSys = (function()
 		setInfOxygen(Config.infOxygen)
 		setInstantPrompts(Config.instantPrompts)
 		setFullbright(Config.fullbright)
+		if Config.muteExtraSfx or Config.noImaginary then sweepAndMuteAllSounds() end
 		setFlyEnabled(Config.flyEnabled)
 		radarFrame.Visible = Config.radarHud
 		enforceHardBlacklistOnWorkspace()
@@ -3909,7 +4072,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.5 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.6 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -3967,7 +4130,7 @@ rebuildWindUI = function(silent)
 		secSurv:Toggle({ Title = T("opt_noturrets"), Value = Config.noTurrets, Callback = function(v) Config.noTurrets = v end })
 		secSurv:Toggle({ Title = T("opt_noeyefest"), Value = Config.noEyefestation, Callback = function(v) setNoEyefestation(v) end })
 		secSurv:Toggle({ Title = T("opt_nosearch"), Value = Config.noSearchlights, Callback = function(v) setNoSearchlights(v) end })
-		secSurv:Toggle({ Title = T("opt_noimag"), Value = Config.noImaginary, Callback = function(v) Config.noImaginary = v end })
+		secSurv:Toggle({ Title = T("opt_noimag"), Value = Config.noImaginary, Callback = function(v) Config.noImaginary = v if v then sweepAndMuteAllSounds() enforceHardBlacklistOnWorkspace() end end })
 		secSurv:Toggle({ Title = T("opt_infoxygen"), Value = Config.infOxygen, Callback = function(v) setInfOxygen(v) end })
 
 		local secEv = tabSafe:Section({ Title = T("sec_evasion"), Opened = true })
@@ -4146,7 +4309,7 @@ rebuildWindUI = function(silent)
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
 		secW:Toggle({ Title = T("opt_fullbright"), Value = Config.fullbright, Callback = function(v) setFullbright(v) end })
-		secW:Toggle({ Title = T("opt_mute_extra_sfx"), Value = Config.muteExtraSfx, Callback = function(v) Config.muteExtraSfx = v end })
+		secW:Toggle({ Title = T("opt_mute_extra_sfx"), Value = Config.muteExtraSfx, Callback = function(v) Config.muteExtraSfx = v if v then sweepAndMuteAllSounds() end end })
 		secW:Toggle({ Title = T("opt_radar_hud"), Value = Config.radarHud, Callback = function(v) Config.radarHud = v radarFrame.Visible = v end })
 	end
 
@@ -4416,6 +4579,13 @@ _G.__CsPressureCleanup = function()
 		mc.CantOverrideCFrame = false
 		if mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end
 		if State.origHooks.genSound then mc.GenerateSound = State.origHooks.genSound end
+		if type(mc.ImaginaryFriend) == "table" then
+			for hk, origFn in pairs(State.origHooks) do
+				if type(hk) == "string" and hk:sub(1, 5) == "imag_" then
+					mc.ImaginaryFriend[hk:sub(6)] = origFn
+				end
+			end
+		end
 		if State.origHooks.eyefest and mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
 			mc.LocalEntities.List.Eyefestation.new = State.origHooks.eyefest
 		end
@@ -4437,4 +4607,4 @@ do
 	rebuildWindUI(false)
 end
 
-print("[Hadal Pressure v2.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v2.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
