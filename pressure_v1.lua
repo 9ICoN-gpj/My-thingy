@@ -293,7 +293,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.9 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.1 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -451,7 +451,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.9 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9.1 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -609,7 +609,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.9 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.1 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1075,7 +1075,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v3.9] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v3.9.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1104,7 +1104,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v3.9] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v3.9.1] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1176,7 +1176,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.9 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.9.1 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1714,17 +1714,66 @@ bindStep("CsPressureCursorGuard", Enum.RenderPriority.Last.Value + 120, function
 	end
 end)
 
--- === FLY ENGINE (WORKS ON LAND AND INSIDE FLOODED / UNDERWATER ROOMS!) ===
+-- === FLY ENGINE (WORKS ON LAND AND INSIDE FLOODED / UNDERWATER ROOMS — ZERO POST-WATER FALL BUG!) ===
+local function restoreLandPhysics(hrp, hum, mc)
+	local stillSwimming = mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.GliderActive == true)
+	if mc and type(mc.Swimming) == "table" then
+		local sv = mc.Swimming.BodyVel
+		if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") then
+			if stillSwimming then
+				pcall(function() sv.Enabled = true end)
+			else
+				pcall(function()
+					sv.VectorVelocity = Vector3.zero
+					sv.Enabled = false
+				end)
+			end
+		end
+		if not stillSwimming then
+			local bg = mc.Swimming.BodyGyro
+			if typeof(bg) == "Instance" and bg:IsA("BodyGyro") then
+				pcall(function() bg.MaxTorque = Vector3.zero end)
+			end
+		end
+	end
+	if hrp and hrp.Parent and not stillSwimming then
+		pcall(function()
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			hrp.AssemblyAngularVelocity = Vector3.zero
+		end)
+	end
+	if hum and hum.Parent then
+		pcall(function()
+			hum.PlatformStand = false
+			if not stillSwimming then
+				local st = hum:GetState()
+				if st == Enum.HumanoidStateType.Swimming or st == Enum.HumanoidStateType.PlatformStanding or st == Enum.HumanoidStateType.Physics or st == Enum.HumanoidStateType.Freefall then
+					hum:ChangeState(Enum.HumanoidStateType.Running)
+				end
+			end
+		end)
+	end
+end
+
 local function stopFly()
 	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
 	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
 	State.flyBV, State.flyBG = nil, nil
+	local mc = resolveMainClient()
+	local stillSwimming = mc and type(mc.Swimming) == "table" and mc.Swimming.State == true
 	if State.flyPausedSwimVel and State.flyPausedSwimVel.Parent then
-		pcall(function() State.flyPausedSwimVel.Enabled = true end)
+		pcall(function()
+			if stillSwimming then
+				State.flyPausedSwimVel.Enabled = true
+			else
+				State.flyPausedSwimVel.VectorVelocity = Vector3.zero
+				State.flyPausedSwimVel.Enabled = false
+			end
+		end)
 	end
 	State.flyPausedSwimVel = nil
-	local _, _, hum = getRoot()
-	if hum then pcall(function() hum.PlatformStand = false end) end
+	local _, hrp, hum = getRoot()
+	restoreLandPhysics(hrp, hum, mc)
 end
 
 local function setFlyEnabled(enabled)
@@ -1740,12 +1789,13 @@ bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function
 	local cam = Workspace.CurrentCamera
 	if not (hrp and cam) then return end
 
-	-- Override Pressure's Swimming LinearVelocity so Fly works smoothly inside water rooms too!
+	-- Override Pressure's Swimming LinearVelocity & BodyGyro while flying so Fly works cleanly in & out of water!
 	local mc = resolveMainClient()
 	if mc and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
 		local sv = mc.Swimming.BodyVel
 		if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
 			State.flyPausedSwimVel = sv
+			sv.VectorVelocity = Vector3.zero
 			sv.Enabled = false
 		end
 	end
@@ -1915,8 +1965,10 @@ local function returnFromSafeZone(targetCF)
 		pcall(function() State.safePad:Destroy() end)
 		State.safePad = nil
 	end
-	local char, hrp = getRoot()
+	local char, hrp, hum = getRoot()
 	setSafeStabilizer(hrp, false)
+	if Config.flyEnabled then setFlyEnabled(false) end
+	restoreLandPhysics(hrp, hum, resolveMainClient())
 	if not (dest and char and hrp) then
 		State.isReturning = false
 		return
@@ -4043,12 +4095,17 @@ local function isInAbominationChase(mc)
 	return false
 end
 
--- Anti-Void pause ONLY during Abomination, Firewall, active swimming, or game teleports (NOT in SearchlightsTramStart/End where Lopee pit is!)
+-- Anti-Void pause ONLY during Abomination, Firewall, legit submerged swimming, or game teleports (NEVER pauses if stuck falling under a dry room!)
 local function isInBossOrChaseSequence(mc)
 	if not mc then return false end
 	if mc.IsTeleporting == true then return true end
-	if type(mc.Swimming) == "table" and mc.Swimming.State == true then return true end
 	if isInAbominationChase(mc) or isInFirewallSequence(mc) then return true end
+	if type(mc.Swimming) == "table" and mc.Swimming.State == true then
+		local rm = mc.Zones and mc.Zones.CurrentRoom
+		if typeof(rm) == "Instance" and (rm:GetAttribute("Submerged") == true or string.lower(rm.Name):find("airlock", 1, true)) then
+			return true
+		end
+	end
 	return false
 end
 
@@ -4136,13 +4193,38 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	if Config.fullbright and Lighting.Brightness < 2 then
 		applyFullbrightNow()
 	end
+	-- Post-Water / Post-Fly Physics Watchdog: prevents infinite falling after water + Fly + NoClip!
+	if not Config.flyEnabled and not inFirewall and not State.isAvoiding and hum and hum.Health > 0 and mc and not mc.LockerState then
+		local sw = type(mc.Swimming) == "table" and mc.Swimming or nil
+		local isSubmerged = sw and (sw.State == true or sw.GliderActive == true)
+		if not isSubmerged then
+			if sw then
+				local sv = sw.BodyVel
+				if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
+					sv.VectorVelocity = Vector3.zero
+					sv.Enabled = false
+				end
+				local bg = sw.BodyGyro
+				if typeof(bg) == "Instance" and bg:IsA("BodyGyro") and bg.MaxTorque ~= Vector3.zero then
+					bg.MaxTorque = Vector3.zero
+				end
+			end
+			if hum.PlatformStand then
+				hum.PlatformStand = false
+				hum:ChangeState(Enum.HumanoidStateType.Running)
+			elseif hum:GetState() == Enum.HumanoidStateType.Swimming then
+				hum:ChangeState(Enum.HumanoidStateType.Running)
+			end
+		end
+	end
+
 	if Config.noEyefestation and mc and mc.CameraModule and mc.ActiveEyefestation then
 		mc.CameraModule.ForceLookX = 0
 		mc.CameraModule.ForceLookY = 0
 	end
 end)
 
--- === NOCLIP STEPPED (WORKS IN NORMAL WATER ROOMS + ALWAYS RESTORES AFTER WATER; ONLY PAUSES IN ABOMINATION GLIDER!) ===
+-- === NOCLIP STEPPED (WORKS IN NORMAL WATER ROOMS + FLOOR-SAFE AFTER WATER; ONLY PAUSES IN ABOMINATION GLIDER!) ===
 addConn(RunService.Stepped:Connect(function()
 	if State.unloaded then return end
 	local char = localPlayer and localPlayer.Character
@@ -4160,6 +4242,13 @@ addConn(RunService.Stepped:Connect(function()
 			local gBall = mc.Swimming.GliderCollisionBall
 			if typeof(gBall) == "Instance" and gBall:IsA("BasePart") and gBall.CanCollide then
 				gBall.CanCollide = false
+			end
+		end
+		-- Safety: if not flying and not swimming, never let Humanoid stay stuck in PlatformStand/Swimming (which disables floor raycast!)
+		if not Config.flyEnabled and not (mc and type(mc.Swimming) == "table" and mc.Swimming.State == true) then
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health > 0 and hum.PlatformStand then
+				hum.PlatformStand = false
 			end
 		end
 	elseif next(State.savedCollide) ~= nil then
@@ -5163,7 +5252,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9.1 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -5680,4 +5769,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.9.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
