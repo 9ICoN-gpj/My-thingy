@@ -1038,7 +1038,7 @@ ScanUI.swStroke = Instance.new("UIStroke", scanWin)
 ScanUI.swStroke.Color = Color3.fromRGB(235, 235, 245)
 ScanUI.swStroke.Thickness = 1.2
 
-ScanUI.ScanUI.swTop = Instance.new("Frame")
+ScanUI.swTop = Instance.new("Frame")
 ScanUI.swTop.Size = UDim2.new(1, -16, 0, 28)
 ScanUI.swTop.Position = UDim2.fromOffset(8, 8)
 ScanUI.swTop.BackgroundTransparency = 1
