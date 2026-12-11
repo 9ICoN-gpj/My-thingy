@@ -336,7 +336,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.9.6 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.7 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -505,7 +505,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.9.6 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9.7 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -674,7 +674,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.9.6 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.7 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -892,6 +892,8 @@ local State = {
 	soundPlayLocks = setmetatable({}, { __mode = "k" }),
 	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
+	failedKeypadCodes = setmetatable({}, { __mode = "k" }),
+	lastCbEquipAt = 0,
 	switchCooldown = setmetatable({}, { __mode = "k" }),
 	pickupCooldown = setmetatable({}, { __mode = "k" }),
 	syncGuardUntil = 0,
@@ -1170,7 +1172,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v3.9.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v3.9.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1199,7 +1201,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v3.9.6] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v3.9.7] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1271,7 +1273,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.9.6 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.9.7 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1881,7 +1883,6 @@ local function setFlyEnabled(enabled)
 	Config.flyEnabled = enabled == true
 	if not Config.flyEnabled then
 		stopFly()
-	FnSafe.setThirdPerson(false)
 	end
 end
 
@@ -3348,11 +3349,15 @@ function FnSafe.applyInstantPromptOnInteract(inst)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return end
 	for _, d in ipairs(inst:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and not State.blockedPrompts[d] then
-			if d:GetAttribute("OrigHoldDuration") == nil then
-				d:SetAttribute("OrigHoldDuration", d.HoldDuration)
+			if FnLoot.isPromptOnCodeBreacherLock and FnLoot.isPromptOnCodeBreacherLock(d) then
+				-- Keep native HoldDuration on red/CodeBreacher locks so manual E never fails hold validation
+			else
+				if d:GetAttribute("OrigHoldDuration") == nil then
+					d:SetAttribute("OrigHoldDuration", d.HoldDuration)
+				end
+				d.HoldDuration = 0
+				State.modifiedPrompts[d] = true
 			end
-			d.HoldDuration = 0
-			State.modifiedPrompts[d] = true
 		end
 	end
 end
@@ -3386,6 +3391,7 @@ end))
 
 function FnSafe.enforceZeroHoldOnPrompt(pr)
 	if State.unloaded or not Config.instantPrompts or State.blockedPrompts[pr] then return end
+	if FnLoot.isPromptOnCodeBreacherLock and FnLoot.isPromptOnCodeBreacherLock(pr) then return end
 	if pr:GetAttribute("OrigHoldDuration") == nil then
 		pr:SetAttribute("OrigHoldDuration", pr.HoldDuration)
 	end
@@ -3891,50 +3897,235 @@ function FnLoot.tryCollectNearbyLoot(rootPos, range)
 	return picked
 end
 
--- === INSTANT DOORS, KEYPADS, INNER LOCKS (NO SHAKE WITHOUT CARD!) & TURRET/VENT SWITCHES ===
-function FnLoot.resolveDoorKeypadCode(inst)
-	local pCode = localPlayer:GetAttribute("Code")
-	if pCode ~= nil and tostring(pCode) ~= "" then return tostring(pCode) end
-
-	local dCode = inst:GetAttribute("Code") or inst:GetAttribute("Password")
-	if dCode ~= nil and tostring(dCode) ~= "" then return tostring(dCode) end
-
-	local lock = inst:FindFirstChild("Lock")
-	if lock then
-		local lCode = lock:GetAttribute("Code") or lock:GetAttribute("Password")
-		if lCode ~= nil and tostring(lCode) ~= "" then return tostring(lCode) end
-		for _, v in ipairs(lock:GetDescendants()) do
-			if (v:IsA("StringValue") or v:IsA("IntValue")) and string.lower(v.Name):find("code") and tostring(v.Value) ~= "" then
-				return tostring(v.Value)
-			end
-		end
-	end
-
-	for _, pp in ipairs(getInteractList()) do
-		if pp:GetAttribute("InteractionType") == "PasswordPaper" then
-			local cg = pp:FindFirstChild("Code") and pp.Code:FindFirstChild("SurfaceGui")
-			local tl = cg and cg:FindFirstChild("TextLabel")
-			if tl and tl.Text ~= "" then return tl.Text end
-		end
+-- === INSTANT DOORS, KEYPADS, RED/ORANGE 100+ CODEBREACHER LOCKS & TURRET/VENT SWITCHES ===
+local function getRoomAncestor(inst)
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local rooms = gf and gf:FindFirstChild("Rooms")
+	if not (inst and rooms) then return nil end
+	local cur = inst
+	while cur and cur.Parent do
+		if cur.Parent == rooms then return cur end
+		cur = cur.Parent
 	end
 	return nil
 end
 
-function FnLoot.isRedCodeBreacherDoor(inst)
+function FnLoot.getDoorLockObject(inst)
+	if not inst then return nil end
+	return inst:FindFirstChild("Lock") or inst:FindFirstChild("CodeLock") or inst:FindFirstChild("KeycardLock") or inst:FindFirstChild("Keypad")
+end
+
+function FnLoot.isDoorLocked(inst, lockObj)
 	if not inst then return false end
-	if string.lower(inst.Name):find("gatedoff", 1, true) then return true end
-	local nc = inst:GetAttribute("NumberColor")
-	if typeof(nc) == "Color3" and nc.R > 0.7 and nc.G < 0.25 and nc.B < 0.25 then
+	if inst:GetAttribute("Locked") == true then return true end
+	local lv = inst:FindFirstChild("Locked")
+	if lv and lv:IsA("BoolValue") and lv.Value == true then return true end
+	local lk = lockObj or FnLoot.getDoorLockObject(inst)
+	if lk then
+		if lk:GetAttribute("Locked") == true or lk:GetAttribute("Unlocked") == false then return true end
+		local llv = lk:FindFirstChild("Locked")
+		if llv and llv:IsA("BoolValue") and llv.Value == true then return true end
+		local lpr = lk:FindFirstChildWhichIsA("ProximityPrompt", true)
+		if lpr and lpr.Enabled then return true end
+	end
+	return false
+end
+
+function FnLoot.isProgressionDoor(inst)
+	if not inst then return false end
+	local it = inst:GetAttribute("InteractionType")
+	local pName = inst.Parent and inst.Parent.Name or ""
+	return (inst:GetAttribute("ProgressDoor") == true)
+		or (pName == "Entrances")
+		or (inst:FindFirstChild("Enter") ~= nil and inst:FindFirstChild("Exit") ~= nil)
+		or ((it == "BigDoor" or it == "LargeRoundDoor") and pName ~= "Prefabs")
+end
+
+local function isBrightRedColor3(c)
+	return typeof(c) == "Color3" and c.R > 0.72 and c.G < 0.24 and c.B < 0.24
+end
+
+local function isNonRedLockColor3(c)
+	if typeof(c) ~= "Color3" then return false end
+	-- Blue / Cyan / Purple / Green / Orange screens indicate standard keycard/keypad locks
+	return (c.B > 0.45 and c.R < 0.65) or (c.G > 0.42 and c.R < 0.55) or (c.R > 0.55 and c.G > 0.30 and c.B < 0.25)
+end
+
+function FnLoot.isRedCodeBreacherDoor(inst, lockOverride)
+	if not inst then return false end
+	local lowName = string.lower(inst.Name)
+	if lowName:find("gatedoff", 1, true) or lowName:find("codebreacher", 1, true) or lowName:find("redlock", 1, true) then
 		return true
 	end
-	local lock = inst:FindFirstChild("Lock")
+	if inst:GetAttribute("CodeBreacherOnly") == true or inst:GetAttribute("BreacherOnly") == true or inst:GetAttribute("RedLock") == true then
+		return true
+	end
+	if isBrightRedColor3(inst:GetAttribute("NumberColor")) then
+		return true
+	end
+	local lock = lockOverride or FnLoot.getDoorLockObject(inst) or (inst:GetAttribute("InteractionType") == "InnerLock" and inst or nil)
 	if lock then
-		local lnc = lock:GetAttribute("NumberColor")
-		if typeof(lnc) == "Color3" and lnc.R > 0.7 and lnc.G < 0.25 and lnc.B < 0.25 then
+		if lock:GetAttribute("CodeBreacherOnly") == true or lock:GetAttribute("BreacherOnly") == true or lock:GetAttribute("RedLock") == true then
+			return true
+		end
+		if isBrightRedColor3(lock:GetAttribute("NumberColor")) or isBrightRedColor3(lock:GetAttribute("LockColor")) then
+			return true
+		end
+		for _, attrNm in ipairs({ "KeycardType", "LockType", "CardType", "Color" }) do
+			local av = lock:GetAttribute(attrNm)
+			if type(av) == "string" then
+				local al = string.lower(av)
+				if al:find("breacher", 1, true) or al == "red" or al == "redkeycard" then return true end
+			elseif isBrightRedColor3(av) then
+				return true
+			end
+		end
+		-- Inspect Lock's screen/keypad display color (catches rare 100+ Orange Doors whose Lock has a RED code/scanner!)
+		local sawRedDisplay = false
+		local sawNormalDisplay = false
+		for _, d in ipairs(lock:GetDescendants()) do
+			if d:IsA("ProximityPrompt") then
+				local pt = string.lower(tostring(d.ActionText) .. " " .. tostring(d.ObjectText))
+				if pt:find("breacher", 1, true) or pt:find("hack", 1, true) then return true end
+			elseif d:IsA("TextLabel") then
+				if d.Visible and d.Text ~= "" then
+					if isBrightRedColor3(d.TextColor3) or (d.BackgroundTransparency < 0.5 and isBrightRedColor3(d.BackgroundColor3)) then
+						sawRedDisplay = true
+					elseif isNonRedLockColor3(d.TextColor3) then
+						sawNormalDisplay = true
+					end
+				end
+			elseif d:IsA("ImageLabel") then
+				if d.Visible and d.ImageTransparency < 0.8 then
+					if isBrightRedColor3(d.ImageColor3) then sawRedDisplay = true
+					elseif isNonRedLockColor3(d.ImageColor3) then sawNormalDisplay = true end
+				end
+			elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Transparency < 0.8 then
+				local dn = string.lower(d.Name)
+				if dn:find("screen", 1, true) or dn:find("display", 1, true) or dn:find("pad", 1, true)
+					or dn:find("scanner", 1, true) or dn:find("card", 1, true) or dn:find("glow", 1, true) or dn:find("glass", 1, true) then
+					if isBrightRedColor3(d.Color) then sawRedDisplay = true
+					elseif isNonRedLockColor3(d.Color) then sawNormalDisplay = true end
+				end
+			end
+		end
+		if sawRedDisplay and not sawNormalDisplay then
 			return true
 		end
 	end
 	return false
+end
+
+function FnLoot.isPromptOnCodeBreacherLock(pr)
+	if not (pr and pr.Parent) then return false end
+	local cur = pr.Parent
+	for _ = 1, 6 do
+		if not cur or cur == Workspace then break end
+		local it = cur:GetAttribute("InteractionType")
+		if it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" or it == "InnerLock" then
+			return FnLoot.isRedCodeBreacherDoor(cur)
+		end
+		if cur.Name == "Lock" or cur.Name == "CodeLock" or cur.Name == "KeycardLock" or cur.Name == "Keypad" then
+			if cur.Parent and FnLoot.isRedCodeBreacherDoor(cur.Parent, cur) then return true end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+function FnLoot.isHoldingCodeBreacher()
+	local char = localPlayer and localPlayer.Character
+	if char then
+		for _, ch in ipairs(char:GetChildren()) do
+			if ch:IsA("Model") or ch:IsA("Tool") then
+				if string.lower(ch.Name):find("breacher", 1, true) then
+					return true
+				end
+			end
+		end
+	end
+	local eqAttr = localPlayer and (localPlayer:GetAttribute("Equipped") or localPlayer:GetAttribute("EquippedItem") or localPlayer:GetAttribute("CurrentItem"))
+	if type(eqAttr) == "string" and string.lower(eqAttr):find("breacher", 1, true) then
+		return true
+	end
+	return false
+end
+
+function FnLoot.equipCodeBreacher()
+	if FnLoot.isHoldingCodeBreacher() then return true end
+	if FnLoot.getOwnedStackCount("breacher") <= 0 then return false end
+	local now = os.clock()
+	if (now - State.lastCbEquipAt) < 1.2 then return false end
+	State.lastCbEquipAt = now
+
+	local char, _, hum = getRoot()
+	local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
+	if bp and hum then
+		for _, t in ipairs(bp:GetChildren()) do
+			if t:IsA("Tool") and string.lower(t.Name):find("breacher", 1, true) then
+				pcall(function() hum:EquipTool(t) end)
+				return true
+			end
+		end
+	end
+	-- Pressure custom inventory equip (PlayerFolder.Inventory.CodeBreacher + Events.Equip)
+	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+	local inv = pf and pf:FindFirstChild("Inventory")
+	local cbItem = inv and inv:FindFirstChild("CodeBreacher")
+	if Events and Events:FindFirstChild("Equip") then
+		pcall(function() Events.Equip:FireServer(cbItem and cbItem.Name or "CodeBreacher") end)
+		return true
+	end
+	return false
+end
+
+function FnLoot.resolveDoorKeypadCode(inst, rf)
+	local failed = rf and State.failedKeypadCodes[rf]
+	local function usable(c)
+		if c == nil then return nil end
+		local s = tostring(c)
+		if s == "" then return nil end
+		if failed and failed[s] then return nil end
+		return s
+	end
+
+	-- 1. Door / Lock's own attributes or Value children (always exact!)
+	local own = usable(inst:GetAttribute("Code") or inst:GetAttribute("Password"))
+	if own then return own end
+
+	local lock = FnLoot.getDoorLockObject(inst)
+	if lock then
+		local lc = usable(lock:GetAttribute("Code") or lock:GetAttribute("Password"))
+		if lc then return lc end
+		for _, v in ipairs(lock:GetDescendants()) do
+			if (v:IsA("StringValue") or v:IsA("IntValue")) and string.lower(v.Name):find("code") then
+				local vc = usable(v.Value)
+				if vc then return vc end
+			end
+		end
+	end
+
+	-- 2. PasswordPaper ONLY from the SAME room (or within 120 studs — never a stale room's paper!)
+	local doorRoom = getRoomAncestor(inst)
+	local doorPos = getEntityPos(inst)
+	for _, pp in ipairs(getInteractList()) do
+		if pp:GetAttribute("InteractionType") == "PasswordPaper" and pp:IsDescendantOf(Workspace) then
+			local sameRoom = (doorRoom ~= nil and getRoomAncestor(pp) == doorRoom)
+			if not sameRoom and doorPos then
+				local ppPos = getEntityPos(pp)
+				if ppPos and (doorPos - ppPos).Magnitude <= 120 then sameRoom = true end
+			end
+			if sameRoom then
+				local cg = pp:FindFirstChild("Code") and pp.Code:FindFirstChild("SurfaceGui")
+				local tl = cg and cg:FindFirstChild("TextLabel")
+				local pc = usable(tl and tl.Text)
+				if pc then return pc end
+			end
+		end
+	end
+
+	-- 3. Player's picked-up Code attribute (ONLY if not already failed for this lock!)
+	return usable(localPlayer and localPlayer:GetAttribute("Code"))
 end
 
 -- STRICT card check: NEVER count CodeBreacher as a KeyCard (prevents camera lock/shake on Red & Purple doors!)
@@ -3958,7 +4149,7 @@ function FnLoot.hasUnlockCardFor(needInner)
 	return false
 end
 
-function FnLoot.fireAllPromptsIn(container, cooldownKey, cdSec)
+function FnLoot.fireAllPromptsIn(container, cooldownKey, cdSec, skipLockChildren, preserveHold)
 	if not (container and fireproximityprompt) then return false end
 	local now = os.clock()
 	if cooldownKey then
@@ -3968,19 +4159,28 @@ function FnLoot.fireAllPromptsIn(container, cooldownKey, cdSec)
 	local fired = false
 	for _, d in ipairs(container:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
-			if d:GetAttribute("OrigHoldDuration") == nil then
-				d:SetAttribute("OrigHoldDuration", d.HoldDuration)
-			end
-			local prevHold = d.HoldDuration
-			d.HoldDuration = 0
-			d.RequiresLineOfSight = false
-			if d.MaxActivationDistance < 24 then d.MaxActivationDistance = 24 end
-			pcall(fireproximityprompt, d)
-			fired = true
-			if Config.instantPrompts then
-				State.modifiedPrompts[d] = true
-			else
-				d.HoldDuration = prevHold
+			local inLock = skipLockChildren and (d:FindFirstAncestor("Lock") ~= nil or d:FindFirstAncestor("CodeLock") ~= nil or d:FindFirstAncestor("Keypad") ~= nil)
+			if not inLock then
+				if preserveHold then
+					-- Preserve native HoldDuration on CodeBreacher locks so server validation & animation never break
+					pcall(fireproximityprompt, d)
+					fired = true
+				else
+					if d:GetAttribute("OrigHoldDuration") == nil then
+						d:SetAttribute("OrigHoldDuration", d.HoldDuration)
+					end
+					local prevHold = d.HoldDuration
+					d.HoldDuration = 0
+					d.RequiresLineOfSight = false
+					if d.MaxActivationDistance < 24 then d.MaxActivationDistance = 24 end
+					pcall(fireproximityprompt, d)
+					fired = true
+					if Config.instantPrompts then
+						State.modifiedPrompts[d] = true
+					else
+						d.HoldDuration = prevHold
+					end
+				end
 			end
 		end
 	end
@@ -3997,32 +4197,72 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 	if it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" then
 		local ov = inst:FindFirstChild("OpenValue")
 		if ov and ov.Value then return false end
-		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
-			-- NEVER auto-trigger CodeBreacher-only red-code doors (including rare Orange Door with Red Code after room 100!)
-			if FnLoot.isRedCodeBreacherDoor(inst) then return false end
-			local lockMain = inst.Lock:FindFirstChild("Main") or getInteractPart(inst.Lock)
-			if lockMain and (rootPos - lockMain.Position).Magnitude <= math.min(maxDist or 9, 9) then
-				local acted = false
-				-- 1. If player holds actual NormalKeyCard / RidgeKeyCard, swipe lock
-				if FnLoot.hasUnlockCardFor(false) then
-					if FnLoot.fireAllPromptsIn(inst.Lock, inst, 0.5) then
-						acted = true
-					end
+		local lockObj = FnLoot.getDoorLockObject(inst)
+		local locked = FnLoot.isDoorLocked(inst, lockObj)
+		if locked then
+			if not lockObj then return false end
+			local lockMain = lockObj:FindFirstChild("Main") or getInteractPart(lockObj)
+			if not (lockMain and (rootPos - lockMain.Position).Magnitude <= math.min(maxDist or 9, 9)) then
+				return false
+			end
+			local holdingCB = FnLoot.isHoldingCodeBreacher()
+			local isRedCB = FnLoot.isRedCodeBreacherDoor(inst, lockObj)
+
+			-- RED / CODEBREACHER-ONLY LOCK (including rare 100+ Orange Progression Door with Red Code!):
+			if isRedCB then
+				if holdingCB then
+					-- Player is holding CodeBreacher -> trigger cleanly ONCE (2.2s cooldown, native HoldDuration!)
+					return FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true)
+				elseif FnLoot.isProgressionDoor(inst) and FnLoot.getOwnedStackCount("breacher") > 0 then
+					-- Progression door (100+ orange door with red code) -> auto-equip CodeBreacher; next tick fires lock!
+					FnLoot.equipCodeBreacher()
+					return false
 				end
-				-- 2. Also submit keypad code if available and door has RemoteFunction
-				local code = FnLoot.resolveDoorKeypadCode(inst)
-				local rf = lockMain:FindFirstChild("RemoteFunction") or inst.Lock:FindFirstChildWhichIsA("RemoteFunction", true)
-				if code and rf then
+				-- Optional side red room without CodeBreacher in hand -> NEVER touch or spam!
+				return false
+			end
+
+			local acted = false
+			-- 1. If player holds actual NormalKeyCard / RidgeKeyCard, swipe lock
+			if FnLoot.hasUnlockCardFor(false) then
+				if FnLoot.fireAllPromptsIn(lockObj, inst, 0.75) then
+					acted = true
+				end
+			-- 2. Or if player manually holds CodeBreacher in hand next to a locked door, use it cleanly
+			elseif holdingCB then
+				if FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true) then
+					acted = true
+				end
+			end
+
+			-- 3. Keypad code submit (ONLY with non-failed code; tracks failed codes so stale codes NEVER spam & lock up the keypad!)
+			local rf = lockMain:FindFirstChild("RemoteFunction") or lockObj:FindFirstChildWhichIsA("RemoteFunction", true)
+			if rf and not acted then
+				local code = FnLoot.resolveDoorKeypadCode(inst, rf)
+				if code then
 					local now = os.clock()
 					local last = State.lockCooldown[rf]
-					if not last or (now - last) > 0.45 then
+					if not last or (now - last) > 1.2 then
 						State.lockCooldown[rf] = now
-						task.spawn(function() pcall(function() rf:InvokeServer(tostring(code)) end) end)
+						if not State.failedKeypadCodes[rf] then State.failedKeypadCodes[rf] = {} end
+						local codeStr = tostring(code)
+						task.spawn(function()
+							local ok, res = pcall(function() return rf:InvokeServer(codeStr) end)
+							if not ok or res == false then
+								State.failedKeypadCodes[rf][codeStr] = true
+							else
+								task.delay(0.65, function()
+									if inst and inst.Parent and FnLoot.isDoorLocked(inst, lockObj) then
+										State.failedKeypadCodes[rf][codeStr] = true
+									end
+								end)
+							end
+						end)
 						acted = true
 					end
 				end
-				return acted
 			end
+			return acted
 		else
 			local doorRoot = inst:FindFirstChild("Root") or getInteractPart(inst)
 			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= math.min(maxDist or 10, 10) then
@@ -4035,7 +4275,7 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 						pcall(function() rem:FireServer(true) end)
 					end
 				end
-				if FnLoot.fireAllPromptsIn(inst, inst, 0.2) then
+				if FnLoot.fireAllPromptsIn(inst, inst, 0.2, true) then
 					return true
 				end
 				return rem ~= nil
@@ -4050,17 +4290,25 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			return true
 		end
 	elseif it == "InnerLock" then
-		-- NEVER auto-trigger Red / CodeBreacher-only doors (NormalGatedOffDoor / NumberColor=1,0,0) -> prevents camera lock & getting stuck!
-		if FnLoot.isRedCodeBreacherDoor(inst) then return false end
 		-- Skip if already unlocked
 		local ov = inst:FindFirstChild("OpenValue", true)
 		if (ov and ov.Value) or inst:GetAttribute("Opened") == true or inst:GetAttribute("Unlocked") == true then return false end
 		local lm = getInteractPart(inst)
-		if lm and (rootPos - lm.Position).Magnitude <= math.min(maxDist or 9, 9) then
-			-- STRICT: ONLY trigger Purple InnerLock if player ACTUALLY holds InnerKeyCard (NEVER CodeBreacher!)
-			if FnLoot.hasUnlockCardFor(true) then
-				return FnLoot.fireAllPromptsIn(inst, inst, 1.5)
+		if not (lm and (rootPos - lm.Position).Magnitude <= math.min(maxDist or 9, 9)) then return false end
+		local holdingCB = FnLoot.isHoldingCodeBreacher()
+		if FnLoot.isRedCodeBreacherDoor(inst, inst) then
+			if holdingCB then
+				return FnLoot.fireAllPromptsIn(inst, inst, 2.2, false, true)
+			elseif FnLoot.isProgressionDoor(inst) and FnLoot.getOwnedStackCount("breacher") > 0 then
+				FnLoot.equipCodeBreacher()
 			end
+			return false
+		end
+		-- Purple InnerLock: open with InnerKeyCard OR if manually holding CodeBreacher
+		if FnLoot.hasUnlockCardFor(true) then
+			return FnLoot.fireAllPromptsIn(inst, inst, 1.5)
+		elseif holdingCB then
+			return FnLoot.fireAllPromptsIn(inst, inst, 2.2, false, true)
 		end
 	end
 	return false
@@ -4079,14 +4327,17 @@ function FnLoot.tryActivateSwitchesAndValves(rootPos, maxDist)
 					and it ~= "Bed" and it ~= "CurrencyBase" and it ~= "ItemBase" and it ~= "SeaBunny"
 					and it ~= "ChaseFan" and it ~= "ChaseSteam" and it ~= "RepairSystem" and it ~= "Generator" then
 					local low = string.lower(it .. " " .. inst.Name)
-					if it == "TurretControls" or it == "Vent" or it == "Lever" or it == "Valve"
-						or low:find("turret") or low:find("valve") or low:find("vent") or low:find("grate")
-						or low:find("hatch") or low:find("gas") or low:find("breaker") or low:find("lever")
-						or low:find("switch") or low:find("panel") then
-						local part = getInteractPart(inst)
-						if part and (rootPos - part.Position).Magnitude <= math.min(maxDist or 9.5, 9.5) then
-							if FnLoot.fireAllPromptsIn(inst, nil, 0) then
-								State.switchCooldown[inst] = now
+					-- NEVER let autoSwitches touch door locks, keypads, or CodeBreacher readers!
+					if not low:find("lock", 1, true) and not low:find("keypad", 1, true) and not low:find("keycard", 1, true) and not low:find("breacher", 1, true) and not low:find("door", 1, true) then
+						if it == "TurretControls" or it == "Vent" or it == "Lever" or it == "Valve"
+							or low:find("turret") or low:find("valve") or low:find("vent") or low:find("grate")
+							or low:find("hatch") or low:find("gas") or low:find("breaker") or low:find("lever")
+							or low:find("switch") or low:find("panel") then
+							local part = getInteractPart(inst)
+							if part and (rootPos - part.Position).Magnitude <= math.min(maxDist or 9.5, 9.5) then
+								if FnLoot.fireAllPromptsIn(inst, nil, 0) then
+									State.switchCooldown[inst] = now
+								end
 							end
 						end
 					end
@@ -6021,7 +6272,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9.6 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9.7 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -6488,6 +6739,7 @@ ENV.__CsPressureCleanup = function()
 	table.clear(State.renderSteps)
 	restoreCursor()
 	stopFly()
+	FnSafe.setThirdPerson(false)
 	FnLoot.restoreBlockedPrompts()
 	Config.muteMusic = false
 	Config.muteLootSfx = false
@@ -6593,4 +6845,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v3.9.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.9.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
