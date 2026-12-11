@@ -45,13 +45,24 @@ local IGNORE_WS = {
 	CsPressureSafePad = true,
 }
 
--- === RESOLVE MAINCLIENT + LAZY HOOKS (WORKS EVEN IF LOADED BEFORE MAINCLIENT EXISTS!) ===
+-- === RESOLVE MAINCLIENT + LAZY RE-HOOK ON RESPAWN/REVIVE (NEVER STAYS STUCK ON DEAD MAINCLIENT!) ===
 local MainClient = nil
+local MainClientMod = nil
 local onMainClientResolved = nil
-local function resolveMainClient()
-	if MainClient then
-		if onMainClientResolved then onMainClientResolved(MainClient) end
-		return MainClient
+local function resolveMainClient(forceRefresh)
+	if not forceRefresh and MainClient then
+		-- If PlayerGui.Main was destroyed & recreated on respawn/revive, invalidate stale MainClient!
+		if MainClientMod ~= nil and (not MainClientMod.Parent or not IsDescendantOf(MainClientMod, localPlayer)) then
+			MainClient = nil
+			MainClientMod = nil
+		else
+			if onMainClientResolved then onMainClientResolved(MainClient) end
+			return MainClient
+		end
+	end
+	if forceRefresh then
+		MainClient = nil
+		MainClientMod = nil
 	end
 	pcall(function()
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -59,6 +70,7 @@ local function resolveMainClient()
 		local cl = mainGui and mainGui:FindFirstChild("Client")
 		local mod = cl and cl:FindFirstChild("MainClient")
 		if mod and mod:IsA("ModuleScript") then
+			MainClientMod = mod
 			MainClient = require(mod)
 		end
 	end)
@@ -336,7 +348,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.9.7 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.9 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -505,7 +517,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.9.7 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9.9 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -674,7 +686,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.9.7 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.9 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -887,6 +899,8 @@ local State = {
 	normalCamType = nil,
 	thirdPersonWasOn = false,
 	ncHookActive = false,
+	hookedMainClients = setmetatable({}, { __mode = "k" }),
+	liveConfirmUntil = 0,
 	pendingNcLogs = {},
 	genWatched = setmetatable({}, { __mode = "k" }),
 	soundPlayLocks = setmetatable({}, { __mode = "k" }),
@@ -1172,7 +1186,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v3.9.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v3.9.9] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1201,7 +1215,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v3.9.7] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v3.9.9] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1273,7 +1287,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.9.7 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.9.9 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1701,7 +1715,30 @@ local function startLiveScanner()
 	end)
 end
 
-addConn(ScanUI.btnLive.MouseButton1Click:Connect(function() startLiveScanner() end))
+addConn(ScanUI.btnLive.MouseButton1Click:Connect(function()
+	local now = os.clock()
+	if (State.liveActive or #State.liveLogs > 0) and now >= State.liveConfirmUntil then
+		State.liveConfirmUntil = now + 3.5
+		ScanUI.btnLive.Text = "SURE? WIPE"
+		ScanUI.btnLive.BackgroundColor3 = Color3.fromRGB(205, 115, 30)
+		ScanUI.status.Text = "Press START LIVE again within 3s to wipe & restart (or press COPY LOG!)"
+		task.delay(3.6, function()
+			if not State.unloaded and os.clock() >= State.liveConfirmUntil then
+				ScanUI.btnLive.Text = "START LIVE"
+				ScanUI.btnLive.BackgroundColor3 = Color3.fromRGB(40, 145, 75)
+			end
+		end)
+		return
+	end
+	State.liveConfirmUntil = 0
+	ScanUI.btnLive.Text = "START LIVE"
+	ScanUI.btnLive.BackgroundColor3 = Color3.fromRGB(40, 145, 75)
+	if #State.liveLogs > 0 and writefile then
+		local prevFull = buildFullDiagnosticText()
+		pcall(writefile, "pressure_diag_backup.txt", prevFull)
+	end
+	startLiveScanner()
+end))
 addConn(ScanUI.btnScan.MouseButton1Click:Connect(function()
 	stopLiveScanner()
 	setScannerCompact(false)
@@ -2742,7 +2779,9 @@ end
 
 function FnAudio.isMonsterAlertSoundName(low)
 	if low:find("music", 1, true) or low:find("buildup", 1, true) or low:find("fadeout", 1, true)
-		or low:find("intro", 1, true) or low:find("outro", 1, true) or low:find("song", 1, true) then
+		or low:find("intro", 1, true) or low:find("outro", 1, true) or low:find("song", 1, true)
+		or low:find("death", 1, true) or low:find("jumpscare", 1, true) or low:find("ambien", 1, true)
+		or low:find("area", 1, true) or low:find("countdown", 1, true) then
 		return false
 	end
 	return low:find("angler", 1, true) ~= nil
@@ -3075,9 +3114,48 @@ function FnSafe.isAutoResistOn()
 	return Config.autoResist or Config.autoQTE or Config.enemyImmunity or Config.godMode
 end
 
+function FnSafe.isEffectivelyDead(mc)
+	if mc and mc.IsGhost == true then return true end
+	local _, hrp, hum = getRoot()
+	if not hum or hum.Health <= 0 or hum:GetState() == Enum.HumanoidStateType.Dead then
+		return true
+	end
+	-- Chainsmoker / Revive desync guard: if PlayerDead/Dead got stuck true while Humanoid is alive & walking, DO NOT disable features!
+	local flagDead = (mc and mc.PlayerDead == true) or (localPlayer and localPlayer:GetAttribute("Dead") == true)
+	if flagDead then
+		local lockedDeathCam = mc and type(mc.CameraModule) == "table" and mc.CameraModule.CameraType == "LockedDeathCam"
+		local immobilized = (hum.WalkSpeed <= 0) or (hrp and hrp.Anchored)
+		if lockedDeathCam and immobilized then
+			return true
+		end
+	end
+	return false
+end
+
 onMainClientResolved = function(mc)
-	if not mc or State.mcHooksInstalled then return end
-	State.mcHooksInstalled = true
+	if not mc or State.hookedMainClients[mc] then return end
+	State.hookedMainClients[mc] = true
+	if type(mc.GenerateSound) == "function" then
+		local origGen = mc.GenerateSound
+		State.origHooks.genSound = origGen
+		mc.GenerateSound = function(sndArg, ...)
+			local res = origGen(sndArg, ...)
+			if not State.unloaded then
+				local nm = (typeof(sndArg) == "Instance" and sndArg.Name) or tostring(sndArg)
+				if State.liveActive and liveLog then
+					local idStr = (typeof(res) == "Instance" and res:IsA("Sound")) and tostring(res.SoundId) or ""
+					liveLog(string.format("GEN_SND: %s | id=%s", nm, idStr), "GENSND|" .. nm .. "|" .. idStr)
+				end
+				if typeof(res) == "Instance" and res:IsA("Sound") and FnAudio.anyAudioMuteEnabled() then
+					if (Config.muteLootSfx or Config.muteAllNoMonsters) and (os.clock() < State.suppressPickupSfxUntil or FnAudio.isLootPickupSoundName(nm)) then
+						FnAudio.setSoundSilenced(res, true)
+					end
+					FnAudio.applySilenceToSound(res)
+				end
+			end
+			return res
+		end
+	end
 	if mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
 		local orig = mc.LocalEntities.List.Eyefestation.new
 		State.origHooks.eyefest = orig
@@ -3871,7 +3949,7 @@ end
 
 function FnLoot.tryCollectNearbyLoot(rootPos, range)
 	local mc = resolveMainClient()
-	if (mc and (mc.PlayerDead or mc.IsGhost)) or (localPlayer and localPlayer:GetAttribute("Dead") == true) then
+	if FnSafe.isEffectivelyDead(mc) then
 		return false
 	end
 	local _, hrp = getRoot()
@@ -4454,13 +4532,23 @@ end))
 
 function FnAudio.isMonsterSoundInstance(d)
 	if not d then return false end
-	-- Fake ambience (AmbiencePart) and Sebastian death cutscene (NewDeathCutsceneModel) are NEVER live monsters!
+	-- Ambience, DeathSFX, UI/PlayerGui (BlitzJumpscare), and Sebastian death cutscene are NEVER live monsters!
+	if d:IsA("Sound") and d.SoundGroup then
+		local sgLow = string.lower(d.SoundGroup.Name)
+		if sgLow:find("death", 1, true) or sgLow:find("music", 1, true) or sgLow:find("ambien", 1, true) then
+			return false
+		end
+	end
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg and IsDescendantOf(d, pg) then return false end
 	local ambPart = Workspace:FindFirstChild("AmbiencePart")
 	if ambPart and IsDescendantOf(d, ambPart) then return false end
 	local deathModel = Workspace:FindFirstChild("NewDeathCutsceneModel")
 	if deathModel and IsDescendantOf(d, deathModel) then return false end
-	-- Never mute active monsters in GameplayFolder.Monsters (Wall Dweller, etc.)
 	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local gfAmb = gf and gf:FindFirstChild("Ambience")
+	if gfAmb and IsDescendantOf(d, gfAmb) then return false end
+	-- Never mute active monsters in GameplayFolder.Monsters (Wall Dweller, etc.)
 	local mons = gf and gf:FindFirstChild("Monsters")
 	if mons and IsDescendantOf(d, mons) then return true end
 	-- Never mute top-level Workspace rushing monsters (Angler, Blitz, Pinkie, Froger, Chainsmoker, Pandemonium, A-60, etc.)
@@ -4506,6 +4594,7 @@ function FnAudio.isMusicOrAmbienceSound(snd)
 		or pLow:find("music", 1, true) ~= nil or pLow:find("ambien", 1, true) ~= nil
 		or sLow:find("abominationbuildup", 1, true) ~= nil or sLow:find("abominationmusic", 1, true) ~= nil or sLow:find("abominationfadeout", 1, true) ~= nil
 		or pLow:find("fungi", 1, true) ~= nil or pLow:find("waterfall", 1, true) ~= nil
+		or sLow:find("deatharea", 1, true) ~= nil or sLow:find("countdown", 1, true) ~= nil
 end
 
 function FnAudio.shouldSilenceSound(d)
@@ -4561,7 +4650,8 @@ function FnAudio.syncSoundGroup(sg)
 	local low = string.lower(sg.Name)
 	local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
 	local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low == "ost" or low:find("bgm", 1, true)
-	local wantMute = (Config.muteMusic or Config.muteAllNoMonsters) and isMus and not isMon
+	local isDeath = low:find("death", 1, true) ~= nil
+	local wantMute = ((Config.muteMusic or Config.muteAllNoMonsters) and isMus or (Config.muteAllNoMonsters and isDeath)) and not isMon
 	FnAudio.setSoundSilenced(sg, wantMute)
 end
 
@@ -4794,36 +4884,17 @@ do
 		addConn(pg.ChildAdded:Connect(function(ch)
 			if not State.unloaded and ch.Name ~= GUI_NAME and ch.Name ~= "CsPressureCursorUnlocker" then
 				FnAudio.watchAudioContainer(ch)
+				if ch.Name == "Main" then
+					task.delay(0.35, function()
+						if not State.unloaded then FnSafe.reapplyAfterRespawn(localPlayer and localPlayer.Character) end
+					end)
+				end
 			end
 		end))
 	end
 end
 
--- Safe non-breaking hook on MainClient.GenerateSound (ALWAYS returns original Sound, NEVER nil!)
-do
-	local mcSnd = resolveMainClient()
-	if mcSnd and type(mcSnd.GenerateSound) == "function" and not State.origHooks.genSound then
-		local origGen = mcSnd.GenerateSound
-		State.origHooks.genSound = origGen
-		mcSnd.GenerateSound = function(sndArg, ...)
-			local res = origGen(sndArg, ...)
-			if not State.unloaded then
-				local nm = (typeof(sndArg) == "Instance" and sndArg.Name) or tostring(sndArg)
-				if State.liveActive and liveLog then
-					local idStr = (typeof(res) == "Instance" and res:IsA("Sound")) and tostring(res.SoundId) or ""
-					liveLog(string.format("GEN_SND: %s | id=%s", nm, idStr), "GENSND|" .. nm .. "|" .. idStr)
-				end
-				if typeof(res) == "Instance" and res:IsA("Sound") and FnAudio.anyAudioMuteEnabled() then
-					if (Config.muteLootSfx or Config.muteAllNoMonsters) and (os.clock() < State.suppressPickupSfxUntil or FnAudio.isLootPickupSoundName(nm)) then
-						FnAudio.setSoundSilenced(res, true)
-					end
-					FnAudio.applySilenceToSound(res)
-				end
-			end
-			return res
-		end
-	end
-end
+-- (MainClient.GenerateSound hook is now managed per-instance inside onMainClientResolved for respawn/revive safety)
 
 function FnAudio.hookCharacterSounds(charModel)
 	if not charModel then return end
@@ -4844,8 +4915,56 @@ function FnAudio.hookCharacterSounds(charModel)
 		end
 	end))
 end
+function FnSafe.reapplyAfterRespawn(newChar)
+	if State.unloaded then return end
+	-- Clear stale per-character physics / avoidance state
+	table.clear(State.savedCollide)
+	State.isAvoiding = false
+	State.isReturning = false
+	State.avoidSavedCF = nil
+	State.normalCamType = nil
+	State.thirdPersonWasOn = false
+	if State.safePad and State.safePad.Parent then pcall(function() State.safePad:Destroy() end) end
+	State.safePad = nil
+	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
+	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
+	State.flyBV, State.flyBG = nil, nil
+
+	if newChar then FnAudio.hookCharacterSounds(newChar) end
+
+	-- Re-resolve MainClient (catches recreated PlayerGui.Main after revive/respawn/Chainsmoker!) & re-apply active toggles
+	local function applyNow()
+		if State.unloaded then return end
+		resolveMainClient(true)
+		FnSafe.setGodMode(Config.godMode)
+		FnSafe.setEnemyImmunity(Config.enemyImmunity)
+		FnSafe.setNoEyefestation(Config.noEyefestation)
+		FnSafe.setNoSearchlights(Config.noSearchlights)
+		FnSafe.setInfOxygen(Config.infOxygen)
+		FnSafe.setInstantPrompts(Config.instantPrompts)
+		FnSafe.setFullbright(Config.fullbright)
+		FnSafe.setThirdPerson(Config.thirdPerson)
+		FnAudio.sweepAndMuteAllSounds()
+		FnLoot.enforceHardBlacklistOnWorkspace()
+	end
+	task.defer(applyNow)
+	task.delay(0.8, applyNow)
+end
+
 if localPlayer and localPlayer.Character then FnAudio.hookCharacterSounds(localPlayer.Character) end
-if localPlayer then addConn(localPlayer.CharacterAdded:Connect(FnAudio.hookCharacterSounds)) end
+if localPlayer then addConn(localPlayer.CharacterAdded:Connect(FnSafe.reapplyAfterRespawn)) end
+if Events then
+	for _, evName in ipairs({ "Respawn", "ReviveStatus", "PositionAfterReviveArea" }) do
+		local ev = Events:FindFirstChild(evName)
+		if ev and ev:IsA("RemoteEvent") then
+			addConn(ev.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					task.delay(0.4, function() FnSafe.reapplyAfterRespawn(localPlayer and localPlayer.Character) end)
+				end
+			end))
+		end
+	end
+end
 
 addConn(SoundService.DescendantAdded:Connect(function(d)
 	if State.unloaded or not FnAudio.anyAudioMuteEnabled() then return end
@@ -4964,7 +5083,7 @@ end
 function FnSafe.skipBossCutsceneNow(silent)
 	local mc = resolveMainClient()
 	local char, hrp, hum = getRoot()
-	if mc and (mc.PlayerDead or mc.IsGhost or mc.LockerState) then return end
+	if FnSafe.isEffectivelyDead(mc) or (mc and mc.LockerState) then return end
 	if os.clock() < State.endingCutsceneUntil then return end
 
 	-- Skip Entry Submarine if present
@@ -5058,7 +5177,7 @@ do
 		local mc = resolveMainClient()
 		local char, hrp, hum = getRoot()
 		local active = Config.thirdPerson and isInRun() and char and hrp and hum and hum.Health > 0
-			and not (mc and (mc.PlayerDead or mc.IsGhost or mc.LockerState))
+			and not FnSafe.isEffectivelyDead(mc) and not (mc and mc.LockerState)
 
 		if not active then
 			if State.thirdPersonWasOn then
@@ -5129,7 +5248,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 
 	-- Auto-skip boss intro cutscenes ONLY when actually in a cutscene (NEVER triggers on normal Scriptable first-person camera!)
-	if Config.skipBossCutscenes and mc and not mc.PlayerDead and not mc.LockerState and os.clock() >= State.endingCutsceneUntil then
+	if Config.skipBossCutscenes and mc and not FnSafe.isEffectivelyDead(mc) and not mc.LockerState and os.clock() >= State.endingCutsceneUntil then
 		local inActualCutscene = (Workspace:FindFirstChild("EntrySubmarine") ~= nil)
 			or (localPlayer and localPlayer:GetAttribute("IsInCutscene") == true)
 			or (mc.CameraModule and (mc.CameraModule.CanControl == false or mc.CameraModule.LockTween == true))
@@ -5300,7 +5419,7 @@ do
 		local roomsNow = gfNow and gfNow:FindFirstChild("Rooms")
 
 		-- Track safe room floor CFrame (throttled to 0.15s -> 10x less raycast CPU load!)
-		if (now - lastFloorRayTick) >= 0.15 and hrp and roomsNow and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and mc and not mc.PlayerDead then
+		if (now - lastFloorRayTick) >= 0.15 and hrp and roomsNow and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and not FnSafe.isEffectivelyDead(mc) then
 			lastFloorRayTick = now
 			floorRay.FilterDescendantsInstances = { roomsNow }
 			local down = Workspace:Raycast(hrp.Position, Vector3.new(0, -15, 0), floorRay)
@@ -5662,7 +5781,7 @@ do
 
 		-- Monster Evasion (A-200 -> Locker at <= a200LockerDist; Standard rushers -> Sky Safe Zone)
 		local rushSkyActive = Config.autoRoomRush and Config.rushSafeZone
-		if (Config.autoHideLocker or Config.avoidSkyZone or rushSkyActive or State.isAvoiding) and hrp and char and mc and not mc.PlayerDead and not mc.IsGhost then
+		if (Config.autoHideLocker or Config.avoidSkyZone or rushSkyActive or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
 			local refOrigin = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position)
 				or (State.lastGroundedCF and State.lastGroundedCF.Position)
 				or hrp.Position
@@ -5770,7 +5889,7 @@ task.spawn(function()
 		else
 			local mc = resolveMainClient()
 			local char, hrp = getRoot()
-			if not (char and hrp and mc and not mc.PlayerDead and not mc.IsGhost) then
+			if not (char and hrp and mc and not FnSafe.isEffectivelyDead(mc)) then
 				task.wait(0.3)
 			elseif State.isAvoiding or State.isReturning then
 				task.wait(0.2)
@@ -6272,7 +6391,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9.7 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9.9 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -6845,4 +6964,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v3.9.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.9.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
