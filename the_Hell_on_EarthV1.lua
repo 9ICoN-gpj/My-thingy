@@ -1,8 +1,19 @@
-if _G.__CsPublicCleanup then
-	pcall(_G.__CsPublicCleanup)
+local ENV = (type(getgenv) == "function" and getgenv()) or _G
+if ENV.__CsPublicCleanup then
+	pcall(ENV.__CsPublicCleanup)
 end
-if _G.__CsGuiCleanup then
-	pcall(_G.__CsGuiCleanup)
+if ENV.__CsGuiCleanup then
+	pcall(ENV.__CsGuiCleanup)
+end
+if _G ~= ENV then
+	if _G.__CsPublicCleanup then
+		pcall(_G.__CsPublicCleanup)
+		_G.__CsPublicCleanup = nil
+	end
+	if _G.__CsGuiCleanup then
+		pcall(_G.__CsGuiCleanup)
+		_G.__CsGuiCleanup = nil
+	end
 end
 
 local Players = game:GetService("Players")
@@ -16,6 +27,8 @@ local UIS = game:GetService("UserInputService")
 local HttpService = game:GetService("HttpService")
 local SoundService = game:GetService("SoundService")
 local LocalizationService = game:GetService("LocalizationService")
+local LogService = game:GetService("LogService")
+local StarterGui = game:GetService("StarterGui")
 
 local _getupvalues = (debug and debug.getupvalues) or getupvalues
 local _getconstants = (debug and debug.getconstants) or getconstants
@@ -34,11 +47,6 @@ local CONTACT_URL = "https://t.me/mi_sonik"
 local localPlayer = Players.LocalPlayer
 
 local Theme = {
-	Accent = Color3.fromRGB(255, 255, 255),
-	Accent2 = Color3.fromRGB(200, 200, 200),
-	Main = Color3.fromRGB(12, 12, 12),
-	Child = Color3.fromRGB(18, 18, 18),
-	Control = Color3.fromRGB(24, 24, 24),
 	Dim = Color3.fromRGB(150, 150, 150),
 	White = Color3.fromRGB(255, 255, 255),
 	Red = Color3.fromRGB(255, 75, 75),
@@ -212,7 +220,8 @@ local LangData = {
 		opt_menukey = "Клавиша меню",
 		opt_mobilebtn = "Кнопка CS на экране",
 		opt_configs = "Сетапы (Конфиги)",
-		opt_scanner = "Встроенный сканер",
+		opt_scanner = "Встроенный LIVE-сканер",
+		opt_devconsole = "Открыть консоль Roblox (без F9)",
 		opt_resetui = "Сбросить позиции окон",
 		opt_unload = "Выгрузить скрипт",
 
@@ -403,7 +412,8 @@ local LangData = {
 		opt_menukey = "Menu Hotkey",
 		opt_mobilebtn = "On-Screen CS Button",
 		opt_configs = "Configs (Setups)",
-		opt_scanner = "Built-in Scanner",
+		opt_scanner = "Built-in LIVE Scanner",
+		opt_devconsole = "Open Roblox DevConsole (No F9)",
 		opt_resetui = "Reset Window Positions",
 		opt_unload = "Unload Script",
 
@@ -594,7 +604,8 @@ local LangData = {
 		opt_menukey = "Клавіша меню",
 		opt_mobilebtn = "Кнопка CS на екрані",
 		opt_configs = "Сетапи (Конфіги)",
-		opt_scanner = "Вбудований сканер",
+		opt_scanner = "Вбудований LIVE-сканер",
+		opt_devconsole = "Відкрити консоль Roblox (без F9)",
 		opt_resetui = "Скинути позиції вікон",
 		opt_unload = "Вивантажити скрипт",
 
@@ -729,18 +740,8 @@ local function T(key)
 	return pack[key] or LangData.en[key] or key
 end
 
-local LangListeners = {}
-local function onLangChange(fn)
-	table.insert(LangListeners, fn)
-	pcall(fn)
-end
-
 local function setLanguage(code)
-	if not LangData[code] then return end
-	CurrentLang = code
-	for _, fn in ipairs(LangListeners) do
-		pcall(fn)
-	end
+	if LangData[code] then CurrentLang = code end
 end
 
 -- === КОНФИГ И СОСТОЯНИЕ ===
@@ -872,14 +873,12 @@ local Config = {
 
 local State = {
 	isOpen = false,
-	sliderDragging = false,
-	waitingKeybind = false,
-	activePopupClose = nil,
 	connections = {},
+	renderSteps = {},
 	unloaded = false,
 	savedMouseBehavior = nil,
 	savedMouseIcon = nil,
-	cursorConn = nil,
+	syncGuardUntil = 0,
 	lastParryTime = 0,
 	lastSuperTime = 0,
 	inSuperUntil = 0,
@@ -889,6 +888,8 @@ local State = {
 	cachedShopPos = nil,
 	cachedSkillTowerPos = nil,
 	shopAnchorPart = nil,
+	errorLog = {},
+	errorCounts = {},
 }
 
 local function getPlayerStatsFolder()
@@ -947,6 +948,35 @@ local function addConn(conn)
 	end
 	return conn
 end
+
+local function bindStep(name, prio, fn)
+	pcall(function() RunService:UnbindFromRenderStep(name) end)
+	RunService:BindToRenderStep(name, prio, fn)
+	State.renderSteps[name] = true
+end
+
+local function unbindStep(name)
+	State.renderSteps[name] = nil
+	pcall(function() RunService:UnbindFromRenderStep(name) end)
+end
+
+-- Auto-capture console warnings & errors (deduplicated) for diagnostics
+addConn(LogService.MessageOut:Connect(function(msg, msgType)
+	if State.unloaded then return end
+	if msgType == Enum.MessageType.MessageError or msgType == Enum.MessageType.MessageWarning then
+		local kind = msgType == Enum.MessageType.MessageError and "ERR" or "WARN"
+		local rawMsg = tostring(msg)
+		local sig = kind .. ":" .. rawMsg:gsub(":%d+:", ":N:")
+		if not State.errorCounts[sig] then
+			State.errorCounts[sig] = 1
+			if #State.errorLog < 80 then
+				table.insert(State.errorLog, string.format("[%.1f][%s] %s", os.clock() % 1000, kind, rawMsg))
+			end
+		else
+			State.errorCounts[sig] = State.errorCounts[sig] + 1
+		end
+	end
+end))
 
 local function attachGuiSafely(gui)
 	local targetName = (gui and type(gui.Name) == "string" and gui.Name ~= "") and gui.Name or GUI_NAME
@@ -1498,14 +1528,20 @@ local function createLootEsp(opts)
 		local fadeFar = opts.fadeFar and opts.fadeFar() or false
 
 		for item, entry in pairs(entries) do
-			local part = getVisiblePart(item)
-			if not part or (opts.shouldIgnore and opts.shouldIgnore(item)) then
+			if not item.Parent or (opts.shouldIgnore and opts.shouldIgnore(item)) then
 				remove(item)
 			else
-				if entry.adornee ~= part then
-					entry.adornee = part
-					entry.bb.Adornee = part
+				local part = entry.adornee
+				if not (part and part.Parent and part.Transparency < 0.99) then
+					part = getVisiblePart(item)
 				end
+				if not part then
+					remove(item)
+				else
+					if entry.adornee ~= part then
+						entry.adornee = part
+						entry.bb.Adornee = part
+					end
 
 				local dist = pPos and (part.Position - pPos).Magnitude or 0
 				if (not unlimited) and dist > maxDist then
@@ -1541,6 +1577,7 @@ local function createLootEsp(opts)
 						entry.lbl.Visible = false
 					end
 				end
+				end
 			end
 		end
 	end
@@ -1550,9 +1587,12 @@ local function createLootEsp(opts)
 			if child:IsA("Folder") then
 				scanLootFolder(child, valid)
 			elseif (child:IsA("Model") or child:IsA("BasePart")) and not (opts.shouldIgnore and opts.shouldIgnore(child)) then
-				if getVisiblePart(child) then
+				local existing = entries[child]
+				if existing and existing.adornee and existing.adornee.Parent and existing.adornee.Transparency < 0.99 then
 					valid[child] = folder
-					if not entries[child] then attach(child, folder) end
+				elseif getVisiblePart(child) then
+					valid[child] = folder
+					if not existing then attach(child, folder) end
 				end
 			end
 		end
@@ -1647,7 +1687,11 @@ local function createEntityEsp(opts)
 		entry.dot.Visible = showDot
 		entry.lbl.TextColor3 = fillCol
 
-		local part = getAnyPart(target)
+		local part = entry.cachedPart
+		if not (part and part.Parent) then
+			part = getAnyPart(target)
+			entry.cachedPart = part
+		end
 		local pos = part and part.Position or getModelPosition(target)
 		if part then
 			if entry.bb.Adornee ~= part then entry.bb.Adornee = part end
@@ -2015,26 +2059,44 @@ end
 if localPlayer then
 	task.spawn(function()
 		local pg = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui", 5)
-		if not pg then return end
-		local function watchRareLbl(d)
-			if not d:IsA("TextLabel") then return end
-			if d:IsDescendantOf(screenGui) then return end
-			local ancGui = d:FindFirstAncestorOfClass("ScreenGui")
-			if ancGui and (ancGui.Name == "WindUI" or ancGui.Name == GUI_NAME) then return end
-			checkRareGuiText(d.Text)
-			addConn(d:GetPropertyChangedSignal("Text"):Connect(function()
-				if Config.espEnabled and Config.rareEnabled and Config.rareAlert then
-					checkRareGuiText(d.Text)
-				end
-			end))
-		end
-		for _, d in ipairs(pg:GetDescendants()) do watchRareLbl(d) end
-		addConn(pg.DescendantAdded:Connect(function(d)
-			if d:IsA("TextLabel") then
-				task.defer(function()
-					if d and d.Parent then watchRareLbl(d) end
+		if not pg or State.unloaded then return end
+		local watchedRareLbls = setmetatable({}, { __mode = "k" })
+		local skipRareGuis = { WindUI = true, [GUI_NAME] = true, CsWindCursorUnlocker = true, ActivePrompts = true, HUD = true, Chat = true }
+		local function watchRareContainer(gui)
+			if not gui or skipRareGuis[gui.Name] or gui == screenGui then return end
+			local function hookLbl(d)
+				if not (d and d:IsA("TextLabel")) or watchedRareLbls[d] then return end
+				checkRareGuiText(d.Text)
+				local c
+				c = d:GetPropertyChangedSignal("Text"):Connect(function()
+					if State.unloaded then
+						if c then c:Disconnect() end
+						watchedRareLbls[d] = nil
+						return
+					end
+					if Config.espEnabled and Config.rareEnabled and Config.rareAlert then
+						checkRareGuiText(d.Text)
+					end
 				end)
+				watchedRareLbls[d] = c
 			end
+			for _, d in ipairs(gui:GetDescendants()) do
+				if d:IsA("TextLabel") then hookLbl(d) end
+			end
+			local gc
+			gc = gui.DescendantAdded:Connect(function(d)
+				if State.unloaded or not gui.Parent then
+					if gc then gc:Disconnect() end
+					return
+				end
+				if d:IsA("TextLabel") then
+					task.defer(function() if not State.unloaded and d and d.Parent then hookLbl(d) end end)
+				end
+			end)
+		end
+		for _, ch in ipairs(pg:GetChildren()) do watchRareContainer(ch) end
+		addConn(pg.ChildAdded:Connect(function(ch)
+			if not State.unloaded then watchRareContainer(ch) end
 		end))
 	end)
 end
@@ -2828,10 +2890,14 @@ do
 		local hum = monster and monster:FindFirstChildOfClass("Humanoid")
 		local anim = hum and hum:FindFirstChildOfClass("Animator")
 		if not anim or hookedAnimators[anim] then return end
-		hookedAnimators[anim] = true
-
-		addConn(anim.AnimationPlayed:Connect(function(track)
-			if not Config.autoParry or State.unloaded then return end
+		local c
+		c = anim.AnimationPlayed:Connect(function(track)
+			if State.unloaded or not anim.Parent then
+				if c then c:Disconnect() end
+				hookedAnimators[anim] = nil
+				return
+			end
+			if not Config.autoParry then return end
 			if not isAttackSwingTrack(track) then return end
 
 			-- Сразу помечаем трек обработанным, чтобы резервный цикл НЕ срабатывал раньше времени и не сбивал Перфект-блок!
@@ -2867,7 +2933,8 @@ do
 					RunService.Heartbeat:Wait()
 				end
 			end)
-		end))
+		end)
+		hookedAnimators[anim] = c
 	end
 
 	-- Резервный трекер: подхватывает ТОЛЬКО пропущенный трек и ТОЛЬКО после reactDelay
@@ -2929,28 +2996,42 @@ if localPlayer then
 		local pg = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui", 5)
 		if not pg then return end
 
+		local ppConn = nil
 		local function hookPerfectParryFrame(frame)
 			if not (frame and frame:IsA("GuiObject")) then return end
+			if ppConn then pcall(function() ppConn:Disconnect() end) ppConn = nil end
 			if frame.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
 				pressMiddleMouseBurst()
 			end
-			addConn(frame:GetPropertyChangedSignal("Visible"):Connect(function()
+			ppConn = frame:GetPropertyChangedSignal("Visible"):Connect(function()
+				if State.unloaded then
+					if ppConn then ppConn:Disconnect() ppConn = nil end
+					return
+				end
 				if frame.Visible and Config.autoSuper and SuperTriggerModes[Config.superModeIdx] == "Auto" then
 					pressMiddleMouseBurst()
 				end
-			end))
+			end)
 		end
-
+		local function watchHudForPP(hud)
+			if not hud then return end
+			local ppFrame = hud:FindFirstChild("PerfectParry")
+			if ppFrame then hookPerfectParryFrame(ppFrame) end
+			local hc
+			hc = hud.ChildAdded:Connect(function(ch)
+				if State.unloaded or not hud.Parent then
+					if hc then hc:Disconnect() end
+					return
+				end
+				if ch.Name == "PerfectParry" and ch:IsA("GuiObject") then
+					hookPerfectParryFrame(ch)
+				end
+			end)
+		end
 		local hud = pg:FindFirstChild("HUD")
-		local ppFrame = hud and hud:FindFirstChild("PerfectParry")
-		if ppFrame then
-			hookPerfectParryFrame(ppFrame)
-		end
-
-		addConn(pg.DescendantAdded:Connect(function(desc)
-			if desc.Name == "PerfectParry" and desc:IsA("GuiObject") then
-				hookPerfectParryFrame(desc)
-			end
+		if hud then watchHudForPP(hud) end
+		addConn(pg.ChildAdded:Connect(function(ch)
+			if not State.unloaded and ch.Name == "HUD" then watchHudForPP(ch) end
 		end))
 	end)
 end
@@ -2958,24 +3039,74 @@ end
 	return pressMiddleMouseBurst
 end)()
 local setFullbright, setNoFog = (function()
--- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG — ЛЁГКИЙ РЕЖИМ БЕЗ ЛАГОВ ПРОГРУЗКИ) ===
+-- === ОСВЕЩЕНИЕ (EVENT-DRIVEN FULLBRIGHT / NO FOG — 0.00% PER-FRAME CPU!) ===
 local origFB = nil
 local origFog = nil
-local origAtmospheres = {}
-local cachedAtmospheres = {}
+local origAtmospheres = setmetatable({}, { __mode = "k" })
+local cachedAtmospheres = setmetatable({}, { __mode = "k" })
+local atmLocks = setmetatable({}, { __mode = "k" })
 local FB_AMBIENT = Color3.fromRGB(165, 165, 165)
-local lightingRenderConn = nil
+local lightingLockConns = {}
+local lightingGuard = false
+
+local function applyFullbrightNow()
+	if lightingGuard or not Config.fullbright or State.unloaded then return end
+	lightingGuard = true
+	if Lighting.Brightness ~= 2 then Lighting.Brightness = 2 end
+	if Lighting.Ambient ~= FB_AMBIENT then Lighting.Ambient = FB_AMBIENT end
+	if Lighting.OutdoorAmbient ~= FB_AMBIENT then Lighting.OutdoorAmbient = FB_AMBIENT end
+	if Lighting.ExposureCompensation ~= 0.35 then Lighting.ExposureCompensation = 0.35 end
+	lightingGuard = false
+end
+
+local function applyAtmNoFog(atm)
+	if not (atm and atm.Parent and Config.noFog) or State.unloaded then return end
+	if not origAtmospheres[atm] then
+		origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
+	end
+	if atm.Density > 0.005 then atm.Density = 0 end
+	if atm.Haze > 0.005 then atm.Haze = 0 end
+	if atm.Glare > 0.005 then atm.Glare = 0 end
+end
+
+local function lockAtmosphere(atm)
+	if not (atm and atm:IsA("Atmosphere")) or atmLocks[atm] then return end
+	local conns = {}
+	for _, prop in ipairs({ "Density", "Haze", "Glare" }) do
+		conns[#conns + 1] = atm:GetPropertyChangedSignal(prop):Connect(function()
+			if State.unloaded or not atm.Parent then
+				for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+				atmLocks[atm] = nil
+				return
+			end
+			if Config.noFog then applyAtmNoFog(atm) end
+		end)
+	end
+	atmLocks[atm] = conns
+end
+
+local function applyNoFogNow()
+	if lightingGuard or not Config.noFog or State.unloaded then return end
+	lightingGuard = true
+	if Lighting.FogStart ~= 2000 then Lighting.FogStart = 2000 end
+	if Lighting.FogEnd ~= 2600 then Lighting.FogEnd = 2600 end
+	for atm in pairs(cachedAtmospheres) do
+		if atm and atm.Parent then
+			lockAtmosphere(atm)
+			applyAtmNoFog(atm)
+		else
+			cachedAtmospheres[atm] = nil
+		end
+	end
+	lightingGuard = false
+end
 
 local function registerAtmosphere(atm)
 	if not (atm and atm:IsA("Atmosphere")) then return end
 	cachedAtmospheres[atm] = true
 	if Config.noFog then
-		if not origAtmospheres[atm] then
-			origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
-		end
-		atm.Density = 0
-		atm.Haze = 0
-		atm.Glare = 0
+		lockAtmosphere(atm)
+		applyAtmNoFog(atm)
 	end
 end
 
@@ -2988,42 +3119,31 @@ end))
 addConn(Lighting.ChildRemoved:Connect(function(ch)
 	cachedAtmospheres[ch] = nil
 	origAtmospheres[ch] = nil
+	local lc = atmLocks[ch]
+	if lc then
+		for _, c in ipairs(lc) do pcall(function() c:Disconnect() end) end
+		atmLocks[ch] = nil
+	end
 end))
 
-local function stopLightingLoopIfIdle()
-	if not Config.fullbright and not Config.noFog then
-		if lightingRenderConn then
-			lightingRenderConn:Disconnect()
-			lightingRenderConn = nil
-		end
+local function ensureLightingLocks()
+	if #lightingLockConns > 0 or State.unloaded then return end
+	for _, prop in ipairs({ "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation" }) do
+		lightingLockConns[#lightingLockConns + 1] = Lighting:GetPropertyChangedSignal(prop):Connect(applyFullbrightNow)
+	end
+	for _, prop in ipairs({ "FogStart", "FogEnd" }) do
+		lightingLockConns[#lightingLockConns + 1] = Lighting:GetPropertyChangedSignal(prop):Connect(applyNoFogNow)
 	end
 end
 
-local function ensureLightingLoop()
-	if lightingRenderConn or State.unloaded then return end
-	-- Переписываем только дешёвые uniform-параметры перед рендером, не трогая GlobalShadows / ClockTime / EnvironmentDiffuseScale
-	lightingRenderConn = RunService.RenderStepped:Connect(function()
-		if State.unloaded then return end
-		if Config.fullbright then
-			if Lighting.Brightness ~= 2 then Lighting.Brightness = 2 end
-			if Lighting.Ambient ~= FB_AMBIENT then Lighting.Ambient = FB_AMBIENT end
-			if Lighting.OutdoorAmbient ~= FB_AMBIENT then Lighting.OutdoorAmbient = FB_AMBIENT end
-			if Lighting.ExposureCompensation ~= 0.35 then Lighting.ExposureCompensation = 0.35 end
-		end
-		if Config.noFog then
-			if Lighting.FogStart ~= 2000 then Lighting.FogStart = 2000 end
-			if Lighting.FogEnd ~= 2600 then Lighting.FogEnd = 2600 end
-			for atm in pairs(cachedAtmospheres) do
-				if atm and atm.Parent then
-					if atm.Density > 0.005 then atm.Density = 0 end
-					if atm.Haze > 0.005 then atm.Haze = 0 end
-					if atm.Glare > 0.005 then atm.Glare = 0 end
-				else
-					cachedAtmospheres[atm] = nil
-				end
-			end
-		end
-	end)
+local function releaseLightingLocksIfIdle()
+	if Config.fullbright or Config.noFog then return end
+	for _, c in ipairs(lightingLockConns) do pcall(function() c:Disconnect() end) end
+	table.clear(lightingLockConns)
+	for atm, lc in pairs(atmLocks) do
+		for _, c in ipairs(lc) do pcall(function() c:Disconnect() end) end
+		atmLocks[atm] = nil
+	end
 end
 
 local function setFullbright(enabled)
@@ -3037,16 +3157,19 @@ local function setFullbright(enabled)
 				ExposureCompensation = Lighting.ExposureCompensation,
 			}
 		end
-		ensureLightingLoop()
+		ensureLightingLocks()
+		applyFullbrightNow()
 	else
-		stopLightingLoopIfIdle()
+		releaseLightingLocksIfIdle()
 		if origFB then
+			lightingGuard = true
 			pcall(function()
 				Lighting.Brightness = origFB.Brightness
 				Lighting.Ambient = origFB.Ambient
 				Lighting.OutdoorAmbient = origFB.OutdoorAmbient
 				Lighting.ExposureCompensation = origFB.ExposureCompensation
 			end)
+			lightingGuard = false
 			origFB = nil
 		end
 	end
@@ -3061,19 +3184,17 @@ local function setNoFog(enabled)
 				FogEnd = Lighting.FogEnd,
 			}
 		end
-		for atm in pairs(cachedAtmospheres) do
-			if atm and atm.Parent and not origAtmospheres[atm] then
-				origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
-			end
-		end
-		ensureLightingLoop()
+		ensureLightingLocks()
+		applyNoFogNow()
 	else
-		stopLightingLoopIfIdle()
+		releaseLightingLocksIfIdle()
 		if origFog then
+			lightingGuard = true
 			pcall(function()
 				Lighting.FogStart = origFog.FogStart
 				Lighting.FogEnd = origFog.FogEnd
 			end)
+			lightingGuard = false
 			origFog = nil
 		end
 		for atm, data in pairs(origAtmospheres) do
@@ -3245,7 +3366,7 @@ end
 local mutedSoundOrigVol = setmetatable({}, { __mode = "k" })
 local watchedSounds = setmetatable({}, { __mode = "k" })
 local watchedContainers = setmetatable({}, { __mode = "k" })
-local soundWatchConns = {}
+local soundWatchConns = {} -- ONLY container-level watchers (6 max), NEVER per-sound!
 local soundHooksInstalled = false
 local refreshRemotesFn = nil
 
@@ -3327,7 +3448,8 @@ end
 
 local function watchSingleSound(snd)
 	if not (snd and snd:IsA("Sound")) or watchedSounds[snd] then return end
-	watchedSounds[snd] = true
+	-- Skip protected footsteps/swings/ambient sounds completely (cuts ~95% of useless connections & prevents RAM leaks!)
+	if not LiveFovLogFn and isProtectedGameplaySound(snd) then return end
 
 	local function onSoundCheck(isStart)
 		if State.unloaded then return end
@@ -3342,15 +3464,23 @@ local function watchSingleSound(snd)
 		end
 	end
 
-	table.insert(soundWatchConns, snd.Played:Connect(function() onSoundCheck(true) end))
-	table.insert(soundWatchConns, snd:GetPropertyChangedSignal("IsPlaying"):Connect(function()
+	-- Weak-keyed per-sound connections: auto-GC when sound is destroyed!
+	local c1, c2, c3
+	c1 = snd.Played:Connect(function()
+		if State.unloaded then c1:Disconnect() return end
+		onSoundCheck(true)
+	end)
+	c2 = snd:GetPropertyChangedSignal("IsPlaying"):Connect(function()
+		if State.unloaded then c2:Disconnect() return end
 		if snd.IsPlaying then onSoundCheck(true) end
-	end))
-	table.insert(soundWatchConns, snd:GetPropertyChangedSignal("Volume"):Connect(function()
+	end)
+	c3 = snd:GetPropertyChangedSignal("Volume"):Connect(function()
+		if State.unloaded then c3:Disconnect() return end
 		if snd.Volume > 0 and shouldMuteSoundNow(snd) then
 			silenceSoundInstance(snd)
 		end
-	end))
+	end)
+	watchedSounds[snd] = { c1, c2, c3 }
 	if shouldMuteSoundNow(snd) then
 		silenceSoundInstance(snd)
 	end
@@ -3447,6 +3577,12 @@ local function restoreSoundHooks()
 	table.clear(SoundModOrig)
 	for _, c in ipairs(soundWatchConns) do pcall(function() c:Disconnect() end) end
 	table.clear(soundWatchConns)
+	for snd, cs in pairs(watchedSounds) do
+		if type(cs) == "table" then
+			for _, c in ipairs(cs) do pcall(function() c:Disconnect() end) end
+		end
+		watchedSounds[snd] = nil
+	end
 	table.clear(watchedContainers)
 	restoreMutedSounds()
 	soundHooksInstalled = false
@@ -3742,7 +3878,7 @@ local function updateFovLockLoop()
 
 			-- Этап 1 (195): ДО PlayerModule (200) — блокируем любые TweenService / Heartbeat рывки камеры!
 			pcall(function()
-				RunService:BindToRenderStep(CAM_PRE_BIND, Enum.RenderPriority.Camera.Value - 5, function()
+				bindStep(CAM_PRE_BIND, Enum.RenderPriority.Camera.Value - 5, function()
 					if State.unloaded or not (Config.noKillerZoom and Config.noZoomAntiYank) then return end
 					local c = Workspace.CurrentCamera
 					if not c or isPlayerInFinisher() or isMapModeCamera(c) or State.farmAimActive then
@@ -3785,7 +3921,7 @@ local function updateFovLockLoop()
 
 			-- Этап 2 (201): СРАЗУ ПОСЛЕ PlayerModule (200) — запоминаем чистый угол игрока (с его мышкой)
 			pcall(function()
-				RunService:BindToRenderStep(CAM_MID_BIND, Enum.RenderPriority.Camera.Value + 1, function()
+				bindStep(CAM_MID_BIND, Enum.RenderPriority.Camera.Value + 1, function()
 					local c = Workspace.CurrentCamera
 					if not c or isPlayerInFinisher() or isMapModeCamera(c) or State.farmAimActive then
 						afterMouseLook = nil
@@ -3811,7 +3947,7 @@ local function updateFovLockLoop()
 
 			-- Этап 3 (2050): ПОСЛЕ всех RenderStepped-скриптов — режем FOV, тряску (CameraShaker) и RenderStepped-наводку на киллера!
 			pcall(function()
-				RunService:BindToRenderStep(FOV_BIND_NAME, Enum.RenderPriority.Last.Value + 50, function()
+				bindStep(FOV_BIND_NAME, Enum.RenderPriority.Last.Value + 50, function()
 					if State.unloaded or not Config.noKillerZoom then return end
 					local c = Workspace.CurrentCamera
 					if not c or isPlayerInFinisher() or isMapModeCamera(c) or State.farmAimActive then
@@ -3877,9 +4013,9 @@ local function updateFovLockLoop()
 	else
 		if camGuardsBound then
 			camGuardsBound = false
-			pcall(function() RunService:UnbindFromRenderStep(CAM_PRE_BIND) end)
-			pcall(function() RunService:UnbindFromRenderStep(CAM_MID_BIND) end)
-			pcall(function() RunService:UnbindFromRenderStep(FOV_BIND_NAME) end)
+			unbindStep(CAM_PRE_BIND)
+			unbindStep(CAM_MID_BIND)
+			unbindStep(FOV_BIND_NAME)
 		end
 	end
 end
@@ -3897,7 +4033,6 @@ local function applyFearlessState(enabled)
 				pcall(function() fl.Value = true end)
 			end
 		end)
-		addConn(fearlessConn)
 	else
 		if origFearless ~= nil then
 			pcall(function() fl.Value = origFearless end)
@@ -3912,7 +4047,13 @@ local function scanCameraDebTablesOnce()
 	table.clear(cameraConfigTables)
 	if not getgc then return end
 	pcall(function()
-		for _, v in ipairs(getgc(true)) do
+		local gc = getgc(true)
+		for i = 1, #gc do
+			if i % 2500 == 0 then
+				task.wait()
+				if State.unloaded then return end
+			end
+			local v = gc[i]
 			if type(v) == "table" and rawget(v, "CameraDeb") ~= nil and rawget(v, "RunSpeed") ~= nil then
 				table.insert(cameraConfigTables, v)
 			end
@@ -4009,15 +4150,14 @@ local function setNoKillerZoom(enabled)
 	end
 end
 
-	-- Сторож респавна (1 раз в 1.5 сек, 0% нагрузки на FPS): глушит заново созданные подписки Effects после смерти
+	-- Лёгкий сторож респавна (3.5с, без GetDescendants-спама): подхватывает новые подписки Remotes/Effects после смерти
 	task.spawn(function()
 		while not State.unloaded do
-			task.wait(2.0)
+			task.wait(3.5)
 			if Config.noKillerZoom and not State.unloaded then
 				toggleSeenRemoteConns(true)
 				if Config.noZoomMuteSound then
 					ensureSoundHooksInstalled()
-					stopActiveSpotSoundsBurst()
 				end
 			end
 		end
@@ -4180,6 +4320,7 @@ local Extras = (function()
 	local tacHooked = false
 	local bandageToolConns = setmetatable({}, { __mode = "k" })
 	local bandageAnimatorHooked = setmetatable({}, { __mode = "k" })
+	local bandageCharConns = {}
 	local bandageUsingConn = nil
 	local bandageLastFire = 0
 
@@ -4213,12 +4354,19 @@ local Extras = (function()
 	local function hookAnyAnimatorForBandage(anim)
 		if not anim or bandageAnimatorHooked[anim] then return end
 		if not (anim:IsA("Animator") or anim:IsA("AnimationController")) then return end
-		bandageAnimatorHooked[anim] = true
 		if anim:IsA("Animator") then
-			addConn(anim.AnimationPlayed:Connect(function(tr)
-				if State.unloaded then return end
+			local c
+			c = anim.AnimationPlayed:Connect(function(tr)
+				if State.unloaded or not anim.Parent then
+					if c then c:Disconnect() end
+					bandageAnimatorHooked[anim] = nil
+					return
+				end
 				speedUpTrackIfBandage(tr)
-			end))
+			end)
+			bandageAnimatorHooked[anim] = c
+		else
+			bandageAnimatorHooked[anim] = true
 		end
 	end
 
@@ -4310,10 +4458,16 @@ local Extras = (function()
 			pcall(function() ht.Value = 0 end)
 		end
 		if bandageToolConns[tool] then return end
-		bandageToolConns[tool] = true
-		addConn(tool.Activated:Connect(function()
+		local tc
+		tc = tool.Activated:Connect(function()
+			if State.unloaded or not tool.Parent then
+				if tc then tc:Disconnect() end
+				bandageToolConns[tool] = nil
+				return
+			end
 			fireBandageBoost()
-		end))
+		end)
+		bandageToolConns[tool] = tc
 	end
 
 	local function bindBandageUsingSignal()
@@ -4322,17 +4476,22 @@ local Extras = (function()
 		local usingVal = st and st:FindFirstChild("Using")
 		if usingVal and usingVal:IsA("BoolValue") then
 			bandageUsingConn = usingVal:GetPropertyChangedSignal("Value"):Connect(function()
-				if usingVal.Value == true and Config.instantBandage and not State.unloaded then
+				if State.unloaded then
+					if bandageUsingConn then bandageUsingConn:Disconnect() bandageUsingConn = nil end
+					return
+				end
+				if usingVal.Value == true and Config.instantBandage then
 					if isHoldingBandage() then
 						fireBandageBoost()
 					end
 				end
 			end)
-			addConn(bandageUsingConn)
 		end
 	end
 
 	local function hookCharacterBandageSpeed(char)
+		for _, c in ipairs(bandageCharConns) do pcall(function() c:Disconnect() end) end
+		table.clear(bandageCharConns)
 		if not char then return end
 		local hum = char:FindFirstChildOfClass("Humanoid") or char:WaitForChild("Humanoid", 4)
 		local anim = hum and (hum:FindFirstChildOfClass("Animator") or hum:WaitForChild("Animator", 4))
@@ -4348,8 +4507,8 @@ local Extras = (function()
 		for _, ch in ipairs(char:GetChildren()) do
 			if isBandageTool(ch) then boostBandageTool(ch) end
 		end
-		addConn(char.ChildAdded:Connect(function(ch)
-			if isBandageTool(ch) then boostBandageTool(ch) end
+		table.insert(bandageCharConns, char.ChildAdded:Connect(function(ch)
+			if not State.unloaded and isBandageTool(ch) then boostBandageTool(ch) end
 		end))
 		local bp = localPlayer and localPlayer:FindFirstChildOfClass("Backpack")
 		if bp then
@@ -4459,31 +4618,42 @@ local Extras = (function()
 		end
 	end))
 
+	local infInvConns = {}
+	local function unlockPromptDupLock(bb)
+		if not (Config.infInventory and bb and bb:IsA("BillboardGui")) then return end
+		local lk = bb:FindFirstChild("Locked", true)
+		if lk and lk:IsA("GuiObject") and lk.Visible then
+			bb:SetAttribute("CsDupUnlocked", true)
+			lk.Visible = false
+		end
+	end
+	local function attachActivePromptsDupWatcher()
+		for _, c in ipairs(infInvConns) do pcall(function() c:Disconnect() end) end
+		table.clear(infInvConns)
+		if not Config.infInventory or State.unloaded then return end
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		if not pg then return end
+		local function watchAP(ap)
+			if not ap then return end
+			for _, bb in ipairs(ap:GetChildren()) do unlockPromptDupLock(bb) end
+			table.insert(infInvConns, ap.ChildAdded:Connect(function(bb)
+				if Config.infInventory and not State.unloaded then
+					task.defer(unlockPromptDupLock, bb)
+				end
+			end))
+		end
+		local ap = pg:FindFirstChild("ActivePrompts")
+		if ap then watchAP(ap) end
+		table.insert(infInvConns, pg.ChildAdded:Connect(function(ch)
+			if Config.infInventory and not State.unloaded and ch.Name == "ActivePrompts" then
+				watchAP(ch)
+			end
+		end))
+	end
 	local function setInfInventory(enabled)
 		Config.infInventory = enabled == true
+		attachActivePromptsDupWatcher()
 	end
-
-	-- Снимаем визуальный замок .Locked с промптов дубликатов, не трогая InventoryCapacity (реальные 3/5 или 4/6 слотов сохраняются)
-	task.spawn(function()
-		while not State.unloaded do
-			task.wait(0.35)
-			if Config.infInventory then
-				local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-				local ap = pg and pg:FindFirstChild("ActivePrompts")
-				if ap then
-					for _, bb in ipairs(ap:GetChildren()) do
-						if bb:IsA("BillboardGui") then
-							local lk = bb:FindFirstChild("Locked", true)
-							if lk and lk:IsA("GuiObject") and lk.Visible then
-								bb:SetAttribute("CsDupUnlocked", true)
-								lk.Visible = false
-							end
-						end
-					end
-				end
-			end
-		end
-	end)
 
 	-- === 4) SMART CHASE MUSIC (RS.Modules.Music UPVALUES + REALTIME VOLUME LOCK + ГЛУШЕНИЕ НОЧНОЙ/ПОГОННОЙ МУЗЫКИ ВДАЛИ) ===
 	local chaseOrigVol = setmetatable({}, { __mode = "k" })
@@ -4616,18 +4786,21 @@ local Extras = (function()
 
 	local function watchChaseSound(snd)
 		if not (snd and snd:IsA("Sound")) or chaseWatched[snd] then return end
-		chaseWatched[snd] = true
-		-- Мгновенно перехватываем даже TweenService, пытающийся вернуть громкость музыки погони!
-		table.insert(chaseConns, snd:GetPropertyChangedSignal("Volume"):Connect(function()
-			if Config.muteChaseMusic and not State.unloaded and snd.Volume > 0.001 and not isPlayerFightingKiller() then
+		-- Weak-keyed per-sound locks: auto-GC when sound is destroyed!
+		local cv, cp
+		cv = snd:GetPropertyChangedSignal("Volume"):Connect(function()
+			if State.unloaded then cv:Disconnect() return end
+			if Config.muteChaseMusic and snd.Volume > 0.001 and not isPlayerFightingKiller() then
 				enforceChaseSound(snd, false)
 			end
-		end))
-		table.insert(chaseConns, snd.Played:Connect(function()
-			if Config.muteChaseMusic and not State.unloaded and not isPlayerFightingKiller() then
+		end)
+		cp = snd.Played:Connect(function()
+			if State.unloaded then cp:Disconnect() return end
+			if Config.muteChaseMusic and not isPlayerFightingKiller() then
 				enforceChaseSound(snd, false)
 			end
-		end))
+		end)
+		chaseWatched[snd] = { cv, cp }
 	end
 
 	local function hookMusicModuleOnce()
@@ -4670,6 +4843,13 @@ local Extras = (function()
 	local function restoreMusicModule()
 		for _, c in ipairs(chaseConns) do pcall(function() c:Disconnect() end) end
 		table.clear(chaseConns)
+		for snd, cs in pairs(chaseWatched) do
+			if type(cs) == "table" then
+				for _, c in ipairs(cs) do pcall(function() c:Disconnect() end) end
+			end
+			chaseWatched[snd] = nil
+		end
+		table.clear(chasePoolsWatched)
 		if not musicMod then return end
 		for k, fn in pairs(musicModOrig) do
 			pcall(function() musicMod[k] = fn end)
@@ -4795,6 +4975,9 @@ local Extras = (function()
 			setMuteChaseMusic(false)
 			restoreMusicModule()
 			setInstantBandage(false)
+			for _, c in ipairs(bandageCharConns) do pcall(function() c:Disconnect() end) end
+			table.clear(bandageCharConns)
+			if bandageUsingConn then pcall(function() bandageUsingConn:Disconnect() end) bandageUsingConn = nil end
 			restoreToolAnimCompletion()
 			setInfInventory(false)
 		end,
@@ -5060,27 +5243,28 @@ do
 		return not isDanger, minThreatDist
 	end
 
-	local function raycastGroundY(originPos, maxDown)
-		local params = RaycastParams.new()
-		params.FilterType = Enum.RaycastFilterType.Exclude
-		local exclude = {}
-		if localPlayer and localPlayer.Character then table.insert(exclude, localPlayer.Character) end
-		if safePadPart and safePadPart.Parent then table.insert(exclude, safePadPart) end
-		local chars = Workspace:FindFirstChild("Characters")
-		if chars then table.insert(exclude, chars) end
-		local sf = getScrapFolder()
-		if sf then table.insert(exclude, sf) end
-		params.FilterDescendantsInstances = exclude
-		params.IgnoreWater = true
+	local farmRayParams = RaycastParams.new()
+	farmRayParams.FilterType = Enum.RaycastFilterType.Exclude
+	farmRayParams.IgnoreWater = true
 
-		local res = Workspace:Raycast(originPos, Vector3.new(0, -(maxDown or 220), 0), params)
+	local function raycastGroundY(originPos, maxDown)
+		local exclude = {}
+		if localPlayer and localPlayer.Character then exclude[#exclude + 1] = localPlayer.Character end
+		if safePadPart and safePadPart.Parent then exclude[#exclude + 1] = safePadPart end
+		local chars = Workspace:FindFirstChild("Characters")
+		if chars then exclude[#exclude + 1] = chars end
+		local sf = getScrapFolder()
+		if sf then exclude[#exclude + 1] = sf end
+		farmRayParams.FilterDescendantsInstances = exclude
+
+		local res = Workspace:Raycast(originPos, Vector3.new(0, -(maxDown or 220), 0), farmRayParams)
 		return res and res.Position.Y or nil
 	end
 
 	local function setCharNoclip(char, enable)
 		if enable then
 			if not char then return end
-			for _, d in ipairs(char:GetDescendants()) do
+			for _, d in ipairs(char:GetChildren()) do
 				if d:IsA("BasePart") then
 					if savedCollide[d] == nil then
 						savedCollide[d] = d.CanCollide
@@ -5108,7 +5292,7 @@ do
 			if not farmCamBound then
 				farmCamBound = true
 				pcall(function()
-					RunService:BindToRenderStep(FARM_CAM_BIND, Enum.RenderPriority.Last.Value + 60, function()
+					bindStep(FARM_CAM_BIND, Enum.RenderPriority.Last.Value + 60, function()
 						if State.unloaded or not Config.autoFarmScrap or not Config.farmAimCam or not farmAimTarget then
 							State.farmAimActive = false
 							return
@@ -5128,7 +5312,7 @@ do
 		else
 			if farmCamBound then
 				farmCamBound = false
-				pcall(function() RunService:UnbindFromRenderStep(FARM_CAM_BIND) end)
+				unbindStep(FARM_CAM_BIND)
 			end
 		end
 	end
@@ -5649,7 +5833,7 @@ end
 		if stopAutoFarm then pcall(stopAutoFarm) end
 	end
 end)()
-local setInfStamina, applySprintDrainState = (function()
+local setInfStamina, applySprintDrainState, cleanupStamina = (function()
 -- === REAL CONFIGURABLE INFINITE STAMINA (ПРЯМАЯ РАБОТА С RS.Statistics.<Player>.Stamina) ===
 local origSprintDrain = localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier")
 local staminaConn = nil
@@ -5719,9 +5903,12 @@ local function bindPlayerStaminaObj()
 	local pStart = st:FindFirstChild("ParryStart")
 	if pStart and pStart:IsA("ValueBase") then
 		parryStartConn = pStart:GetPropertyChangedSignal("Value"):Connect(function()
+			if State.unloaded then
+				if parryStartConn then parryStartConn:Disconnect() parryStartConn = nil end
+				return
+			end
 			lastParrySpendTime = os.clock()
 		end)
-		addConn(parryStartConn)
 	end
 
 	staminaConn = stamObj:GetPropertyChangedSignal("Value"):Connect(function()
@@ -5778,7 +5965,6 @@ local function bindPlayerStaminaObj()
 			prevStaminaVal = cur
 		end
 	end)
-	addConn(staminaConn)
 end
 
 local function setInfStamina(enabled)
@@ -5853,25 +6039,37 @@ end
 
 bindPlayerStaminaObj()
 
-addConn(RunService.Heartbeat:Connect(function()
-	if State.unloaded or not Config.infStamina then return end
-	if not (boundStaminaObj and boundStaminaObj.Parent) then
-		bindPlayerStaminaObj()
-	end
-	if Config.staminaRun and localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
-		pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
-	end
-	if boundStaminaObj and boundStaminaObj.Parent then
-		if boundStaminaObj.Value > trackedMaxStamina then
-			trackedMaxStamina = boundStaminaObj.Value
+-- Lightweight 0.3s watchdog (instant refunds are already event-driven via staminaConn!)
+task.spawn(function()
+	while not State.unloaded do
+		task.wait(0.3)
+		if Config.infStamina and not State.unloaded then
+			if not (boundStaminaObj and boundStaminaObj.Parent) then
+				bindPlayerStaminaObj()
+			end
+			if Config.staminaRun and localPlayer and localPlayer:GetAttribute("SprintDrainMultiplier") ~= 0 then
+				pcall(function() localPlayer:SetAttribute("SprintDrainMultiplier", 0) end)
+			end
+			if boundStaminaObj and boundStaminaObj.Parent then
+				if boundStaminaObj.Value > trackedMaxStamina then
+					trackedMaxStamina = boundStaminaObj.Value
+				end
+				if Config.staminaLock and boundStaminaObj.Value < trackedMaxStamina then
+					writeStaminaSafely(boundStaminaObj, trackedMaxStamina)
+				end
+			end
 		end
-		if Config.staminaLock and boundStaminaObj.Value < trackedMaxStamina then
-			writeStaminaSafely(boundStaminaObj, trackedMaxStamina)
-		end
 	end
-end))
+end)
 
-	return setInfStamina, applySprintDrainState
+	local function cleanupStamina()
+		setInfStamina(false)
+		if staminaConn then pcall(function() staminaConn:Disconnect() end) staminaConn = nil end
+		if parryStartConn then pcall(function() parryStartConn:Disconnect() end) parryStartConn = nil end
+		boundStaminaObj = nil
+	end
+
+	return setInfStamina, applySprintDrainState, cleanupStamina
 end)()
 -- === WINDOW CONTROL BRIDGE + КУРСОР / MODAL UNLOCKER (РАБОТАЕТ ДАЖЕ С ОРУЖИЕМ В РУКАХ!) ===
 local activeWindow = nil
@@ -6031,7 +6229,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Public v1.3] Press SCAN NOW or START LIVE before fight/zoom."
+swStatus.Text = "[Public v1.4] Press SCAN NOW or START LIVE before fight/zoom."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -6065,9 +6263,13 @@ swBox.ZIndex = 132
 swBox.Parent = swScroll
 
 local scanLogs = {}
+local scanIndexBySig = {}
+local scanCounts = {}
+local scanDupesTotal = 0
 local scanConns = {}
 local scanLive = false
 local scanCompact = false
+local scanConfirmUntil = 0
 
 local function scanFmtAttrs(inst)
 	local ok, a = pcall(function() return inst:GetAttributes() end)
@@ -6077,19 +6279,55 @@ local function scanFmtAttrs(inst)
 	return #t > 0 and (" {" .. table.concat(t, ", ") .. "}") or ""
 end
 
+local function buildScanText()
+	local out = {}
+	for _, e in ipairs(scanLogs) do
+		local cnt = e.sig and scanCounts[e.sig] or 1
+		if cnt > 1 then
+			out[#out + 1] = e.text .. " [x" .. tostring(cnt) .. "]"
+		else
+			out[#out + 1] = e.text
+		end
+	end
+	if #State.errorLog > 0 then
+		out[#out + 1] = "\n=== CONSOLE WARNINGS/ERRORS (" .. tostring(#State.errorLog) .. " unique) ==="
+		for _, el in ipairs(State.errorLog) do out[#out + 1] = "  " .. el end
+	end
+	return table.concat(out, "\n")
+end
+
 local lastBoxRefresh = 0
 local function scanRefreshBox(force)
 	if not force and (scanCompact or not swScroll.Visible) then return end
 	local now = os.clock()
 	if not force and (now - lastBoxRefresh) < 0.5 then return end
 	lastBoxRefresh = now
-	local full = table.concat(scanLogs, "\n")
-	swBox.Text = #full > 12000 and ("...(top trimmed, full in clipboard)...\n" .. string.sub(full, -11500)) or full
+	local full = buildScanText()
+	swBox.Text = #full > 12000 and ("...(preview shows tail; full log in clipboard & cs_combat_log.txt)...\n" .. string.sub(full, -11500)) or full
 end
 
-local function scanLog(s)
-	if #scanLogs >= 600 then table.remove(scanLogs, 1) end
-	table.insert(scanLogs, s)
+local function scanClearLogs()
+	table.clear(scanLogs)
+	table.clear(scanIndexBySig)
+	table.clear(scanCounts)
+	scanDupesTotal = 0
+end
+
+local function scanLog(s, dedup)
+	local text = tostring(s)
+	if dedup then
+		local sig = text:gsub("^%[%d+%.?%d*%]%s*", ""):gsub("%d+%.?%d*", "N")
+		if scanIndexBySig[sig] then
+			scanCounts[sig] = (scanCounts[sig] or 1) + 1
+			scanDupesTotal = scanDupesTotal + 1
+			return
+		end
+		scanLogs[#scanLogs + 1] = { text = text, sig = sig }
+		scanIndexBySig[sig] = #scanLogs
+		scanCounts[sig] = 1
+	else
+		scanLogs[#scanLogs + 1] = { text = text, sig = nil }
+	end
 	if not scanLive then scanRefreshBox(false) end
 end
 
@@ -6111,7 +6349,7 @@ local function scanSetCompact(c)
 end
 
 local function runEmbeddedScan()
-	scanLog("=== [THE HELL ON EARTH Public v1.3 | WindUI] ===")
+	scanLog("=== [THE HELL ON EARTH Public v1.4 | WindUI] ===")
 	scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 	pcall(function()
 		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6148,8 +6386,10 @@ local function runEmbeddedScan()
 
 	scanLog("\n=== 3. MAP MODE & MARKERS (PRESS [M] BEFORE SCAN!) ===")
 	pcall(function()
-		local cnt = 0
+		local cnt, scanned = 0, 0
 		for _, d in ipairs(Workspace:GetDescendants()) do
+			scanned = scanned + 1
+			if scanned % 400 == 0 then task.wait() end
 			if d:IsA("BillboardGui") and d.Name ~= "LootEsp" and d.Parent ~= screenGui then
 				cnt = cnt + 1
 				if cnt <= 30 then
@@ -6563,19 +6803,19 @@ end
 addConn(swBtnScan.MouseButton1Click:Connect(function()
 	scanLive = false
 	scanClearConns()
-	table.clear(scanLogs)
+	scanClearLogs()
 	scanSetCompact(false)
 	swStatus.Text = "Scanning..."
 	task.spawn(runEmbeddedScan)
 end))
 
-addConn(swBtnLive.MouseButton1Click:Connect(function()
+local function startLiveScanNow()
 	scanClearConns()
-	table.clear(scanLogs)
+	scanClearLogs()
 	scanLive = true
 	scanSetCompact(true)
 	setMenuOpen(false)
-	swStatus.Text = "LIVE ON! Catch 1 zoom/sound, then press COPY LOG."
+	swStatus.Text = "LIVE ON (Infinite + Dedup | Camera Free!) -> RightShift + COPY LOG"
 	Zoom.hookFov()
 	Zoom.ensureSoundHooks()
 	local lastFovCtrlLog = 0
@@ -6584,9 +6824,20 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 		local now = os.clock()
 		if (now - lastFovCtrlLog) < 0.12 then return end
 		lastFovCtrlLog = now
-		scanLog(string.format("[%.1f] FOV_CTRL %s = %s", now % 1000, tostring(action), tostring(val)))
+		scanLog(string.format("[%.1f] FOV_CTRL %s = %s", now % 1000, tostring(action), tostring(val)), true)
 	end)
 	task.spawn(runEmbeddedScan)
+	task.spawn(function()
+		local lastFlush = os.clock()
+		while scanLive and not State.unloaded do
+			swStatus.Text = string.format("LIVE ON | Lines: %d (Dupes cut: %d) | RightShift->COPY", #scanLogs, scanDupesTotal)
+			if writefile and (os.clock() - lastFlush) >= 15 then
+				lastFlush = os.clock()
+				pcall(writefile, "cs_combat_log.txt", buildScanText())
+			end
+			task.wait(0.6)
+		end
+	end)
 
 	local curC = Workspace.CurrentCamera
 	if curC then
@@ -6595,19 +6846,19 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 		local prevCamLook = curC.CFrame.LookVector
 		table.insert(scanConns, curC:GetPropertyChangedSignal("CameraType"):Connect(function()
 			if scanLive then
-				scanLog(string.format("[%.1f] CAM_TYPE=%s", os.clock() % 1000, tostring(curC.CameraType)))
+				scanLog(string.format("[%.1f] CAM_TYPE=%s", os.clock() % 1000, tostring(curC.CameraType)), true)
 			end
 		end))
 		table.insert(scanConns, curC:GetPropertyChangedSignal("CameraSubject"):Connect(function()
 			if scanLive then
 				local subj = curC.CameraSubject
-				scanLog(string.format("[%.1f] CAM_SUBJ=%s", os.clock() % 1000, subj and subj:GetFullName() or "nil"))
+				scanLog(string.format("[%.1f] CAM_SUBJ=%s", os.clock() % 1000, subj and subj:GetFullName() or "nil"), true)
 			end
 		end))
 		table.insert(scanConns, curC:GetPropertyChangedSignal("FieldOfView"):Connect(function()
 			if scanLive and curC.FieldOfView < 66 and (os.clock() - lastFovLog) > 0.35 then
 				lastFovLog = os.clock()
-				scanLog(string.format("[%.1f] CAM_FOV=%.1f Type=%s", os.clock() % 1000, curC.FieldOfView, tostring(curC.CameraType)))
+				scanLog(string.format("[%.1f] CAM_FOV=%.1f Type=%s", os.clock() % 1000, curC.FieldOfView, tostring(curC.CameraType)), true)
 			end
 		end))
 		table.insert(scanConns, RunService.RenderStepped:Connect(function()
@@ -6618,7 +6869,7 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 			prevCamLook = lk
 			if ang > 6 and md < 1.5 and (os.clock() - lastYankLog) > 0.35 then
 				lastYankLog = os.clock()
-				scanLog(string.format("[%.1f] CAM_YANK deg=%.1f fov=%.1f type=%s", os.clock() % 1000, ang, curC.FieldOfView, tostring(curC.CameraType)))
+				scanLog(string.format("[%.1f] CAM_YANK deg=%.1f fov=%.1f type=%s", os.clock() % 1000, ang, curC.FieldOfView, tostring(curC.CameraType)), true)
 			end
 		end))
 	end
@@ -6629,7 +6880,7 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 			if v and v:IsA("ValueBase") then
 				table.insert(scanConns, v:GetPropertyChangedSignal("Value"):Connect(function()
 					if scanLive then
-						scanLog(string.format("[%.1f] STAT %s=%s", os.clock() % 1000, fn, tostring(v.Value)))
+						scanLog(string.format("[%.1f] STAT %s=%s", os.clock() % 1000, fn, tostring(v.Value)), true)
 					end
 				end))
 			end
@@ -6639,7 +6890,7 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 		if sRoot then
 			table.insert(scanConns, sRoot.ChildAdded:Connect(function(ch)
 				if scanLive and ch:IsA("Sound") then
-					scanLog(string.format("[%.1f] SOUND[%s]: %s id=%s", os.clock() % 1000, sRoot.Name, ch.Name, ch.SoundId))
+					scanLog(string.format("[%.1f] SOUND[%s]: %s id=%s", os.clock() % 1000, sRoot.Name, ch.Name, ch.SoundId), true)
 				end
 			end))
 		end
@@ -6652,13 +6903,13 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 		end
 		table.insert(scanConns, chars.ChildAdded:Connect(function(ch)
 			if not scanLive then return end
-			scanLog(string.format("[%.1f] SPAWN_CHAR: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, scanFmtAttrs(ch)))
+			scanLog(string.format("[%.1f] SPAWN_CHAR: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, scanFmtAttrs(ch)), true)
 			task.delay(0.2, function() if scanLive and ch.Parent and ch:IsA("Model") then hookScanModel(ch) end end)
 		end))
 	end
 	table.insert(scanConns, Workspace.ChildAdded:Connect(function(ch)
 		if scanLive and ch:IsA("Model") and not isRealPlayerCharacter(ch) then
-			scanLog(string.format("[%.1f] SPAWN_WS: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, scanFmtAttrs(ch)))
+			scanLog(string.format("[%.1f] SPAWN_WS: %s [%s]%s", os.clock() % 1000, ch.Name, ch.ClassName, scanFmtAttrs(ch)), true)
 		end
 	end))
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -6668,17 +6919,41 @@ addConn(swBtnLive.MouseButton1Click:Connect(function()
 			if d:IsA("TextLabel") then
 				task.defer(function()
 					if d.Parent and d.Text ~= "" then
-						scanLog(string.format("[%.1f] UI_TXT: %s = %s", os.clock() % 1000, d.Name, string.sub(d.Text, 1, 50)))
+						scanLog(string.format("[%.1f] UI_TXT: %s = %s", os.clock() % 1000, d.Name, string.sub(d.Text, 1, 50)), true)
 					end
 				end)
 			elseif d:IsA("ImageLabel") then
 				local ln = string.lower(d.Name)
 				if ln:find("mouse") or ln:find("mmb") or ln:find("parry") or ln:find("eye") or ln:find("glory") then
-					scanLog(string.format("[%.1f] UI_IMG: %s img=%s", os.clock() % 1000, d:GetFullName(), d.Image))
+					scanLog(string.format("[%.1f] UI_IMG: %s img=%s", os.clock() % 1000, d:GetFullName(), d.Image), true)
 				end
 			end
 		end))
 	end
+end
+
+addConn(swBtnLive.MouseButton1Click:Connect(function()
+	local now = os.clock()
+	if (scanLive or #scanLogs > 0) and now >= scanConfirmUntil then
+		scanConfirmUntil = now + 3.5
+		swBtnLive.Text = "SURE? WIPE"
+		swBtnLive.BackgroundColor3 = Color3.fromRGB(205, 115, 30)
+		swStatus.Text = "Click START LIVE again within 3s to wipe (or click COPY LOG!)"
+		task.delay(3.6, function()
+			if not State.unloaded and os.clock() >= scanConfirmUntil then
+				swBtnLive.Text = "START LIVE"
+				swBtnLive.BackgroundColor3 = Color3.fromRGB(40, 140, 75)
+			end
+		end)
+		return
+	end
+	scanConfirmUntil = 0
+	swBtnLive.Text = "START LIVE"
+	swBtnLive.BackgroundColor3 = Color3.fromRGB(40, 140, 75)
+	if #scanLogs > 0 and writefile then
+		pcall(writefile, "cs_combat_log_backup.txt", buildScanText())
+	end
+	startLiveScanNow()
 end))
 
 addConn(swBtnMin.MouseButton1Click:Connect(function() scanSetCompact(not scanCompact) end))
@@ -6686,10 +6961,10 @@ addConn(swBtnMin.MouseButton1Click:Connect(function() scanSetCompact(not scanCom
 addConn(swBtnCopy.MouseButton1Click:Connect(function()
 	scanLive = false
 	Zoom.setLiveLog(nil)
-			scanClearConns()
+	scanClearConns()
 	scanSetCompact(false)
 	scanRefreshBox(true)
-	local full = table.concat(scanLogs, "\n")
+	local full = buildScanText()
 	local copied = false
 	local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
 	if clip then copied = pcall(clip, full) end
@@ -6711,9 +6986,10 @@ end))
 end)()
 
 pcall(function()
-	RunService:BindToRenderStep(CURSOR_BIND_NAME, Enum.RenderPriority.Last.Value + 120, function()
+	bindStep(CURSOR_BIND_NAME, Enum.RenderPriority.Last.Value + 120, function()
 		if State.unloaded then return end
-		local wantCursor = isWindWindowOpen() or (scanWin and scanWin.Visible == true)
+		-- Camera & combat stay 100% unlocked while Scanner is open in LIVE mode; only WindUI menu unlocks cursor!
+		local wantCursor = isWindWindowOpen()
 		State.isOpen = wantCursor
 		modalUnlocker.Visible = wantCursor
 
@@ -6916,16 +7192,53 @@ do
 	_initHudLayout()
 end
 
--- === ЗАГРУЗКА БИБЛИОТЕКИ WINDUI (MODERN UI) ===
-do
-	local okW, lib = pcall(function()
-		return loadstring(game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua"))()
-	end)
+-- === ЗАГРУЗКА БИБЛИОТЕКИ WINDUI (КЭШ ФАБРИКИ ДЛЯ БЕЗОПАСНОЙ ПЕРЕСБОРКИ ПРИ СМЕНЕ ЯЗЫКА) ===
+local winduiFactory = nil
+local uiSyncers = {}
+local isSyncingUI = false
+
+local function loadFreshWindUI()
+	if not winduiFactory then
+		local okS, rawSrc = pcall(function()
+			return game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua")
+		end)
+		if not okS or type(rawSrc) ~= "string" then
+			return nil, tostring(rawSrc)
+		end
+		local fn, err = loadstring(rawSrc)
+		if type(fn) ~= "function" then
+			return nil, tostring(err)
+		end
+		winduiFactory = fn
+	end
+	local okW, lib = pcall(winduiFactory)
 	if not okW or type(lib) ~= "table" then
-		warn("[The Hell On Earth Public] Failed to load WindUI:", tostring(lib))
-		return
+		return nil, tostring(lib)
 	end
 	WindUI = lib
+	return WindUI
+end
+
+do
+	local lib, err = loadFreshWindUI()
+	if not lib then
+		warn("[The Hell On Earth Public] Failed to load WindUI:", tostring(err))
+		return
+	end
+end
+
+local function isUiSyncGuarded()
+	return isSyncingUI or (os.clock() < State.syncGuardUntil)
+end
+
+local function syncWindUIFromConfig()
+	if isSyncingUI or State.unloaded then return end
+	isSyncingUI = true
+	State.syncGuardUntil = os.clock() + 0.45
+	for _, fn in ipairs(uiSyncers) do
+		pcall(fn)
+	end
+	isSyncingUI = false
 end
 
 -- === СЕТАПЫ (КОНФИГИ) ДЛЯ PUBLIC WINDUI ===
@@ -6949,7 +7262,9 @@ local CfgSys = (function()
 
 	local function sanitizeName(raw)
 		if type(raw) ~= "string" then return "" end
-		return string.sub(raw:gsub("[^%w%-%_]", ""), 1, 24)
+		local s = raw:gsub('[<>:"/\\|%?%*%.%c]', ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if #s > 48 then s = string.sub(s, 1, 48) end
+		return s
 	end
 
 	local function getAutoLoadName()
@@ -7036,7 +7351,7 @@ local CfgSys = (function()
 		end
 	end
 
-	local function loadConfig(rawName, isAutoLoad, rebuildFn)
+	local function loadConfig(rawName, isAutoLoad, rebuildFn, skipApply)
 		if not hasFS then return false, T("cfg_nofs") end
 		local name = sanitizeName(rawName)
 		if name == "" then return false, T("cfg_empty") end
@@ -7048,6 +7363,7 @@ local CfgSys = (function()
 		local okD, decoded = pcall(function() return HttpService:JSONDecode(raw) end)
 		if not okD or type(decoded) ~= "table" then return false, "Invalid JSON" end
 
+		local prevLang = CurrentLang
 		State.activeConfigName = name
 		local data = type(decoded.data) == "table" and decoded.data or decoded
 		for k, v in pairs(data) do
@@ -7073,16 +7389,22 @@ local CfgSys = (function()
 			saveLangPref(decoded.__lang)
 		end
 
-		applyAllEngines()
-
 		if type(decoded.uiPositions) == "table" and State.layoutApply then
 			if not (isAutoLoad and State.hasSavedLayoutFile) then
 				pcall(State.layoutApply, decoded.uiPositions, true)
 			end
 		end
 
-		if rebuildFn then
-			task.defer(rebuildFn)
+		if not skipApply then
+			applyAllEngines()
+			if CurrentLang ~= prevLang and rebuildFn then
+				task.defer(rebuildFn)
+			else
+				syncWindUIFromConfig()
+				task.delay(0.5, function()
+					if not State.unloaded then refreshAllEsp() end
+				end)
+			end
 		end
 		return true, T("cfg_loaded") .. name
 	end
@@ -7226,12 +7548,101 @@ local function parseKeybindArg(val)
 	return nil
 end
 
+local FnUI = {}
+function FnUI.regSync(fn)
+	table.insert(uiSyncers, fn)
+end
+
+function FnUI.bindToggle(sec, title, cfgKey, onChange)
+	local el = sec:Toggle({
+		Title = title,
+		Value = Config[cfgKey] == true,
+		Callback = function(v)
+			if isUiSyncGuarded() then return end
+			Config[cfgKey] = v == true
+			if onChange then onChange(v == true) end
+		end,
+	})
+	FnUI.regSync(function()
+		if el and type(el.Set) == "function" then el:Set(Config[cfgKey] == true) end
+	end)
+	return el
+end
+
+function FnUI.bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
+	local el = sec:Slider({
+		Title = title,
+		Step = step,
+		Value = { Min = minV, Max = maxV, Default = Config[cfgKey] },
+		Callback = function(v)
+			if isUiSyncGuarded() then return end
+			local num = tonumber(v)
+			if num then
+				Config[cfgKey] = num
+				if onChange then onChange(num) end
+			end
+		end,
+	})
+	FnUI.regSync(function()
+		if el and type(el.Set) == "function" then el:Set(Config[cfgKey]) end
+	end)
+	return el
+end
+
+function FnUI.bindDropdown(sec, opts, getValFn, onChange)
+	local el = sec:Dropdown({
+		Title = opts.Title,
+		Values = opts.Values,
+		Value = getValFn(),
+		Multi = opts.Multi,
+		AllowNone = opts.AllowNone,
+		Callback = function(val)
+			if isUiSyncGuarded() then return end
+			if onChange then onChange(val) end
+		end,
+	})
+	FnUI.regSync(function()
+		if not el then return end
+		local v = getValFn()
+		if type(el.Select) == "function" then el:Select(v)
+		elseif type(el.Set) == "function" then el:Set(v) end
+	end)
+	return el
+end
+
+function FnUI.bindKeybind(sec, title, cfgKey, defaultName, onChange)
+	local el = sec:Keybind({
+		Title = title,
+		Value = Config[cfgKey] and Config[cfgKey].Name or defaultName,
+		Callback = function(v)
+			if isUiSyncGuarded() then return end
+			local kc = parseKeybindArg(v)
+			if kc or defaultName == nil then
+				Config[cfgKey] = kc
+				if onChange then onChange(kc) end
+			end
+		end,
+	})
+	FnUI.regSync(function()
+		if el and type(el.Set) == "function" and Config[cfgKey] then el:Set(Config[cfgKey].Name) end
+	end)
+	return el
+end
+
 rebuildWindUI = function(silent)
-	if State.unloaded or not WindUI then return end
+	if State.unloaded then return end
+	local keepClosed = (silent == true) and (activeWindow ~= nil) and (not isWindWindowOpen())
+	table.clear(uiSyncers)
 
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
 		activeWindow = nil
+		-- CRITICAL: Window:Destroy() kills WindUI's internal ScreenGui, so instantiate fresh WindUI from cached factory!
+		local fresh = loadFreshWindUI()
+		if not fresh then return end
+	elseif not WindUI then
+		local fresh = loadFreshWindUI()
+		if not fresh then return end
 	end
 
 	local Window = WindUI:CreateWindow({
@@ -7257,6 +7668,7 @@ rebuildWindUI = function(silent)
 	})
 	activeWindow = Window
 	windOpenHint = true
+	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
 		if type(Window.SetToggleKey) == "function" then
 			Window:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift)
@@ -7274,7 +7686,7 @@ rebuildWindUI = function(silent)
 
 	pcall(function()
 		Window:Tag({
-			Title = "v1.3 Public",
+			Title = "v1.4 Public",
 			Color = Color3.fromHex("#30ff6a"),
 		})
 	end)
@@ -7282,136 +7694,45 @@ rebuildWindUI = function(silent)
 	-- === ВКЛАДКА 1: VISUALS (ESP) ===
 	local tabEsp = Window:Tab({ Title = T("tab_visuals"), Icon = "eye" })
 	do
-		tabEsp:Toggle({
-			Title = T("opt_enabled"),
-			Value = Config.espEnabled,
-			Callback = function(v)
-				Config.espEnabled = v
-				refreshAllEsp()
-			end,
-		})
+		FnUI.bindToggle(tabEsp, T("opt_enabled"), "espEnabled", function() refreshAllEsp() end)
 
 		local secLoot = tabEsp:Section({ Title = T("sec_loot_esp"), Opened = true })
-		secLoot:Toggle({
-			Title = T("opt_scrap"),
-			Value = Config.scrapEnabled,
-			Callback = function(v)
-				Config.scrapEnabled = v
-				ESP.scrap.update(Config.espEnabled and Config.scrapEnabled)
-			end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_scrap") .. " • " .. T("sub_dot"),
-			Value = Config.scrapDot,
-			Callback = function(v) Config.scrapDot = v ESP.scrap.refreshVisuals() end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_scrap") .. " • " .. T("sub_dist"),
-			Value = Config.scrapDist,
-			Callback = function(v) Config.scrapDist = v ESP.scrap.refreshVisuals() end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_scrap") .. " • " .. T("sub_fade"),
-			Value = Config.scrapFade,
-			Callback = function(v) Config.scrapFade = v ESP.scrap.refreshVisuals() end,
-		})
-		secLoot:Slider({
-			Title = T("opt_scrap") .. " • " .. T("sub_maxdist") .. " (1000 = ∞)",
-			Step = 10,
-			Value = { Min = 50, Max = 1000, Default = Config.scrapMaxDist },
-			Callback = function(v) Config.scrapMaxDist = v ESP.scrap.refreshVisuals() end,
-		})
+		FnUI.bindToggle(secLoot, T("opt_scrap"), "scrapEnabled", function() ESP.scrap.update(Config.espEnabled and Config.scrapEnabled) end)
+		FnUI.bindToggle(secLoot, T("opt_scrap") .. " • " .. T("sub_dot"), "scrapDot", function() ESP.scrap.refreshVisuals() end)
+		FnUI.bindToggle(secLoot, T("opt_scrap") .. " • " .. T("sub_dist"), "scrapDist", function() ESP.scrap.refreshVisuals() end)
+		FnUI.bindToggle(secLoot, T("opt_scrap") .. " • " .. T("sub_fade"), "scrapFade", function() ESP.scrap.refreshVisuals() end)
+		FnUI.bindSlider(secLoot, T("opt_scrap") .. " • " .. T("sub_maxdist") .. " (1000 = ∞)", 10, 50, 1000, "scrapMaxDist", function() ESP.scrap.refreshVisuals() end)
 
-		secLoot:Toggle({
-			Title = T("opt_items"),
-			Value = Config.itemsEnabled,
-			Callback = function(v)
-				Config.itemsEnabled = v
-				ESP.items.update(Config.espEnabled and Config.itemsEnabled)
-			end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_items") .. " • " .. T("sub_dot"),
-			Value = Config.itemsDot,
-			Callback = function(v) Config.itemsDot = v ESP.items.refreshVisuals() end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_items") .. " • " .. T("sub_names"),
-			Value = Config.itemsNames,
-			Callback = function(v) Config.itemsNames = v ESP.items.refreshVisuals() end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_items") .. " • " .. T("sub_dist"),
-			Value = Config.itemsDist,
-			Callback = function(v) Config.itemsDist = v ESP.items.refreshVisuals() end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_items") .. " • " .. T("sub_fade"),
-			Value = Config.itemsFade,
-			Callback = function(v) Config.itemsFade = v ESP.items.refreshVisuals() end,
-		})
-		secLoot:Toggle({
-			Title = T("opt_items") .. " • " .. T("sub_spawners"),
-			Value = Config.itemsSpawners,
-			Callback = function(v)
-				Config.itemsSpawners = v
-				ESP.items.update(Config.espEnabled and Config.itemsEnabled)
-			end,
-		})
-		secLoot:Slider({
-			Title = T("opt_items") .. " • " .. T("sub_maxdist") .. " (1000 = ∞)",
-			Step = 10,
-			Value = { Min = 50, Max = 1000, Default = Config.itemsMaxDist },
-			Callback = function(v) Config.itemsMaxDist = v ESP.items.refreshVisuals() end,
-		})
-		secLoot:Dropdown({
+		FnUI.bindToggle(secLoot, T("opt_items"), "itemsEnabled", function() ESP.items.update(Config.espEnabled and Config.itemsEnabled) end)
+		FnUI.bindToggle(secLoot, T("opt_items") .. " • " .. T("sub_dot"), "itemsDot", function() ESP.items.refreshVisuals() end)
+		FnUI.bindToggle(secLoot, T("opt_items") .. " • " .. T("sub_names"), "itemsNames", function() ESP.items.refreshVisuals() end)
+		FnUI.bindToggle(secLoot, T("opt_items") .. " • " .. T("sub_dist"), "itemsDist", function() ESP.items.refreshVisuals() end)
+		FnUI.bindToggle(secLoot, T("opt_items") .. " • " .. T("sub_fade"), "itemsFade", function() ESP.items.refreshVisuals() end)
+		FnUI.bindToggle(secLoot, T("opt_items") .. " • " .. T("sub_spawners"), "itemsSpawners", function() ESP.items.update(Config.espEnabled and Config.itemsEnabled) end)
+		FnUI.bindSlider(secLoot, T("opt_items") .. " • " .. T("sub_maxdist") .. " (1000 = ∞)", 10, 50, 1000, "itemsMaxDist", function() ESP.items.refreshVisuals() end)
+		FnUI.bindDropdown(secLoot, {
 			Title = T("sub_blacklist"),
 			Values = { "DualAxe", "Bat", "Bandage", "Flashlight", "Katana", "Shovel", "Sword", "Tablet", "Spear", "Soda", "Bag" },
-			Value = getBlacklistArray(),
 			Multi = true,
 			AllowNone = true,
-			Callback = function(sel)
-				Config.itemBlacklist = {}
-				if type(sel) == "table" then
-					for k, v in pairs(sel) do
-						if v == true then Config.itemBlacklist[k] = true
-						elseif type(v) == "string" then Config.itemBlacklist[v] = true end
-					end
+		}, getBlacklistArray, function(sel)
+			Config.itemBlacklist = {}
+			if type(sel) == "table" then
+				for k, v in pairs(sel) do
+					if v == true then Config.itemBlacklist[k] = true
+					elseif type(v) == "string" then Config.itemBlacklist[v] = true end
 				end
-				ESP.items.update(Config.espEnabled and Config.itemsEnabled)
-			end,
-		})
+			end
+			ESP.items.update(Config.espEnabled and Config.itemsEnabled)
+		end)
 
 		local function addEntitySection(parentSec, langKey, cfgPrefix, espObj, extraFn)
 			local title = T(langKey)
-			parentSec:Toggle({
-				Title = title,
-				Value = Config[cfgPrefix .. "Enabled"],
-				Callback = function(v)
-					Config[cfgPrefix .. "Enabled"] = v
-					espObj.update(Config.espEnabled and Config[cfgPrefix .. "Enabled"])
-				end,
-			})
-			parentSec:Toggle({
-				Title = title .. " • " .. T("sub_dot"),
-				Value = Config[cfgPrefix .. "Dot"],
-				Callback = function(v) Config[cfgPrefix .. "Dot"] = v espObj.sync() end,
-			})
-			parentSec:Toggle({
-				Title = title .. " • " .. T("sub_names"),
-				Value = Config[cfgPrefix .. "Names"],
-				Callback = function(v) Config[cfgPrefix .. "Names"] = v espObj.sync() end,
-			})
-			parentSec:Toggle({
-				Title = title .. " • " .. T("sub_dist"),
-				Value = Config[cfgPrefix .. "Dist"],
-				Callback = function(v) Config[cfgPrefix .. "Dist"] = v espObj.sync() end,
-			})
-			parentSec:Toggle({
-				Title = title .. " • " .. T("sub_chams"),
-				Value = Config[cfgPrefix .. "Chams"],
-				Callback = function(v) Config[cfgPrefix .. "Chams"] = v espObj.sync() end,
-			})
+			FnUI.bindToggle(parentSec, title, cfgPrefix .. "Enabled", function() espObj.update(Config.espEnabled and Config[cfgPrefix .. "Enabled"]) end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_dot"), cfgPrefix .. "Dot", function() espObj.sync() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_names"), cfgPrefix .. "Names", function() espObj.sync() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_dist"), cfgPrefix .. "Dist", function() espObj.sync() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_chams"), cfgPrefix .. "Chams", function() espObj.sync() end)
 			if extraFn then extraFn(parentSec, title) end
 		end
 
@@ -7419,38 +7740,22 @@ rebuildWindUI = function(silent)
 		local secLand = tabEsp:Section({ Title = T("sec_landmarks_esp"), Opened = false })
 		addEntitySection(secLand, "opt_skilltower", "skillTower", ESP.skillTower)
 		addEntitySection(secLand, "opt_shop", "shop", ESP.shop, function(sec, title)
-			sec:Dropdown({
-				Title = title .. " • " .. T("sub_color"),
-				Values = colorList,
-				Value = colorList[Config.shopColorIdx] or colorList[6],
-				Callback = function(val)
-					Config.shopColorIdx = findColorIdxByLabel(val)
-					ESP.shop.sync()
-				end,
-			})
+			FnUI.bindDropdown(sec, { Title = title .. " • " .. T("sub_color"), Values = colorList },
+				function() return colorList[Config.shopColorIdx] or colorList[6] end,
+				function(val) Config.shopColorIdx = findColorIdxByLabel(val) ESP.shop.sync() end)
 		end)
 
 		local secNPC = tabEsp:Section({ Title = T("sec_enemies_esp"), Opened = false })
 		addEntitySection(secNPC, "opt_killer", "killer", ESP.killer)
 		addEntitySection(secNPC, "opt_trader", "trader", ESP.trader, function(sec, title)
-			sec:Dropdown({
-				Title = title .. " • " .. T("sub_color"),
-				Values = colorList,
-				Value = colorList[Config.traderColorIdx] or colorList[1],
-				Callback = function(val)
-					Config.traderColorIdx = findColorIdxByLabel(val)
-					ESP.trader.sync()
-				end,
-			})
+			FnUI.bindDropdown(sec, { Title = title .. " • " .. T("sub_color"), Values = colorList },
+				function() return colorList[Config.traderColorIdx] or colorList[1] end,
+				function(val) Config.traderColorIdx = findColorIdxByLabel(val) ESP.trader.sync() end)
 		end)
 		addEntitySection(secNPC, "opt_bandits", "bandits", ESP.bandits)
 		addEntitySection(secNPC, "opt_mimics", "mimics", ESP.mimics)
 		addEntitySection(secNPC, "opt_rare", "rare", ESP.rare, function(sec, title)
-			sec:Toggle({
-				Title = title .. " • " .. T("sub_alert"),
-				Value = Config.rareAlert,
-				Callback = function(v) Config.rareAlert = v end,
-			})
+			FnUI.bindToggle(sec, title .. " • " .. T("sub_alert"), "rareAlert")
 		end)
 	end
 
@@ -7458,348 +7763,99 @@ rebuildWindUI = function(silent)
 	local tabWorld = Window:Tab({ Title = T("tab_world"), Icon = "radar" })
 	do
 		local secRadar = tabWorld:Section({ Title = T("sec_radar"), Opened = true })
-		secRadar:Toggle({
-			Title = T("opt_tablet"),
-			Value = Config.tabletHud,
-			Callback = function(v)
-				Config.tabletHud = v
-				tabletFrame.Visible = v
-			end,
-		})
-		secRadar:Slider({
-			Title = T("sub_alertdist"),
-			Step = 5,
-			Value = { Min = 50, Max = 300, Default = Config.killerAlertDist },
-			Callback = function(v) Config.killerAlertDist = v end,
-		})
+		FnUI.bindToggle(secRadar, T("opt_tablet"), "tabletHud", function(v) tabletFrame.Visible = v end)
+		FnUI.bindSlider(secRadar, T("sub_alertdist"), 5, 50, 300, "killerAlertDist")
 
 		local secLight = tabWorld:Section({ Title = T("sec_lighting"), Opened = true })
-		secLight:Toggle({
-			Title = T("opt_fullbright"),
-			Value = Config.fullbright,
-			Callback = function(v) setFullbright(v) end,
-		})
-		secLight:Toggle({
-			Title = T("opt_nofog"),
-			Value = Config.noFog,
-			Callback = function(v) setNoFog(v) end,
-		})
+		FnUI.bindToggle(secLight, T("opt_fullbright"), "fullbright", setFullbright)
+		FnUI.bindToggle(secLight, T("opt_nofog"), "noFog", setNoFog)
 
 		local secZoom = tabWorld:Section({ Title = T("sec_antizoom"), Opened = false })
-		secZoom:Toggle({
-			Title = T("opt_nokillerzoom"),
-			Value = Config.noKillerZoom,
-			Callback = function(v) Zoom.set(v) end,
-		})
-		secZoom:Toggle({
-			Title = T("sub_zoom_align"),
-			Value = Config.noZoomDisableAlign,
-			Callback = function(v)
-				Config.noZoomDisableAlign = v
-				Zoom.setAlign(Config.noKillerZoom and v)
-			end,
-		})
-		secZoom:Toggle({
-			Title = T("sub_zoom_fov"),
-			Value = Config.noZoomLockFov,
-			Callback = function(v) Config.noZoomLockFov = v Zoom.updateLoop() end,
-		})
-		secZoom:Toggle({
-			Title = T("sub_zoom_antiyank"),
-			Value = Config.noZoomAntiYank,
-			Callback = function(v) Config.noZoomAntiYank = v Zoom.updateLoop() end,
-		})
-		secZoom:Toggle({
-			Title = T("sub_zoom_effects"),
-			Value = Config.noZoomMuteEffects,
-			Callback = function(v)
-				Config.noZoomMuteEffects = v
-				if Config.noKillerZoom then
-					Zoom.toggleRemotes(false)
-					Zoom.toggleRemotes(true)
-				end
-			end,
-		})
-		secZoom:Toggle({
-			Title = T("sub_zoom_noshake"),
-			Value = Config.noZoomNoShake,
-			Callback = function(v)
-				Config.noZoomNoShake = v
-				Zoom.applyNoShake()
-				Zoom.updateLoop()
-			end,
-		})
-		secZoom:Toggle({
-			Title = T("sub_zoom_mutesnd"),
-			Value = Config.noZoomMuteSound,
-			Callback = function(v) Config.noZoomMuteSound = v Zoom.applyMuteSound() end,
-		})
+		FnUI.bindToggle(secZoom, T("opt_nokillerzoom"), "noKillerZoom", Zoom.set)
+		FnUI.bindToggle(secZoom, T("sub_zoom_align"), "noZoomDisableAlign", function(v) Zoom.setAlign(Config.noKillerZoom and v) end)
+		FnUI.bindToggle(secZoom, T("sub_zoom_fov"), "noZoomLockFov", function() Zoom.updateLoop() end)
+		FnUI.bindToggle(secZoom, T("sub_zoom_antiyank"), "noZoomAntiYank", function() Zoom.updateLoop() end)
+		FnUI.bindToggle(secZoom, T("sub_zoom_effects"), "noZoomMuteEffects", function()
+			if Config.noKillerZoom then
+				Zoom.toggleRemotes(false)
+				Zoom.toggleRemotes(true)
+			end
+		end)
+		FnUI.bindToggle(secZoom, T("sub_zoom_noshake"), "noZoomNoShake", function() Zoom.applyNoShake() Zoom.updateLoop() end)
+		FnUI.bindToggle(secZoom, T("sub_zoom_mutesnd"), "noZoomMuteSound", function() Zoom.applyMuteSound() end)
 
 		local secAudio = tabWorld:Section({ Title = T("sec_audio_del"), Opened = false })
-		secAudio:Toggle({
-			Title = T("opt_antidelusion"),
-			Value = Config.antiDelusion,
-			Callback = function(v) Extras.setAntiDelusion(v) end,
-		})
-		secAudio:Toggle({
-			Title = T("opt_mutechase"),
-			Value = Config.muteChaseMusic,
-			Callback = function(v) Extras.setMuteChaseMusic(v) end,
-		})
-		secAudio:Toggle({
-			Title = T("sub_chase_keepfight"),
-			Value = Config.chaseMusicKeepInFight,
-			Callback = function(v) Config.chaseMusicKeepInFight = v Extras.syncChaseMusic() end,
-		})
-		secAudio:Slider({
-			Title = T("sub_chase_dist"),
-			Step = 1,
-			Value = { Min = 15, Max = 150, Default = Config.chaseMusicFightDist },
-			Callback = function(v) Config.chaseMusicFightDist = v Extras.syncChaseMusic() end,
-		})
+		FnUI.bindToggle(secAudio, T("opt_antidelusion"), "antiDelusion", Extras.setAntiDelusion)
+		FnUI.bindToggle(secAudio, T("opt_mutechase"), "muteChaseMusic", Extras.setMuteChaseMusic)
+		FnUI.bindToggle(secAudio, T("sub_chase_keepfight"), "chaseMusicKeepInFight", function() Extras.syncChaseMusic() end)
+		FnUI.bindSlider(secAudio, T("sub_chase_dist"), 1, 15, 150, "chaseMusicFightDist", function() Extras.syncChaseMusic() end)
 
 		local secLimbs = tabWorld:Section({ Title = T("sec_limbs"), Opened = false })
-		secLimbs:Toggle({
-			Title = T("opt_limbalert"),
-			Value = Config.limbAlert,
-			Callback = function(v)
-				Config.limbAlert = v
-				if not v then limbFrame.Visible = false end
-			end,
-		})
-		secLimbs:Slider({
-			Title = T("sub_limbpct"),
-			Step = 1,
-			Value = { Min = 10, Max = 80, Default = Config.limbAlertPct },
-			Callback = function(v) Config.limbAlertPct = v end,
-		})
-		secLimbs:Toggle({
-			Title = T("sub_limbalways"),
-			Value = Config.limbAlwaysShow,
-			Callback = function(v) Config.limbAlwaysShow = v end,
-		})
+		FnUI.bindToggle(secLimbs, T("opt_limbalert"), "limbAlert", function(v) if not v then limbFrame.Visible = false end end)
+		FnUI.bindSlider(secLimbs, T("sub_limbpct"), 1, 10, 80, "limbAlertPct")
+		FnUI.bindToggle(secLimbs, T("sub_limbalways"), "limbAlwaysShow")
 	end
 
 	-- === ВКЛАДКА 3: COMBAT ===
 	local tabCombat = Window:Tab({ Title = T("tab_combat"), Icon = "swords" })
 	do
 		local secParry = tabCombat:Section({ Title = T("grp_combat_parry"), Opened = true })
-		secParry:Toggle({
-			Title = T("opt_autoparry"),
-			Value = Config.autoParry,
-			Callback = function(v) Config.autoParry = v end,
-		})
-		secParry:Toggle({
-			Title = T("opt_autoequip"),
-			Value = Config.autoEquipWeapon,
-			Callback = function(v) Config.autoEquipWeapon = v end,
-		})
-		secParry:Slider({
-			Title = T("sub_equipdist"),
-			Step = 5,
-			Value = { Min = 20, Max = 200, Default = Config.autoEquipRange },
-			Callback = function(v) Config.autoEquipRange = v end,
-		})
-		secParry:Slider({
-			Title = T("sub_parryrange"),
-			Step = 1,
-			Value = { Min = 6, Max = 30, Default = Config.parryRange },
-			Callback = function(v) Config.parryRange = v end,
-		})
-		secParry:Dropdown({
-			Title = T("sub_parrykey"),
-			Values = ParryKeys,
-			Value = ParryKeys[Config.parryKeyIdx] or "F",
-			Callback = function(val)
-				for i, k in ipairs(ParryKeys) do
-					if k == val then Config.parryKeyIdx = i break end
-				end
-			end,
-		})
-		secParry:Slider({
-			Title = T("sub_parrydelay"),
-			Step = 5,
-			Value = { Min = 0, Max = 500, Default = Config.parryDelayMs },
-			Callback = function(v) Config.parryDelayMs = v end,
-		})
-		secParry:Slider({
-			Title = T("sub_parryhold"),
-			Step = 5,
-			Value = { Min = 50, Max = 500, Default = Config.parryHoldMs },
-			Callback = function(v) Config.parryHoldMs = v end,
-		})
-		secParry:Slider({
-			Title = T("sub_parrycd"),
-			Step = 10,
-			Value = { Min = 150, Max = 1500, Default = Config.parryCooldownMs },
-			Callback = function(v) Config.parryCooldownMs = v end,
-		})
+		FnUI.bindToggle(secParry, T("opt_autoparry"), "autoParry")
+		FnUI.bindToggle(secParry, T("opt_autoequip"), "autoEquipWeapon")
+		FnUI.bindSlider(secParry, T("sub_equipdist"), 5, 20, 200, "autoEquipRange")
+		FnUI.bindSlider(secParry, T("sub_parryrange"), 1, 6, 30, "parryRange")
+		FnUI.bindDropdown(secParry, { Title = T("sub_parrykey"), Values = ParryKeys },
+			function() return ParryKeys[Config.parryKeyIdx] or "F" end,
+			function(val) for i, k in ipairs(ParryKeys) do if k == val then Config.parryKeyIdx = i break end end end)
+		FnUI.bindSlider(secParry, T("sub_parrydelay"), 5, 0, 500, "parryDelayMs")
+		FnUI.bindSlider(secParry, T("sub_parryhold"), 5, 50, 500, "parryHoldMs")
+		FnUI.bindSlider(secParry, T("sub_parrycd"), 10, 150, 1500, "parryCooldownMs")
 
 		local secSuper = tabCombat:Section({ Title = T("grp_combat_super"), Opened = true })
-		secSuper:Toggle({
-			Title = T("opt_autosuper"),
-			Value = Config.autoSuper,
-			Callback = function(v) Config.autoSuper = v end,
-		})
-		secSuper:Dropdown({
-			Title = T("sub_supermode"),
-			Values = SuperTriggerModes,
-			Value = SuperTriggerModes[Config.superModeIdx] or "Auto",
-			Callback = function(val)
-				for i, m in ipairs(SuperTriggerModes) do
-					if m == val then Config.superModeIdx = i break end
-				end
-			end,
-		})
-		secSuper:Slider({
-			Title = T("sub_superclicks"),
-			Step = 1,
-			Value = { Min = 2, Max = 5, Default = Config.superClicks },
-			Callback = function(v) Config.superClicks = v end,
-		})
-		secSuper:Slider({
-			Title = T("sub_superint"),
-			Step = 5,
-			Value = { Min = 30, Max = 120, Default = Config.superIntervalMs },
-			Callback = function(v) Config.superIntervalMs = v end,
-		})
-		secSuper:Keybind({
-			Title = T("sub_superkey"),
-			Value = Config.superManualKey and Config.superManualKey.Name or "Z",
-			Callback = function(v)
-				Config.superManualKey = parseKeybindArg(v)
-			end,
-		})
+		FnUI.bindToggle(secSuper, T("opt_autosuper"), "autoSuper")
+		FnUI.bindDropdown(secSuper, { Title = T("sub_supermode"), Values = SuperTriggerModes },
+			function() return SuperTriggerModes[Config.superModeIdx] or "Auto" end,
+			function(val) for i, m in ipairs(SuperTriggerModes) do if m == val then Config.superModeIdx = i break end end end)
+		FnUI.bindSlider(secSuper, T("sub_superclicks"), 1, 2, 5, "superClicks")
+		FnUI.bindSlider(secSuper, T("sub_superint"), 5, 30, 120, "superIntervalMs")
+		FnUI.bindKeybind(secSuper, T("sub_superkey"), "superManualKey", "Z")
 	end
 
 	-- === ВКЛАДКА 4: FARM & MISC ===
 	local tabMisc = Window:Tab({ Title = T("tab_misc"), Icon = "pickaxe" })
 	do
 		local secQuick = tabMisc:Section({ Title = T("sec_quick"), Opened = true })
-		secQuick:Toggle({
-			Title = T("opt_instpickup"),
-			Value = Config.instantPickup,
-			Callback = function(v) Config.instantPickup = v end,
-		})
-		secQuick:Toggle({
-			Title = T("opt_instbandage"),
-			Value = Config.instantBandage,
-			Callback = function(v) Extras.setInstantBandage(v) end,
-		})
-		secQuick:Toggle({
-			Title = T("opt_infinv"),
-			Value = Config.infInventory,
-			Callback = function(v) Extras.setInfInventory(v) end,
-		})
+		FnUI.bindToggle(secQuick, T("opt_instpickup"), "instantPickup")
+		FnUI.bindToggle(secQuick, T("opt_instbandage"), "instantBandage", Extras.setInstantBandage)
+		FnUI.bindToggle(secQuick, T("opt_infinv"), "infInventory", Extras.setInfInventory)
 
 		local secCol = tabMisc:Section({ Title = T("sec_autocollect"), Opened = false })
-		secCol:Toggle({
-			Title = T("opt_autocollect"),
-			Value = Config.autoCollectScrap,
-			Callback = function(v) Config.autoCollectScrap = v end,
-		})
-		secCol:Slider({
-			Title = T("sub_range"),
-			Step = 1,
-			Value = { Min = 3, Max = 15, Default = Config.autoCollectRange },
-			Callback = function(v) Config.autoCollectRange = v end,
-		})
-		secCol:Slider({
-			Title = T("sub_col_delay"),
-			Step = 5,
-			Value = { Min = 25, Max = 250, Default = Config.autoCollectDelayMs },
-			Callback = function(v) Config.autoCollectDelayMs = v end,
-		})
-		secCol:Slider({
-			Title = T("sub_col_hold"),
-			Step = 5,
-			Value = { Min = 10, Max = 100, Default = Config.autoCollectHoldMs },
-			Callback = function(v) Config.autoCollectHoldMs = v end,
-		})
-		secCol:Toggle({
-			Title = T("sub_col_prompts"),
-			Value = Config.autoCollectUsePrompts,
-			Callback = function(v) Config.autoCollectUsePrompts = v end,
-		})
-		secCol:Toggle({
-			Title = T("sub_onscreen"),
-			Value = Config.autoCollectOnScreen,
-			Callback = function(v) Config.autoCollectOnScreen = v end,
-		})
+		FnUI.bindToggle(secCol, T("opt_autocollect"), "autoCollectScrap")
+		FnUI.bindSlider(secCol, T("sub_range"), 1, 3, 15, "autoCollectRange")
+		FnUI.bindSlider(secCol, T("sub_col_delay"), 5, 25, 250, "autoCollectDelayMs")
+		FnUI.bindSlider(secCol, T("sub_col_hold"), 5, 10, 100, "autoCollectHoldMs")
+		FnUI.bindToggle(secCol, T("sub_col_prompts"), "autoCollectUsePrompts")
+		FnUI.bindToggle(secCol, T("sub_onscreen"), "autoCollectOnScreen")
 
 		local secFarm = tabMisc:Section({ Title = T("sec_autofarm"), Opened = false })
-		secFarm:Toggle({
-			Title = T("opt_autofarm"),
-			Value = Config.autoFarmScrap,
-			Callback = function(v)
-				Config.autoFarmScrap = v
-				if not v and stopAutoFarmFn then pcall(stopAutoFarmFn) end
-			end,
-		})
-		secFarm:Dropdown({
-			Title = T("sub_mode"),
-			Values = FarmModes,
-			Value = FarmModes[Config.farmModeIdx] or "Teleport",
-			Callback = function(val)
-				for i, m in ipairs(FarmModes) do
-					if m == val then Config.farmModeIdx = i break end
-				end
-			end,
-		})
-		secFarm:Slider({
-			Title = T("sub_delay"),
-			Step = 25,
-			Value = { Min = 100, Max = 1500, Default = Config.farmDelayMs },
-			Callback = function(v) Config.farmDelayMs = v end,
-		})
-		secFarm:Toggle({
-			Title = T("sub_safekiller"),
-			Value = Config.farmSafeKiller,
-			Callback = function(v) Config.farmSafeKiller = v end,
-		})
-		secFarm:Slider({
-			Title = T("sub_safeheight"),
-			Step = 1,
-			Value = { Min = 16, Max = 45, Default = Config.farmSafeHeight },
-			Callback = function(v) Config.farmSafeHeight = v end,
-		})
-		secFarm:Toggle({
-			Title = T("sub_aimcam"),
-			Value = Config.farmAimCam,
-			Callback = function(v) Config.farmAimCam = v end,
-		})
+		FnUI.bindToggle(secFarm, T("opt_autofarm"), "autoFarmScrap", function(v)
+			if not v and stopAutoFarmFn then pcall(stopAutoFarmFn) end
+		end)
+		FnUI.bindDropdown(secFarm, { Title = T("sub_mode"), Values = FarmModes },
+			function() return FarmModes[Config.farmModeIdx] or "Teleport" end,
+			function(val) for i, m in ipairs(FarmModes) do if m == val then Config.farmModeIdx = i break end end end)
+		FnUI.bindSlider(secFarm, T("sub_delay"), 25, 100, 1500, "farmDelayMs")
+		FnUI.bindToggle(secFarm, T("sub_safekiller"), "farmSafeKiller")
+		FnUI.bindSlider(secFarm, T("sub_safeheight"), 1, 16, 45, "farmSafeHeight")
+		FnUI.bindToggle(secFarm, T("sub_aimcam"), "farmAimCam")
 
 		local secStam = tabMisc:Section({ Title = T("sec_stamina"), Opened = false })
-		secStam:Toggle({
-			Title = T("opt_infstam"),
-			Value = Config.infStamina,
-			Callback = function(v) setInfStamina(v) end,
-		})
-		secStam:Toggle({
-			Title = T("sub_stam_run"),
-			Value = Config.staminaRun,
-			Callback = function(v) Config.staminaRun = v applySprintDrainState() end,
-		})
-		secStam:Toggle({
-			Title = T("sub_stam_jump"),
-			Value = Config.staminaJump,
-			Callback = function(v) Config.staminaJump = v end,
-		})
-		secStam:Toggle({
-			Title = T("sub_stam_swing"),
-			Value = Config.staminaSwing,
-			Callback = function(v) Config.staminaSwing = v end,
-		})
-		secStam:Toggle({
-			Title = T("sub_stam_parry"),
-			Value = Config.staminaParry,
-			Callback = function(v) Config.staminaParry = v end,
-		})
-		secStam:Toggle({
-			Title = T("sub_stam_lock"),
-			Value = Config.staminaLock,
-			Callback = function(v) Config.staminaLock = v end,
-		})
+		FnUI.bindToggle(secStam, T("opt_infstam"), "infStamina", setInfStamina)
+		FnUI.bindToggle(secStam, T("sub_stam_run"), "staminaRun", function() applySprintDrainState() end)
+		FnUI.bindToggle(secStam, T("sub_stam_jump"), "staminaJump")
+		FnUI.bindToggle(secStam, T("sub_stam_swing"), "staminaSwing")
+		FnUI.bindToggle(secStam, T("sub_stam_parry"), "staminaParry")
+		FnUI.bindToggle(secStam, T("sub_stam_lock"), "staminaLock")
 	end
 
 	-- === ВКЛАДКА 5: GUIDE ===
@@ -7989,6 +8045,13 @@ rebuildWindUI = function(silent)
 			end,
 		})
 		secTools:Button({
+			Title = T("opt_devconsole"),
+			Icon = "code",
+			Callback = function()
+				pcall(function() StarterGui:SetCore("DevConsoleVisible", true) end)
+			end,
+		})
+		secTools:Button({
 			Title = T("opt_resetui"),
 			Icon = "rotate-ccw",
 			Callback = function()
@@ -8001,7 +8064,7 @@ rebuildWindUI = function(silent)
 			Icon = "power",
 			Callback = function()
 				stopScanner()
-				if _G.__CsPublicCleanup then pcall(_G.__CsPublicCleanup) end
+				if ENV.__CsPublicCleanup then pcall(ENV.__CsPublicCleanup) end
 			end,
 		})
 	end
@@ -8033,6 +8096,9 @@ rebuildWindUI = function(silent)
 	end
 
 	pcall(function() tabEsp:Select() end)
+	if keepClosed then
+		task.defer(function() setMenuOpen(false) end)
+	end
 
 	if not silent then
 		local keyLabel = Config.menuKey and Config.menuKey.Name or "RightShift"
@@ -8041,14 +8107,17 @@ rebuildWindUI = function(silent)
 end
 
 -- === ПОЛНАЯ ОЧИСТКА ===
-_G.__CsPublicCleanup = function()
+ENV.__CsPublicCleanup = function()
 	State.unloaded = true
 	Config.autoCollectScrap = false
 	Config.autoFarmScrap = false
 	Config.autoParry = false
 	Config.autoSuper = false
 
-	pcall(function() RunService:UnbindFromRenderStep(CURSOR_BIND_NAME) end)
+	for stepName in pairs(State.renderSteps) do
+		pcall(function() RunService:UnbindFromRenderStep(stepName) end)
+	end
+	table.clear(State.renderSteps)
 	restoreCursorAndWeaponState()
 	pcall(stopScanner)
 	if activeWindow then
@@ -8079,7 +8148,7 @@ _G.__CsPublicCleanup = function()
 	Zoom.cleanup()
 	Extras.cleanup()
 	_G.__CsNamecallActive = nil
-	setInfStamina(false)
+	cleanupStamina()
 	restoreHoldTime()
 
 	for _, conn in ipairs(State.connections) do
@@ -8094,10 +8163,15 @@ end
 do
 	local autoName = CfgSys.getAuto()
 	if autoName and autoName ~= "" then
-		CfgSys.load(autoName, true, nil)
+		CfgSys.load(autoName, true, nil, true)
 		print("[The Hell On Earth Public] Auto-loaded config:", autoName)
 	end
 	rebuildWindUI(false)
+	if autoName and autoName ~= "" then
+		task.defer(function()
+			if not State.unloaded then CfgSys.applyAll() end
+		end)
+	end
 end
 
-print("[The Hell On Earth Public v1.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[The Hell On Earth Public v1.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
