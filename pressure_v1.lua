@@ -2,9 +2,12 @@ local ENV = (type(getgenv) == "function" and getgenv()) or _G
 if ENV.__CsPressureCleanup then
 	pcall(ENV.__CsPressureCleanup)
 end
-if _G ~= ENV and ENV.__CsPressureCleanup then
-	pcall(ENV.__CsPressureCleanup)
-	ENV.__CsPressureCleanup = nil
+if _G ~= ENV then
+	if _G.__CsPressureCleanup then
+		pcall(_G.__CsPressureCleanup)
+		_G.__CsPressureCleanup = nil
+	end
+	_G.__CsPressureNcHandler = nil
 end
 
 local Players = game:GetService("Players")
@@ -221,7 +224,8 @@ local LangData = {
 		esp_cat_bossexit = "Реальный выход Босса (Зелёный маяк)",
 		esp_cat_generators = "Генераторы (Непочиненные)",
 		esp_cat_keys = "Ключ-карты, Коды и Breacher",
-		esp_cat_doors = "Прогресс-двери (Оранжевые / Обычные)",
+		esp_cat_doors = "Дверь в след. комнату (Прогресс)",
+		opt_esp_doors_side = "Двери • Показывать боковые / офисные двери",
 		esp_cat_traps = "Фейк-двери и Ловушки",
 		esp_cat_lockers = "Безопасные шкафы и Кровати",
 		esp_cat_research = "Валюта (Research $)",
@@ -281,6 +285,8 @@ local LangData = {
 		opt_swimspeed = "Ускорение плавания",
 		opt_swim_val = "Скорость плавания",
 		opt_noclip = "Ноуклип (сквозь стены)",
+		opt_third_person = "Вид от 3-го лица (Third Person)",
+		opt_third_person_dist = "Дистанция камеры 3-го лица (студы)",
 
 		opt_fullbright = "Полная яркость + Без тумана",
 		opt_mute_music = "Убрать музыку и эмбиент игры",
@@ -330,7 +336,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.9.4 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.6 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -387,7 +393,8 @@ local LangData = {
 		esp_cat_bossexit = "Boss Real Exit (Green Beacon)",
 		esp_cat_generators = "Generators (Unrepaired)",
 		esp_cat_keys = "Keycards, Codes & Breachers",
-		esp_cat_doors = "Progression Doors (Orange / Normal)",
+		esp_cat_doors = "Next-Room Door (Progression)",
+		opt_esp_doors_side = "Doors • Also Show Side / Staff Doors",
 		esp_cat_traps = "Fake Doors & Traps",
 		esp_cat_lockers = "Safe Lockers & Beds",
 		esp_cat_research = "Currency (Research $)",
@@ -447,6 +454,8 @@ local LangData = {
 		opt_swimspeed = "Swim Speed Boost",
 		opt_swim_val = "Swim Speed",
 		opt_noclip = "NoClip (Through Walls)",
+		opt_third_person = "Third-Person Camera",
+		opt_third_person_dist = "Third-Person Distance (studs)",
 
 		opt_fullbright = "Fullbright + No Fog",
 		opt_mute_music = "Mute Game Music & Ambience",
@@ -496,7 +505,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.9.4 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9.6 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -553,7 +562,8 @@ local LangData = {
 		esp_cat_bossexit = "Реальний вихід Боса (Зелений маяк)",
 		esp_cat_generators = "Генератори (Неполагоджені)",
 		esp_cat_keys = "Ключ-карти, Коди та Breacher",
-		esp_cat_doors = "Прогрес-двері (Помаранчеві / Звичайні)",
+		esp_cat_doors = "Двері в наст. кімнату (Прогрес)",
+		opt_esp_doors_side = "Двері • Показувати бокові / офісні двері",
 		esp_cat_traps = "Фейк-двері та Пастки",
 		esp_cat_lockers = "Безпечні шафи та Ліжка",
 		esp_cat_research = "Валюта (Research $)",
@@ -613,6 +623,8 @@ local LangData = {
 		opt_swimspeed = "Прискорення плавання",
 		opt_swim_val = "Швидкість плавання",
 		opt_noclip = "Ноукліп (крізь стіни)",
+		opt_third_person = "Вигляд від 3-ї особи (Third Person)",
+		opt_third_person_dist = "Дистанція камери 3-ї особи (студи)",
 
 		opt_fullbright = "Повна яскравість + Без тумана",
 		opt_mute_music = "Прибрати музику та ембієнт гри",
@@ -662,7 +674,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.9.4 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.6 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -779,7 +791,7 @@ local Config = {
 	espBossExitEnabled = true, espBossExitDot = true, espBossExitName = true, espBossExitDist = true, espBossExitChams = true, espBossExitColor = 2,
 	espGeneratorsEnabled = true, espGeneratorsDot = true, espGeneratorsName = true, espGeneratorsDist = true, espGeneratorsChams = false, espGeneratorsColor = 4,
 	espKeysEnabled = true, espKeysDot = true, espKeysName = true, espKeysDist = true, espKeysChams = true, espKeysColor = 2,
-	espDoorsEnabled = true, espDoorsDot = false, espDoorsName = true, espDoorsDist = true, espDoorsChams = false, espDoorsColor = 5,
+	espDoorsEnabled = true, espDoorsSideRooms = false, espDoorsDot = false, espDoorsName = true, espDoorsDist = true, espDoorsChams = false, espDoorsColor = 5,
 	espTrapsEnabled = true, espTrapsDot = true, espTrapsName = true, espTrapsDist = true, espTrapsChams = false, espTrapsColor = 1,
 	espLockersEnabled = false, espLockersDot = true, espLockersName = false, espLockersDist = true, espLockersChams = false, espLockersColor = 3,
 	espResearchEnabled = false, espResearchDot = true, espResearchName = false, espResearchDist = true, espResearchChams = false, espResearchColor = 4,
@@ -836,6 +848,8 @@ local Config = {
 	swimSpeedBoost = false,
 	swimSpeedVal = 48,
 	noClip = false,
+	thirdPerson = false,
+	thirdPersonDist = 10,
 
 	fullbright = false,
 	muteMusic = false,
@@ -870,6 +884,10 @@ local State = {
 	mutedLocalSounds = setmetatable({}, { __mode = "k" }),
 	monOrigAudio = setmetatable({}, { __mode = "k" }),
 	endingCutsceneUntil = 0,
+	normalCamType = nil,
+	thirdPersonWasOn = false,
+	ncHookActive = false,
+	pendingNcLogs = {},
 	genWatched = setmetatable({}, { __mode = "k" }),
 	soundPlayLocks = setmetatable({}, { __mode = "k" }),
 	imagHooksInstalled = false,
@@ -1152,7 +1170,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v3.9.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v3.9.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1181,7 +1199,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v3.9.4] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v3.9.6] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1253,9 +1271,9 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.9.4 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
-		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
-			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
+		"=== HADAL PRESSURE v3.9.6 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
+			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
 	if mc then
 		table.insert(out, string.format("Dead=%s | Ghost=%s | Locker=%s | Minigame=%s | Teleport=%s | Room=%s",
@@ -1272,6 +1290,16 @@ local function buildSnapshotLines()
 		end
 		if type(mc.ImaginaryFriend) == "table" then
 			table.insert(out, "ImaginaryFriend: " .. fmtScalarTable(mc.ImaginaryFriend))
+		end
+		for _, modKey in ipairs({ "FixMiniGame", "LocalDamage" }) do
+			if type(mc[modKey]) == "table" then
+				local ks = {}
+				for k, v in pairs(mc[modKey]) do
+					ks[#ks + 1] = tostring(k) .. ":" .. type(v)
+				end
+				table.sort(ks)
+				table.insert(out, modKey .. " Keys: {" .. table.concat(ks, ", ") .. "}")
+			end
 		end
 	end
 
@@ -1853,6 +1881,7 @@ local function setFlyEnabled(enabled)
 	Config.flyEnabled = enabled == true
 	if not Config.flyEnabled then
 		stopFly()
+	FnSafe.setThirdPerson(false)
 	end
 end
 
@@ -1993,15 +2022,22 @@ function MonAudio.boostSound(snd)
 		}
 	end
 	local orig = State.monOrigAudio[snd]
+	if orig.vol <= 0 and snd.Volume > 0 then
+		orig.vol = snd.Volume
+	end
 	if Config.monsterAudioBoost then
 		local mult = math.clamp((tonumber(Config.monsterVolumePct) or 150) / 100, 0, 5)
 		local hearD = math.clamp(tonumber(Config.monsterHearDist) or 1200, 150, 2500)
-		local baseVol = math.max(orig.vol, 0.35)
+		local baseVol = math.max(orig.vol, 0.5)
+		local targetVol = math.clamp(baseVol * mult, 0, 10)
 		pcall(function()
-			snd.Volume = math.clamp(baseVol * mult, 0, 10)
-			snd.RollOffMaxDistance = hearD
-			snd.RollOffMinDistance = math.max(orig.minD, math.floor(hearD * 0.14))
-			snd.RollOffMode = Enum.RollOffMode.LinearSquare
+			if snd.RollOffMaxDistance ~= hearD then snd.RollOffMaxDistance = hearD end
+			local minD = math.max(orig.minD, math.floor(hearD * 0.18))
+			if snd.RollOffMinDistance ~= minD then snd.RollOffMinDistance = minD end
+			if snd.RollOffMode ~= Enum.RollOffMode.LinearSquare then snd.RollOffMode = Enum.RollOffMode.LinearSquare end
+			if snd.Volume < targetVol * 0.9 or mult == 0 then
+				snd.Volume = targetVol
+			end
 		end)
 	else
 		pcall(function()
@@ -2514,23 +2550,30 @@ function FnEsp.scanAndRefreshEsp()
 				mark(inst, "Locker", it == "Bed" and "Bed" or "Locker")
 			elseif it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock"
 				or (type(it) == "string" and (string.lower(it):find("door", 1, true) ~= nil or (string.lower(it):find("lock", 1, true) ~= nil and not string.lower(it):find("locker", 1, true)))) then
-				if Config.espDoorsEnabled and it ~= "Trickster" and not inst:FindFirstAncestor("TricksterRoom") then
+				if Config.espDoorsEnabled and it ~= "Trickster" and it ~= "ChaseDoor" and it ~= "ChaseEmptyDoor" and not inst:FindFirstAncestor("TricksterRoom") then
 					local ov = inst:FindFirstChild("OpenValue")
 					if not (ov and ov.Value) then
-						local sign = ""
-						local fr = inst:FindFirstChild("Front")
-						local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
-						local tl = sg and sg:FindFirstChild("TextLabel")
-						if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
-						local nc = inst:GetAttribute("NumberColor")
-						local isRed = typeof(nc) == "Color3" and nc.R > 0.7 and nc.G < 0.2 and nc.B < 0.2
-						local isPurple = typeof(nc) == "Color3" and nc.B > 0.55 and nc.R > 0.2 and nc.G < 0.35
-						local isOrange = (inst:GetAttribute("ProgressDoor") == true) or (typeof(nc) == "Color3" and nc.R > 0.45 and nc.G > 0.25 and nc.B < 0.2)
-						local isInner = (it == "InnerLock") or (inst:GetAttribute("InnerDoor") == true)
-						local lk = inst:GetAttribute("Locked") and " (Locked)" or ""
-						local baseLbl = isRed and "Red Door" or (isInner and "Inner Door" or (isOrange and "Orange Door" or "Door"))
-						local colOv = isRed and Color3.fromRGB(255, 70, 70) or ((isPurple or isInner) and Color3.fromRGB(195, 95, 255) or nil)
-						mark(inst, "Door", baseLbl .. sign .. lk, nil, colOv)
+						local pName = inst.Parent and inst.Parent.Name or ""
+						local isProgress = (inst:GetAttribute("ProgressDoor") == true)
+							or (pName == "Entrances")
+							or (inst:FindFirstChild("Enter") ~= nil and inst:FindFirstChild("Exit") ~= nil)
+							or ((it == "BigDoor" or it == "LargeRoundDoor") and pName ~= "Prefabs")
+						if isProgress or Config.espDoorsSideRooms then
+							local sign = ""
+							local fr = inst:FindFirstChild("Front")
+							local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
+							local tl = sg and sg:FindFirstChild("TextLabel")
+							if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
+							local nc = inst:GetAttribute("NumberColor")
+							local isRed = typeof(nc) == "Color3" and nc.R > 0.7 and nc.G < 0.2 and nc.B < 0.2
+							local isPurple = typeof(nc) == "Color3" and nc.B > 0.55 and nc.R > 0.2 and nc.G < 0.35
+							local isOrange = (inst:GetAttribute("ProgressDoor") == true) or (typeof(nc) == "Color3" and nc.R > 0.45 and nc.G > 0.25 and nc.B < 0.2)
+							local isInner = (it == "InnerLock") or (inst:GetAttribute("InnerDoor") == true)
+							local lk = inst:GetAttribute("Locked") and " (Locked)" or ""
+							local baseLbl = isRed and "Red Door" or (isInner and "Inner Door" or (isOrange and "Next Door" or "Door"))
+							local colOv = isRed and Color3.fromRGB(255, 70, 70) or ((isPurple or isInner) and Color3.fromRGB(195, 95, 255) or nil)
+							mark(inst, "Door", baseLbl .. sign .. lk, nil, colOv)
+						end
 					end
 				end
 			elseif it == "Document" then
@@ -2853,21 +2896,23 @@ end
 function FnSafe.watchGeneratorForGodMode(genModel)
 	if not (genModel and genModel.Parent) or State.genWatched[genModel] then return end
 	State.genWatched[genModel] = true
-	for _, d in ipairs(genModel:GetDescendants()) do
-		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
-			FnSafe.registerRemoteForGodMode(d)
+	local function regGenRem(inst)
+		if inst and (inst:IsA("RemoteEvent") or inst:IsA("RemoteFunction")) then
+			State.genFailRemotes[inst] = true
+			FnSafe.registerRemoteForGodMode(inst)
 		end
 	end
-	-- StreamingEnabled-safe: register Generator.RemoteEvent even if it replicates AFTER the Interact tag!
+	for _, d in ipairs(genModel:GetDescendants()) do
+		regGenRem(d)
+	end
+	-- StreamingEnabled-safe: catch ANY nested RemoteEvent/RemoteFunction replicating after the Interact tag!
 	local c
-	c = genModel.ChildAdded:Connect(function(ch)
+	c = genModel.DescendantAdded:Connect(function(ch)
 		if State.unloaded or not genModel.Parent then
 			if c then c:Disconnect() end
 			return
 		end
-		if ch:IsA("RemoteEvent") or ch:IsA("RemoteFunction") then
-			FnSafe.registerRemoteForGodMode(ch)
-		end
+		regGenRem(ch)
 	end)
 end
 
@@ -2908,65 +2953,120 @@ do
 	end))
 end
 
+local function isGenFailArg(v)
+	if v == false then return true end
+	if type(v) == "number" and v <= 0 then return true end
+	if type(v) == "string" then
+		local low = string.lower(v)
+		return low:find("fail", 1, true) ~= nil or low:find("shock", 1, true) ~= nil
+			or low:find("wrong", 1, true) ~= nil or low:find("miss", 1, true) ~= nil
+			or low:find("bad", 1, true) ~= nil or low:find("err", 1, true) ~= nil
+			or low:find("damag", 1, true) ~= nil or low:find("dmg", 1, true) ~= nil
+			or low:find("hurt", 1, true) ~= nil or low:find("electr", 1, true) ~= nil
+			or low:find("zap", 1, true) ~= nil or low:find("explod", 1, true) ~= nil
+			or low:find("break", 1, true) ~= nil or low:find("blow", 1, true) ~= nil
+			or low:find("mistake", 1, true) ~= nil
+	end
+	return false
+end
+
 -- Swappable zero-recursion handler (ONLY Lua table lookups — NEVER calls IsA/GetAttribute/GetFullName/FindFirstChild!)
-ENV.__CsPressureNcHandler = function(self, method, a1, a2)
+ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3)
 	if State.unloaded then return true end
 	-- Intercept SoundService:PlayLocalSound(sound) for instant card/NeoStyk/item pickup sound muting!
 	if method == "PlayLocalSound" then
+		local blocked = false
 		if State.mutedLocalSounds[a1] then
-			return false
-		end
-		if Config.muteAllNoMonsters then
+			blocked = true
+		elseif Config.muteAllNoMonsters then
 			if a1 ~= nil and State.monOrigAudio[a1] == nil then
-				return false
+				blocked = true
 			end
 		elseif Config.muteLootSfx and os.clock() < State.suppressPickupSfxUntil then
-			return false
+			blocked = true
 		end
-		return true
+		if State.liveActive and #State.pendingNcLogs < 64 then
+			State.pendingNcLogs[#State.pendingNcLogs + 1] = { "PLS", a1, blocked }
+		end
+		return not blocked
+	end
+
+	local isGen = State.genFailRemotes[self]
+	local isDmg = State.damageRemotes[self]
+	local isHp = State.changeHealthRemotes[self]
+	if State.liveActive and (isGen or isDmg or isHp) and #State.pendingNcLogs < 64 then
+		State.pendingNcLogs[#State.pendingNcLogs + 1] = { method, self, a1, a2, a3 }
 	end
 
 	local godOn = Config.godMode
 	local painlessOn = Config.painlessSyringe and (os.clock() < State.painlessUntil)
 	if not godOn and not painlessOn then return true end
 
-	if State.damageRemotes[self] then
+	if isDmg then
 		return false
 	end
-	if State.changeHealthRemotes[self] then
+	if isHp then
 		if type(a1) == "number" and a1 < 0 then
 			return false
 		end
 	end
-	if godOn and State.genFailRemotes[self] then
-		-- Generator repair success is a1 == true; block ANY fail/shock call (false, "Fail", "Failed", "Shock", "Miss", "Wrong")!
-		if a1 == false or a1 == "Fail" or a1 == "fail" or a1 == "Failed" or a1 == "Shock" or a1 == "shock" or a1 == "Wrong" or a1 == "Miss" then
+	if godOn and isGen then
+		if isGenFailArg(a1) or isGenFailArg(a2) or isGenFailArg(a3) then
 			return false
 		end
 	end
 	return true
 end
 
--- Install ONCE globally per Roblox session (reloading script only swaps ENV.__CsPressureNcHandler -> zero hook stacking!)
-if not ENV.__CsPressureNcInstalled and hookmetamethod and getnamecallmethod and newcclosure then
-	local okNc = pcall(function()
-		local oldNc
-		oldNc = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
-			local h = ENV.__CsPressureNcHandler
-			if h then
-				local m = getnamecallmethod()
-				if m == "FireServer" or m == "InvokeServer" or m == "PlayLocalSound" then
-					if not (checkcaller and checkcaller()) then
-						if h(self, m, ...) == false then
-							return nil
+-- Install ONCE globally per Roblox session (supports hookmetamethod AND getrawmetatable fallback!)
+if ENV.__CsPressureNcInstalled then
+	State.ncHookActive = true
+elseif getnamecallmethod then
+	local wrap = newcclosure or function(f) return f end
+	if hookmetamethod then
+		local okNc = pcall(function()
+			local oldNc
+			oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+				local h = ENV.__CsPressureNcHandler
+				if h then
+					local m = getnamecallmethod()
+					if m == "FireServer" or m == "InvokeServer" or m == "PlayLocalSound" then
+						if not (checkcaller and checkcaller()) then
+							if h(self, m, ...) == false then
+								return nil
+							end
 						end
 					end
 				end
-			end
-			return oldNc(self, ...)
-		end))
-		ENV.__CsPressureNcInstalled = true
-	end)
+				return oldNc(self, ...)
+			end))
+			ENV.__CsPressureNcInstalled = true
+			State.ncHookActive = true
+		end)
+	elseif getrawmetatable and setreadonly then
+		local okMt = pcall(function()
+			local mt = getrawmetatable(game)
+			local oldNc = mt.__namecall
+			setreadonly(mt, false)
+			mt.__namecall = wrap(function(self, ...)
+				local h = ENV.__CsPressureNcHandler
+				if h then
+					local m = getnamecallmethod()
+					if m == "FireServer" or m == "InvokeServer" or m == "PlayLocalSound" then
+						if not (checkcaller and checkcaller()) then
+							if h(self, m, ...) == false then
+								return nil
+							end
+						end
+					end
+				end
+				return oldNc(self, ...)
+			end)
+			setreadonly(mt, true)
+			ENV.__CsPressureNcInstalled = true
+			State.ncHookActive = true
+		end)
+	end
 end
 
 -- === MAINCLIENT MODULE HOOKS ===
@@ -4268,11 +4368,16 @@ function FnAudio.applySilenceToSound(snd)
 end
 
 function FnAudio.applySoundGroupVolumes()
-	for _, ch in ipairs(SoundService:GetDescendants()) do
-		if ch:IsA("SoundGroup") then
-			FnAudio.syncSoundGroup(ch)
-		elseif ch:IsA("Sound") then
-			FnAudio.applySilenceToSound(ch)
+	local sgRoots = { SoundService, ReplicatedStorage }
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then sgRoots[#sgRoots + 1] = pg end
+	for _, root in ipairs(sgRoots) do
+		for _, ch in ipairs(root:GetDescendants()) do
+			if ch:IsA("SoundGroup") then
+				FnAudio.syncSoundGroup(ch)
+			elseif root == SoundService and ch:IsA("Sound") then
+				FnAudio.applySilenceToSound(ch)
+			end
 		end
 	end
 	for sg in pairs(knownSoundGroups) do
@@ -4311,9 +4416,10 @@ function FnAudio.sweepAndMuteAllSounds()
 			local fastContainers = {}
 			local function addCont(x) if x then fastContainers[#fastContainers + 1] = x end end
 			addCont(currencyMod)
-			addCont(mainGuiObj and mainGuiObj:FindFirstChild("UISounds"))
-			addCont(mainGuiObj and mainGuiObj:FindFirstChild("BadgePopup"))
+			addCont(mainGuiObj)
 			addCont(adminProps)
+			addCont(pg and pg:FindFirstChild("Pixel"))
+			addCont(Workspace:FindFirstChild("AddTempStuffHere"))
 			addCont(Workspace:FindFirstChild("AmbiencePart"))
 			addCont(Workspace:FindFirstChild("FriendPart"))
 			addCont(Workspace:FindFirstChild("FinaleSong"))
@@ -4321,7 +4427,6 @@ function FnAudio.sweepAndMuteAllSounds()
 			addCont(gf and gf:FindFirstChild("Ambience"))
 			addCont(gf and gf:FindFirstChild("DroppedItems"))
 			addCont(Workspace.CurrentCamera)
-			addCont(mainClientMod)
 			addCont(ReplicatedStorage)
 			local checked = 0
 			for _, cont in ipairs(fastContainers) do
@@ -4401,16 +4506,17 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 				if FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then FnAudio.applySilenceToSound(d) end
 			end)
 		end
-	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
+	elseif ch.Name == "AddTempStuffHere" or ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
 		FnAudio.watchAudioContainer(ch)
 	end
 end))
 
-for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong", "Elevator" }) do
+for _, cname in ipairs({ "AddTempStuffHere", "FriendPart", "AmbiencePart", "FinaleSong", "Elevator" }) do
 	local existing = Workspace:FindFirstChild(cname)
 	if existing then FnAudio.watchAudioContainer(existing) end
 end
 if Workspace.CurrentCamera then FnAudio.watchAudioContainer(Workspace.CurrentCamera) end
+FnAudio.watchAudioContainer(ReplicatedStorage)
 do
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local amb = gf and gf:FindFirstChild("Ambience")
@@ -4427,18 +4533,19 @@ do
 		end))
 	end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local mainGui = pg and pg:FindFirstChild("Main")
-	local uiSounds = mainGui and mainGui:FindFirstChild("UISounds")
-	if uiSounds then FnAudio.watchAudioContainer(uiSounds) end
-	local badgePop = mainGui and mainGui:FindFirstChild("BadgePopup")
-	if badgePop then FnAudio.watchAudioContainer(badgePop) end
-	local mainClientMod = mainGui and mainGui:FindFirstChild("Client") and mainGui.Client:FindFirstChild("MainClient")
-	if mainClientMod then
-		-- Watch ALL MainClient audio containers (Currency, Inventory/Items, Keycards, NeoStyk, Parkour, Swimming, DeathScreen, etc.)!
-		FnAudio.watchAudioContainer(mainClientMod)
+	if pg then
+		local mainGui = pg:FindFirstChild("Main")
+		if mainGui then FnAudio.watchAudioContainer(mainGui) end
+		local adminProps = pg:FindFirstChild("_ReplicatedPropsAdminPanel")
+		if adminProps then FnAudio.watchAudioContainer(adminProps) end
+		local pixelGui = pg:FindFirstChild("Pixel")
+		if pixelGui then FnAudio.watchAudioContainer(pixelGui) end
+		addConn(pg.ChildAdded:Connect(function(ch)
+			if not State.unloaded and ch.Name ~= GUI_NAME and ch.Name ~= "CsPressureCursorUnlocker" then
+				FnAudio.watchAudioContainer(ch)
+			end
+		end))
 	end
-	local adminProps = pg and pg:FindFirstChild("_ReplicatedPropsAdminPanel")
-	if adminProps then FnAudio.watchAudioContainer(adminProps) end
 end
 
 -- Safe non-breaking hook on MainClient.GenerateSound (ALWAYS returns original Sound, NEVER nil!)
@@ -4602,7 +4709,7 @@ function FnSafe.isInBossOrChaseSequence(mc)
 	return false
 end
 
--- === BOSS INTRO CUTSCENE SKIPPER (FREES CAMERA & MOVEMENT INSTANTLY + SKIPS SUBMARINE) ===
+-- === BOSS INTRO CUTSCENE SKIPPER (PRESERVES PRESSURE'S NATIVE SCRIPTABLE FIRST-PERSON CAMERA!) ===
 function FnSafe.skipBossCutsceneNow(silent)
 	local mc = resolveMainClient()
 	local char, hrp, hum = getRoot()
@@ -4610,23 +4717,18 @@ function FnSafe.skipBossCutsceneNow(silent)
 	if os.clock() < State.endingCutsceneUntil then return end
 
 	-- Skip Entry Submarine if present
-	if Events then
-		if Workspace:FindFirstChild("EntrySubmarine") then
-			if Events:FindFirstChild("SkipSubmarine") then pcall(function() Events.SkipSubmarine:FireServer() end) end
-			if Events:FindFirstChild("SkipSubReq") then pcall(function() Events.SkipSubReq:FireServer() end) end
-		end
+	if Events and Workspace:FindFirstChild("EntrySubmarine") then
+		if Events:FindFirstChild("SkipSubmarine") then pcall(function() Events.SkipSubmarine:FireServer() end) end
+		if Events:FindFirstChild("SkipSubReq") then pcall(function() Events.SkipSubReq:FireServer() end) end
 	end
 
-	-- Release camera lock & cutscene freeze safely
+	-- Clear cutscene lock WITHOUT ever changing Workspace.CurrentCamera.CameraType away from Scriptable!
 	if localPlayer and localPlayer:GetAttribute("IsInCutscene") then
 		pcall(function() localPlayer:SetAttribute("IsInCutscene", nil) end)
 	end
 	local cam = Workspace.CurrentCamera
-	if cam and cam.CameraType == Enum.CameraType.Scriptable then
-		pcall(function()
-			cam.CameraType = Enum.CameraType.Custom
-			if hum then cam.CameraSubject = hum end
-		end)
+	if cam and cam.CameraType ~= Enum.CameraType.Scriptable and isInRun() then
+		pcall(function() cam.CameraType = Enum.CameraType.Scriptable end)
 	end
 	if mc and type(mc.CameraModule) == "table" then
 		pcall(function()
@@ -4634,8 +4736,8 @@ function FnSafe.skipBossCutsceneNow(silent)
 			mc.CameraModule.LockTween = false
 			mc.CameraModule.ForceLookX = 0
 			mc.CameraModule.ForceLookY = 0
-			if mc.CameraModule.CameraType ~= "Default" and mc.CameraModule.CameraType ~= "Normal" and mc.CameraModule.CameraType ~= "LockedDeathCam" then
-				mc.CameraModule.CameraType = "Default"
+			if State.normalCamType ~= nil and mc.CameraModule.CameraType ~= State.normalCamType then
+				mc.CameraModule.CameraType = State.normalCamType
 			end
 		end)
 	end
@@ -4650,7 +4752,7 @@ function FnSafe.skipBossCutsceneNow(silent)
 		if anim then
 			for _, tr in ipairs(anim:GetPlayingAnimationTracks()) do
 				local low = string.lower(tostring(tr.Name or ""))
-				if low:find("cutscene", 1, true) or low:find("intro", 1, true) or low:find("look", 1, true) then
+				if low:find("cutscene", 1, true) or low:find("intro", 1, true) then
 					pcall(function() tr:AdjustSpeed(10) end)
 				end
 			end
@@ -4659,6 +4761,85 @@ function FnSafe.skipBossCutsceneNow(silent)
 	if not silent then
 		notifyUser("Cutscene Skip", "OK", "fast-forward", 2)
 	end
+end
+
+-- === REAL THIRD-PERSON CAMERA (SMOOTH MOUSE ROTATION + VISIBLE HEAD + WALL COLLISION + CLEAN REVERT!) ===
+local function setThirdPersonVisibility(char, showFullBody)
+	if not char then return end
+	local mod = showFullBody and 0 or 1
+	local head = char:FindFirstChild("Head")
+	if head and head:IsA("BasePart") then
+		head.LocalTransparencyModifier = mod
+	end
+	for _, ch in ipairs(char:GetChildren()) do
+		if ch:IsA("Accessory") or ch:IsA("Hat") then
+			for _, d in ipairs(ch:GetDescendants()) do
+				if d:IsA("BasePart") then
+					d.LocalTransparencyModifier = mod
+				end
+			end
+		elseif showFullBody and ch:IsA("BasePart") and ch.Name ~= "HumanoidRootPart" then
+			ch.LocalTransparencyModifier = 0
+		end
+	end
+end
+
+function FnSafe.setThirdPerson(enabled)
+	Config.thirdPerson = enabled == true
+	local char = localPlayer and localPlayer.Character
+	local cam = Workspace.CurrentCamera
+	if cam and isInRun() and cam.CameraType ~= Enum.CameraType.Scriptable then
+		pcall(function() cam.CameraType = Enum.CameraType.Scriptable end)
+	end
+	if not Config.thirdPerson and State.thirdPersonWasOn then
+		State.thirdPersonWasOn = false
+		setThirdPersonVisibility(char, false)
+	end
+end
+
+do
+	local tpRay = RaycastParams.new()
+	tpRay.FilterType = Enum.RaycastFilterType.Exclude
+	tpRay.IgnoreWater = true
+
+	bindStep("CsPressureThirdPerson", Enum.RenderPriority.Camera.Value + 50, function()
+		if State.unloaded then return end
+		local mc = resolveMainClient()
+		local char, hrp, hum = getRoot()
+		local active = Config.thirdPerson and isInRun() and char and hrp and hum and hum.Health > 0
+			and not (mc and (mc.PlayerDead or mc.IsGhost or mc.LockerState))
+
+		if not active then
+			if State.thirdPersonWasOn then
+				State.thirdPersonWasOn = false
+				setThirdPersonVisibility(char, false)
+			end
+			return
+		end
+
+		local cam = Workspace.CurrentCamera
+		if not cam then return end
+		if cam.CameraType ~= Enum.CameraType.Scriptable then
+			cam.CameraType = Enum.CameraType.Scriptable
+		end
+
+		State.thirdPersonWasOn = true
+		setThirdPersonVisibility(char, true)
+
+		-- Take the exact look direction Pressure's CameraModule just computed from mouse input!
+		local lookVec = cam.CFrame.LookVector
+		local crouchOff = FnSafe.isPlayerCrouching(mc) and 0.65 or 1.65
+		local anchor = hrp.Position + Vector3.new(0, crouchOff, 0)
+		local dist = math.clamp(tonumber(Config.thirdPersonDist) or 10, 4, 24)
+		local desiredOffset = -lookVec * dist
+
+		local gf = Workspace:FindFirstChild("GameplayFolder")
+		local charsFolder = gf and gf:FindFirstChild("Characters")
+		tpRay.FilterDescendantsInstances = charsFolder and { char, charsFolder } or { char }
+		local hit = Workspace:Raycast(anchor, desiredOffset, tpRay)
+		local finalPos = hit and (hit.Position + lookVec * 0.45) or (anchor + desiredOffset)
+		cam.CFrame = CFrame.lookAt(finalPos, finalPos + lookVec)
+	end)
 end
 
 -- Listen to Chase cutscene events so EndingCutscene finishes its teleport cleanly & Show/Cutscene1 can be skipped!
@@ -4687,13 +4868,21 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	local inFirewall = FnSafe.isInFirewallSequence(mc)
 	local inAbom = FnSafe.isInAbominationChase(mc)
 
-	-- Auto-skip boss intro cutscenes (Abomination / Searchlights / Submarine) without breaking EndingCutscene teleport
+	-- Record Pressure's true normal CameraModule.CameraType when not in a cutscene
+	if mc and type(mc.CameraModule) == "table" and State.normalCamType == nil then
+		if mc.CameraModule.CanControl == true and mc.CameraModule.LockTween == false and (not localPlayer or localPlayer:GetAttribute("IsInCutscene") ~= true) then
+			if mc.CameraModule.CameraType ~= nil and mc.CameraModule.CameraType ~= "LockedDeathCam" then
+				State.normalCamType = mc.CameraModule.CameraType
+			end
+		end
+	end
+
+	-- Auto-skip boss intro cutscenes ONLY when actually in a cutscene (NEVER triggers on normal Scriptable first-person camera!)
 	if Config.skipBossCutscenes and mc and not mc.PlayerDead and not mc.LockerState and os.clock() >= State.endingCutsceneUntil then
-		local cam = Workspace.CurrentCamera
-		local lockedCam = (cam and cam.CameraType == Enum.CameraType.Scriptable)
+		local inActualCutscene = (Workspace:FindFirstChild("EntrySubmarine") ~= nil)
 			or (localPlayer and localPlayer:GetAttribute("IsInCutscene") == true)
-			or (mc.CameraModule and mc.CameraModule.CanControl == false)
-		if lockedCam and (os.clock() - lastCutsceneSkipTick) >= 0.15 then
+			or (mc.CameraModule and (mc.CameraModule.CanControl == false or mc.CameraModule.LockTween == true))
+		if inActualCutscene and (os.clock() - lastCutsceneSkipTick) >= 0.2 then
 			lastCutsceneSkipTick = os.clock()
 			FnSafe.skipBossCutsceneNow(true)
 		end
@@ -4829,6 +5018,24 @@ do
 	addConn(RunService.Heartbeat:Connect(function()
 		if State.unloaded then return end
 		local now = os.clock()
+		if #State.pendingNcLogs > 0 then
+			local q = State.pendingNcLogs
+			State.pendingNcLogs = {}
+			if State.liveActive and liveLog then
+				for _, item in ipairs(q) do
+					if item[1] == "PLS" then
+						local sndObj = item[2]
+						local nm = (typeof(sndObj) == "Instance") and sndObj:GetFullName() or tostring(sndObj)
+						local idStr = (typeof(sndObj) == "Instance" and sndObj:IsA("Sound")) and tostring(sndObj.SoundId) or ""
+						liveLog(string.format("PLAY_LOCAL_SND(blocked=%s): %s | id=%s", tostring(item[3]), nm, idStr), "PLS|" .. nm .. "|" .. tostring(item[3]))
+					else
+						local remObj = item[2]
+						local nm = (typeof(remObj) == "Instance") and remObj:GetFullName() or tostring(remObj)
+						liveLog(string.format("NC_%s: %s (%s, %s, %s)", tostring(item[1]), nm, tostring(item[3]), tostring(item[4]), tostring(item[5])), "NC|" .. nm .. "|" .. tostring(item[3]) .. "|" .. tostring(item[4]))
+					end
+				end
+			end
+		end
 		if not (Events and Events.Parent) then Events = ReplicatedStorage:FindFirstChild("Events") end
 		local mc = resolveMainClient()
 		local char, hrp = getRoot()
@@ -5408,6 +5615,9 @@ task.spawn(function()
 	while not State.unloaded do
 		pcall(FnLoot.enforceHardBlacklistOnWorkspace)
 		pcall(FnEsp.scanAndRefreshEsp)
+		if Config.monsterAudioBoost and next(State.activeRushers) ~= nil then
+			pcall(MonAudio.refreshAll)
+		end
 
 		if not Config.radarHud then
 			radarFrame.Visible = false
@@ -5540,6 +5750,7 @@ local CfgSys = (function()
 		FnAudio.sweepAndMuteAllSounds()
 		MonAudio.refreshAll()
 		setFlyEnabled(Config.flyEnabled)
+		FnSafe.setThirdPerson(Config.thirdPerson)
 		radarFrame.Visible = Config.radarHud
 		FnLoot.enforceHardBlacklistOnWorkspace()
 		FnEsp.clearAllEsp()
@@ -5810,7 +6021,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9.4 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9.6 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -5843,6 +6054,7 @@ rebuildWindUI = function(silent)
 		addEspBlock(secObjs, "esp_cat_generators", ESP_META.Generator)
 		addEspBlock(secObjs, "esp_cat_keys", ESP_META.Key)
 		addEspBlock(secObjs, "esp_cat_doors", ESP_META.Door)
+		FnUI.bindToggle(secObjs, T("opt_esp_doors_side"), "espDoorsSideRooms", function() FnEsp.scanAndRefreshEsp() end)
 		addEspBlock(secObjs, "esp_cat_traps", ESP_META.Trap)
 		addEspBlock(secObjs, "esp_cat_lockers", ESP_META.Locker)
 		addEspBlock(secObjs, "esp_cat_documents", ESP_META.Document)
@@ -6015,6 +6227,8 @@ rebuildWindUI = function(silent)
 		end)
 		FnUI.bindSlider(secM, T("opt_swim_val"), 2, 18, 110, "swimSpeedVal")
 		FnUI.bindToggle(secM, T("opt_noclip"), "noClip")
+		FnUI.bindToggle(secM, T("opt_third_person"), "thirdPerson", FnSafe.setThirdPerson)
+		FnUI.bindSlider(secM, T("opt_third_person_dist"), 1, 4, 24, "thirdPersonDist")
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
 		FnUI.bindToggle(secW, T("opt_fullbright"), "fullbright", FnSafe.setFullbright)
@@ -6375,4 +6589,8 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.9.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType == Enum.CameraType.Custom then
+	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
+end
+
+print("[Hadal Pressure v3.9.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
