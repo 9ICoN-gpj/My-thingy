@@ -253,7 +253,7 @@ local LangData = {
 
 		opt_fullbright = "Полная яркость + Без тумана",
 		opt_mute_music = "Убрать музыку и эмбиент игры",
-		opt_mute_loot_sfx = "Глушить звуки подбора поинтов (Research и лут)",
+		opt_mute_loot_sfx = "Глушить звуки подбора (Research, карты, NeoStyk, лут)",
 		opt_mute_imag_sfx = "Глушить звуки Imaginary Friends (друзей)",
 		opt_mute_all_nomon = "Убрать ВСЕ звуки игры (оставить только монстров)",
 		opt_radar_hud = "HUD Радар (Комната / Угроза / Шкаф)",
@@ -293,7 +293,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.9.1 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.2 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -411,7 +411,7 @@ local LangData = {
 
 		opt_fullbright = "Fullbright + No Fog",
 		opt_mute_music = "Mute Game Music & Ambience",
-		opt_mute_loot_sfx = "Mute Research & Loot Pickup Sounds",
+		opt_mute_loot_sfx = "Mute Pickup Sounds (Research, Cards, NeoStyk, Loot)",
 		opt_mute_imag_sfx = "Mute Imaginary Friends Sounds",
 		opt_mute_all_nomon = "Mute ALL Game Audio (Keep Only Monsters)",
 		opt_radar_hud = "HUD Radar (Room / Threat / Locker)",
@@ -451,7 +451,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.9.1 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9.2 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -569,7 +569,7 @@ local LangData = {
 
 		opt_fullbright = "Повна яскравість + Без тумана",
 		opt_mute_music = "Прибрати музику та ембієнт гри",
-		opt_mute_loot_sfx = "Глушити звуки підбору поінтів (Research і лут)",
+		opt_mute_loot_sfx = "Глушити звуки підбору (Research, карти, NeoStyk, лут)",
 		opt_mute_imag_sfx = "Глушити звуки Imaginary Friends (друзів)",
 		opt_mute_all_nomon = "Прибрати ВСІ звуки гри (залишити лише монстрів)",
 		opt_radar_hud = "HUD Радар (Кімната / Загроза / Шкаф)",
@@ -609,7 +609,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.9.1 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.2 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -804,6 +804,9 @@ local State = {
 	blockedPrompts = {},
 	suppressPickupSfxUntil = 0,
 	origSoundVol = setmetatable({}, { __mode = "k" }),
+	damageRemotes = setmetatable({}, { __mode = "k" }),
+	genFailRemotes = setmetatable({}, { __mode = "k" }),
+	chaseRemotes = setmetatable({}, { __mode = "k" }),
 	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
 	switchCooldown = setmetatable({}, { __mode = "k" }),
@@ -1075,7 +1078,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v3.9.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v3.9.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1104,7 +1107,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v3.9.1] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v3.9.2] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1176,7 +1179,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.9.1 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.9.2 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1266,6 +1269,18 @@ local function buildSnapshotLines()
 	end
 	table.insert(out, string.format("\n[Currently Playing Sounds (%d)]", #playing))
 	for _, pl in ipairs(playing) do table.insert(out, pl) end
+
+	-- ReplicatedStorage.Events Remote Names
+	if Events then
+		local evNames = {}
+		for _, ch in ipairs(Events:GetChildren()) do
+			if ch:IsA("RemoteEvent") or ch:IsA("RemoteFunction") then
+				table.insert(evNames, ch.Name .. (State.damageRemotes[ch] and "[DMG]" or (State.chaseRemotes[ch] and "[CHASE]" or "")))
+			end
+		end
+		table.sort(evNames)
+		table.insert(out, string.format("\n[Events Remotes (%d)] %s", #evNames, table.concat(evNames, ", ")))
+	end
 
 	-- Interactable Samples
 	local seenTypes = {}
@@ -1791,7 +1806,7 @@ bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function
 
 	-- Override Pressure's Swimming LinearVelocity & BodyGyro while flying so Fly works cleanly in & out of water!
 	local mc = resolveMainClient()
-	if mc and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
+	if mc and type(mc.Swimming) == "table" and not mc.Swimming.Glider and not mc.Swimming.GliderActive then
 		local sv = mc.Swimming.BodyVel
 		if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
 			State.flyPausedSwimVel = sv
@@ -2562,9 +2577,10 @@ end
 local function isLootPickupSoundName(name)
 	local low = string.lower(tostring(name or ""))
 	if low == "" then return false end
-	-- All Research prop sounds (USB, VHS, Floppy, DVD, Drive, Reel, Vial, Document, Book, Clipboard, Storage, Notebook, Paper, Blueprint) + currency/pickup/card/item sounds
+	-- All Research, KeyCards, NeoStyk, Batteries, Documents, Medkit/Syringe/Cocktail, Tools, Drawers/Crates/Chests pickup & interact sounds
 	return low:find("pickup", 1, true) ~= nil
 		or low:find("collect", 1, true) ~= nil
+		or low:find("take", 1, true) ~= nil
 		or low:find("coin", 1, true) ~= nil
 		or low:find("research", 1, true) ~= nil
 		or low:find("currency", 1, true) ~= nil
@@ -2589,18 +2605,36 @@ local function isLootPickupSoundName(name)
 		or low:find("tape", 1, true) ~= nil
 		or low:find("disk", 1, true) ~= nil
 		or low:find("keycard", 1, true) ~= nil
+		or low:find("key_card", 1, true) ~= nil
+		or low:find("card", 1, true) ~= nil
+		or low:find("pass", 1, true) ~= nil
 		or low:find("windchime", 1, true) ~= nil
+		or low:find("chime", 1, true) ~= nil
 		or low:find("jingle", 1, true) ~= nil
-		or low:find("codebreacher", 1, true) ~= nil
+		or low:find("breacher", 1, true) ~= nil
 		or low:find("sprint", 1, true) ~= nil
 		or low:find("neostyk", 1, true) ~= nil
+		or low:find("styk", 1, true) ~= nil
+		or low:find("syringe", 1, true) ~= nil
+		or low:find("cocktail", 1, true) ~= nil
+		or low:find("healthboost", 1, true) ~= nil
 		or low:find("battery", 1, true) ~= nil
+		or low:find("batteries", 1, true) ~= nil
 		or low:find("medkit", 1, true) ~= nil
 		or low:find("bandage", 1, true) ~= nil
+		or low:find("flashlight", 1, true) ~= nil
+		or low:find("lantern", 1, true) ~= nil
+		or low:find("beacon", 1, true) ~= nil
+		or low:find("remote", 1, true) ~= nil
+		or low:find("item", 1, true) ~= nil
+		or low:find("loot", 1, true) ~= nil
 		or low:find("equip", 1, true) ~= nil
-		or low:find("dropitem", 1, true) ~= nil
-		or low:find("containeropen", 1, true) ~= nil
-		or low:find("containerclose", 1, true) ~= nil
+		or low:find("unequip", 1, true) ~= nil
+		or low:find("drawer", 1, true) ~= nil
+		or low:find("crate", 1, true) ~= nil
+		or low:find("chest", 1, true) ~= nil
+		or low:find("container", 1, true) ~= nil
+		or low:find("inventory", 1, true) ~= nil
 		or low == "open"
 		or low == "close"
 end
@@ -2624,13 +2658,148 @@ local function isExtraNoiseSoundName(name)
 		or low:find("voidbreathing", 1, true) ~= nil
 end
 
--- === ZERO METATABLE HOOKS (100% PURE LUAU -> NO C STACK OVERFLOW, NO CAMERA/BODY GLITCH, NO FREEZES!) ===
-_G.__CsPressureNcHandler = nil
+-- === FULL GOD MODE DAMAGE BLOCKER (ZERO-RECURSION PRE-CACHED TABLE LOOKUP + PURE LUAU MODULE WRAP) ===
+local function isDamageRemoteName(nm)
+	local low = string.lower(tostring(nm or ""))
+	if low == "" then return false end
+	if low:find("damage", 1, true) or low:find("hurt", 1, true) or low:find("bite", 1, true)
+		or low:find("jumpscare", 1, true) or low:find("shock", 1, true) or low:find("electrocute", 1, true)
+		or low:find("explode", 1, true) or low:find("detonate", 1, true) or low:find("crush", 1, true)
+		or low:find("stomp", 1, true) or low:find("bleed", 1, true) or low:find("burn", 1, true)
+		or low:find("poison", 1, true) or low:find("acid", 1, true) or low:find("hitplayer", 1, true)
+		or low:find("abominationhit", 1, true) or low:find("abominationattack", 1, true)
+		or low:find("eatplayer", 1, true) or low:find("chomp", 1, true) then
+		return true
+	end
+	if low:find("kill", 1, true) and not low:find("skill", 1, true) then
+		return true
+	end
+	return false
+end
+
+local function isChaseRemoteName(nm)
+	local low = string.lower(tostring(nm or ""))
+	return low == "chase" or low == "chasefunction" or low:find("abomination", 1, true) ~= nil
+end
+
+local function isChaseDamageArg(a)
+	if type(a) ~= "string" then return false end
+	local low = string.lower(a)
+	return low:find("damage", 1, true) ~= nil or low:find("hurt", 1, true) ~= nil
+		or low:find("hit", 1, true) ~= nil or low:find("bite", 1, true) ~= nil
+		or low:find("chomp", 1, true) ~= nil or low:find("eat", 1, true) ~= nil
+		or low:find("bump", 1, true) ~= nil or low:find("crash", 1, true) ~= nil
+		or low:find("die", 1, true) ~= nil or low:find("dead", 1, true) ~= nil
+		or low:find("fail", 1, true) ~= nil or low:find("shock", 1, true) ~= nil
+		or (low:find("kill", 1, true) ~= nil and not low:find("skill", 1, true))
+end
+
+local function registerRemoteForGodMode(inst)
+	if not (inst and (inst:IsA("RemoteEvent") or inst:IsA("RemoteFunction"))) then return end
+	if isDamageRemoteName(inst.Name) then
+		State.damageRemotes[inst] = true
+	elseif isChaseRemoteName(inst.Name) then
+		State.chaseRemotes[inst] = true
+	end
+	local p = inst.Parent
+	if p then
+		local it = p:GetAttribute("InteractionType")
+		local pLow = string.lower(p.Name)
+		if it == "RepairSystem" or it == "Generator" or pLow:find("generator", 1, true) then
+			if inst.Name == "RemoteEvent" or inst.Name == "RemoteFunction" then
+				State.genFailRemotes[inst] = true
+			end
+		elseif pLow:find("abom", 1, true) then
+			if isDamageRemoteName(inst.Name) then
+				State.damageRemotes[inst] = true
+			else
+				State.chaseRemotes[inst] = true
+			end
+		end
+	end
+end
+
+local function scanRemotesForGodMode(root)
+	if not root then return end
+	for _, d in ipairs(root:GetDescendants()) do
+		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+			registerRemoteForGodMode(d)
+		end
+	end
+end
 
 local function getEventsFolder()
 	if Events and Events.Parent then return Events end
 	Events = ReplicatedStorage:FindFirstChild("Events")
 	return Events
+end
+
+-- Pre-cache all damage / chase / generator remotes OUTSIDE the hook (zero runtime method calls inside __namecall!)
+do
+	local evFolder = getEventsFolder()
+	if evFolder then
+		scanRemotesForGodMode(evFolder)
+		addConn(evFolder.DescendantAdded:Connect(registerRemoteForGodMode))
+	end
+	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+		local it = inst:GetAttribute("InteractionType")
+		if it == "RepairSystem" or it == "Generator" then
+			scanRemotesForGodMode(inst)
+		end
+	end
+	addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(inst)
+		if State.unloaded then return end
+		local it = inst:GetAttribute("InteractionType")
+		if it == "RepairSystem" or it == "Generator" or string.lower(inst.Name):find("abom", 1, true) then
+			scanRemotesForGodMode(inst)
+		end
+	end))
+end
+
+-- Swappable zero-recursion handler (ONLY Lua table lookups — NEVER calls IsA/GetAttribute/GetFullName/FindFirstChild!)
+_G.__CsPressureNcHandler = function(self, method, a1, a2)
+	if State.unloaded then return true end
+	local godOn = Config.godMode
+	local painlessOn = Config.painlessSyringe and (os.clock() < State.painlessUntil)
+	if not godOn and not painlessOn then return true end
+
+	if State.damageRemotes[self] then
+		return false
+	end
+	if godOn then
+		if State.genFailRemotes[self] then
+			if a1 == false or a1 == "Fail" or a1 == "fail" or a1 == "Shock" or a1 == "shock" then
+				return false
+			end
+		elseif State.chaseRemotes[self] then
+			if isChaseDamageArg(a1) or isChaseDamageArg(a2) or type(a1) == "number" then
+				return false
+			end
+		end
+	end
+	return true
+end
+
+-- Install ONCE globally per Roblox session (reloading script only swaps _G.__CsPressureNcHandler -> zero hook stacking!)
+if not _G.__CsPressureNcInstalled and hookmetamethod and getnamecallmethod and newcclosure then
+	local okNc = pcall(function()
+		local oldNc
+		oldNc = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
+			local h = _G.__CsPressureNcHandler
+			if h then
+				local m = getnamecallmethod()
+				if m == "FireServer" or m == "InvokeServer" then
+					if not (checkcaller and checkcaller()) then
+						if h(self, m, ...) == false then
+							return nil
+						end
+					end
+				end
+			end
+			return oldNc(self, ...)
+		end))
+		_G.__CsPressureNcInstalled = true
+	end)
 end
 
 -- === MAINCLIENT MODULE HOOKS ===
@@ -2689,6 +2858,23 @@ do
 			mc.ImaginaryFriend.new = function(...)
 				if not State.unloaded and Config.noImaginary then return nil end
 				return origImNew(...)
+			end
+		end
+		if type(mc.LocalDamage) == "table" then
+			State.origHooks.localDmgFns = {}
+			for k, fn in pairs(mc.LocalDamage) do
+				if type(fn) == "function" then
+					local kl = string.lower(tostring(k))
+					if kl:find("damage", 1, true) or kl:find("hurt", 1, true) or kl:find("kill", 1, true) or kl:find("hit", 1, true) or kl:find("shock", 1, true) then
+						State.origHooks.localDmgFns[k] = fn
+						mc.LocalDamage[k] = function(...)
+							if not State.unloaded and (Config.godMode or (Config.painlessSyringe and os.clock() < State.painlessUntil)) then
+								return nil
+							end
+							return fn(...)
+						end
+					end
+				end
 			end
 		end
 	end
@@ -3318,7 +3504,7 @@ local function interactWithPickupInstant(inst, hrp)
 	local lastP = State.pickupCooldown[inst]
 	if lastP and (now - lastP) < 0.25 then return false end
 	if Config.muteLootSfx or Config.muteAllNoMonsters then
-		State.suppressPickupSfxUntil = now + 0.45
+		State.suppressPickupSfxUntil = now + 0.65
 	end
 	local triggered = false
 	local function tryPrompt(d)
@@ -3942,8 +4128,20 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded or not anyAudioMuteEnabled() then return end
 	if ch:IsA("Sound") then
 		applySilenceToSound(ch)
-		-- Also watch child sounds (e.g. Workspace.r100Intro -> r100IntroFadeout -> r100Cinematic -> r100AmbienceFadeout)
-		watchAudioContainer(ch)
+		-- Only attach child watcher for nested music containers like r100Intro (auto-cleans via weak soundVolLocks, no leak!)
+		if string.lower(ch.Name):find("r100", 1, true) then
+			for _, d in ipairs(ch:GetDescendants()) do
+				if d:IsA("Sound") then applySilenceToSound(d) end
+			end
+			local c
+			c = ch.DescendantAdded:Connect(function(d)
+				if State.unloaded or not ch.Parent then
+					if c then c:Disconnect() end
+					return
+				end
+				if anyAudioMuteEnabled() and d:IsA("Sound") then applySilenceToSound(d) end
+			end)
+		end
 	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
 		watchAudioContainer(ch)
 	end
@@ -3958,6 +4156,8 @@ do
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local amb = gf and gf:FindFirstChild("Ambience")
 	if amb then watchAudioContainer(amb) end
+	local dropped = gf and gf:FindFirstChild("DroppedItems")
+	if dropped then watchAudioContainer(dropped) end
 	local rooms = gf and gf:FindFirstChild("Rooms")
 	if rooms then
 		-- Single listener catches light_shatter*, LightFlicker*, KeycardJingle, Fungi*, DoorUnlock, WaterLeak, etc. on spawn with 0 leak!
@@ -3968,12 +4168,13 @@ do
 		end))
 	end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local mainClientMod = pg and pg:FindFirstChild("Main") and pg.Main:FindFirstChild("Client") and pg.Main.Client:FindFirstChild("MainClient")
+	local mainGui = pg and pg:FindFirstChild("Main")
+	local uiSounds = mainGui and mainGui:FindFirstChild("UISounds")
+	if uiSounds then watchAudioContainer(uiSounds) end
+	local mainClientMod = mainGui and mainGui:FindFirstChild("Client") and mainGui.Client:FindFirstChild("MainClient")
 	if mainClientMod then
-		for _, subName in ipairs({ "Currency", "Parkour", "Swimming", "LocalParasites", "DeathScreen" }) do
-			local sub = mainClientMod:FindFirstChild(subName)
-			if sub then watchAudioContainer(sub) end
-		end
+		-- Watch ALL MainClient audio containers (Currency, Inventory/Items, Keycards, NeoStyk, Parkour, Swimming, DeathScreen, etc.)!
+		watchAudioContainer(mainClientMod)
 	end
 	local adminProps = pg and pg:FindFirstChild("_ReplicatedPropsAdminPanel")
 	if adminProps then watchAudioContainer(adminProps) end
@@ -3988,12 +4189,15 @@ do
 		mcSnd.GenerateSound = function(sndArg, ...)
 			local res = origGen(sndArg, ...)
 			if not State.unloaded then
+				local nm = (typeof(sndArg) == "Instance" and sndArg.Name) or tostring(sndArg)
 				if State.liveActive and liveLog then
-					local nm = (typeof(sndArg) == "Instance" and sndArg.Name) or tostring(sndArg)
 					local idStr = (typeof(res) == "Instance" and res:IsA("Sound")) and tostring(res.SoundId) or ""
 					liveLog(string.format("GEN_SND: %s | id=%s", nm, idStr), "GENSND|" .. nm .. "|" .. idStr)
 				end
 				if typeof(res) == "Instance" and res:IsA("Sound") and anyAudioMuteEnabled() then
+					if (Config.muteLootSfx or Config.muteAllNoMonsters) and (os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(nm)) then
+						setSoundSilenced(res, true)
+					end
 					applySilenceToSound(res)
 				end
 			end
@@ -4039,8 +4243,9 @@ addConn(ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 		local target = prompt.Parent and (prompt.Parent:FindFirstAncestorOfClass("Model") or prompt.Parent)
 		local it = target and target:GetAttribute("InteractionType")
 		if it == "CurrencyBase" or it == "ItemBase" or it == "Battery" or it == "NeoStykPickup"
-			or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "Document" then
-			State.suppressPickupSfxUntil = os.clock() + 0.45
+			or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "Document"
+			or it == "OxygenTank" or it == "DwellerPickup" or it == "SmallCrate" or it == "WoodenChest" or it == "HealthCrate" then
+			State.suppressPickupSfxUntil = os.clock() + 0.65
 		end
 	end
 end))
@@ -4079,16 +4284,32 @@ local function isInFirewallSequence(mc)
 	return false
 end
 
--- Strictly Abomination/Glider chase (NEVER pauses NoClip/Speed/Fly in normal flooded/underwater rooms or AirlockTrenchbleeder!)
+-- Rock-solid Abomination / Sea-Glider Chase Detector (NEVER misses Glider/ChaseRooms -> zero Abomination glider glitches!)
 local function isInAbominationChase(mc)
 	if not mc then return false end
-	if type(mc.Swimming) == "table" and mc.Swimming.GliderActive == true then
-		return true
+	if type(mc.Swimming) == "table" then
+		if mc.Swimming.Glider == true or mc.Swimming.GliderActive == true or mc.Swimming.OverWriteGliderPhysics == true then
+			return true
+		end
 	end
+	if type(mc.ChaseLocal) == "table" then
+		if mc.ChaseLocal.Active == true or mc.ChaseLocal.Playing == true or mc.ChaseLocal.InChase == true
+			or (tonumber(mc.ChaseLocal.RoomNumber) or 0) > 0 then
+			return true
+		end
+		local mon = mc.ChaseLocal.Monster
+		if typeof(mon) == "Instance" and IsDescendantOf(mon, Workspace) then
+			return true
+		end
+	end
+	if Workspace:FindFirstChild("Abomination") ~= nil then return true end
 	local rm = mc.Zones and mc.Zones.CurrentRoom
 	if rm then
+		if typeof(rm) == "Instance" and rm:FindFirstAncestor("ChaseRooms") then
+			return true
+		end
 		local rLow = string.lower(tostring(rm))
-		if rLow:find("abom", 1, true) or rLow:find("chasestart", 1, true) or rLow:find("chaseend", 1, true) or rLow:find("glider", 1, true) then
+		if rLow:find("abom", 1, true) or rLow:find("chase", 1, true) or rLow:find("glider", 1, true) then
 			return true
 		end
 	end
@@ -4109,14 +4330,16 @@ local function isInBossOrChaseSequence(mc)
 	return false
 end
 
+local lastConsumableBoostTick = 0
 bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	if State.unloaded then return end
 	local mc = resolveMainClient()
 	local char, _, hum = getRoot()
 	local inFirewall = isInFirewallSequence(mc)
+	local inAbom = isInAbominationChase(mc)
 
-	-- Native WalkSpeed / CrouchWalkSpeed / SwimSpeed (BOTH SwimmingSpeed + CurrentSwimSpeed!) — AUTO-PAUSES only during Firewall!
-	if not inFirewall then
+	-- Native WalkSpeed / CrouchWalkSpeed / SwimSpeed — COMPLETELY PAUSED during Firewall AND Abomination Glider so chase physics never glitch!
+	if not inFirewall and not inAbom then
 		if mc and mc.CameraModule then
 			if Config.crouchSpeedBoost and mc.CameraModule.CrouchWalkSpeed ~= Config.crouchSpeedVal then
 				mc.CameraModule.CrouchWalkSpeed = Config.crouchSpeedVal
@@ -4125,7 +4348,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 				mc.CameraModule.WalkSpeed = Config.walkSpeedVal
 			end
 		end
-		if mc and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
+		if mc and type(mc.Swimming) == "table" and not mc.Swimming.Glider and not mc.Swimming.GliderActive then
 			if Config.swimSpeedBoost then
 				if mc.Swimming.SwimmingSpeed ~= Config.swimSpeedVal then
 					mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
@@ -4145,15 +4368,19 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 	end
 
-	-- Active Medkit / Syringe animation boost & Painless Syringe trigger
+	-- Active Medkit / Syringe animation boost (throttled to 0.12s -> 10x less CPU, still instant!) & Painless Syringe trigger
 	if char and (Config.instantMedSyringe or Config.painlessSyringe) then
-		local held, isMed, isSyr = getActiveConsumableModelInChar(char)
-		if held then
-			if isSyr and Config.painlessSyringe then
-				State.painlessUntil = math.max(State.painlessUntil, os.clock() + 1.5)
-			end
-			if Config.instantMedSyringe and (isMed or isSyr) then
-				boostConsumableAnimationsNow(held)
+		local nowStep = os.clock()
+		if (nowStep - lastConsumableBoostTick) >= 0.12 then
+			local held, isMed, isSyr = getActiveConsumableModelInChar(char)
+			if held then
+				lastConsumableBoostTick = nowStep
+				if isSyr and Config.painlessSyringe then
+					State.painlessUntil = math.max(State.painlessUntil, nowStep + 1.5)
+				end
+				if Config.instantMedSyringe and (isMed or isSyr) then
+					boostConsumableAnimationsNow(held)
+				end
 			end
 		end
 	end
@@ -4193,10 +4420,10 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	if Config.fullbright and Lighting.Brightness < 2 then
 		applyFullbrightNow()
 	end
-	-- Post-Water / Post-Fly Physics Watchdog: prevents infinite falling after water + Fly + NoClip!
-	if not Config.flyEnabled and not inFirewall and not State.isAvoiding and hum and hum.Health > 0 and mc and not mc.LockerState then
+	-- Post-Water / Post-Fly Physics Watchdog: NEVER runs during Abomination/Glider/Firewall; only fixes stuck dry-land swimming!
+	if not Config.flyEnabled and not inFirewall and not inAbom and not State.isAvoiding and hum and hum.Health > 0 and mc and not mc.LockerState then
 		local sw = type(mc.Swimming) == "table" and mc.Swimming or nil
-		local isSubmerged = sw and (sw.State == true or sw.GliderActive == true)
+		local isSubmerged = sw and (sw.State == true or sw.Glider == true or sw.GliderActive == true or sw.OverWriteGliderPhysics == true)
 		if not isSubmerged then
 			if sw then
 				local sv = sw.BodyVel
@@ -4224,28 +4451,23 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 end)
 
--- === NOCLIP STEPPED (WORKS IN NORMAL WATER ROOMS + FLOOR-SAFE AFTER WATER; ONLY PAUSES IN ABOMINATION GLIDER!) ===
+-- === NOCLIP STEPPED (FAST DIRECT-CHILDREN LOOP; COMPLETELY PAUSED IN ABOMINATION/GLIDER & NEVER TOUCHES GliderCollisionBall!) ===
 addConn(RunService.Stepped:Connect(function()
 	if State.unloaded then return end
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
-	local allowNoClip = Config.noClip and not isInAbominationChase(mc)
+	local inAbom = isInAbominationChase(mc)
+	local allowNoClip = Config.noClip and not inAbom
 	if allowNoClip then
-		for _, p in ipairs(char:GetDescendants()) do
+		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
 				if State.savedCollide[p] == nil then State.savedCollide[p] = true end
 				p.CanCollide = false
 			end
 		end
-		if mc and type(mc.Swimming) == "table" then
-			local gBall = mc.Swimming.GliderCollisionBall
-			if typeof(gBall) == "Instance" and gBall:IsA("BasePart") and gBall.CanCollide then
-				gBall.CanCollide = false
-			end
-		end
-		-- Safety: if not flying and not swimming, never let Humanoid stay stuck in PlatformStand/Swimming (which disables floor raycast!)
-		if not Config.flyEnabled and not (mc and type(mc.Swimming) == "table" and mc.Swimming.State == true) then
+		-- Safety: if not flying and not swimming, never let Humanoid stay stuck in PlatformStand (which disables floor raycast!)
+		if not Config.flyEnabled and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true)) then
 			local hum = char:FindFirstChildOfClass("Humanoid")
 			if hum and hum.Health > 0 and hum.PlatformStand then
 				hum.PlatformStand = false
@@ -4273,6 +4495,8 @@ do
 	local lastSafeSyncTick = 0
 	local lastHangerTick = 0
 	local lastVoidRescue = 0
+	local lastFloorRayTick = 0
+	local godDisarmedCache = setmetatable({}, { __mode = "k" })
 
 	addConn(RunService.Heartbeat:Connect(function()
 		if State.unloaded then return end
@@ -4289,8 +4513,9 @@ do
 		local gfNow = Workspace:FindFirstChild("GameplayFolder")
 		local roomsNow = gfNow and gfNow:FindFirstChild("Rooms")
 
-		-- Track safe room floor CFrame
-		if hrp and roomsNow and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and mc and not mc.PlayerDead then
+		-- Track safe room floor CFrame (throttled to 0.15s -> 10x less raycast CPU load!)
+		if (now - lastFloorRayTick) >= 0.15 and hrp and roomsNow and not State.isAvoiding and not State.isReturning and not Config.flyEnabled and mc and not mc.PlayerDead then
+			lastFloorRayTick = now
 			floorRay.FilterDescendantsInstances = { roomsNow }
 			local down = Workspace:Raycast(hrp.Position, Vector3.new(0, -15, 0), floorRay)
 			local up = Workspace:Raycast(hrp.Position, Vector3.new(0, 65, 0), floorRay)
@@ -4341,7 +4566,7 @@ do
 		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue and mc.OxygenTank.TankValue.Value < 100 then
 			mc.OxygenTank.TankValue.Value = 100
 		end
-		if mc and Config.swimSpeedBoost and type(mc.Swimming) == "table" and not mc.Swimming.GliderActive then
+		if mc and Config.swimSpeedBoost and type(mc.Swimming) == "table" and not isInAbominationChase(mc) then
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 			mc.Swimming.CurrentSwimSpeed = Config.swimSpeedVal
 		end
@@ -4414,9 +4639,19 @@ do
 			end
 		end
 
-		-- Continuously enforce NoTurrets, NoSearchlights, AND God Mode Mine/Tripwire/DamagePart Immunity!
-		if (Config.noTurrets or Config.noSearchlights or Config.godMode) and (now - lastTurretTick) >= 0.18 then
+		-- Continuously enforce NoTurrets, NoSearchlights, AND Cached O(N) God Mode Mine/Tripwire/DamagePart/Abomination Immunity!
+		if (Config.noTurrets or Config.noSearchlights or Config.godMode) and (now - lastTurretTick) >= 0.22 then
 			lastTurretTick = now
+			local function disableTouchOnce(obj)
+				if not obj or godDisarmedCache[obj] then return end
+				godDisarmedCache[obj] = true
+				pcall(function()
+					if obj:IsA("BasePart") and obj.CanTouch then obj.CanTouch = false end
+					for _, d in ipairs(obj:GetDescendants()) do
+						if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+					end
+				end)
+			end
 			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
 				local it = inst:GetAttribute("InteractionType")
 				if Config.noTurrets and (it == "Turret" or it == "CustomTurret") then
@@ -4424,51 +4659,36 @@ do
 					if inst:GetAttribute("Target") ~= nil then pcall(function() inst:SetAttribute("Target", nil) end) end
 				elseif Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
 					applyNoSearchlightsToInst(inst)
-				elseif Config.godMode and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine") then
-					-- Disable CanTouch on mine/tripwire hitboxes & auto-disarm nearby Tripwires so they NEVER explode or knock back!
-					pcall(function()
-						if inst:IsA("BasePart") and inst.CanTouch then inst.CanTouch = false end
-						for _, d in ipairs(inst:GetDescendants()) do
-							if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
-						end
-						local rmParent = inst.Parent
-						if it == "Tripwire" and rmParent then
-							local twModel = rmParent:FindFirstChild("Tripwire")
-							if twModel then
-								for _, d in ipairs(twModel:GetDescendants()) do
-									if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+				elseif Config.godMode and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine" or it == "ChaseFan" or it == "ChaseSteam") then
+					disableTouchOnce(inst)
+					if it == "Tripwire" and inst.Parent then
+						local twModel = inst.Parent:FindFirstChild("Tripwire")
+						if twModel then
+							disableTouchOnce(twModel)
+							if hrp then
+								local tp = getInteractPart(twModel)
+								if tp and (hrp.Position - tp.Position).Magnitude <= 14 then
+									fireAllPromptsIn(twModel, twModel, 1.0)
 								end
-								if hrp then
-									local tp = getInteractPart(twModel)
-									if tp and (hrp.Position - tp.Position).Magnitude <= 14 then
-										fireAllPromptsIn(twModel, twModel, 1.0)
-									end
-								end
-							end
-						elseif it == "Landmine" and roomsNow then
-							for _, rm in ipairs(roomsNow:GetChildren()) do
-								local lm = rm:FindFirstChild("Landmine")
-								if lm then
-									for _, d in ipairs(lm:GetDescendants()) do
-										if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
-									end
-								end
-							end
-						end
-					end)
-				end
-			end
-			if Config.godMode and roomsNow then
-				for _, rm in ipairs(roomsNow:GetChildren()) do
-					for _, dpName in ipairs({ "DamagePart", "DamageParts" }) do
-						local dp = rm:FindFirstChild(dpName)
-						if dp then
-							if dp:IsA("BasePart") and dp.CanTouch then dp.CanTouch = false end
-							for _, d in ipairs(dp:GetDescendants()) do
-								if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
 							end
 						end
 					end
+				end
+			end
+			if Config.godMode then
+				if roomsNow then
+					for _, rm in ipairs(roomsNow:GetChildren()) do
+						for _, childName in ipairs({ "DamagePart", "DamageParts", "Landmine" }) do
+							local sub = rm:FindFirstChild(childName)
+							if sub then disableTouchOnce(sub) end
+						end
+					end
+				end
+				-- Neutralize Abomination bite hitbox touch without breaking chase progression!
+				local abom = (mc and type(mc.ChaseLocal) == "table" and typeof(mc.ChaseLocal.Monster) == "Instance" and mc.ChaseLocal.Monster)
+					or Workspace:FindFirstChild("Abomination")
+				if abom and IsDescendantOf(abom, Workspace) then
+					disableTouchOnce(abom)
 				end
 			end
 		end
@@ -5252,7 +5472,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9.1 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9.2 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -5747,6 +5967,9 @@ _G.__CsPressureCleanup = function()
 		if State.origHooks.fish and mc.LocalFish then mc.LocalFish.AttackFunction = State.origHooks.fish end
 		if State.origHooks.atmos and mc.AtmosphereManage then mc.AtmosphereManage.ChangeAtmosphere = State.origHooks.atmos end
 		if State.origHooks.imagNew and type(mc.ImaginaryFriend) == "table" then mc.ImaginaryFriend.new = State.origHooks.imagNew end
+		if State.origHooks.localDmgFns and type(mc.LocalDamage) == "table" then
+			for k, fn in pairs(State.origHooks.localDmgFns) do mc.LocalDamage[k] = fn end
+		end
 	end
 
 	for _, c in ipairs(State.connections) do pcall(function() c:Disconnect() end) end
@@ -5769,4 +5992,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.9.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.9.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
