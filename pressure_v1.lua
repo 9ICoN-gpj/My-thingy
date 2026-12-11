@@ -1,5 +1,10 @@
-if _G.__CsPressureCleanup then
-	pcall(_G.__CsPressureCleanup)
+local ENV = (type(getgenv) == "function" and getgenv()) or _G
+if ENV.__CsPressureCleanup then
+	pcall(ENV.__CsPressureCleanup)
+end
+if _G ~= ENV and ENV.__CsPressureCleanup then
+	pcall(ENV.__CsPressureCleanup)
+	ENV.__CsPressureCleanup = nil
 end
 
 local Players = game:GetService("Players")
@@ -37,10 +42,14 @@ local IGNORE_WS = {
 	CsPressureSafePad = true,
 }
 
--- === RESOLVE MAINCLIENT ===
+-- === RESOLVE MAINCLIENT + LAZY HOOKS (WORKS EVEN IF LOADED BEFORE MAINCLIENT EXISTS!) ===
 local MainClient = nil
+local onMainClientResolved = nil
 local function resolveMainClient()
-	if MainClient then return MainClient end
+	if MainClient then
+		if onMainClientResolved then onMainClientResolved(MainClient) end
+		return MainClient
+	end
 	pcall(function()
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 		local mainGui = pg and pg:FindFirstChild("Main")
@@ -56,9 +65,29 @@ local function resolveMainClient()
 			MainClient = (r and r.MainClient) or _G.MainClient
 		end)
 	end
+	if MainClient and onMainClientResolved then
+		onMainClientResolved(MainClient)
+	end
 	return MainClient
 end
 resolveMainClient()
+
+-- === CACHED INTERACT TAG SET (ZERO REPEATED GetTagged("Interact") ALLOCATIONS!) ===
+local InteractSet = {}
+for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+	InteractSet[inst] = true
+end
+local function getInteractList()
+	local out = {}
+	for inst in pairs(InteractSet) do
+		if inst and inst.Parent then
+			out[#out + 1] = inst
+		else
+			InteractSet[inst] = nil
+		end
+	end
+	return out
+end
 
 local function isInRun()
 	return Workspace:FindFirstChild("GameplayFolder") ~= nil or game.PlaceId == 12552538292
@@ -301,7 +330,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v3.9.3 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.4 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -467,7 +496,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v3.9.3 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v3.9.4 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -633,7 +662,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v3.9.3 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v3.9.4 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -688,9 +717,9 @@ local GuideTopics = {
 			uk = "3. Захист, Бог (міни/вибухи), Анти-смерть і Ухилення",
 		},
 		body = {
-			ru = "• Скрипт работает на 100% без метатабличных хуков (__namecall) — нет C stack overflow, багов тела перед камерой и крашей модулей.\n• Режим Бога (God Mode): нативный DamageImunity + тег GodMode + защита от мин (Landmine), растяжек (Tripwire), взрывов (нулевое откидывание BlastPressure=0), авто-обезвреживание растяжек рядом и отключение касаний DamagePart (пар/ток).\n• Анти-смерть при падении (Anti-Void): мгновенно возвращает на пол комнаты, если под тобой нет пола на 260 студов и ты падаешь ниже 32 студов (срабатывает раньше зелёного Mr. Lopee и killplane), и автоматически паузится только в Abomination и Firewall.\n• Авто-отпор: сам побеждает Redeemer/Hanger, Dozer, сбрасывает паразитов, чистит попапы p.AI.nter, вырывается из BottomFeeder и Void Locker.\n• Заморозка врагов: удерживает Статуи/Candlebearers, сбрасывает Сквидлов, отпугивает Wall Dweller и убирает фейк-двери Trickster.\n• Анти-Eyefestation / Анти-Searchlights (принудительный лок DisabledEyes даже после катсцен) / Анти-Турели / Бесконечный кислород.\n• Удалять Imaginary Friends: полностью убирает спавн, визуал и голос друзей, но НЕ мешает подбирать пульты, если ты сам не добавил их в чёрный список.\n• Уклонение: синхронное обнаружение монстров за <1 кадр! «Небесная сейв-зона» поднимает от обычных рашеров; «Авто-шкаф» прячет от A-200/A-80 (или от всех рашеров, если сейв-зона выключена). Кнопка «Unstuck» вернёт на пол текущей комнаты.",
-			en = "• 100% metatable-hook-free pure Luau — zero C stack overflows, zero first-person body glitches, and zero broken game modules.\n• God Mode: native DamageImunity + GodMode tag + full immunity to Landmines, Tripwires, Explosion knockback (BlastPressure=0), auto-disarming nearby Tripwires, and disabling DamagePart touches (steam/electricity).\n• Anti-Void: catches falls (>32 studs down with no floor below within 260 studs) BEFORE Mr. Lopee or the killplane triggers, pausing only during Abomination & Firewall.\n• Auto Resist: auto-beats Redeemer/Hanger, Dozer, shakes off parasites, clears p.AI.nter popups, and escapes BottomFeeder & Void Lockers.\n• Freeze Enemies: freezes Statues/Candlebearers, resets Squiddles, scares Wall Dwellers, and disarms Trickster fake doors.\n• No Eyefestation / No Searchlights (locks DisabledEyes even after boss cutscenes) / No Turrets / Infinite Oxygen.\n• Remove Imaginary Friends: blocks spawn, visuals & chatter without blocking ToyRemote pickups unless you add them to Hard Ignore.\n• Evasion: synchronous <1-frame monster detection! 'Sky Safe Zone' lifts above rushers; 'Auto Locker' hides from A-200/A-80 (or all rushers when Sky Zone is off). 'Unstuck' returns you to the floor anytime.",
-			uk = "• 100% без метатабличних хуків (__namecall) — жодних C stack overflow, багів камери чи зависань.\n• Режим Бога: DamageImunity + захист від мін (Landmine), розтяжок (Tripwire), відкидання вибухами та DamagePart (пара/струм).\n• Анти-смерть: ловить падіння у порожнечу до спрацювання Mr. Lopee (пауза лише в Abomination та Firewall).\n• Авто-відсіч, Заморозка ворогів, Анти-Eyefestation, Анти-Searchlights (лок DisabledEyes після катсцен), Анти-Турелі, Нескінченний кисень, Видалення Imaginary Friends.\n• Ухилення: миттєве виявлення всіх нод-монстрів за <1 кадр, Небесна сейв-зона + Авто-шафа + Unstuck.",
+			ru = "• Режим Бога использует предкэшированный zero-recursion перехват дамажащих вызовов (без вызовов методов внутри хука -> без C stack overflow и багов камеры).\n• Режим Бога (God Mode): нативный DamageImunity + тег GodMode + защита от мин (Landmine), растяжек (Tripwire), взрывов (нулевое откидывание BlastPressure=0), авто-обезвреживание растяжек рядом и отключение касаний DamagePart (пар/ток).\n• Анти-смерть при падении (Anti-Void): мгновенно возвращает на пол комнаты, если под тобой нет пола на 260 студов и ты падаешь ниже 32 студов (срабатывает раньше зелёного Mr. Lopee и killplane), и автоматически паузится только в Abomination и Firewall.\n• Авто-отпор: сам побеждает Redeemer/Hanger, Dozer, сбрасывает паразитов, чистит попапы p.AI.nter, вырывается из BottomFeeder и Void Locker.\n• Заморозка врагов: удерживает Статуи/Candlebearers, сбрасывает Сквидлов, отпугивает Wall Dweller и убирает фейк-двери Trickster.\n• Анти-Eyefestation / Анти-Searchlights (принудительный лок DisabledEyes даже после катсцен) / Анти-Турели / Бесконечный кислород.\n• Удалять Imaginary Friends: полностью убирает спавн, визуал и голос друзей, но НЕ мешает подбирать пульты, если ты сам не добавил их в чёрный список.\n• Уклонение: синхронное обнаружение монстров за <1 кадр! «Небесная сейв-зона» поднимает от обычных рашеров; «Авто-шкаф» прячет от A-200/A-80 (или от всех рашеров, если сейв-зона выключена). Кнопка «Unstuck» вернёт на пол текущей комнаты.",
+			en = "• God Mode uses a pre-cached zero-recursion damage filter (table-lookup only -> zero C stack overflows and zero camera/body glitches).\n• God Mode: native DamageImunity + GodMode tag + full immunity to Landmines, Tripwires, Explosion knockback (BlastPressure=0), auto-disarming nearby Tripwires, and disabling DamagePart touches (steam/electricity).\n• Anti-Void: catches falls (>32 studs down with no floor below within 260 studs) BEFORE Mr. Lopee or the killplane triggers, pausing only during Abomination & Firewall.\n• Auto Resist: auto-beats Redeemer/Hanger, Dozer, shakes off parasites, clears p.AI.nter popups, and escapes BottomFeeder & Void Lockers.\n• Freeze Enemies: freezes Statues/Candlebearers, resets Squiddles, scares Wall Dwellers, and disarms Trickster fake doors.\n• No Eyefestation / No Searchlights (locks DisabledEyes even after boss cutscenes) / No Turrets / Infinite Oxygen.\n• Remove Imaginary Friends: blocks spawn, visuals & chatter without blocking ToyRemote pickups unless you add them to Hard Ignore.\n• Evasion: synchronous <1-frame monster detection! 'Sky Safe Zone' lifts above rushers; 'Auto Locker' hides from A-200/A-80 (or all rushers when Sky Zone is off). 'Unstuck' returns you to the floor anytime.",
+			uk = "• Режим Бога використовує предкешований zero-recursion перехват викликів шкоди (без C stack overflow і багів камери).\n• Режим Бога: DamageImunity + захист від мін (Landmine), розтяжок (Tripwire), відкидання вибухами та DamagePart (пара/струм).\n• Анти-смерть: ловить падіння у порожнечу до спрацювання Mr. Lopee (пауза лише в Abomination та Firewall).\n• Авто-відсіч, Заморозка ворогів, Анти-Eyefestation, Анти-Searchlights (лок DisabledEyes після катсцен), Анти-Турелі, Нескінченний кисень, Видалення Imaginary Friends.\n• Ухилення: миттєве виявлення всіх нод-монстрів за <1 кадр, Небесна сейв-зона + Авто-шафа + Unstuck.",
 		},
 	},
 	{
@@ -842,7 +871,7 @@ local State = {
 	monOrigAudio = setmetatable({}, { __mode = "k" }),
 	endingCutsceneUntil = 0,
 	genWatched = setmetatable({}, { __mode = "k" }),
-	State.soundPlayLocks = setmetatable({}, { __mode = "k" }),
+	soundPlayLocks = setmetatable({}, { __mode = "k" }),
 	imagHooksInstalled = false,
 	lockCooldown = setmetatable({}, { __mode = "k" }),
 	switchCooldown = setmetatable({}, { __mode = "k" }),
@@ -887,10 +916,19 @@ local State = {
 	hasSavedLayoutFile = false,
 }
 
+local FnAudio, FnLoot, FnEsp, FnSafe, FnUI = {}, {}, {}, {}, {}
+
 local function addConn(c)
 	if c then table.insert(State.connections, c) end
 	return c
 end
+
+addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(inst)
+	if not State.unloaded and inst then InteractSet[inst] = true end
+end))
+addConn(CollectionService:GetInstanceRemovedSignal("Interact"):Connect(function(inst)
+	if inst then InteractSet[inst] = nil end
+end))
 
 local function bindStep(name, prio, fn)
 	pcall(function() RunService:UnbindFromRenderStep(name) end)
@@ -1114,7 +1152,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v3.9.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v3.9.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1143,7 +1181,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v3.9.3] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v3.9.4] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1215,7 +1253,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v3.9.3 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v3.9.4 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1284,7 +1322,12 @@ local function buildSnapshotLines()
 	-- ALL Currently Playing Audible Sounds across Game (just like Hell on Earth!)
 	local playing = {}
 	local seenSnd = {}
-	local sndRoots = { SoundService, Workspace.CurrentCamera, Workspace:FindFirstChild("GameplayFolder"), localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui") }
+	local sndRoots = {}
+	local function addSndRoot(x) if x then sndRoots[#sndRoots + 1] = x end end
+	addSndRoot(SoundService)
+	addSndRoot(Workspace.CurrentCamera)
+	addSndRoot(Workspace:FindFirstChild("GameplayFolder"))
+	addSndRoot(localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui"))
 	for _, root in ipairs(sndRoots) do
 		if root then
 			for _, s in ipairs(root:GetDescendants()) do
@@ -1321,7 +1364,7 @@ local function buildSnapshotLines()
 	-- Interactable Samples
 	local seenTypes = {}
 	table.insert(out, "\n[Interact Samples]")
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+	for _, inst in ipairs(getInteractList()) do
 		local it = tostring(inst:GetAttribute("InteractionType") or "nil")
 		if it ~= "nil" then
 			local key = it .. ":" .. inst.Name
@@ -2121,7 +2164,7 @@ local function findNearestSafeLocker(maxDist)
 	local _, hrp = getRoot()
 	if not hrp then return nil, nil, nil, math.huge end
 	local bestL, bestP, bestPart, bestD = nil, nil, nil, maxDist or 200
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+	for _, inst in ipairs(getInteractList()) do
 		if inst:IsA("Model") and inst:GetAttribute("InteractionType") == "LockerBase" and not inst:GetAttribute("OneTimeUse") then
 			local folder = inst:FindFirstChild("Folder")
 			local playerIn = folder and folder:FindFirstChild("PlayerIn")
@@ -2139,7 +2182,7 @@ local function findNearestSafeLocker(maxDist)
 end
 
 -- === HARD ITEM BLACKLIST (BLOCKS ESP + AUTO-LOOT + MANUAL 'E' KEY!) ===
-local function isShopItem(inst)
+function FnLoot.isShopItem(inst)
 	if not inst then return true end
 	if inst:GetAttribute("Price") ~= nil or inst:GetAttribute("ShopItem") == true or inst:GetAttribute("Cost") ~= nil then
 		return true
@@ -2163,13 +2206,13 @@ local function isShopItem(inst)
 	return false
 end
 
-local function isToyRemoteName(nm)
+function FnLoot.isToyRemoteName(nm)
 	local low = string.lower(tostring(nm or ""))
 	return low:find("toyremote", 1, true) ~= nil or low:find("toy remote", 1, true) ~= nil
 		or low:find("bluetoyremote", 1, true) ~= nil
 end
 
-local function isLightSourceItem(inst, dName)
+function FnLoot.isLightSourceItem(inst, dName)
 	-- NEVER match Research currency, KeyCards, Passwords, Batteries, or Syringes by PointLight!
 	if typeof(inst) == "Instance" then
 		local it = inst:GetAttribute("InteractionType")
@@ -2193,7 +2236,7 @@ local function isLightSourceItem(inst, dName)
 	return false
 end
 
-local function isItemBlacklisted(inst)
+function FnLoot.isItemBlacklisted(inst)
 	if not inst or not next(Config.itemBlacklist) then return false end
 	-- Research currency is NEVER filtered by the item blacklist (controlled by lootResearch toggle)
 	local it = inst:GetAttribute("InteractionType")
@@ -2211,7 +2254,7 @@ local function isItemBlacklisted(inst)
 			break
 		end
 	end
-	if hasAllLights and isLightSourceItem(inst, dName) then
+	if hasAllLights and FnLoot.isLightSourceItem(inst, dName) then
 		return true
 	end
 	local combined = string.lower(tostring(inst.Name) .. " " .. dName .. " " .. iName)
@@ -2226,7 +2269,7 @@ local function isItemBlacklisted(inst)
 	return false
 end
 
-local function restoreBlockedPrompts()
+function FnLoot.restoreBlockedPrompts()
 	for pr, orig in pairs(State.blockedPrompts) do
 		if pr and pr.Parent then
 			pcall(function()
@@ -2238,17 +2281,17 @@ local function restoreBlockedPrompts()
 	table.clear(State.blockedPrompts)
 end
 
-local function enforceHardBlacklistOnWorkspace()
+function FnLoot.enforceHardBlacklistOnWorkspace()
 	if not next(Config.itemBlacklist) then
-		if next(State.blockedPrompts) then restoreBlockedPrompts() end
+		if next(State.blockedPrompts) then FnLoot.restoreBlockedPrompts() end
 		return
 	end
 	local stillBlocked = {}
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-		if inst:IsDescendantOf(Workspace) and not isShopItem(inst) then
+	for _, inst in ipairs(getInteractList()) do
+		if inst:IsDescendantOf(Workspace) and not FnLoot.isShopItem(inst) then
 			local it = inst:GetAttribute("InteractionType")
 			if it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or it == "DwellerPickup" or it == "ToyRemote" then
-				if isItemBlacklisted(inst) then
+				if FnLoot.isItemBlacklisted(inst) then
 					for _, d in ipairs(inst:GetDescendants()) do
 						if d:IsA("ProximityPrompt") then
 							if State.blockedPrompts[d] == nil then
@@ -2291,14 +2334,14 @@ local ESP_META = {
 	Item       = { en = "espItemsEnabled",    dot = "espItemsDot",    name = "espItemsName",    dist = "espItemsDist",    chams = "espItemsChams",    col = "espItemsColor" },
 }
 
-local function getCatColor(cat)
+function FnEsp.getCatColor(cat)
 	local meta = ESP_META[cat]
 	local idx = meta and Config[meta.col] or 1
 	local entry = EspPalette[idx] or EspPalette[1]
 	return entry.Col
 end
 
-local function removeEspEntry(target)
+function FnEsp.removeEspEntry(target)
 	local e = State.espEntries[target]
 	if not e then return end
 	if e.bb then pcall(function() e.bb:Destroy() end) end
@@ -2306,23 +2349,23 @@ local function removeEspEntry(target)
 	State.espEntries[target] = nil
 end
 
-local function clearAllEsp()
-	for t in pairs(State.espEntries) do removeEspEntry(t) end
+function FnEsp.clearAllEsp()
+	for t in pairs(State.espEntries) do FnEsp.removeEspEntry(t) end
 end
 
-local function upsertEsp(target, cat, text, partOverride, colOverride)
+function FnEsp.upsertEsp(target, cat, text, partOverride, colOverride)
 	local meta = ESP_META[cat]
 	if not (meta and Config[meta.en]) then
-		removeEspEntry(target)
+		FnEsp.removeEspEntry(target)
 		return
 	end
 	local part = partOverride or getInteractPart(target)
 	if not part or not part:IsDescendantOf(Workspace) then
-		removeEspEntry(target)
+		FnEsp.removeEspEntry(target)
 		return
 	end
 
-	local col = colOverride or getCatColor(cat)
+	local col = colOverride or FnEsp.getCatColor(cat)
 	local e = State.espEntries[target]
 	if not e then
 		local bb = Instance.new("BillboardGui")
@@ -2388,7 +2431,7 @@ local function upsertEsp(target, cat, text, partOverride, colOverride)
 	end
 end
 
-local function isGeneratorUnfixed(inst)
+function FnEsp.isGeneratorUnfixed(inst)
 	if inst:GetAttribute("Fixed") == true or inst:GetAttribute("Repaired") == true or inst:GetAttribute("Completed") == true or inst:GetAttribute("Disabled") == true then
 		return false
 	end
@@ -2403,15 +2446,15 @@ local function isGeneratorUnfixed(inst)
 	return true
 end
 
-local function isGreenColor3(c)
+function FnEsp.isGreenColor3(c)
 	return c.G > 0.45 and c.G > (c.R * 1.25) and c.G > (c.B * 1.15)
 end
 
-local function findGreenExitInContainer(container)
+function FnEsp.findGreenExitInContainer(container)
 	if not container then return nil end
 	for _, d in ipairs(container:GetDescendants()) do
 		if d:IsA("BasePart") then
-			local isGreen = isGreenColor3(d.Color)
+			local isGreen = FnEsp.isGreenColor3(d.Color)
 			if not isGreen and d.BrickColor then
 				local bLow = string.lower(d.BrickColor.Name)
 				if bLow:find("green") or bLow:find("lime") or bLow:find("mint") or bLow:find("emerald") then
@@ -2424,39 +2467,39 @@ local function findGreenExitInContainer(container)
 					return d
 				end
 			end
-		elseif (d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight")) and d.Enabled and isGreenColor3(d.Color) then
+		elseif (d:IsA("PointLight") or d:IsA("SpotLight") or d:IsA("SurfaceLight")) and d.Enabled and FnEsp.isGreenColor3(d.Color) then
 			if d.Parent and d.Parent:IsA("BasePart") then return d.Parent end
 		end
 	end
 	return nil
 end
 
-local function scanAndRefreshEsp()
+function FnEsp.scanAndRefreshEsp()
 	if not Config.espEnabled or State.unloaded then
-		clearAllEsp()
+		FnEsp.clearAllEsp()
 		return
 	end
 	local valid = {}
 	local function mark(t, cat, txt, part, colOverride)
 		if t and t.Parent then
 			valid[t] = true
-			upsertEsp(t, cat, txt, part, colOverride)
+			FnEsp.upsertEsp(t, cat, txt, part, colOverride)
 		end
 	end
 
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+	for _, inst in ipairs(getInteractList()) do
 		if inst:IsDescendantOf(Workspace) then
 			local it = inst:GetAttribute("InteractionType")
 			local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
 			local lowAll = string.lower(inst.Name .. " " .. dName)
 
 			if it == "RepairSystem" or it == "Generator" or lowAll:find("generator") then
-				if Config.espGeneratorsEnabled and isGeneratorUnfixed(inst) then
+				if Config.espGeneratorsEnabled and FnEsp.isGeneratorUnfixed(inst) then
 					mark(inst, "Generator", "Generator")
 				end
 			elseif it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
 				or lowAll:find("keycard") or lowAll:find("key card") or lowAll:find("codebreacher") or lowAll:find("code breacher") then
-				if Config.espKeysEnabled and not isItemBlacklisted(inst) then
+				if Config.espKeysEnabled and not FnLoot.isItemBlacklisted(inst) then
 					local label = dName
 					if it == "PasswordPaper" or lowAll:find("password") then
 						local cg = inst:FindFirstChild("Code") and inst.Code:FindFirstChild("SurfaceGui")
@@ -2491,7 +2534,7 @@ local function scanAndRefreshEsp()
 					end
 				end
 			elseif it == "Document" then
-				if Config.espDocumentsEnabled and not isShopItem(inst) then
+				if Config.espDocumentsEnabled and not FnLoot.isShopItem(inst) then
 					local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
 					if not pr or pr.Enabled then
 						local docTag = inst:GetAttribute("Document")
@@ -2519,7 +2562,7 @@ local function scanAndRefreshEsp()
 					end
 				end
 			elseif it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "DwellerPickup" or it == "HealthCrate" then
-				if Config.espItemsEnabled and not isItemBlacklisted(inst) then
+				if Config.espItemsEnabled and not FnLoot.isItemBlacklisted(inst) then
 					if it ~= "HealthCrate" then
 						mark(inst, "Item", dName)
 					else
@@ -2547,7 +2590,7 @@ local function scanAndRefreshEsp()
 				if rLow:find("searchlight") or rm:FindFirstChild("FinalAreaDoors") then
 					local inter = rm:FindFirstChild("Interactables")
 					local exitDoor = (inter and inter:FindFirstChild("ExitDoor")) or rm:FindFirstChild("FinalAreaDoors")
-					local greenPart = exitDoor and findGreenExitInContainer(exitDoor)
+					local greenPart = exitDoor and FnEsp.findGreenExitInContainer(exitDoor)
 					if greenPart then
 						mark(greenPart, "BossExit", "BOSS EXIT [GREEN]", greenPart)
 					elseif exitDoor then
@@ -2609,7 +2652,7 @@ local function scanAndRefreshEsp()
 	for target, e in pairs(State.espEntries) do
 		local meta = ESP_META[e.cat]
 		if not meta or not Config[meta.en] or not valid[target] or not target.Parent or not e.part or not e.part.Parent then
-			removeEspEntry(target)
+			FnEsp.removeEspEntry(target)
 		else
 			local dist = refPos and (refPos - e.part.Position).Magnitude or 0
 			if not unlimited and dist > Config.espMaxDist then
@@ -2653,7 +2696,7 @@ local function scanAndRefreshEsp()
 	end
 end
 
-local function isMonsterAlertSoundName(low)
+function FnAudio.isMonsterAlertSoundName(low)
 	if low:find("music", 1, true) or low:find("buildup", 1, true) or low:find("fadeout", 1, true)
 		or low:find("intro", 1, true) or low:find("outro", 1, true) or low:find("song", 1, true) then
 		return false
@@ -2685,7 +2728,7 @@ local function isMonsterAlertSoundName(low)
 		or low:find("gatorrumble", 1, true) ~= nil
 end
 
-local function isLootPickupSoundName(name)
+function FnAudio.isLootPickupSoundName(name)
 	local low = string.lower(tostring(name or ""))
 	if low == "" then return false end
 	-- All Research, KeyCards, NeoStyk, Batteries, Documents, Medkit/Syringe/Cocktail, Tools, Drawers/Crates/Chests pickup & interact sounds
@@ -2750,7 +2793,7 @@ local function isLootPickupSoundName(name)
 		or low == "close"
 end
 
-local function isExtraNoiseSoundName(name)
+function FnAudio.isExtraNoiseSoundName(name)
 	local low = string.lower(tostring(name or ""))
 	return low:find("whisper", 1, true) ~= nil
 		or low:find("imaginary", 1, true) ~= nil
@@ -2770,7 +2813,7 @@ local function isExtraNoiseSoundName(name)
 end
 
 -- === FULL GOD MODE DAMAGE BLOCKER + PlayLocalSound PICKUP MUTE (ZERO RECURSION, NEVER BREAKS ABOMINATION!) ===
-local function isDamageRemoteName(nm)
+function FnSafe.isDamageRemoteName(nm)
 	local low = string.lower(tostring(nm or ""))
 	if low == "" then return false end
 	-- CRITICAL: NEVER block Chase / ChaseFunction / ChaseBiteSection (otherwise Abomination freezes in "[Chase] bite reaction never finished"!)
@@ -2786,13 +2829,13 @@ local function isDamageRemoteName(nm)
 	return false
 end
 
-local function registerRemoteForGodMode(inst)
+function FnSafe.registerRemoteForGodMode(inst)
 	if not (inst and (inst:IsA("RemoteEvent") or inst:IsA("RemoteFunction"))) then return end
 	if inst.Name == "ChangeHealth" then
 		State.changeHealthRemotes[inst] = true
 		return
 	end
-	if isDamageRemoteName(inst.Name) then
+	if FnSafe.isDamageRemoteName(inst.Name) then
 		State.damageRemotes[inst] = true
 	end
 	local p = inst.Parent
@@ -2807,12 +2850,12 @@ local function registerRemoteForGodMode(inst)
 	end
 end
 
-local function watchGeneratorForGodMode(genModel)
+function FnSafe.watchGeneratorForGodMode(genModel)
 	if not (genModel and genModel.Parent) or State.genWatched[genModel] then return end
 	State.genWatched[genModel] = true
 	for _, d in ipairs(genModel:GetDescendants()) do
 		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
-			registerRemoteForGodMode(d)
+			FnSafe.registerRemoteForGodMode(d)
 		end
 	end
 	-- StreamingEnabled-safe: register Generator.RemoteEvent even if it replicates AFTER the Interact tag!
@@ -2823,21 +2866,21 @@ local function watchGeneratorForGodMode(genModel)
 			return
 		end
 		if ch:IsA("RemoteEvent") or ch:IsA("RemoteFunction") then
-			registerRemoteForGodMode(ch)
+			FnSafe.registerRemoteForGodMode(ch)
 		end
 	end)
 end
 
-local function scanRemotesForGodMode(root)
+function FnSafe.scanRemotesForGodMode(root)
 	if not root then return end
 	for _, d in ipairs(root:GetDescendants()) do
 		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
-			registerRemoteForGodMode(d)
+			FnSafe.registerRemoteForGodMode(d)
 		end
 	end
 end
 
-local function getEventsFolder()
+function FnSafe.getEventsFolder()
 	if Events and Events.Parent then return Events end
 	Events = ReplicatedStorage:FindFirstChild("Events")
 	return Events
@@ -2845,28 +2888,28 @@ end
 
 -- Pre-cache all damage / generator remotes OUTSIDE the hook (zero runtime method calls inside __namecall!)
 do
-	local evFolder = getEventsFolder()
+	local evFolder = FnSafe.getEventsFolder()
 	if evFolder then
-		scanRemotesForGodMode(evFolder)
-		addConn(evFolder.DescendantAdded:Connect(registerRemoteForGodMode))
+		FnSafe.scanRemotesForGodMode(evFolder)
+		addConn(evFolder.DescendantAdded:Connect(FnSafe.registerRemoteForGodMode))
 	end
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+	for _, inst in ipairs(getInteractList()) do
 		local it = inst:GetAttribute("InteractionType")
 		if it == "RepairSystem" or it == "Generator" then
-			watchGeneratorForGodMode(inst)
+			FnSafe.watchGeneratorForGodMode(inst)
 		end
 	end
 	addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(inst)
 		if State.unloaded then return end
 		local it = inst:GetAttribute("InteractionType")
 		if it == "RepairSystem" or it == "Generator" then
-			watchGeneratorForGodMode(inst)
+			FnSafe.watchGeneratorForGodMode(inst)
 		end
 	end))
 end
 
 -- Swappable zero-recursion handler (ONLY Lua table lookups — NEVER calls IsA/GetAttribute/GetFullName/FindFirstChild!)
-_G.__CsPressureNcHandler = function(self, method, a1, a2)
+ENV.__CsPressureNcHandler = function(self, method, a1, a2)
 	if State.unloaded then return true end
 	-- Intercept SoundService:PlayLocalSound(sound) for instant card/NeoStyk/item pickup sound muting!
 	if method == "PlayLocalSound" then
@@ -2904,12 +2947,12 @@ _G.__CsPressureNcHandler = function(self, method, a1, a2)
 	return true
 end
 
--- Install ONCE globally per Roblox session (reloading script only swaps _G.__CsPressureNcHandler -> zero hook stacking!)
-if not _G.__CsPressureNcInstalled and hookmetamethod and getnamecallmethod and newcclosure then
+-- Install ONCE globally per Roblox session (reloading script only swaps ENV.__CsPressureNcHandler -> zero hook stacking!)
+if not ENV.__CsPressureNcInstalled and hookmetamethod and getnamecallmethod and newcclosure then
 	local okNc = pcall(function()
 		local oldNc
 		oldNc = hookmetamethod(game, "__namecall", newcclosure(function(self, ...)
-			local h = _G.__CsPressureNcHandler
+			local h = ENV.__CsPressureNcHandler
 			if h then
 				local m = getnamecallmethod()
 				if m == "FireServer" or m == "InvokeServer" or m == "PlayLocalSound" then
@@ -2922,107 +2965,107 @@ if not _G.__CsPressureNcInstalled and hookmetamethod and getnamecallmethod and n
 			end
 			return oldNc(self, ...)
 		end))
-		_G.__CsPressureNcInstalled = true
+		ENV.__CsPressureNcInstalled = true
 	end)
 end
 
 -- === MAINCLIENT MODULE HOOKS ===
-local function isAutoResistOn()
+function FnSafe.isAutoResistOn()
 	return Config.autoResist or Config.autoQTE or Config.enemyImmunity or Config.godMode
 end
 
-do
-	local mc = resolveMainClient()
-	if mc then
-		if mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
-			local orig = mc.LocalEntities.List.Eyefestation.new
-			State.origHooks.eyefest = orig
-			mc.LocalEntities.List.Eyefestation.new = function(selfMc, spawnPart, ...)
-				if not State.unloaded and Config.noEyefestation then
-					if typeof(spawnPart) == "Instance" then
-						pcall(function() spawnPart:SetAttribute("StartDespawn", true) end)
-					end
-					return
+onMainClientResolved = function(mc)
+	if not mc or State.mcHooksInstalled then return end
+	State.mcHooksInstalled = true
+	if mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
+		local orig = mc.LocalEntities.List.Eyefestation.new
+		State.origHooks.eyefest = orig
+		mc.LocalEntities.List.Eyefestation.new = function(selfMc, spawnPart, ...)
+			if not State.unloaded and Config.noEyefestation then
+				if typeof(spawnPart) == "Instance" then
+					pcall(function() spawnPart:SetAttribute("StartDespawn", true) end)
 				end
-				return orig(selfMc, spawnPart, ...)
+				return
 			end
+			return orig(selfMc, spawnPart, ...)
 		end
-		if mc.LocalEdentree and mc.LocalEdentree.raycastEdentree then
-			local orig = mc.LocalEdentree.raycastEdentree
-			State.origHooks.eden = orig
-			mc.LocalEdentree.raycastEdentree = function(tree, st)
-				if not State.unloaded and (Config.enemyImmunity or Config.godMode) then return false end
-				return orig(tree, st)
+	end
+	if mc.LocalEdentree and mc.LocalEdentree.raycastEdentree then
+		local orig = mc.LocalEdentree.raycastEdentree
+		State.origHooks.eden = orig
+		mc.LocalEdentree.raycastEdentree = function(tree, st)
+			if not State.unloaded and (Config.enemyImmunity or Config.godMode) then return false end
+			return orig(tree, st)
+		end
+	end
+	if mc.LocalFish and mc.LocalFish.AttackFunction then
+		local orig = mc.LocalFish.AttackFunction
+		State.origHooks.fish = orig
+		mc.LocalFish.AttackFunction = function(...)
+			if not State.unloaded and FnSafe.isAutoResistOn() and Events then
+				pcall(function() Events.DozerCrouchingCheck:FireServer() end)
+				task.wait(0.35)
+				pcall(function() Events.DozerAttack:FireServer(true) end)
+				return
 			end
+			return orig(...)
 		end
-		if mc.LocalFish and mc.LocalFish.AttackFunction then
-			local orig = mc.LocalFish.AttackFunction
-			State.origHooks.fish = orig
-			mc.LocalFish.AttackFunction = function(...)
-				if not State.unloaded and isAutoResistOn() and Events then
-					pcall(function() Events.DozerCrouchingCheck:FireServer() end)
-					task.wait(0.35)
-					pcall(function() Events.DozerAttack:FireServer(true) end)
-					return
-				end
-				return orig(...)
-			end
+	end
+	if mc.AtmosphereManage and mc.AtmosphereManage.ChangeAtmosphere then
+		local orig = mc.AtmosphereManage.ChangeAtmosphere
+		State.origHooks.atmos = orig
+		mc.AtmosphereManage.ChangeAtmosphere = function(arg)
+			if not State.unloaded and Config.fullbright then return end
+			return orig(arg)
 		end
-		if mc.AtmosphereManage and mc.AtmosphereManage.ChangeAtmosphere then
-			local orig = mc.AtmosphereManage.ChangeAtmosphere
-			State.origHooks.atmos = orig
-			mc.AtmosphereManage.ChangeAtmosphere = function(arg)
-				if not State.unloaded and Config.fullbright then return end
-				return orig(arg)
-			end
+	end
+	if type(mc.ImaginaryFriend) == "table" and type(mc.ImaginaryFriend.new) == "function" then
+		local origImNew = mc.ImaginaryFriend.new
+		State.origHooks.imagNew = origImNew
+		mc.ImaginaryFriend.new = function(...)
+			if not State.unloaded and Config.noImaginary then return nil end
+			return origImNew(...)
 		end
-		if type(mc.ImaginaryFriend) == "table" and type(mc.ImaginaryFriend.new) == "function" then
-			local origImNew = mc.ImaginaryFriend.new
-			State.origHooks.imagNew = origImNew
-			mc.ImaginaryFriend.new = function(...)
-				if not State.unloaded and Config.noImaginary then return nil end
-				return origImNew(...)
-			end
-		end
-		if type(mc.LocalDamage) == "table" then
-			State.origHooks.localDmgFns = {}
-			for k, fn in pairs(mc.LocalDamage) do
-				if type(fn) == "function" then
-					local kl = string.lower(tostring(k))
-					if kl:find("damage", 1, true) or kl:find("hurt", 1, true) or kl:find("kill", 1, true) or kl:find("hit", 1, true) or kl:find("shock", 1, true) then
-						State.origHooks.localDmgFns[k] = fn
-						mc.LocalDamage[k] = function(...)
-							if not State.unloaded and (Config.godMode or (Config.painlessSyringe and os.clock() < State.painlessUntil)) then
-								return nil
-							end
-							return fn(...)
+	end
+	if type(mc.LocalDamage) == "table" then
+		State.origHooks.localDmgFns = {}
+		for k, fn in pairs(mc.LocalDamage) do
+			if type(fn) == "function" then
+				local kl = string.lower(tostring(k))
+				if kl:find("damage", 1, true) or kl:find("hurt", 1, true) or kl:find("kill", 1, true) or kl:find("hit", 1, true) or kl:find("shock", 1, true) then
+					State.origHooks.localDmgFns[k] = fn
+					mc.LocalDamage[k] = function(...)
+						if not State.unloaded and (Config.godMode or (Config.painlessSyringe and os.clock() < State.painlessUntil)) then
+							return nil
 						end
+						return fn(...)
 					end
 				end
 			end
 		end
-		if type(mc.FixMiniGame) == "table" then
-			State.origHooks.fixMgFns = {}
-			for k, fn in pairs(mc.FixMiniGame) do
-				if type(fn) == "function" then
-					local kl = string.lower(tostring(k))
-					if kl:find("fail", 1, true) or kl:find("shock", 1, true) or kl:find("wrong", 1, true) or kl:find("miss", 1, true) or kl:find("punish", 1, true) then
-						State.origHooks.fixMgFns[k] = fn
-						mc.FixMiniGame[k] = function(...)
-							if not State.unloaded and Config.godMode then
-								return nil
-							end
-							return fn(...)
+	end
+	if type(mc.FixMiniGame) == "table" then
+		State.origHooks.fixMgFns = {}
+		for k, fn in pairs(mc.FixMiniGame) do
+			if type(fn) == "function" then
+				local kl = string.lower(tostring(k))
+				if kl:find("fail", 1, true) or kl:find("shock", 1, true) or kl:find("wrong", 1, true) or kl:find("miss", 1, true) or kl:find("punish", 1, true) then
+					State.origHooks.fixMgFns[k] = fn
+					mc.FixMiniGame[k] = function(...)
+						if not State.unloaded and Config.godMode then
+							return nil
 						end
+						return fn(...)
 					end
 				end
 			end
 		end
 	end
 end
+resolveMainClient()
 
 -- === FEATURE SETTERS ===
-local function setGodMode(enabled)
+function FnSafe.setGodMode(enabled)
 	Config.godMode = enabled == true
 	local mc = resolveMainClient()
 	if mc and mc.LocalDamage then mc.LocalDamage.DamageImunity = Config.godMode end
@@ -3032,7 +3075,7 @@ local function setGodMode(enabled)
 	end)
 end
 
-local function setEnemyImmunity(enabled)
+function FnSafe.setEnemyImmunity(enabled)
 	Config.enemyImmunity = enabled == true
 	pcall(function()
 		if Config.enemyImmunity then
@@ -3047,7 +3090,7 @@ local function setEnemyImmunity(enabled)
 	end)
 end
 
-local function setNoEyefestation(enabled)
+function FnSafe.setNoEyefestation(enabled)
 	Config.noEyefestation = enabled == true
 	if not Config.noEyefestation then return end
 	local mc = resolveMainClient()
@@ -3076,7 +3119,7 @@ end
 
 local searchlightAttrLocks = setmetatable({}, { __mode = "k" })
 
-local function applyNoSearchlightsToInst(inst)
+function FnSafe.applyNoSearchlightsToInst(inst)
 	if not (inst and inst.Parent) then return end
 	local it = inst:GetAttribute("InteractionType")
 	if it ~= "Searchlight" and it ~= "SearchlightBezier" then return end
@@ -3117,10 +3160,10 @@ local function applyNoSearchlightsToInst(inst)
 	end)
 end
 
-local function setNoSearchlights(enabled)
+function FnSafe.setNoSearchlights(enabled)
 	Config.noSearchlights = enabled == true
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-		applyNoSearchlightsToInst(inst)
+	for _, inst in ipairs(getInteractList()) do
+		FnSafe.applyNoSearchlightsToInst(inst)
 	end
 	if Config.noSearchlights and localPlayer and localPlayer:GetAttribute("Searchlight_Found") == true then
 		pcall(function() localPlayer:SetAttribute("Searchlight_Found", false) end)
@@ -3132,14 +3175,14 @@ if localPlayer then
 		if State.unloaded or not Config.noSearchlights then return end
 		if localPlayer:GetAttribute("Searchlight_Found") == true then
 			pcall(function() localPlayer:SetAttribute("Searchlight_Found", false) end)
-			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-				applyNoSearchlightsToInst(inst)
+			for _, inst in ipairs(getInteractList()) do
+				FnSafe.applyNoSearchlightsToInst(inst)
 			end
 		end
 	end))
 end
 
-local function setInfOxygen(enabled)
+function FnSafe.setInfOxygen(enabled)
 	Config.infOxygen = enabled == true
 	local mc = resolveMainClient()
 	if mc and mc.OxygenTank then
@@ -3164,7 +3207,7 @@ if Events and Events:FindFirstChild("CheckOxygenLevel") then
 	end)
 end
 
-local function applyFullbrightNow()
+function FnSafe.applyFullbrightNow()
 	Lighting.Brightness = 2
 	Lighting.Ambient = Color3.fromRGB(185, 185, 185)
 	Lighting.OutdoorAmbient = Color3.fromRGB(185, 185, 185)
@@ -3181,10 +3224,10 @@ local function applyFullbrightNow()
 	end
 end
 
-local function setFullbright(enabled)
+function FnSafe.setFullbright(enabled)
 	Config.fullbright = enabled == true
 	if Config.fullbright then
-		applyFullbrightNow()
+		FnSafe.applyFullbrightNow()
 	else
 		Lighting.Brightness = State.origLighting.Brightness
 		Lighting.Ambient = State.origLighting.Ambient
@@ -3201,7 +3244,7 @@ local function setFullbright(enabled)
 	end
 end
 
-local function applyInstantPromptOnInteract(inst)
+function FnSafe.applyInstantPromptOnInteract(inst)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return end
 	for _, d in ipairs(inst:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and not State.blockedPrompts[d] then
@@ -3214,11 +3257,11 @@ local function applyInstantPromptOnInteract(inst)
 	end
 end
 
-local function setInstantPrompts(enabled)
+function FnSafe.setInstantPrompts(enabled)
 	Config.instantPrompts = enabled == true
 	if Config.instantPrompts then
-		for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-			applyInstantPromptOnInteract(inst)
+		for _, inst in ipairs(getInteractList()) do
+			FnSafe.applyInstantPromptOnInteract(inst)
 		end
 	else
 		for pr in pairs(State.modifiedPrompts) do
@@ -3234,14 +3277,14 @@ end
 addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(inst)
 	if State.unloaded then return end
 	if Config.instantPrompts then
-		task.defer(applyInstantPromptOnInteract, inst)
+		task.defer(FnSafe.applyInstantPromptOnInteract, inst)
 	end
 	if Config.noSearchlights then
-		task.defer(applyNoSearchlightsToInst, inst)
+		task.defer(FnSafe.applyNoSearchlightsToInst, inst)
 	end
 end))
 
-local function enforceZeroHoldOnPrompt(pr)
+function FnSafe.enforceZeroHoldOnPrompt(pr)
 	if State.unloaded or not Config.instantPrompts or State.blockedPrompts[pr] then return end
 	if pr:GetAttribute("OrigHoldDuration") == nil then
 		pr:SetAttribute("OrigHoldDuration", pr.HoldDuration)
@@ -3252,13 +3295,13 @@ local function enforceZeroHoldOnPrompt(pr)
 	State.modifiedPrompts[pr] = true
 end
 
-addConn(ProximityPromptService.PromptShown:Connect(enforceZeroHoldOnPrompt))
+addConn(ProximityPromptService.PromptShown:Connect(FnSafe.enforceZeroHoldOnPrompt))
 addConn(ProximityPromptService.PromptButtonHoldBegan:Connect(function(pr, plr)
-	if plr == localPlayer then enforceZeroHoldOnPrompt(pr) end
+	if plr == localPlayer then FnSafe.enforceZeroHoldOnPrompt(pr) end
 end))
 
 -- === INSTANT MEDKIT + INSTANT PAINLESS SYRINGE (SUPPORTS PRESSURE'S CHARACTER-MODEL ITEMS!) ===
-local function isSyringeName(nm)
+function FnSafe.isSyringeName(nm)
 	local low = string.lower(tostring(nm or ""))
 	return low:find("sprint", 1, true) ~= nil or low:find("neostyk", 1, true) ~= nil
 		or low:find("healthboost", 1, true) ~= nil or low:find("cocktail", 1, true) ~= nil
@@ -3266,12 +3309,12 @@ local function isSyringeName(nm)
 		or low:find("syringe", 1, true) ~= nil or low:find("adrenaline", 1, true) ~= nil
 end
 
-local function isMedkitName(nm)
+function FnSafe.isMedkitName(nm)
 	local low = string.lower(tostring(nm or ""))
 	return low:find("medkit", 1, true) ~= nil or low:find("bandage", 1, true) ~= nil
 end
 
-local function isActionConsumableTrack(tr)
+function FnSafe.isActionConsumableTrack(tr)
 	if not tr or not tr.IsPlaying or tr.Looped then return false end
 	local prio = tr.Priority
 	if prio == Enum.AnimationPriority.Action or prio == Enum.AnimationPriority.Action2
@@ -3285,12 +3328,12 @@ local function isActionConsumableTrack(tr)
 		or low:find("use", 1, true) ~= nil or low:find("inject", 1, true) ~= nil
 end
 
-local function boostConsumableAnimationsNow(heldModel)
+function FnSafe.boostConsumableAnimationsNow(heldModel)
 	local _, _, hum = getRoot()
 	local anim = hum and hum:FindFirstChildOfClass("Animator")
 	if anim then
 		for _, tr in ipairs(anim:GetPlayingAnimationTracks()) do
-			if isActionConsumableTrack(tr) and tr.Speed > 0 and tr.Speed < 10 then
+			if FnSafe.isActionConsumableTrack(tr) and tr.Speed > 0 and tr.Speed < 10 then
 				pcall(function() tr:AdjustSpeed(12) end)
 			end
 		end
@@ -3337,29 +3380,29 @@ local function boostConsumableAnimationsNow(heldModel)
 	end
 end
 
-local function getActiveConsumableModelInChar(char)
+function FnSafe.getActiveConsumableModelInChar(char)
 	if not char then return nil, false, false end
 	for _, ch in ipairs(char:GetChildren()) do
 		if ch:IsA("Model") or ch:IsA("Tool") then
-			if isMedkitName(ch.Name) then return ch, true, false end
-			if isSyringeName(ch.Name) then return ch, false, true end
+			if FnSafe.isMedkitName(ch.Name) then return ch, true, false end
+			if FnSafe.isSyringeName(ch.Name) then return ch, false, true end
 		end
 	end
 	return nil, false, false
 end
 
-local function hookConsumableTool(tool)
+function FnSafe.hookConsumableTool(tool)
 	if not (tool and tool:IsA("Tool")) then return end
 	if tool:GetAttribute("CsConsumableHooked") then return end
 	tool:SetAttribute("CsConsumableHooked", true)
 
 	addConn(tool.Activated:Connect(function()
 		if State.unloaded then return end
-		if isSyringeName(tool.Name) and Config.painlessSyringe then
+		if FnSafe.isSyringeName(tool.Name) and Config.painlessSyringe then
 			State.painlessUntil = os.clock() + 2.8
 		end
-		if Config.instantMedSyringe and (isSyringeName(tool.Name) or isMedkitName(tool.Name)) then
-			boostConsumableAnimationsNow(tool)
+		if Config.instantMedSyringe and (FnSafe.isSyringeName(tool.Name) or FnSafe.isMedkitName(tool.Name)) then
+			FnSafe.boostConsumableAnimationsNow(tool)
 		end
 	end))
 end
@@ -3367,30 +3410,34 @@ end
 addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if gp or State.unloaded then return end
 	local char = localPlayer and localPlayer.Character
-	local held, isMed, isSyr = getActiveConsumableModelInChar(char)
+	local held, isMed, isSyr = FnSafe.getActiveConsumableModelInChar(char)
 	if inp.UserInputType == Enum.UserInputType.MouseButton1 then
 		if isSyr and Config.painlessSyringe then
 			State.painlessUntil = os.clock() + 3.0
 		end
 		if (isMed or isSyr) and Config.instantMedSyringe then
-			task.defer(boostConsumableAnimationsNow, held)
+			task.defer(FnSafe.boostConsumableAnimationsNow, held)
 		end
 	elseif inp.UserInputType == Enum.UserInputType.Keyboard then
 		local mc = resolveMainClient()
 		local nk = mc and mc.NeoStykBoundKey
-		if (nk and inp.KeyCode == nk) or inp.KeyCode == Enum.KeyCode.Q or inp.KeyCode == Enum.KeyCode.H then
-			if Config.painlessSyringe then
-				State.painlessUntil = os.clock() + 3.0
-			end
-			if Config.instantMedSyringe then
-				task.defer(boostConsumableAnimationsNow, held)
+		if nk and inp.KeyCode == nk then
+			local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+			local neoVal = pf and pf:FindFirstChild("NeoStyk")
+			if neoVal and (neoVal:IsA("IntValue") or neoVal:IsA("NumberValue")) and neoVal.Value > 0 then
+				if Config.painlessSyringe then
+					State.painlessUntil = os.clock() + 3.0
+				end
+				if Config.instantMedSyringe then
+					task.defer(FnSafe.boostConsumableAnimationsNow, held)
+				end
 			end
 		end
 	end
 end))
 
 -- === STACK-SAFE, DUPLICATE-SAFE INSTANT AUTO-LOOT ===
-local function getEntryStackCount(obj)
+function FnLoot.getEntryStackCount(obj)
 	if not obj then return 0 end
 	-- In Pressure, NormalKeyCard/InnerKeyCard/RidgeKeyCard are NumberValue with Value=0 in PF.Inventory!
 	-- Their existence in Inventory means you own 1; stackable items (CodeBreacher, Medkit) store count >= 1.
@@ -3412,7 +3459,7 @@ local function getEntryStackCount(obj)
 	return 1
 end
 
-local function getInventoryToolsAndCount()
+function FnLoot.getInventoryToolsAndCount()
 	local tools = {}
 	local seenNames = {}
 	local slotCount = 0
@@ -3449,7 +3496,7 @@ local function getInventoryToolsAndCount()
 	return tools, slotCount
 end
 
-local function getOwnedStackCount(keyword, excludeKeyword)
+function FnLoot.getOwnedStackCount(keyword, excludeKeyword)
 	local bestCount = 0
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 	local inv = pf and pf:FindFirstChild("Inventory")
@@ -3458,7 +3505,7 @@ local function getOwnedStackCount(keyword, excludeKeyword)
 		for _, ch in ipairs(inv:GetChildren()) do
 			local low = string.lower(ch.Name .. " " .. tostring(ch:GetAttribute("DisplayName") or ""))
 			if low:find(keyword, 1, true) and (not excludeKeyword or not low:find(excludeKeyword, 1, true)) then
-				local c = getEntryStackCount(ch)
+				local c = FnLoot.getEntryStackCount(ch)
 				if c > 0 then invSum = invSum + c end
 			end
 		end
@@ -3473,7 +3520,7 @@ local function getOwnedStackCount(keyword, excludeKeyword)
 				if ch:IsA("Tool") then
 					local low = string.lower(ch.Name .. " " .. tostring(ch:GetAttribute("DisplayName") or ""))
 					if low:find(keyword, 1, true) and (not excludeKeyword or not low:find(excludeKeyword, 1, true)) then
-						local c = getEntryStackCount(ch)
+						local c = FnLoot.getEntryStackCount(ch)
 						if c > 0 then bpSum = bpSum + c end
 					end
 				end
@@ -3483,7 +3530,7 @@ local function getOwnedStackCount(keyword, excludeKeyword)
 	return math.max(bestCount, bpSum)
 end
 
-local function isStackFullInPlayerFolder(exactCurName, exactMaxName, kindKeyword)
+function FnLoot.isStackFullInPlayerFolder(exactCurName, exactMaxName, kindKeyword)
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 	if not pf then return false end
 	local cObj = exactCurName and pf:FindFirstChild(exactCurName)
@@ -3508,7 +3555,7 @@ local function isStackFullInPlayerFolder(exactCurName, exactMaxName, kindKeyword
 	return false
 end
 
-local function getChargePercent(obj)
+function FnLoot.getChargePercent(obj)
 	if not obj then return 100 end
 	for _, attr in ipairs({ "Charge", "Battery", "Durability", "Power", "Energy" }) do
 		local v = obj:GetAttribute(attr)
@@ -3525,9 +3572,9 @@ local function getChargePercent(obj)
 	return 100
 end
 
-local function shouldAutoCollectInstance(inst)
+function FnLoot.shouldAutoCollectInstance(inst)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
-	if isShopItem(inst) then return false end
+	if FnLoot.isShopItem(inst) then return false end
 
 	local it = inst:GetAttribute("InteractionType")
 	-- 1. Research ($5, $10, $15, $25, $50 DNA Vial, $75 Blueprint, $100-$500) & Unique Lore Documents — ALWAYS before item blacklist!
@@ -3538,19 +3585,19 @@ local function shouldAutoCollectInstance(inst)
 		return Config.lootDocuments
 	end
 
-	if isItemBlacklisted(inst) then return false end
+	if FnLoot.isItemBlacklisted(inst) then return false end
 
 	local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
 	local iName = tostring(inst:GetAttribute("ItemName") or inst.Name)
 	local combined = string.lower(tostring(inst.Name) .. " " .. dName .. " " .. iName)
-	local tools, slotCount = getInventoryToolsAndCount()
+	local tools, slotCount = FnLoot.getInventoryToolsAndCount()
 
 	-- 2. Batteries / NeoStyk / Oxygen (match BOTH InteractionType AND Name! STOP when 5/5 full!)
 	if it == "Battery" or combined:find("battery", 1, true) or combined:find("batteries", 1, true) then
-		return not isStackFullInPlayerFolder("Batteries", "MaxBatteries", "batter")
+		return not FnLoot.isStackFullInPlayerFolder("Batteries", "MaxBatteries", "batter")
 	end
 	if it == "NeoStykPickup" or combined:find("neostyk", 1, true) then
-		return not isStackFullInPlayerFolder("NeoStyk", "MaxNeoStyk", "neostyk")
+		return not FnLoot.isStackFullInPlayerFolder("NeoStyk", "MaxNeoStyk", "neostyk")
 	end
 	if it == "OxygenTank" then
 		return true
@@ -3567,7 +3614,7 @@ local function shouldAutoCollectInstance(inst)
 		local isPassPickup = (it == "PasswordPaper") or combined:find("password", 1, true) ~= nil
 
 		if isBreacherPickup then
-			local ownedB = getOwnedStackCount("breacher")
+			local ownedB = FnLoot.getOwnedStackCount("breacher")
 			return ownedB < 3 and (ownedB > 0 or slotCount < 7)
 		end
 		if isPassPickup then
@@ -3582,10 +3629,10 @@ local function shouldAutoCollectInstance(inst)
 			return true
 		end
 		if isInnerPickup then
-			return getOwnedStackCount("inner") == 0 and getOwnedStackCount("purple") == 0
+			return FnLoot.getOwnedStackCount("inner") == 0 and FnLoot.getOwnedStackCount("purple") == 0
 		end
 		-- Standard / Ridge KeyCard: hold max 1
-		if getOwnedStackCount("keycard", "inner") > 0 or getOwnedStackCount("key card", "inner") > 0 or getOwnedStackCount("ridgekey", "inner") > 0 then
+		if FnLoot.getOwnedStackCount("keycard", "inner") > 0 or FnLoot.getOwnedStackCount("key card", "inner") > 0 or FnLoot.getOwnedStackCount("ridgekey", "inner") > 0 then
 			return false
 		end
 		return true
@@ -3597,11 +3644,11 @@ local function shouldAutoCollectInstance(inst)
 		if pr and not pr.Enabled then return false end
 		local crateItem = string.lower(tostring(inst:GetAttribute("Item") or dName))
 		if crateItem:find("medkit", 1, true) then
-			local ownedM = getOwnedStackCount("medkit")
+			local ownedM = FnLoot.getOwnedStackCount("medkit")
 			return ownedM < 2 and (ownedM > 0 or slotCount < 7)
 		end
 		if crateItem:find("healthboost", 1, true) or crateItem:find("cocktail", 1, true) or crateItem:find("perithesene", 1, true) then
-			local ownedH = getOwnedStackCount("healthboost")
+			local ownedH = FnLoot.getOwnedStackCount("healthboost")
 			return ownedH < 5 and (ownedH > 0 or slotCount < 7)
 		end
 		return slotCount < 7
@@ -3609,17 +3656,17 @@ local function shouldAutoCollectInstance(inst)
 	if it == "ItemBase" or it == "DwellerPickup" then
 		-- Medkit stack cap is 2 (even if Firewall container gave 3, NEVER spam pickup when >= 2!)
 		if combined:find("medkit", 1, true) then
-			local ownedM = getOwnedStackCount("medkit")
+			local ownedM = FnLoot.getOwnedStackCount("medkit")
 			return ownedM < 2 and (ownedM > 0 or slotCount < 7)
 		end
 		-- SPRINT syringe stack cap is 5
 		if combined:find("sprint", 1, true) then
-			local ownedS = getOwnedStackCount("sprint")
+			local ownedS = FnLoot.getOwnedStackCount("sprint")
 			return ownedS < 5 and (ownedS > 0 or slotCount < 7)
 		end
 		local maxStack = inst:GetAttribute("MaxStack")
 		if type(maxStack) == "number" and maxStack >= 1 then
-			local ownedSame = getOwnedStackCount(string.lower(iName))
+			local ownedSame = FnLoot.getOwnedStackCount(string.lower(iName))
 			if ownedSame >= maxStack then return false end
 			if ownedSame > 0 then return true end
 		end
@@ -3632,14 +3679,14 @@ local function shouldAutoCollectInstance(inst)
 			end
 		end
 
-		if isLightSourceItem(inst, dName) then
-			local groundCharge = getChargePercent(inst)
+		if FnLoot.isLightSourceItem(inst, dName) then
+			local groundCharge = FnLoot.getChargePercent(inst)
 			local hasAnyLight = false
 			local lowestOwnedCharge = 101
 			for _, t in ipairs(tools) do
-				if isLightSourceItem(t, t.Name) then
+				if FnLoot.isLightSourceItem(t, t.Name) then
 					hasAnyLight = true
-					lowestOwnedCharge = math.min(lowestOwnedCharge, getChargePercent(t))
+					lowestOwnedCharge = math.min(lowestOwnedCharge, FnLoot.getChargePercent(t))
 				end
 			end
 			if hasAnyLight then
@@ -3654,7 +3701,7 @@ local function shouldAutoCollectInstance(inst)
 	return false
 end
 
-local function interactWithPickupInstant(inst, hrp)
+function FnLoot.interactWithPickupInstant(inst, hrp)
 	local now = os.clock()
 	local lastP = State.pickupCooldown[inst]
 	if lastP and (now - lastP) < 0.25 then return false end
@@ -3664,12 +3711,21 @@ local function interactWithPickupInstant(inst, hrp)
 	local triggered = false
 	local function tryPrompt(d)
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
+			if d:GetAttribute("OrigHoldDuration") == nil then
+				d:SetAttribute("OrigHoldDuration", d.HoldDuration)
+			end
+			local prevHold = d.HoldDuration
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
 			if d.MaxActivationDistance < 26 then d.MaxActivationDistance = 26 end
 			if fireproximityprompt then
 				pcall(fireproximityprompt, d)
 				triggered = true
+			end
+			if Config.instantPrompts then
+				State.modifiedPrompts[d] = true
+			else
+				d.HoldDuration = prevHold
 			end
 		end
 	end
@@ -3700,14 +3756,14 @@ local function interactWithPickupInstant(inst, hrp)
 	return triggered
 end
 
-local function isWithinLootRadius(rootPos, partPos, r)
+function FnLoot.isWithinLootRadius(rootPos, partPos, r)
 	local dx = rootPos.X - partPos.X
 	local dz = rootPos.Z - partPos.Z
 	local dy = math.abs(rootPos.Y - partPos.Y)
 	return (dx * dx + dz * dz) <= (r * r) and dy <= 12
 end
 
-local function tryCollectNearbyLoot(rootPos, range)
+function FnLoot.tryCollectNearbyLoot(rootPos, range)
 	local mc = resolveMainClient()
 	if (mc and (mc.PlayerDead or mc.IsGhost)) or (localPlayer and localPlayer:GetAttribute("Dead") == true) then
 		return false
@@ -3717,14 +3773,14 @@ local function tryCollectNearbyLoot(rootPos, range)
 	local r = math.min(range or Config.autoLootRange or 13, 18)
 	local picked = false
 
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+	for _, inst in ipairs(getInteractList()) do
 		if inst:IsDescendantOf(Workspace) then
 			local it = inst:GetAttribute("InteractionType")
 			if it ~= "DrawerBase" and it ~= "ItemLocker" and it ~= "LockerBase" and it ~= "MonsterLocker" and it ~= "Bed" then
 				local part = getInteractPart(inst)
-				if part and isWithinLootRadius(rootPos, part.Position, r) then
-					if shouldAutoCollectInstance(inst) then
-						if interactWithPickupInstant(inst, hrp) then
+				if part and FnLoot.isWithinLootRadius(rootPos, part.Position, r) then
+					if FnLoot.shouldAutoCollectInstance(inst) then
+						if FnLoot.interactWithPickupInstant(inst, hrp) then
 							picked = true
 						end
 					end
@@ -3736,7 +3792,7 @@ local function tryCollectNearbyLoot(rootPos, range)
 end
 
 -- === INSTANT DOORS, KEYPADS, INNER LOCKS (NO SHAKE WITHOUT CARD!) & TURRET/VENT SWITCHES ===
-local function resolveDoorKeypadCode(inst)
+function FnLoot.resolveDoorKeypadCode(inst)
 	local pCode = localPlayer:GetAttribute("Code")
 	if pCode ~= nil and tostring(pCode) ~= "" then return tostring(pCode) end
 
@@ -3754,7 +3810,7 @@ local function resolveDoorKeypadCode(inst)
 		end
 	end
 
-	for _, pp in ipairs(CollectionService:GetTagged("Interact")) do
+	for _, pp in ipairs(getInteractList()) do
 		if pp:GetAttribute("InteractionType") == "PasswordPaper" then
 			local cg = pp:FindFirstChild("Code") and pp.Code:FindFirstChild("SurfaceGui")
 			local tl = cg and cg:FindFirstChild("TextLabel")
@@ -3764,7 +3820,7 @@ local function resolveDoorKeypadCode(inst)
 	return nil
 end
 
-local function isRedCodeBreacherDoor(inst)
+function FnLoot.isRedCodeBreacherDoor(inst)
 	if not inst then return false end
 	if string.lower(inst.Name):find("gatedoff", 1, true) then return true end
 	local nc = inst:GetAttribute("NumberColor")
@@ -3782,8 +3838,8 @@ local function isRedCodeBreacherDoor(inst)
 end
 
 -- STRICT card check: NEVER count CodeBreacher as a KeyCard (prevents camera lock/shake on Red & Purple doors!)
-local function hasUnlockCardFor(needInner)
-	local tools = getInventoryToolsAndCount()
+function FnLoot.hasUnlockCardFor(needInner)
+	local tools = FnLoot.getInventoryToolsAndCount()
 	for _, t in ipairs(tools) do
 		local low = string.lower(tostring(t.Name) .. " " .. tostring(t:GetAttribute("DisplayName") or ""))
 		if not low:find("breacher", 1, true) then
@@ -3802,7 +3858,7 @@ local function hasUnlockCardFor(needInner)
 	return false
 end
 
-local function fireAllPromptsIn(container, cooldownKey, cdSec)
+function FnLoot.fireAllPromptsIn(container, cooldownKey, cdSec)
 	if not (container and fireproximityprompt) then return false end
 	local now = os.clock()
 	if cooldownKey then
@@ -3812,11 +3868,20 @@ local function fireAllPromptsIn(container, cooldownKey, cdSec)
 	local fired = false
 	for _, d in ipairs(container:GetDescendants()) do
 		if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] then
+			if d:GetAttribute("OrigHoldDuration") == nil then
+				d:SetAttribute("OrigHoldDuration", d.HoldDuration)
+			end
+			local prevHold = d.HoldDuration
 			d.HoldDuration = 0
 			d.RequiresLineOfSight = false
 			if d.MaxActivationDistance < 24 then d.MaxActivationDistance = 24 end
 			pcall(fireproximityprompt, d)
 			fired = true
+			if Config.instantPrompts then
+				State.modifiedPrompts[d] = true
+			else
+				d.HoldDuration = prevHold
+			end
 		end
 	end
 	if fired and cooldownKey then
@@ -3825,7 +3890,7 @@ local function fireAllPromptsIn(container, cooldownKey, cdSec)
 	return fired
 end
 
-local function tryOpenDoorInstance(inst, rootPos, maxDist)
+function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
 	if inst:FindFirstAncestor("TricksterRoom") then return false end
 	local it = inst:GetAttribute("InteractionType")
@@ -3834,18 +3899,18 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 		if ov and ov.Value then return false end
 		if inst:GetAttribute("Locked") and inst:FindFirstChild("Lock") then
 			-- NEVER auto-trigger CodeBreacher-only red-code doors (including rare Orange Door with Red Code after room 100!)
-			if isRedCodeBreacherDoor(inst) then return false end
+			if FnLoot.isRedCodeBreacherDoor(inst) then return false end
 			local lockMain = inst.Lock:FindFirstChild("Main") or getInteractPart(inst.Lock)
 			if lockMain and (rootPos - lockMain.Position).Magnitude <= math.min(maxDist or 9, 9) then
 				local acted = false
 				-- 1. If player holds actual NormalKeyCard / RidgeKeyCard, swipe lock
-				if hasUnlockCardFor(false) then
-					if fireAllPromptsIn(inst.Lock, inst, 0.5) then
+				if FnLoot.hasUnlockCardFor(false) then
+					if FnLoot.fireAllPromptsIn(inst.Lock, inst, 0.5) then
 						acted = true
 					end
 				end
 				-- 2. Also submit keypad code if available and door has RemoteFunction
-				local code = resolveDoorKeypadCode(inst)
+				local code = FnLoot.resolveDoorKeypadCode(inst)
 				local rf = lockMain:FindFirstChild("RemoteFunction") or inst.Lock:FindFirstChildWhichIsA("RemoteFunction", true)
 				if code and rf then
 					local now = os.clock()
@@ -3870,7 +3935,7 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 						pcall(function() rem:FireServer(true) end)
 					end
 				end
-				if fireAllPromptsIn(inst, inst, 0.2) then
+				if FnLoot.fireAllPromptsIn(inst, inst, 0.2) then
 					return true
 				end
 				return rem ~= nil
@@ -3886,26 +3951,26 @@ local function tryOpenDoorInstance(inst, rootPos, maxDist)
 		end
 	elseif it == "InnerLock" then
 		-- NEVER auto-trigger Red / CodeBreacher-only doors (NormalGatedOffDoor / NumberColor=1,0,0) -> prevents camera lock & getting stuck!
-		if isRedCodeBreacherDoor(inst) then return false end
+		if FnLoot.isRedCodeBreacherDoor(inst) then return false end
 		-- Skip if already unlocked
 		local ov = inst:FindFirstChild("OpenValue", true)
 		if (ov and ov.Value) or inst:GetAttribute("Opened") == true or inst:GetAttribute("Unlocked") == true then return false end
 		local lm = getInteractPart(inst)
 		if lm and (rootPos - lm.Position).Magnitude <= math.min(maxDist or 9, 9) then
 			-- STRICT: ONLY trigger Purple InnerLock if player ACTUALLY holds InnerKeyCard (NEVER CodeBreacher!)
-			if hasUnlockCardFor(true) then
-				return fireAllPromptsIn(inst, inst, 1.5)
+			if FnLoot.hasUnlockCardFor(true) then
+				return FnLoot.fireAllPromptsIn(inst, inst, 1.5)
 			end
 		end
 	end
 	return false
 end
 
-local function tryActivateSwitchesAndValves(rootPos, maxDist)
+function FnLoot.tryActivateSwitchesAndValves(rootPos, maxDist)
 	if not fireproximityprompt then return end
 	local now = os.clock()
-	for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-		if inst:IsDescendantOf(Workspace) and not isShopItem(inst) then
+	for _, inst in ipairs(getInteractList()) do
+		if inst:IsDescendantOf(Workspace) and not FnLoot.isShopItem(inst) then
 			local lastT = State.switchCooldown[inst]
 			if not lastT or (now - lastT) >= 0.18 then
 				local it = tostring(inst:GetAttribute("InteractionType") or "")
@@ -3920,7 +3985,7 @@ local function tryActivateSwitchesAndValves(rootPos, maxDist)
 						or low:find("switch") or low:find("panel") then
 						local part = getInteractPart(inst)
 						if part and (rootPos - part.Position).Magnitude <= math.min(maxDist or 9.5, 9.5) then
-							if fireAllPromptsIn(inst, nil, 0) then
+							if FnLoot.fireAllPromptsIn(inst, nil, 0) then
 								State.switchCooldown[inst] = now
 							end
 						end
@@ -3935,7 +4000,7 @@ end
 if Events then
 	if Events:FindFirstChild("DozerStare") then
 		addConn(Events.DozerStare.OnClientEvent:Connect(function()
-			if isAutoResistOn() then
+			if FnSafe.isAutoResistOn() then
 				pcall(function() Events.DozerCrouchingCheck:FireServer() end)
 				pcall(function() Events.DozerAttack:FireServer(true) end)
 				local mc = resolveMainClient()
@@ -3945,7 +4010,7 @@ if Events then
 	end
 	if Events:FindFirstChild("ParasiteMouseActivation") then
 		addConn(Events.ParasiteMouseActivation.OnClientEvent:Connect(function()
-			if isAutoResistOn() then
+			if FnSafe.isAutoResistOn() then
 				pcall(function() Events.ParasiteShakeOff:FireServer() end)
 				local mc = resolveMainClient()
 				if mc and mc.LocalParasites then pcall(function() mc.LocalParasites.ShakeOffScreen() end) end
@@ -3954,7 +4019,7 @@ if Events then
 	end
 	if Events:FindFirstChild("Coagulate") then
 		addConn(Events.Coagulate.OnClientEvent:Connect(function()
-			if isAutoResistOn() then
+			if FnSafe.isAutoResistOn() then
 				task.defer(function()
 					pcall(function() Events.Coagulate:FireServer(false) end)
 					local mc = resolveMainClient()
@@ -4007,7 +4072,7 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 	if isRushingMonster(ch) then
 		registerMonster(ch, "Rush")
 		if Config.espEnabled and Config.espMonstersEnabled then
-			task.defer(function() pcall(upsertEsp, ch, "Monster", ch.Name) end)
+			task.defer(function() pcall(FnEsp.upsertEsp, ch, "Monster", ch.Name) end)
 		end
 		return
 	end
@@ -4017,7 +4082,7 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 			if Config.monsterAlert then
 				notifyUser(T("alert_mon"), "Redeemer / Hanger Ghost", "alert-triangle", 4)
 			end
-			if isAutoResistOn() then
+			if FnSafe.isAutoResistOn() then
 				task.wait(0.22)
 				local rem = ch:FindFirstChild("RemoteEvent")
 				if rem and ch.Parent then
@@ -4036,7 +4101,7 @@ addConn(CollectionService:GetInstanceAddedSignal("ClientNodeMonster"):Connect(fu
 	task.defer(registerMonster, inst, "NodeMonster")
 end))
 
-local function isMonsterSoundInstance(d)
+function FnAudio.isMonsterSoundInstance(d)
 	if not d then return false end
 	-- Fake ambience (AmbiencePart) and Sebastian death cutscene (NewDeathCutsceneModel) are NEVER live monsters!
 	local ambPart = Workspace:FindFirstChild("AmbiencePart")
@@ -4058,10 +4123,10 @@ local function isMonsterSoundInstance(d)
 	local sName = d.Name
 	local pName = d.Parent and d.Parent.Name or ""
 	local lowCombined = string.lower(sName .. " " .. pName)
-	return isMonsterAlertSoundName(lowCombined)
+	return FnAudio.isMonsterAlertSoundName(lowCombined)
 end
 
-local function isMusicOrAmbienceSound(snd)
+function FnAudio.isMusicOrAmbienceSound(snd)
 	if not (snd and snd:IsA("Sound")) then return false end
 	local ambPart = Workspace:FindFirstChild("AmbiencePart")
 	if ambPart and IsDescendantOf(snd, ambPart) then return true end
@@ -4075,7 +4140,7 @@ local function isMusicOrAmbienceSound(snd)
 	if pName == "Ambience" or pName == "AmbiencePart" or pName == "FinaleSong" or pName == "MusicPlayer" then return true end
 	return sLow:find("music", 1, true) ~= nil or sLow:find("ambien", 1, true) ~= nil
 		or sLow:find("searchlights", 1, true) ~= nil or sLow:find("r100", 1, true) ~= nil
-		or sLow:find("finale", 1, true) ~= nil or sLow:find("ost", 1, true) ~= nil
+		or sLow:find("finale", 1, true) ~= nil or sLow:find("_ost", 1, true) ~= nil or sLow == "ost"
 		or sLow:find("song", 1, true) ~= nil or sLow:find("theme", 1, true) ~= nil
 		or sLow:find("loop", 1, true) ~= nil or sLow:find("cinematic", 1, true) ~= nil
 		or sLow:find("soundtrack", 1, true) ~= nil or sLow:find("elevator", 1, true) ~= nil
@@ -4092,10 +4157,10 @@ local function isMusicOrAmbienceSound(snd)
 		or pLow:find("fungi", 1, true) ~= nil or pLow:find("waterfall", 1, true) ~= nil
 end
 
-local function shouldSilenceSound(d)
+function FnAudio.shouldSilenceSound(d)
 	if State.unloaded or not (d and d:IsA("Sound")) then return false end
 	if d.Name == "CsPressureAlertSnd" then return false end
-	if isMonsterSoundInstance(d) then return false end
+	if FnAudio.isMonsterSoundInstance(d) then return false end
 
 	if Config.muteAllNoMonsters then
 		return true
@@ -4104,7 +4169,7 @@ local function shouldSilenceSound(d)
 	local pName = d.Parent and d.Parent.Name or ""
 	local lowCombined = string.lower(sName .. " " .. pName)
 
-	if Config.muteMusic and isMusicOrAmbienceSound(d) then
+	if Config.muteMusic and FnAudio.isMusicOrAmbienceSound(d) then
 		return true
 	end
 	if (Config.muteImagSfx or Config.noImaginary) then
@@ -4113,14 +4178,14 @@ local function shouldSilenceSound(d)
 		end
 	end
 	if Config.muteLootSfx then
-		if os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(sName) or isLootPickupSoundName(pName) then
+		if os.clock() < State.suppressPickupSfxUntil or FnAudio.isLootPickupSoundName(sName) or FnAudio.isLootPickupSoundName(pName) then
 			return true
 		end
 	end
 	return false
 end
 
-local function setSoundSilenced(snd, silence)
+function FnAudio.setSoundSilenced(snd, silence)
 	if not (snd and (snd:IsA("Sound") or snd:IsA("SoundGroup"))) then return end
 	if silence then
 		if State.origSoundVol[snd] == nil and snd.Volume > 0 then
@@ -4139,31 +4204,31 @@ local knownSoundGroups = setmetatable({}, { __mode = "k" })
 -- WEAK-KEYED Volume locks: auto-GC'd when rooms/sounds are destroyed (ZERO memory leak, ZERO FPS drop, INSTANT silence!)
 local soundVolLocks = setmetatable({}, { __mode = "k" })
 
-local function syncSoundGroup(sg)
+function FnAudio.syncSoundGroup(sg)
 	if not (sg and sg:IsA("SoundGroup")) then return end
 	knownSoundGroups[sg] = true
 	local low = string.lower(sg.Name)
 	local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
-	local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low:find("ost", 1, true) or low:find("bgm", 1, true)
+	local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low == "ost" or low:find("bgm", 1, true)
 	local wantMute = (Config.muteMusic or Config.muteAllNoMonsters) and isMus and not isMon
-	setSoundSilenced(sg, wantMute)
+	FnAudio.setSoundSilenced(sg, wantMute)
 end
 
-local function applySilenceToSound(snd)
+function FnAudio.applySilenceToSound(snd)
 	if not (snd and snd:IsA("Sound")) then return end
 	if snd.Name == "CsPressureAlertSnd" then return end
-	if snd.SoundGroup then syncSoundGroup(snd.SoundGroup) end
-	if isMonsterSoundInstance(snd) then
+	if snd.SoundGroup then FnAudio.syncSoundGroup(snd.SoundGroup) end
+	if FnAudio.isMonsterSoundInstance(snd) then
 		State.mutedLocalSounds[snd] = nil
 		if Config.monsterAudioBoost then
 			MonAudio.boostSound(snd)
 		end
 		return
 	end
-	local want = shouldSilenceSound(snd)
+	local want = FnAudio.shouldSilenceSound(snd)
 	if want then
 		State.mutedLocalSounds[snd] = true
-		setSoundSilenced(snd, true)
+		FnAudio.setSoundSilenced(snd, true)
 		if not soundVolLocks[snd] then
 			local c
 			c = snd:GetPropertyChangedSignal("Volume"):Connect(function()
@@ -4172,7 +4237,7 @@ local function applySilenceToSound(snd)
 					soundVolLocks[snd] = nil
 					return
 				end
-				if snd.Volume > 0 and shouldSilenceSound(snd) then
+				if snd.Volume > 0 and FnAudio.shouldSilenceSound(snd) then
 					if State.origSoundVol[snd] == nil then State.origSoundVol[snd] = snd.Volume end
 					snd.Volume = 0
 				end
@@ -4187,7 +4252,7 @@ local function applySilenceToSound(snd)
 					State.soundPlayLocks[snd] = nil
 					return
 				end
-				if shouldSilenceSound(snd) then
+				if FnAudio.shouldSilenceSound(snd) then
 					if State.origSoundVol[snd] == nil and snd.Volume > 0 then State.origSoundVol[snd] = snd.Volume end
 					snd.Volume = 0
 				end
@@ -4197,35 +4262,35 @@ local function applySilenceToSound(snd)
 	else
 		State.mutedLocalSounds[snd] = nil
 		if State.origSoundVol[snd] ~= nil then
-			setSoundSilenced(snd, false)
+			FnAudio.setSoundSilenced(snd, false)
 		end
 	end
 end
 
-local function applySoundGroupVolumes()
+function FnAudio.applySoundGroupVolumes()
 	for _, ch in ipairs(SoundService:GetDescendants()) do
 		if ch:IsA("SoundGroup") then
-			syncSoundGroup(ch)
+			FnAudio.syncSoundGroup(ch)
 		elseif ch:IsA("Sound") then
-			applySilenceToSound(ch)
+			FnAudio.applySilenceToSound(ch)
 		end
 	end
 	for sg in pairs(knownSoundGroups) do
-		if sg and sg.Parent then syncSoundGroup(sg) end
+		if sg and sg.Parent then FnAudio.syncSoundGroup(sg) end
 	end
 end
 
-local function anyAudioMuteEnabled()
+function FnAudio.anyAudioMuteEnabled()
 	return Config.muteMusic or Config.muteLootSfx or Config.muteImagSfx or Config.muteAllNoMonsters or Config.noImaginary
 end
 
 local audioSweepRunning = false
-local function sweepAndMuteAllSounds()
-	applySoundGroupVolumes()
-	if not anyAudioMuteEnabled() then
+function FnAudio.sweepAndMuteAllSounds()
+	FnAudio.applySoundGroupVolumes()
+	if not FnAudio.anyAudioMuteEnabled() then
 		for snd in pairs(State.origSoundVol) do
 			if snd and snd.Parent then
-				setSoundSilenced(snd, false)
+				FnAudio.setSoundSilenced(snd, false)
 			else
 				State.origSoundVol[snd] = nil
 			end
@@ -4243,43 +4308,43 @@ local function sweepAndMuteAllSounds()
 			local adminProps = pg and pg:FindFirstChild("_ReplicatedPropsAdminPanel")
 			-- Scan Currency & AdminPanel FIRST so they are ALWAYS muted immediately!
 			local mainGuiObj = pg and pg:FindFirstChild("Main")
-			local fastContainers = {
-				currencyMod,
-				mainGuiObj and mainGuiObj:FindFirstChild("UISounds"),
-				mainGuiObj and mainGuiObj:FindFirstChild("BadgePopup"),
-				adminProps,
-				Workspace:FindFirstChild("AmbiencePart"),
-				Workspace:FindFirstChild("FriendPart"),
-				Workspace:FindFirstChild("FinaleSong"),
-				Workspace:FindFirstChild("Elevator"),
-				gf and gf:FindFirstChild("Ambience"),
-				gf and gf:FindFirstChild("DroppedItems"),
-				Workspace.CurrentCamera,
-				mainClientMod,
-				ReplicatedStorage,
-			}
+			local fastContainers = {}
+			local function addCont(x) if x then fastContainers[#fastContainers + 1] = x end end
+			addCont(currencyMod)
+			addCont(mainGuiObj and mainGuiObj:FindFirstChild("UISounds"))
+			addCont(mainGuiObj and mainGuiObj:FindFirstChild("BadgePopup"))
+			addCont(adminProps)
+			addCont(Workspace:FindFirstChild("AmbiencePart"))
+			addCont(Workspace:FindFirstChild("FriendPart"))
+			addCont(Workspace:FindFirstChild("FinaleSong"))
+			addCont(Workspace:FindFirstChild("Elevator"))
+			addCont(gf and gf:FindFirstChild("Ambience"))
+			addCont(gf and gf:FindFirstChild("DroppedItems"))
+			addCont(Workspace.CurrentCamera)
+			addCont(mainClientMod)
+			addCont(ReplicatedStorage)
 			local checked = 0
 			for _, cont in ipairs(fastContainers) do
 				if State.unloaded then return end
 				if cont and cont.Parent then
 					for _, d in ipairs(cont:GetDescendants()) do
-						if d:IsA("Sound") then applySilenceToSound(d) end
+						if d:IsA("Sound") then FnAudio.applySilenceToSound(d) end
 						checked = checked + 1
 						if checked % 120 == 0 then task.wait() end
 					end
 				end
 			end
 			for _, ch in ipairs(Workspace:GetChildren()) do
-				if ch:IsA("Sound") then applySilenceToSound(ch) end
+				if ch:IsA("Sound") then FnAudio.applySilenceToSound(ch) end
 			end
 			local rooms = gf and gf:FindFirstChild("Rooms")
 			if rooms then
 				for _, rm in ipairs(rooms:GetChildren()) do
-					if State.unloaded or not anyAudioMuteEnabled() then return end
+					if State.unloaded or not FnAudio.anyAudioMuteEnabled() then return end
 					if rm and rm.Parent then
 						for _, d in ipairs(rm:GetDescendants()) do
 							if State.unloaded or not rm.Parent then break end
-							if d:IsA("Sound") then applySilenceToSound(d) end
+							if d:IsA("Sound") then FnAudio.applySilenceToSound(d) end
 							checked = checked + 1
 							if checked % 100 == 0 then task.wait() end
 						end
@@ -4288,8 +4353,8 @@ local function sweepAndMuteAllSounds()
 			end
 			for snd in pairs(State.origSoundVol) do
 				if snd and snd.Parent then
-					if snd:IsA("Sound") and not shouldSilenceSound(snd) then
-						setSoundSilenced(snd, false)
+					if snd:IsA("Sound") and not FnAudio.shouldSilenceSound(snd) then
+						FnAudio.setSoundSilenced(snd, false)
 					end
 				else
 					State.origSoundVol[snd] = nil
@@ -4300,14 +4365,14 @@ local function sweepAndMuteAllSounds()
 	end)
 end
 
-local function watchAudioContainer(cont)
+function FnAudio.watchAudioContainer(cont)
 	if not cont then return end
 	for _, d in ipairs(cont:GetDescendants()) do
-		if d:IsA("Sound") then applySilenceToSound(d) end
+		if d:IsA("Sound") then FnAudio.applySilenceToSound(d) end
 	end
 	addConn(cont.DescendantAdded:Connect(function(d)
-		if not State.unloaded and anyAudioMuteEnabled() and d:IsA("Sound") then
-			applySilenceToSound(d)
+		if not State.unloaded and FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then
+			FnAudio.applySilenceToSound(d)
 		end
 	end))
 end
@@ -4316,16 +4381,16 @@ end
 addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
 	if ch:IsA("Sound") then
-		if isMonsterSoundInstance(ch) then
+		if FnAudio.isMonsterSoundInstance(ch) then
 			if Config.monsterAudioBoost then MonAudio.boostSound(ch) end
 			return
 		end
-		if not anyAudioMuteEnabled() then return end
-		applySilenceToSound(ch)
+		if not FnAudio.anyAudioMuteEnabled() then return end
+		FnAudio.applySilenceToSound(ch)
 		-- Only attach child watcher for nested music containers like r100Intro (auto-cleans via weak soundVolLocks, no leak!)
 		if string.lower(ch.Name):find("r100", 1, true) then
 			for _, d in ipairs(ch:GetDescendants()) do
-				if d:IsA("Sound") then applySilenceToSound(d) end
+				if d:IsA("Sound") then FnAudio.applySilenceToSound(d) end
 			end
 			local c
 			c = ch.DescendantAdded:Connect(function(d)
@@ -4333,47 +4398,47 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 					if c then c:Disconnect() end
 					return
 				end
-				if anyAudioMuteEnabled() and d:IsA("Sound") then applySilenceToSound(d) end
+				if FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then FnAudio.applySilenceToSound(d) end
 			end)
 		end
 	elseif ch.Name == "FriendPart" or ch.Name == "AmbiencePart" or ch.Name == "FinaleSong" or ch.Name == "Elevator" then
-		watchAudioContainer(ch)
+		FnAudio.watchAudioContainer(ch)
 	end
 end))
 
 for _, cname in ipairs({ "FriendPart", "AmbiencePart", "FinaleSong", "Elevator" }) do
 	local existing = Workspace:FindFirstChild(cname)
-	if existing then watchAudioContainer(existing) end
+	if existing then FnAudio.watchAudioContainer(existing) end
 end
-if Workspace.CurrentCamera then watchAudioContainer(Workspace.CurrentCamera) end
+if Workspace.CurrentCamera then FnAudio.watchAudioContainer(Workspace.CurrentCamera) end
 do
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local amb = gf and gf:FindFirstChild("Ambience")
-	if amb then watchAudioContainer(amb) end
+	if amb then FnAudio.watchAudioContainer(amb) end
 	local dropped = gf and gf:FindFirstChild("DroppedItems")
-	if dropped then watchAudioContainer(dropped) end
+	if dropped then FnAudio.watchAudioContainer(dropped) end
 	local rooms = gf and gf:FindFirstChild("Rooms")
 	if rooms then
 		-- Single listener catches light_shatter*, LightFlicker*, KeycardJingle, Fungi*, DoorUnlock, WaterLeak, etc. on spawn with 0 leak!
 		addConn(rooms.DescendantAdded:Connect(function(d)
-			if not State.unloaded and anyAudioMuteEnabled() and d:IsA("Sound") then
-				applySilenceToSound(d)
+			if not State.unloaded and FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then
+				FnAudio.applySilenceToSound(d)
 			end
 		end))
 	end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local mainGui = pg and pg:FindFirstChild("Main")
 	local uiSounds = mainGui and mainGui:FindFirstChild("UISounds")
-	if uiSounds then watchAudioContainer(uiSounds) end
+	if uiSounds then FnAudio.watchAudioContainer(uiSounds) end
 	local badgePop = mainGui and mainGui:FindFirstChild("BadgePopup")
-	if badgePop then watchAudioContainer(badgePop) end
+	if badgePop then FnAudio.watchAudioContainer(badgePop) end
 	local mainClientMod = mainGui and mainGui:FindFirstChild("Client") and mainGui.Client:FindFirstChild("MainClient")
 	if mainClientMod then
 		-- Watch ALL MainClient audio containers (Currency, Inventory/Items, Keycards, NeoStyk, Parkour, Swimming, DeathScreen, etc.)!
-		watchAudioContainer(mainClientMod)
+		FnAudio.watchAudioContainer(mainClientMod)
 	end
 	local adminProps = pg and pg:FindFirstChild("_ReplicatedPropsAdminPanel")
-	if adminProps then watchAudioContainer(adminProps) end
+	if adminProps then FnAudio.watchAudioContainer(adminProps) end
 end
 
 -- Safe non-breaking hook on MainClient.GenerateSound (ALWAYS returns original Sound, NEVER nil!)
@@ -4390,11 +4455,11 @@ do
 					local idStr = (typeof(res) == "Instance" and res:IsA("Sound")) and tostring(res.SoundId) or ""
 					liveLog(string.format("GEN_SND: %s | id=%s", nm, idStr), "GENSND|" .. nm .. "|" .. idStr)
 				end
-				if typeof(res) == "Instance" and res:IsA("Sound") and anyAudioMuteEnabled() then
-					if (Config.muteLootSfx or Config.muteAllNoMonsters) and (os.clock() < State.suppressPickupSfxUntil or isLootPickupSoundName(nm)) then
-						setSoundSilenced(res, true)
+				if typeof(res) == "Instance" and res:IsA("Sound") and FnAudio.anyAudioMuteEnabled() then
+					if (Config.muteLootSfx or Config.muteAllNoMonsters) and (os.clock() < State.suppressPickupSfxUntil or FnAudio.isLootPickupSoundName(nm)) then
+						FnAudio.setSoundSilenced(res, true)
 					end
-					applySilenceToSound(res)
+					FnAudio.applySilenceToSound(res)
 				end
 			end
 			return res
@@ -4402,34 +4467,34 @@ do
 	end
 end
 
-local function hookCharacterSounds(charModel)
+function FnAudio.hookCharacterSounds(charModel)
 	if not charModel then return end
 	addConn(charModel.DescendantAdded:Connect(function(d)
-		if not State.unloaded and anyAudioMuteEnabled() and d:IsA("Sound") then
-			applySilenceToSound(d)
+		if not State.unloaded and FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then
+			FnAudio.applySilenceToSound(d)
 		end
 	end))
 	addConn(charModel.ChildAdded:Connect(function(ch)
 		if State.unloaded then return end
 		if ch:IsA("Model") or ch:IsA("Tool") then
-			if isSyringeName(ch.Name) and Config.painlessSyringe then
+			if FnSafe.isSyringeName(ch.Name) and Config.painlessSyringe then
 				State.painlessUntil = os.clock() + 3.0
 			end
-			if (isMedkitName(ch.Name) or isSyringeName(ch.Name)) and Config.instantMedSyringe then
-				task.defer(boostConsumableAnimationsNow, ch)
+			if (FnSafe.isMedkitName(ch.Name) or FnSafe.isSyringeName(ch.Name)) and Config.instantMedSyringe then
+				task.defer(FnSafe.boostConsumableAnimationsNow, ch)
 			end
 		end
 	end))
 end
-if localPlayer and localPlayer.Character then hookCharacterSounds(localPlayer.Character) end
-if localPlayer then addConn(localPlayer.CharacterAdded:Connect(hookCharacterSounds)) end
+if localPlayer and localPlayer.Character then FnAudio.hookCharacterSounds(localPlayer.Character) end
+if localPlayer then addConn(localPlayer.CharacterAdded:Connect(FnAudio.hookCharacterSounds)) end
 
 addConn(SoundService.DescendantAdded:Connect(function(d)
-	if State.unloaded or not anyAudioMuteEnabled() then return end
+	if State.unloaded or not FnAudio.anyAudioMuteEnabled() then return end
 	if d:IsA("Sound") then
-		applySilenceToSound(d)
+		FnAudio.applySilenceToSound(d)
 	elseif d:IsA("SoundGroup") then
-		applySoundGroupVolumes()
+		FnAudio.applySoundGroupVolumes()
 	end
 end))
 
@@ -4447,7 +4512,7 @@ addConn(ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
 end))
 
 -- === FAST QTE, NATIVE CROUCH SPEED (CrouchWalkSpeed), CANDLEBEARER FREEZE & FULLBRIGHT ===
-local function isPlayerCrouching(mc)
+function FnSafe.isPlayerCrouching(mc)
 	local cObj = localPlayer and localPlayer:FindFirstChild("Crouching")
 	if cObj and cObj:IsA("BoolValue") and cObj.Value == true then return true end
 	if localPlayer and localPlayer:GetAttribute("IsCrouching") == true then return true end
@@ -4458,7 +4523,7 @@ local function isPlayerCrouching(mc)
 	return false
 end
 
-local function isInFirewallSequence(mc)
+function FnSafe.isInFirewallSequence(mc)
 	local fw = Workspace:FindFirstChild("Firewall")
 	if fw and (fw:GetAttribute("FireOn") == true or (tonumber(fw:GetAttribute("Speed")) or 0) > 0) then
 		return true
@@ -4481,7 +4546,7 @@ local function isInFirewallSequence(mc)
 end
 
 -- Rock-solid Abomination / HydroGlide Detector (checks char.Glider + Swimming.Glider + ChaseLocal + Workspace.Abomination + ChaseRooms!)
-local function isInAbominationChase(mc)
+function FnSafe.isInAbominationChase(mc)
 	local char = localPlayer and localPlayer.Character
 	if char and char:FindFirstChild("Glider") then
 		return true
@@ -4517,11 +4582,11 @@ local function isInAbominationChase(mc)
 end
 
 -- Anti-Void pause during ANY active swimming, Abomination, Firewall, or game teleports (NEVER fires inside flooded rooms!)
-local function isInBossOrChaseSequence(mc)
+function FnSafe.isInBossOrChaseSequence(mc)
 	if not mc then return false end
 	if mc.IsTeleporting == true then return true end
 	if os.clock() < State.endingCutsceneUntil then return true end
-	if isInAbominationChase(mc) or isInFirewallSequence(mc) then return true end
+	if FnSafe.isInAbominationChase(mc) or FnSafe.isInFirewallSequence(mc) then return true end
 	if type(mc.Swimming) == "table" then
 		if mc.Swimming.State == true or mc.Swimming.CameraUnderWater == true then
 			return true
@@ -4538,7 +4603,7 @@ local function isInBossOrChaseSequence(mc)
 end
 
 -- === BOSS INTRO CUTSCENE SKIPPER (FREES CAMERA & MOVEMENT INSTANTLY + SKIPS SUBMARINE) ===
-local function skipBossCutsceneNow(silent)
+function FnSafe.skipBossCutsceneNow(silent)
 	local mc = resolveMainClient()
 	local char, hrp, hum = getRoot()
 	if mc and (mc.PlayerDead or mc.IsGhost or mc.LockerState) then return end
@@ -4605,7 +4670,7 @@ if Events and Events:FindFirstChild("Chase") then
 		elseif Config.skipBossCutscenes and (a1 == "Show" or a1 == "Cutscene1") then
 			task.delay(0.15, function()
 				if not State.unloaded and Config.skipBossCutscenes then
-					skipBossCutsceneNow(true)
+					FnSafe.skipBossCutsceneNow(true)
 				end
 			end)
 		end
@@ -4619,8 +4684,8 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	if State.unloaded then return end
 	local mc = resolveMainClient()
 	local char, _, hum = getRoot()
-	local inFirewall = isInFirewallSequence(mc)
-	local inAbom = isInAbominationChase(mc)
+	local inFirewall = FnSafe.isInFirewallSequence(mc)
+	local inAbom = FnSafe.isInAbominationChase(mc)
 
 	-- Auto-skip boss intro cutscenes (Abomination / Searchlights / Submarine) without breaking EndingCutscene teleport
 	if Config.skipBossCutscenes and mc and not mc.PlayerDead and not mc.LockerState and os.clock() >= State.endingCutsceneUntil then
@@ -4630,7 +4695,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 			or (mc.CameraModule and mc.CameraModule.CanControl == false)
 		if lockedCam and (os.clock() - lastCutsceneSkipTick) >= 0.15 then
 			lastCutsceneSkipTick = os.clock()
-			skipBossCutsceneNow(true)
+			FnSafe.skipBossCutsceneNow(true)
 		end
 	end
 
@@ -4655,9 +4720,9 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 			end
 		end
 		if hum and hum.Health > 0 and not Config.flyEnabled then
-			if Config.crouchSpeedBoost and isPlayerCrouching(mc) and hum.WalkSpeed ~= Config.crouchSpeedVal then
+			if Config.crouchSpeedBoost and FnSafe.isPlayerCrouching(mc) and hum.WalkSpeed ~= Config.crouchSpeedVal then
 				hum.WalkSpeed = Config.crouchSpeedVal
-			elseif Config.walkSpeedBoost and not isPlayerCrouching(mc) and hum.WalkSpeed > 0 and hum.WalkSpeed < Config.walkSpeedVal then
+			elseif Config.walkSpeedBoost and not FnSafe.isPlayerCrouching(mc) and hum.WalkSpeed > 0 and hum.WalkSpeed < Config.walkSpeedVal then
 				hum.WalkSpeed = Config.walkSpeedVal
 			end
 		end
@@ -4667,20 +4732,20 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	if char and (Config.instantMedSyringe or Config.painlessSyringe) then
 		local nowStep = os.clock()
 		if (nowStep - lastConsumableBoostTick) >= 0.12 then
-			local held, isMed, isSyr = getActiveConsumableModelInChar(char)
+			local held, isMed, isSyr = FnSafe.getActiveConsumableModelInChar(char)
 			if held then
 				lastConsumableBoostTick = nowStep
 				if isSyr and Config.painlessSyringe then
 					State.painlessUntil = math.max(State.painlessUntil, nowStep + 1.5)
 				end
 				if Config.instantMedSyringe and (isMed or isSyr) then
-					boostConsumableAnimationsNow(held)
+					FnSafe.boostConsumableAnimationsNow(held)
 				end
 			end
 		end
 	end
 
-	if (Config.autoQTE or isAutoResistOn()) and mc and mc.UI then
+	if (Config.autoQTE or FnSafe.isAutoResistOn()) and mc and mc.UI then
 		local pande = mc.UI:FindFirstChild("PandemoniumMiniGame")
 		if pande and pande.Visible then
 			local bg = pande:FindFirstChild("Background")
@@ -4700,7 +4765,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 	end
 
-	if isAutoResistOn() and mc and mc.LocalStatues then
+	if FnSafe.isAutoResistOn() and mc and mc.LocalStatues then
 		for _, st in ipairs(mc.LocalStatues.ActiveStatues or {}) do
 			st.Looking = true
 			if st.Model and st.Model.PrimaryPart then
@@ -4713,7 +4778,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 
 	if Config.fullbright and Lighting.Brightness < 2 then
-		applyFullbrightNow()
+		FnSafe.applyFullbrightNow()
 	end
 	if Config.noEyefestation and mc and mc.CameraModule and mc.ActiveEyefestation then
 		mc.CameraModule.ForceLookX = 0
@@ -4728,7 +4793,7 @@ addConn(RunService.Stepped:Connect(function()
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
-	local allowNoClip = Config.noClip and not isInAbominationChase(mc)
+	local allowNoClip = Config.noClip and not FnSafe.isInAbominationChase(mc)
 	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
@@ -4770,7 +4835,7 @@ do
 
 		if char then
 			local eq = char:FindFirstChildOfClass("Tool")
-			if eq then hookConsumableTool(eq) end
+			if eq then FnSafe.hookConsumableTool(eq) end
 		end
 
 		local gfNow = Workspace:FindFirstChild("GameplayFolder")
@@ -4788,7 +4853,7 @@ do
 		end
 
 		-- Smart Anti-Void / Fall Rescue (NEVER interrupts Abomination, Chase, Searchlights, or legit drop shafts!)
-		if Config.antiVoid and hrp and char and not Config.flyEnabled and not State.isAvoiding and isInRun() and not isInBossOrChaseSequence(mc) then
+		if Config.antiVoid and hrp and char and not Config.flyEnabled and not State.isAvoiding and isInRun() and not FnSafe.isInBossOrChaseSequence(mc) then
 			local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 75
 			local nearKillPlane = hrp.Position.Y < killPlane
 			local fallingHardInVoid = false
@@ -4819,7 +4884,7 @@ do
 
 		-- Ensure active Generator minigame model remotes are always registered for God Mode
 		if Config.godMode and mc and mc.FixMiniGame and mc.FixMiniGame.SavedModel then
-			watchGeneratorForGodMode(mc.FixMiniGame.SavedModel)
+			FnSafe.watchGeneratorForGodMode(mc.FixMiniGame.SavedModel)
 		end
 
 		-- Native Painless Syringe & GodMode immunity sync
@@ -4834,7 +4899,7 @@ do
 		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue and mc.OxygenTank.TankValue.Value < 100 then
 			mc.OxygenTank.TankValue.Value = 100
 		end
-		if mc and Config.swimSpeedBoost and type(mc.Swimming) == "table" and not isInAbominationChase(mc) then
+		if mc and Config.swimSpeedBoost and type(mc.Swimming) == "table" and not FnSafe.isInAbominationChase(mc) then
 			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 			mc.Swimming.CurrentSwimSpeed = Config.swimSpeedVal
 		end
@@ -4849,7 +4914,7 @@ do
 			local fp = Workspace:FindFirstChild("FriendPart")
 			if fp then
 				for _, s in ipairs(fp:GetDescendants()) do
-					if s:IsA("Sound") then applySilenceToSound(s) end
+					if s:IsA("Sound") then FnAudio.applySilenceToSound(s) end
 				end
 				if Config.noImaginary and fp:IsA("BasePart") then
 					fp.Transparency = 1
@@ -4920,13 +4985,13 @@ do
 					end
 				end)
 			end
-			for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+			for _, inst in ipairs(getInteractList()) do
 				local it = inst:GetAttribute("InteractionType")
 				if Config.noTurrets and (it == "Turret" or it == "CustomTurret") then
 					if inst:GetAttribute("Active") then pcall(function() inst:SetAttribute("Active", false) end) end
 					if inst:GetAttribute("Target") ~= nil then pcall(function() inst:SetAttribute("Target", nil) end) end
 				elseif Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
-					applyNoSearchlightsToInst(inst)
+					FnSafe.applyNoSearchlightsToInst(inst)
 				elseif Config.godMode and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine" or it == "ChaseFan" or it == "ChaseSteam" or it == "SeaMines") then
 					disableTouchOnce(inst)
 					if it == "Tripwire" and inst.Parent then
@@ -4936,7 +5001,7 @@ do
 							if hrp then
 								local tp = getInteractPart(twModel)
 								if tp and (hrp.Position - tp.Position).Magnitude <= 14 then
-									fireAllPromptsIn(twModel, twModel, 1.0)
+									FnLoot.fireAllPromptsIn(twModel, twModel, 1.0)
 								end
 							end
 						end
@@ -4962,7 +5027,7 @@ do
 		end
 
 		-- Auto Resist & Throttled Entity Freezes
-		if isAutoResistOn() and mc then
+		if FnSafe.isAutoResistOn() and mc then
 			pcall(function()
 			if (now - lastHangerTick) > 0.35 then
 				for _, ch in ipairs(Workspace:GetChildren()) do
@@ -4989,7 +5054,7 @@ do
 				local bf = mc.UI:FindFirstChild("BottomFeederMinigame")
 				if bf and bf.Visible and (now - lastQteTick) > 0.18 then
 					lastQteTick = now
-					for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+					for _, inst in ipairs(getInteractList()) do
 						if inst:GetAttribute("InteractionType") == "FishSnake" then
 							pcall(function() inst:SetAttribute("Scared", false) inst:SetAttribute("Scared", true) end)
 						end
@@ -5003,7 +5068,7 @@ do
 				local vl = mc.UI:FindFirstChild("VoidLockerMinigame")
 				if vl and vl.Visible and (now - lastQteTick) > 0.35 then
 					lastQteTick = now
-					for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+					for _, inst in ipairs(getInteractList()) do
 						if inst:GetAttribute("InteractionType") == "MonsterLocker" and inst:FindFirstChild("Folder") then
 							local rf = inst.Folder:FindFirstChild("Enter")
 							if rf then
@@ -5072,7 +5137,7 @@ do
 
 		if Config.autoQTE and mc and (now - lastQteTick) >= 0.25 then
 			if Config.godMode and mc.FixMiniGame and mc.FixMiniGame.SavedModel then
-				watchGeneratorForGodMode(mc.FixMiniGame.SavedModel)
+				FnSafe.watchGeneratorForGodMode(mc.FixMiniGame.SavedModel)
 			end
 			if mc.InMinigame and mc.FixMiniGame and mc.FixMiniGame.SavedModel then
 				local gm = mc.FixMiniGame.SavedModel
@@ -5109,7 +5174,7 @@ do
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			if pg and pg:FindFirstChild("NotebookUI") then
 				lastQteTick = now
-				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+				for _, inst in ipairs(getInteractList()) do
 					if inst:GetAttribute("InteractionType") == "Notebook" and inst:FindFirstChild("ValidateMathProblem") then
 						local c = inst:GetAttribute("CorrectChoice")
 						if c then pcall(function() inst.ValidateMathProblem:FireServer(c) end) end
@@ -5123,22 +5188,23 @@ do
 			lastDoorTick = now
 			if Config.autoDoors then
 				pcall(function()
-					for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-						tryOpenDoorInstance(inst, hrp.Position, 10)
+					for _, inst in ipairs(getInteractList()) do
+						FnLoot.tryOpenDoorInstance(inst, hrp.Position, 10)
 					end
 				end)
 			end
 			if Config.autoSwitches then
-				pcall(tryActivateSwitchesAndValves, hrp.Position, 9.5)
+				pcall(FnLoot.tryActivateSwitchesAndValves, hrp.Position, 9.5)
 			end
 		end
 		if hrp and Config.autoLoot and (now - lastDoorLootTick) >= 0.14 then
 			lastDoorLootTick = now
-			pcall(tryCollectNearbyLoot, hrp.Position, Config.autoLootRange or 13)
+			pcall(FnLoot.tryCollectNearbyLoot, hrp.Position, Config.autoLootRange or 13)
 		end
 
 		-- Monster Evasion (A-200 -> Locker at <= a200LockerDist; Standard rushers -> Sky Safe Zone)
-		if (Config.autoHideLocker or Config.avoidSkyZone) and hrp and char and mc and not mc.PlayerDead and not mc.IsGhost then
+		local rushSkyActive = Config.autoRoomRush and Config.rushSafeZone
+		if (Config.autoHideLocker or Config.avoidSkyZone or rushSkyActive or State.isAvoiding) and hrp and char and mc and not mc.PlayerDead and not mc.IsGhost then
 			local refOrigin = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position)
 				or (State.lastGroundedCF and State.lastGroundedCF.Position)
 				or hrp.Position
@@ -5169,7 +5235,7 @@ do
 
 			local lockerTargetDist = Config.avoidSkyZone and nearestA200Dist or nearestDist
 			local wantLockerNow = Config.autoHideLocker and (lockerTargetDist <= Config.a200LockerDist)
-			local wantSkyNow = Config.avoidSkyZone and (nearestDist <= Config.triggerDist) and not wantLockerNow
+			local wantSkyNow = (Config.avoidSkyZone or rushSkyActive) and (nearestDist <= Config.triggerDist) and not wantLockerNow
 
 			if wantLockerNow then
 				if State.isAvoiding then
@@ -5256,16 +5322,13 @@ task.spawn(function()
 					if inst and inst.Parent then hasRusher = true break end
 				end
 				if hasRusher and Config.rushSafeZone then
-					if not State.isAvoiding then
-						State.avoidSavedCF = State.lastGroundedCF or hrp.CFrame
-						State.isAvoiding = true
-					end
+					-- Monster Evasion loop handles lifting to Sky Safe Zone and returning cleanly when safe!
 					task.wait(0.2)
 				else
 					local targetDoor, targetPart, needsUnlock = nil, nil, false
 					local bestScore = math.huge
 
-					for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
+					for _, inst in ipairs(getInteractList()) do
 						if inst:IsDescendantOf(Workspace) then
 							local it = inst:GetAttribute("InteractionType")
 							if it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" then
@@ -5289,11 +5352,11 @@ task.spawn(function()
 					end
 
 					if targetDoor and needsUnlock then
-						local code = resolveDoorKeypadCode(targetDoor)
-						local hasKey = (code ~= nil) or hasUnlockCardFor(false)
+						local code = FnLoot.resolveDoorKeypadCode(targetDoor)
+						local hasKey = (code ~= nil) or FnLoot.hasUnlockCardFor(false)
 						if not hasKey then
-							for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-								if not isShopItem(inst) and not isItemBlacklisted(inst) then
+							for _, inst in ipairs(getInteractList()) do
+								if not FnLoot.isShopItem(inst) and not FnLoot.isItemBlacklisted(inst) then
 									local it = inst:GetAttribute("InteractionType")
 									local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
 									if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or dn == "CodeBreacher" or dn == "Code Breacher" then
@@ -5305,7 +5368,7 @@ task.spawn(function()
 												pcall(function() Events.SyncedPivot:InvokeServer(destCF) end)
 											end
 											task.wait(0.14)
-											tryCollectNearbyLoot(kp.Position, Config.autoLootRange or 13)
+											FnLoot.tryCollectNearbyLoot(kp.Position, Config.autoLootRange or 13)
 											break
 										end
 									end
@@ -5327,9 +5390,9 @@ task.spawn(function()
 							pcall(function() Events.SyncedPivot:InvokeServer(standCF) end)
 						end
 						if Config.rushCollect then
-							tryCollectNearbyLoot(standPos, Config.autoLootRange or 13)
+							FnLoot.tryCollectNearbyLoot(standPos, Config.autoLootRange or 13)
 						end
-						tryOpenDoorInstance(targetDoor, standPos, 15)
+						FnLoot.tryOpenDoorInstance(targetDoor, standPos, 15)
 					end
 
 					task.wait(math.max(0.4, Config.rushDelaySec or 0.85))
@@ -5343,8 +5406,8 @@ end)
 task.spawn(function()
 	local lastMonDist = nil
 	while not State.unloaded do
-		pcall(enforceHardBlacklistOnWorkspace)
-		pcall(scanAndRefreshEsp)
+		pcall(FnLoot.enforceHardBlacklistOnWorkspace)
+		pcall(FnEsp.scanAndRefreshEsp)
 
 		if not Config.radarHud then
 			radarFrame.Visible = false
@@ -5423,7 +5486,10 @@ local CfgSys = (function()
 
 	local function cleanName(raw)
 		if type(raw) ~= "string" then return "" end
-		return string.sub(raw:gsub("[^%w%-%_]", ""), 1, 24)
+		-- Allow Cyrillic & Unicode letters; strip only filesystem-unsafe characters
+		local s = raw:gsub('[<>:"/\\|%?%*%.%c]', ""):gsub("^%s+", ""):gsub("%s+$", "")
+		if #s > 48 then s = string.sub(s, 1, 48) end
+		return s
 	end
 
 	local function getAuto()
@@ -5464,20 +5530,20 @@ local CfgSys = (function()
 	end
 
 	local function applyAll()
-		setGodMode(Config.godMode)
-		setEnemyImmunity(Config.enemyImmunity)
-		setNoEyefestation(Config.noEyefestation)
-		setNoSearchlights(Config.noSearchlights)
-		setInfOxygen(Config.infOxygen)
-		setInstantPrompts(Config.instantPrompts)
-		setFullbright(Config.fullbright)
-		sweepAndMuteAllSounds()
+		FnSafe.setGodMode(Config.godMode)
+		FnSafe.setEnemyImmunity(Config.enemyImmunity)
+		FnSafe.setNoEyefestation(Config.noEyefestation)
+		FnSafe.setNoSearchlights(Config.noSearchlights)
+		FnSafe.setInfOxygen(Config.infOxygen)
+		FnSafe.setInstantPrompts(Config.instantPrompts)
+		FnSafe.setFullbright(Config.fullbright)
+		FnAudio.sweepAndMuteAllSounds()
 		MonAudio.refreshAll()
 		setFlyEnabled(Config.flyEnabled)
 		radarFrame.Visible = Config.radarHud
-		enforceHardBlacklistOnWorkspace()
-		clearAllEsp()
-		scanAndRefreshEsp()
+		FnLoot.enforceHardBlacklistOnWorkspace()
+		FnEsp.clearAllEsp()
+		FnEsp.scanAndRefreshEsp()
 		if WindUI and type(WindUI.SetTheme) == "function" then
 			pcall(function() WindUI:SetTheme(Config.uiTheme) end)
 		end
@@ -5545,8 +5611,8 @@ local CfgSys = (function()
 				syncWindUIFromConfig()
 				task.delay(0.5, function()
 					if not State.unloaded then
-						clearAllEsp()
-						scanAndRefreshEsp()
+						FnEsp.clearAllEsp()
+						FnEsp.scanAndRefreshEsp()
 					end
 				end)
 			end
@@ -5599,7 +5665,7 @@ local LangChoices = {
 	{ label = "Українська", code = "uk" },
 }
 
-local function parseKeybindArg(val)
+function FnUI.parseKeybindArg(val)
 	if typeof(val) == "EnumItem" then return val end
 	if type(val) == "string" and val ~= "" and val ~= "None" then
 		local ok, kc = pcall(function() return Enum.KeyCode[val] end)
@@ -5608,20 +5674,20 @@ local function parseKeybindArg(val)
 	return nil
 end
 
-local function getPaletteLabels()
+function FnUI.getPaletteLabels()
 	local out = {}
 	for _, c in ipairs(EspPalette) do table.insert(out, T(c.Key)) end
 	return out
 end
 
-local function findPaletteIdx(lbl)
+function FnUI.findPaletteIdx(lbl)
 	for i, c in ipairs(EspPalette) do
 		if T(c.Key) == lbl then return i end
 	end
 	return 1
 end
 
-local function getBlacklistArray()
+function FnUI.getBlacklistArray()
 	local out = {}
 	local addedAllLights = false
 	for k, v in pairs(Config.itemBlacklist) do
@@ -5639,11 +5705,11 @@ local function getBlacklistArray()
 	return out
 end
 
-local function regSync(fn)
+function FnUI.regSync(fn)
 	table.insert(uiSyncers, fn)
 end
 
-local function bindToggle(sec, title, cfgKey, onChange)
+function FnUI.bindToggle(sec, title, cfgKey, onChange)
 	local el = sec:Toggle({
 		Title = title,
 		Value = Config[cfgKey] == true,
@@ -5653,13 +5719,13 @@ local function bindToggle(sec, title, cfgKey, onChange)
 			if onChange then onChange(v == true) end
 		end,
 	})
-	regSync(function()
+	FnUI.regSync(function()
 		if el and type(el.Set) == "function" then el:Set(Config[cfgKey] == true) end
 	end)
 	return el
 end
 
-local function bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
+function FnUI.bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
 	local el = sec:Slider({
 		Title = title,
 		Step = step,
@@ -5673,13 +5739,13 @@ local function bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
 			end
 		end,
 	})
-	regSync(function()
+	FnUI.regSync(function()
 		if el and type(el.Set) == "function" then el:Set(Config[cfgKey]) end
 	end)
 	return el
 end
 
-local function bindDropdown(sec, opts, getValFn, onChange)
+function FnUI.bindDropdown(sec, opts, getValFn, onChange)
 	local el = sec:Dropdown({
 		Title = opts.Title,
 		Values = opts.Values,
@@ -5691,7 +5757,7 @@ local function bindDropdown(sec, opts, getValFn, onChange)
 			if onChange then onChange(val) end
 		end,
 	})
-	regSync(function()
+	FnUI.regSync(function()
 		if not el then return end
 		local v = getValFn()
 		if type(el.Select) == "function" then el:Select(v)
@@ -5744,28 +5810,28 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9.3 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9.4 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
 	local tabEsp = Window:Tab({ Title = T("tab_visuals"), Icon = "eye" })
 	do
 		local secMain = tabEsp:Section({ Title = T("sec_esp_main"), Opened = true })
-		bindToggle(secMain, T("opt_esp_master"), "espEnabled", function() scanAndRefreshEsp() end)
-		bindToggle(secMain, T("opt_esp_fade"), "espFade", function() scanAndRefreshEsp() end)
-		bindSlider(secMain, T("opt_esp_maxdist"), 25, 50, 1000, "espMaxDist", function() scanAndRefreshEsp() end)
+		FnUI.bindToggle(secMain, T("opt_esp_master"), "espEnabled", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindToggle(secMain, T("opt_esp_fade"), "espFade", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_maxdist"), 25, 50, 1000, "espMaxDist", function() FnEsp.scanAndRefreshEsp() end)
 
-		local palLabels = getPaletteLabels()
+		local palLabels = FnUI.getPaletteLabels()
 		local function addEspBlock(parentSec, langTitleKey, meta)
 			local title = T(langTitleKey)
-			bindToggle(parentSec, title, meta.en, function() scanAndRefreshEsp() end)
-			bindToggle(parentSec, title .. " • " .. T("sub_dot"), meta.dot, function() scanAndRefreshEsp() end)
-			bindToggle(parentSec, title .. " • " .. T("sub_name"), meta.name, function() scanAndRefreshEsp() end)
-			bindToggle(parentSec, title .. " • " .. T("sub_dist"), meta.dist, function() scanAndRefreshEsp() end)
-			bindToggle(parentSec, title .. " • " .. T("sub_chams"), meta.chams, function() scanAndRefreshEsp() end)
-			bindDropdown(parentSec, { Title = title .. " • " .. T("sub_color"), Values = palLabels },
+			FnUI.bindToggle(parentSec, title, meta.en, function() FnEsp.scanAndRefreshEsp() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_dot"), meta.dot, function() FnEsp.scanAndRefreshEsp() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_name"), meta.name, function() FnEsp.scanAndRefreshEsp() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_dist"), meta.dist, function() FnEsp.scanAndRefreshEsp() end)
+			FnUI.bindToggle(parentSec, title .. " • " .. T("sub_chams"), meta.chams, function() FnEsp.scanAndRefreshEsp() end)
+			FnUI.bindDropdown(parentSec, { Title = title .. " • " .. T("sub_color"), Values = palLabels },
 				function() return palLabels[Config[meta.col]] or palLabels[1] end,
-				function(val) Config[meta.col] = findPaletteIdx(val) scanAndRefreshEsp() end)
+				function(val) Config[meta.col] = FnUI.findPaletteIdx(val) FnEsp.scanAndRefreshEsp() end)
 		end
 
 		local secEnemies = tabEsp:Section({ Title = T("sec_esp_enemies"), Opened = false })
@@ -5788,27 +5854,27 @@ rebuildWindUI = function(silent)
 	local tabSafe = Window:Tab({ Title = T("tab_safety"), Icon = "shield" })
 	do
 		local secSurv = tabSafe:Section({ Title = T("sec_survival"), Opened = true })
-		bindToggle(secSurv, T("opt_godmode"), "godMode", setGodMode)
-		bindToggle(secSurv, T("opt_antivoid"), "antiVoid")
-		bindToggle(secSurv, T("opt_autoresist"), "autoResist")
-		bindToggle(secSurv, T("opt_immunity"), "enemyImmunity", setEnemyImmunity)
-		bindToggle(secSurv, T("opt_noturrets"), "noTurrets")
-		bindToggle(secSurv, T("opt_noeyefest"), "noEyefestation", setNoEyefestation)
-		bindToggle(secSurv, T("opt_nosearch"), "noSearchlights", setNoSearchlights)
-		bindToggle(secSurv, T("opt_noimag"), "noImaginary", function(v)
-			if v then sweepAndMuteAllSounds() enforceHardBlacklistOnWorkspace() end
+		FnUI.bindToggle(secSurv, T("opt_godmode"), "godMode", FnSafe.setGodMode)
+		FnUI.bindToggle(secSurv, T("opt_antivoid"), "antiVoid")
+		FnUI.bindToggle(secSurv, T("opt_autoresist"), "autoResist")
+		FnUI.bindToggle(secSurv, T("opt_immunity"), "enemyImmunity", FnSafe.setEnemyImmunity)
+		FnUI.bindToggle(secSurv, T("opt_noturrets"), "noTurrets")
+		FnUI.bindToggle(secSurv, T("opt_noeyefest"), "noEyefestation", FnSafe.setNoEyefestation)
+		FnUI.bindToggle(secSurv, T("opt_nosearch"), "noSearchlights", FnSafe.setNoSearchlights)
+		FnUI.bindToggle(secSurv, T("opt_noimag"), "noImaginary", function(v)
+			if v then FnAudio.sweepAndMuteAllSounds() FnLoot.enforceHardBlacklistOnWorkspace() end
 		end)
-		bindToggle(secSurv, T("opt_infoxygen"), "infOxygen", setInfOxygen)
+		FnUI.bindToggle(secSurv, T("opt_infoxygen"), "infOxygen", FnSafe.setInfOxygen)
 
 		local secEv = tabSafe:Section({ Title = T("sec_evasion"), Opened = true })
-		bindToggle(secEv, T("opt_mon_alert"), "monsterAlert")
-		bindToggle(secEv, T("opt_autohide"), "autoHideLocker")
-		bindSlider(secEv, T("opt_a200_dist"), 5, 40, 150, "a200LockerDist")
-		bindToggle(secEv, T("opt_avoid_sky"), "avoidSkyZone", function(v)
+		FnUI.bindToggle(secEv, T("opt_mon_alert"), "monsterAlert")
+		FnUI.bindToggle(secEv, T("opt_autohide"), "autoHideLocker")
+		FnUI.bindSlider(secEv, T("opt_a200_dist"), 5, 40, 150, "a200LockerDist")
+		FnUI.bindToggle(secEv, T("opt_avoid_sky"), "avoidSkyZone", function(v)
 			if not v and State.isAvoiding then returnFromSafeZone(State.avoidSavedCF) end
 		end)
-		bindSlider(secEv, T("opt_trigger_dist"), 10, 100, 600, "triggerDist")
-		bindSlider(secEv, T("opt_safe_height"), 10, 80, 300, "safeHeight")
+		FnUI.bindSlider(secEv, T("opt_trigger_dist"), 10, 100, 600, "triggerDist")
+		FnUI.bindSlider(secEv, T("opt_safe_height"), 10, 80, 300, "safeHeight")
 		secEv:Button({
 			Title = T("opt_unstuck_btn"),
 			Icon = "corner-down-left",
@@ -5823,9 +5889,9 @@ rebuildWindUI = function(silent)
 	local tabAuto = Window:Tab({ Title = T("tab_auto"), Icon = "zap" })
 	do
 		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = true })
-		bindToggle(secItems, T("opt_inst_med_syr"), "instantMedSyringe")
-		bindToggle(secItems, T("opt_painless_syr"), "painlessSyringe")
-		bindDropdown(secItems, {
+		FnUI.bindToggle(secItems, T("opt_inst_med_syr"), "instantMedSyringe")
+		FnUI.bindToggle(secItems, T("opt_painless_syr"), "painlessSyringe")
+		FnUI.bindDropdown(secItems, {
 			Title = T("opt_give_item"),
 			Values = { "Medkit", "HealthBoost", "SPRINT", "NeoStyk", "CodeBreacher", "NormalKeyCard", "RidgeKeyCard", "InnerKeyCard", "Flashlight", "Lantern" },
 		}, function() return Config.selectedGiveItem end, function(val) Config.selectedGiveItem = tostring(val) end)
@@ -5835,8 +5901,8 @@ rebuildWindUI = function(silent)
 			Callback = function()
 				local target = string.lower(Config.selectedGiveItem)
 				local grabbed = false
-				for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
-					if not isShopItem(inst) then
+				for _, inst in ipairs(getInteractList()) do
+					if not FnLoot.isShopItem(inst) then
 						local dn = string.lower(tostring(inst:GetAttribute("DisplayName") or inst.Name))
 						if dn:find(target, 1, true) then
 							local p = getInteractPart(inst)
@@ -5845,7 +5911,7 @@ rebuildWindUI = function(silent)
 								local oldCF = hrp.CFrame
 								char:PivotTo(CFrame.new(p.Position + Vector3.new(0, 2.5, 0)))
 								task.wait(0.1)
-								interactWithPickupInstant(inst, hrp)
+								FnLoot.interactWithPickupInstant(inst, hrp)
 								task.wait(0.1)
 								char:PivotTo(oldCF)
 								grabbed = true
@@ -5859,19 +5925,19 @@ rebuildWindUI = function(silent)
 		})
 
 		local secLoot = tabAuto:Section({ Title = T("sec_autoloot"), Opened = true })
-		bindToggle(secLoot, T("opt_inst_prompts"), "instantPrompts", setInstantPrompts)
-		bindToggle(secLoot, T("opt_auto_loot"), "autoLoot")
-		bindSlider(secLoot, T("opt_loot_range"), 1, 6, 16, "autoLootRange")
-		bindToggle(secLoot, T("opt_loot_research"), "lootResearch")
-		bindToggle(secLoot, T("opt_loot_documents"), "lootDocuments")
-		bindToggle(secLoot, T("opt_loot_keys"), "lootKeys")
-		bindToggle(secLoot, T("opt_smart_flash"), "smartFlashlightSwap")
-		bindDropdown(secLoot, {
+		FnUI.bindToggle(secLoot, T("opt_inst_prompts"), "instantPrompts", FnSafe.setInstantPrompts)
+		FnUI.bindToggle(secLoot, T("opt_auto_loot"), "autoLoot")
+		FnUI.bindSlider(secLoot, T("opt_loot_range"), 1, 6, 16, "autoLootRange")
+		FnUI.bindToggle(secLoot, T("opt_loot_research"), "lootResearch")
+		FnUI.bindToggle(secLoot, T("opt_loot_documents"), "lootDocuments")
+		FnUI.bindToggle(secLoot, T("opt_loot_keys"), "lootKeys")
+		FnUI.bindToggle(secLoot, T("opt_smart_flash"), "smartFlashlightSwap")
+		FnUI.bindDropdown(secLoot, {
 			Title = T("opt_item_blacklist"),
 			Values = getIgnorableItemsList(),
 			Multi = true,
 			AllowNone = true,
-		}, getBlacklistArray, function(sel)
+		}, FnUI.getBlacklistArray, function(sel)
 			Config.itemBlacklist = {}
 			if type(sel) == "table" then
 				for k, v in pairs(sel) do
@@ -5879,57 +5945,66 @@ rebuildWindUI = function(silent)
 					elseif type(v) == "string" then Config.itemBlacklist[v] = true end
 				end
 			end
-			enforceHardBlacklistOnWorkspace()
-			scanAndRefreshEsp()
+			FnLoot.enforceHardBlacklistOnWorkspace()
+			FnEsp.scanAndRefreshEsp()
 		end)
 
 		local secDQ = tabAuto:Section({ Title = T("sec_doors_qte"), Opened = false })
-		bindToggle(secDQ, T("opt_auto_doors"), "autoDoors")
-		bindToggle(secDQ, T("opt_auto_switches"), "autoSwitches")
-		bindToggle(secDQ, T("opt_auto_qte"), "autoQTE")
-		bindToggle(secDQ, T("opt_skip_cutscenes"), "skipBossCutscenes")
+		FnUI.bindToggle(secDQ, T("opt_auto_doors"), "autoDoors")
+		FnUI.bindToggle(secDQ, T("opt_auto_switches"), "autoSwitches")
+		FnUI.bindToggle(secDQ, T("opt_auto_qte"), "autoQTE")
+		FnUI.bindToggle(secDQ, T("opt_skip_cutscenes"), "skipBossCutscenes")
 		secDQ:Button({
 			Title = T("opt_skip_cutscene_btn"),
 			Icon = "fast-forward",
-			Callback = function() skipBossCutsceneNow(false) end,
+			Callback = function() FnSafe.skipBossCutsceneNow(false) end,
 		})
 
 		local secRush = tabAuto:Section({ Title = T("sec_speedrun"), Opened = false })
-		bindToggle(secRush, T("opt_auto_rush"), "autoRoomRush", function(v)
+		FnUI.bindToggle(secRush, T("opt_auto_rush"), "autoRoomRush", function(v)
 			if not v and State.isAvoiding and not Config.avoidSkyZone then returnFromSafeZone(State.avoidSavedCF) end
 		end)
-		bindSlider(secRush, T("opt_rush_delay"), 0.05, 0.4, 2.5, "rushDelaySec")
-		bindToggle(secRush, T("opt_rush_collect"), "rushCollect")
-		bindToggle(secRush, T("opt_rush_safe"), "rushSafeZone")
+		FnUI.bindSlider(secRush, T("opt_rush_delay"), 0.05, 0.4, 2.5, "rushDelaySec")
+		FnUI.bindToggle(secRush, T("opt_rush_collect"), "rushCollect")
+		FnUI.bindToggle(secRush, T("opt_rush_safe"), "rushSafeZone")
 	end
 
 	-- 4. MOVEMENT & WORLD
 	local tabMove = Window:Tab({ Title = T("tab_move"), Icon = "gauge" })
 	do
 		local secM = tabMove:Section({ Title = T("sec_movement"), Opened = true })
-		bindToggle(secM, T("opt_fly"), "flyEnabled", setFlyEnabled)
+		FnUI.bindToggle(secM, T("opt_fly"), "flyEnabled", setFlyEnabled)
 		local kbFly = secM:Keybind({
 			Title = T("opt_fly_key"),
 			Value = Config.flyKey and Config.flyKey.Name or "X",
 			Callback = function(v)
 				if isUiSyncGuarded() then return end
-				Config.flyKey = parseKeybindArg(v)
+				Config.flyKey = FnUI.parseKeybindArg(v)
 			end,
 		})
-		regSync(function()
+		FnUI.regSync(function()
 			if kbFly and type(kbFly.Set) == "function" and Config.flyKey then kbFly:Set(Config.flyKey.Name) end
 		end)
-		bindSlider(secM, T("opt_fly_speed"), 5, 20, 160, "flySpeed")
-		bindToggle(secM, T("opt_walkspeed"), "walkSpeedBoost")
-		bindSlider(secM, T("opt_walk_val"), 1, 16, 50, "walkSpeedVal")
-		bindToggle(secM, T("opt_crouchspeed"), "crouchSpeedBoost", function(v)
+		FnUI.bindSlider(secM, T("opt_fly_speed"), 5, 20, 160, "flySpeed")
+		FnUI.bindToggle(secM, T("opt_walkspeed"), "walkSpeedBoost", function(v)
+			if not v then
+				local mc = resolveMainClient()
+				if mc and mc.CameraModule then mc.CameraModule.WalkSpeed = 16 end
+				local _, _, hum = getRoot()
+				if hum and hum.Health > 0 and not FnSafe.isPlayerCrouching(mc) and not FnSafe.isInFirewallSequence(mc) then
+					hum.WalkSpeed = 16
+				end
+			end
+		end)
+		FnUI.bindSlider(secM, T("opt_walk_val"), 1, 16, 50, "walkSpeedVal")
+		FnUI.bindToggle(secM, T("opt_crouchspeed"), "crouchSpeedBoost", function(v)
 			if not v then
 				local mc = resolveMainClient()
 				if mc and mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end
 			end
 		end)
-		bindSlider(secM, T("opt_crouch_val"), 1, 10, 40, "crouchSpeedVal")
-		bindToggle(secM, T("opt_swimspeed"), "swimSpeedBoost", function(v)
+		FnUI.bindSlider(secM, T("opt_crouch_val"), 1, 10, 40, "crouchSpeedVal")
+		FnUI.bindToggle(secM, T("opt_swimspeed"), "swimSpeedBoost", function(v)
 			if not v then
 				local mc = resolveMainClient()
 				if mc and type(mc.Swimming) == "table" then
@@ -5938,24 +6013,24 @@ rebuildWindUI = function(silent)
 				end
 			end
 		end)
-		bindSlider(secM, T("opt_swim_val"), 2, 18, 110, "swimSpeedVal")
-		bindToggle(secM, T("opt_noclip"), "noClip")
+		FnUI.bindSlider(secM, T("opt_swim_val"), 2, 18, 110, "swimSpeedVal")
+		FnUI.bindToggle(secM, T("opt_noclip"), "noClip")
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
-		bindToggle(secW, T("opt_fullbright"), "fullbright", setFullbright)
-		bindToggle(secW, T("opt_mute_music"), "muteMusic", function() sweepAndMuteAllSounds() end)
-		bindToggle(secW, T("opt_mute_loot_sfx"), "muteLootSfx", function() sweepAndMuteAllSounds() end)
-		bindToggle(secW, T("opt_mute_imag_sfx"), "muteImagSfx", function() sweepAndMuteAllSounds() end)
-		bindToggle(secW, T("opt_mute_all_nomon"), "muteAllNoMonsters", function() sweepAndMuteAllSounds() end)
-		bindToggle(secW, T("opt_mon_audio_boost"), "monsterAudioBoost", function() MonAudio.refreshAll() end)
-		bindSlider(secW, T("opt_mon_vol_pct"), 10, 0, 300, "monsterVolumePct", function() MonAudio.refreshAll() end)
-		bindSlider(secW, T("opt_mon_hear_dist"), 50, 200, 2000, "monsterHearDist", function() MonAudio.refreshAll() end)
-		bindToggle(secW, T("opt_mon_alert_beep"), "monsterAlertBeep", function(v) if v then MonAudio.playBeep() end end)
-		bindDropdown(secW, { Title = T("opt_mon_alert_snd"), Values = { "Beep", "Alert", "Siren" } },
+		FnUI.bindToggle(secW, T("opt_fullbright"), "fullbright", FnSafe.setFullbright)
+		FnUI.bindToggle(secW, T("opt_mute_music"), "muteMusic", function() FnAudio.sweepAndMuteAllSounds() end)
+		FnUI.bindToggle(secW, T("opt_mute_loot_sfx"), "muteLootSfx", function() FnAudio.sweepAndMuteAllSounds() end)
+		FnUI.bindToggle(secW, T("opt_mute_imag_sfx"), "muteImagSfx", function() FnAudio.sweepAndMuteAllSounds() end)
+		FnUI.bindToggle(secW, T("opt_mute_all_nomon"), "muteAllNoMonsters", function() FnAudio.sweepAndMuteAllSounds() end)
+		FnUI.bindToggle(secW, T("opt_mon_audio_boost"), "monsterAudioBoost", function() MonAudio.refreshAll() end)
+		FnUI.bindSlider(secW, T("opt_mon_vol_pct"), 10, 0, 300, "monsterVolumePct", function() MonAudio.refreshAll() end)
+		FnUI.bindSlider(secW, T("opt_mon_hear_dist"), 50, 200, 2000, "monsterHearDist", function() MonAudio.refreshAll() end)
+		FnUI.bindToggle(secW, T("opt_mon_alert_beep"), "monsterAlertBeep", function(v) if v then MonAudio.playBeep() end end)
+		FnUI.bindDropdown(secW, { Title = T("opt_mon_alert_snd"), Values = { "Beep", "Alert", "Siren" } },
 			function() return Config.monsterAlertSound or "Beep" end,
 			function(val) Config.monsterAlertSound = tostring(val) if Config.monsterAlertBeep then MonAudio.playBeep() end end)
-		bindSlider(secW, T("opt_mon_alert_vol"), 10, 10, 200, "monsterAlertVol")
-		bindToggle(secW, T("opt_radar_hud"), "radarHud", function(v) radarFrame.Visible = v end)
+		FnUI.bindSlider(secW, T("opt_mon_alert_vol"), 10, 10, 200, "monsterAlertVol")
+		FnUI.bindToggle(secW, T("opt_radar_hud"), "radarHud", function(v) radarFrame.Visible = v end)
 	end
 
 	-- 5. GUIDE
@@ -6010,7 +6085,7 @@ rebuildWindUI = function(silent)
 			Title = T("opt_menukey"),
 			Value = Config.menuKey and Config.menuKey.Name or "RightShift",
 			Callback = function(v)
-				local kc = parseKeybindArg(v)
+				local kc = FnUI.parseKeybindArg(v)
 				if kc then
 					Config.menuKey = kc
 					if activeWindow and type(activeWindow.SetToggleKey) == "function" then
@@ -6149,7 +6224,7 @@ rebuildWindUI = function(silent)
 			Title = T("opt_unload"),
 			Icon = "power",
 			Callback = function()
-				if _G.__CsPressureCleanup then pcall(_G.__CsPressureCleanup) end
+				if ENV.__CsPressureCleanup then pcall(ENV.__CsPressureCleanup) end
 			end,
 		})
 	end
@@ -6184,9 +6259,9 @@ rebuildWindUI = function(silent)
 end
 
 -- === CLEAN UNLOAD ===
-_G.__CsPressureCleanup = function()
+ENV.__CsPressureCleanup = function()
 	State.unloaded = true
-	_G.__CsPressureNcHandler = nil
+	ENV.__CsPressureNcHandler = nil
 	stopLiveScanner()
 	Config.autoRoomRush = false
 	Config.avoidSkyZone = false
@@ -6199,7 +6274,7 @@ _G.__CsPressureCleanup = function()
 	table.clear(State.renderSteps)
 	restoreCursor()
 	stopFly()
-	restoreBlockedPrompts()
+	FnLoot.restoreBlockedPrompts()
 	Config.muteMusic = false
 	Config.muteLootSfx = false
 	Config.muteImagSfx = false
@@ -6228,16 +6303,31 @@ _G.__CsPressureCleanup = function()
 	end
 	if cursorGui and cursorGui.Parent then cursorGui:Destroy() end
 
-	clearAllEsp()
-	setGodMode(false)
-	setEnemyImmunity(false)
-	setInfOxygen(false)
-	setFullbright(false)
-	setInstantPrompts(false)
+	FnEsp.clearAllEsp()
+	FnSafe.setGodMode(false)
+	FnSafe.setEnemyImmunity(false)
+	FnSafe.setInfOxygen(false)
+	FnSafe.setFullbright(false)
+	FnSafe.setInstantPrompts(false)
 
-	local _, hrp = getRoot()
+	local char, hrp, hum = getRoot()
+	if State.isAvoiding then
+		local dest = State.avoidSavedCF or State.lastGroundedCF or getSafeRoomCFrame()
+		State.isAvoiding = false
+		State.avoidSavedCF = nil
+		if dest and char and hrp then
+			pcall(function()
+				hrp.Anchored = false
+				hrp.AssemblyLinearVelocity = Vector3.zero
+				hrp.AssemblyAngularVelocity = Vector3.zero
+				char:PivotTo(dest)
+				hrp.CFrame = dest
+			end)
+		end
+	end
 	setSafeStabilizer(hrp, false)
 	if State.safePad and State.safePad.Parent then pcall(function() State.safePad:Destroy() end) end
+	if hum and hum.Health > 0 and Config.walkSpeedBoost then pcall(function() hum.WalkSpeed = 16 end) end
 	for p, orig in pairs(State.savedCollide) do
 		if p and p.Parent then pcall(function() p.CanCollide = orig end) end
 	end
@@ -6246,7 +6336,7 @@ _G.__CsPressureCleanup = function()
 	local mc = resolveMainClient()
 	if mc then
 		mc.CantOverrideCFrame = false
-		if mc.CameraModule then mc.CameraModule.CrouchWalkSpeed = 10 end
+		if mc.CameraModule then mc.CameraModule.WalkSpeed = 16 mc.CameraModule.CrouchWalkSpeed = 10 end
 		if type(mc.Swimming) == "table" then mc.Swimming.SwimmingSpeed = 18 mc.Swimming.CurrentSwimSpeed = 18 end
 
 		if State.origHooks.genSound then mc.GenerateSound = State.origHooks.genSound end
@@ -6285,4 +6375,4 @@ do
 	end
 end
 
-print("[Hadal Pressure v3.9.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v3.9.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
