@@ -892,22 +892,39 @@ local State = {
 	errorCounts = {},
 }
 
+local cachedStatsFolder = nil
+local cachedStatVals = {}
+
 local function getPlayerStatsFolder()
+	if cachedStatsFolder and cachedStatsFolder.Parent then
+		return cachedStatsFolder
+	end
+	table.clear(cachedStatVals)
 	if not localPlayer then return nil end
 	local statsRoot = ReplicatedStorage:FindFirstChild("Statistics")
-	return statsRoot and statsRoot:FindFirstChild(localPlayer.Name) or nil
+	cachedStatsFolder = statsRoot and statsRoot:FindFirstChild(localPlayer.Name) or nil
+	return cachedStatsFolder
+end
+
+local function getCachedStat(name)
+	local v = cachedStatVals[name]
+	if v and v.Parent then return v end
+	local st = getPlayerStatsFolder()
+	if not st then return nil end
+	v = st:FindFirstChild(name)
+	if v then cachedStatVals[name] = v end
+	return v
 end
 
 local function isPlayerInFinisher()
 	if os.clock() < (State.inSuperUntil or 0) then return true end
-	local st = getPlayerStatsFolder()
-	if not st then return false end
-	local fin = st:FindFirstChild("Finishing")
-	local ufin = st:FindFirstChild("UnderFinishing")
-	local cut = st:FindFirstChild("InCutscene")
-	return (fin and fin:IsA("BoolValue") and fin.Value == true)
-		or (ufin and ufin:IsA("BoolValue") and ufin.Value == true)
-		or (cut and cut:IsA("BoolValue") and cut.Value == true)
+	local fin = getCachedStat("Finishing")
+	if fin and fin:IsA("BoolValue") and fin.Value == true then return true end
+	local ufin = getCachedStat("UnderFinishing")
+	if ufin and ufin:IsA("BoolValue") and ufin.Value == true then return true end
+	local cut = getCachedStat("InCutscene")
+	if cut and cut:IsA("BoolValue") and cut.Value == true then return true end
+	return false
 end
 
 local function isPlayerIncapacitated(hum)
@@ -1518,6 +1535,9 @@ local function createLootEsp(opts)
 		entries[item] = { bb = bb, dot = dot, stroke = stroke, lbl = lbl, adornee = adornee, ancConn = ancConn }
 	end
 
+	local dirtyFolders = true
+	local lastFullScan = 0
+
 	local function refreshVisuals()
 		local pPos = getPlayerPos()
 		local showDot = opts.showDot()
@@ -1526,6 +1546,7 @@ local function createLootEsp(opts)
 		local maxDist = opts.maxDist and opts.maxDist() or 1000
 		local unlimited = maxDist >= 1000
 		local fadeFar = opts.fadeFar and opts.fadeFar() or false
+		local fadeDenom = math.max(unlimited and 400 or maxDist, 60)
 
 		for item, entry in pairs(entries) do
 			if not item.Parent or (opts.shouldIgnore and opts.shouldIgnore(item)) then
@@ -1543,40 +1564,58 @@ local function createLootEsp(opts)
 						entry.bb.Adornee = part
 					end
 
-				local dist = pPos and (part.Position - pPos).Magnitude or 0
-				if (not unlimited) and dist > maxDist then
-					entry.bb.Enabled = false
-				else
-					entry.bb.Enabled = true
-					entry.dot.Visible = showDot
-
-					if fadeFar then
-						local t = math.clamp(dist / math.max(unlimited and 400 or maxDist, 60), 0, 1)
-						local px = math.floor(9 - t * 4 + 0.5)
-						entry.dot.Size = UDim2.fromOffset(px, px)
-						entry.dot.BackgroundTransparency = t * 0.6
-						entry.stroke.Transparency = t * 0.65
-						entry.lbl.TextTransparency = t * 0.55
-					else
-						entry.dot.Size = UDim2.fromOffset(8, 8)
-						entry.dot.BackgroundTransparency = 0
-						entry.stroke.Transparency = 0
-						entry.lbl.TextTransparency = 0
+					local dist = pPos and (part.Position - pPos).Magnitude or 0
+					local wantEn = unlimited or (dist <= maxDist)
+					if entry.lastEn ~= wantEn then
+						entry.lastEn = wantEn
+						entry.bb.Enabled = wantEn
 					end
+					if wantEn then
+						if entry.lastDot ~= showDot then
+							entry.lastDot = showDot
+							entry.dot.Visible = showDot
+						end
 
-					if showName and showDist then
-						entry.lbl.Visible = true
-						entry.lbl.Text = string.format("%s [%dm]", item.Name, math.floor(dist + 0.5))
-					elseif showName then
-						entry.lbl.Visible = true
-						entry.lbl.Text = item.Name
-					elseif showDist then
-						entry.lbl.Visible = true
-						entry.lbl.Text = string.format("%dm", math.floor(dist + 0.5))
-					else
-						entry.lbl.Visible = false
+						if fadeFar then
+							local q = math.floor(math.clamp(dist / fadeDenom, 0, 1) * 10 + 0.5)
+							if entry.lastFadeQ ~= q then
+								entry.lastFadeQ = q
+								local t = q * 0.1
+								local px = math.floor(9 - t * 4 + 0.5)
+								entry.dot.Size = UDim2.fromOffset(px, px)
+								entry.dot.BackgroundTransparency = t * 0.6
+								entry.stroke.Transparency = t * 0.65
+								entry.lbl.TextTransparency = t * 0.55
+							end
+						elseif entry.lastFadeQ ~= -1 then
+							entry.lastFadeQ = -1
+							entry.dot.Size = UDim2.fromOffset(8, 8)
+							entry.dot.BackgroundTransparency = 0
+							entry.stroke.Transparency = 0
+							entry.lbl.TextTransparency = 0
+						end
+
+						local wantLbl = showName or showDist
+						if entry.lastLblVis ~= wantLbl then
+							entry.lastLblVis = wantLbl
+							entry.lbl.Visible = wantLbl
+						end
+						if wantLbl then
+							local rd = math.floor(dist + 0.5)
+							local modeKey = (showName and 2 or 0) + (showDist and 1 or 0)
+							if entry.lastDist ~= rd or entry.lastMode ~= modeKey then
+								entry.lastDist = rd
+								entry.lastMode = modeKey
+								if showName and showDist then
+									entry.lbl.Text = string.format("%s [%dm]", item.Name, rd)
+								elseif showName then
+									entry.lbl.Text = item.Name
+								else
+									entry.lbl.Text = string.format("%dm", rd)
+								end
+							end
+						end
 					end
-				end
 				end
 			end
 		end
@@ -1598,16 +1637,21 @@ local function createLootEsp(opts)
 		end
 	end
 
-	local function sync()
+	local function sync(forceScan)
 		if not isActive then return end
-		local valid = {}
-		for _, folder in ipairs(opts.getFolders()) do
-			if folder and folder.Parent then
-				scanLootFolder(folder, valid)
+		local now = os.clock()
+		if forceScan or dirtyFolders or (now - lastFullScan) >= 2.0 then
+			dirtyFolders = false
+			lastFullScan = now
+			local valid = {}
+			for _, folder in ipairs(opts.getFolders()) do
+				if folder and folder.Parent then
+					scanLootFolder(folder, valid)
+				end
 			end
-		end
-		for item in pairs(entries) do
-			if not valid[item] then remove(item) end
+			for item in pairs(entries) do
+				if not valid[item] then remove(item) end
+			end
 		end
 		refreshVisuals()
 	end
@@ -1616,21 +1660,26 @@ local function createLootEsp(opts)
 		isActive = active == true
 		clear()
 		if not isActive then return end
+		dirtyFolders = true
 		for _, folder in ipairs(opts.getFolders()) do
 			if folder then
 				table.insert(folderConns, folder.ChildAdded:Connect(function(child)
+					dirtyFolders = true
 					task.defer(function() if isActive then attach(child, folder) end end)
 				end))
-				table.insert(folderConns, folder.ChildRemoved:Connect(function(child) remove(child) end))
+				table.insert(folderConns, folder.ChildRemoved:Connect(function(child)
+					dirtyFolders = true
+					remove(child)
+				end))
 			end
 		end
-		sync()
+		sync(true)
 		local myToken = token
 		task.spawn(function()
 			while isActive and token == myToken and not State.unloaded do
-				task.wait(opts.interval or 0.35)
+				task.wait(opts.interval or 0.45)
 				if not (isActive and token == myToken and not State.unloaded) then break end
-				sync()
+				sync(false)
 			end
 		end)
 	end
@@ -1683,9 +1732,15 @@ local function createEntityEsp(opts)
 		local showDist = opts.showDist()
 		local wantChams = opts.showChams()
 
-		entry.dot.BackgroundColor3 = fillCol
-		entry.dot.Visible = showDot
-		entry.lbl.TextColor3 = fillCol
+		if entry.lastCol ~= fillCol then
+			entry.lastCol = fillCol
+			entry.dot.BackgroundColor3 = fillCol
+			entry.lbl.TextColor3 = fillCol
+		end
+		if entry.lastDot ~= showDot then
+			entry.lastDot = showDot
+			entry.dot.Visible = showDot
+		end
 
 		local part = entry.cachedPart
 		if not (part and part.Parent) then
@@ -1706,17 +1761,22 @@ local function createEntityEsp(opts)
 
 		local dist = (pPos and pos) and math.floor((pos - pPos).Magnitude + 0.5) or nil
 		local title = opts.getLabel and opts.getLabel(target) or target.Name
+		local newTxt = nil
 		if showName and showDist and dist then
-			entry.lbl.Visible = true
-			entry.lbl.Text = string.format("%s [%dm]", title, dist)
+			newTxt = string.format("%s [%dm]", title, dist)
 		elseif showName then
-			entry.lbl.Visible = true
-			entry.lbl.Text = title
+			newTxt = title
 		elseif showDist and dist then
-			entry.lbl.Visible = true
-			entry.lbl.Text = string.format("%dm", dist)
-		else
-			entry.lbl.Visible = false
+			newTxt = string.format("%dm", dist)
+		end
+		local wantVis = (newTxt ~= nil)
+		if entry.lastVis ~= wantVis then
+			entry.lastVis = wantVis
+			entry.lbl.Visible = wantVis
+		end
+		if wantVis and entry.lastTxt ~= newTxt then
+			entry.lastTxt = newTxt
+			entry.lbl.Text = newTxt
 		end
 
 		if wantChams and not entry.chams then
@@ -3039,110 +3099,77 @@ end
 	return pressMiddleMouseBurst
 end)()
 local setFullbright, setNoFog = (function()
--- === ОСВЕЩЕНИЕ (EVENT-DRIVEN FULLBRIGHT / NO FOG — 0.00% PER-FRAME CPU!) ===
+-- === ОСВЕЩЕНИЕ (FULLBRIGHT / NO FOG — СИЛЬНЫЙ КЭШ + БЫСТРЫЙ PRE-RENDER GUARD ПРОТИВ TWEENSERVICE) ===
+local LIGHT_BIND = "CsLightGuard"
 local origFB = nil
 local origFog = nil
-local origAtmospheres = setmetatable({}, { __mode = "k" })
-local cachedAtmospheres = setmetatable({}, { __mode = "k" })
-local atmLocks = setmetatable({}, { __mode = "k" })
+local origAtmospheres = {}
+local cachedAtmospheres = {}
 local FB_AMBIENT = Color3.fromRGB(165, 165, 165)
-local lightingLockConns = {}
-local lightingGuard = false
+local lightStepBound = false
 
-local function applyFullbrightNow()
-	if lightingGuard or not Config.fullbright or State.unloaded then return end
-	lightingGuard = true
-	if Lighting.Brightness ~= 2 then Lighting.Brightness = 2 end
-	if Lighting.Ambient ~= FB_AMBIENT then Lighting.Ambient = FB_AMBIENT end
-	if Lighting.OutdoorAmbient ~= FB_AMBIENT then Lighting.OutdoorAmbient = FB_AMBIENT end
-	if Lighting.ExposureCompensation ~= 0.35 then Lighting.ExposureCompensation = 0.35 end
-	lightingGuard = false
-end
-
-local function applyAtmNoFog(atm)
-	if not (atm and atm.Parent and Config.noFog) or State.unloaded then return end
-	if not origAtmospheres[atm] then
-		origAtmospheres[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
-	end
-	if atm.Density > 0.005 then atm.Density = 0 end
-	if atm.Haze > 0.005 then atm.Haze = 0 end
-	if atm.Glare > 0.005 then atm.Glare = 0 end
-end
-
-local function lockAtmosphere(atm)
-	if not (atm and atm:IsA("Atmosphere")) or atmLocks[atm] then return end
-	local conns = {}
-	for _, prop in ipairs({ "Density", "Haze", "Glare" }) do
-		conns[#conns + 1] = atm:GetPropertyChangedSignal(prop):Connect(function()
-			if State.unloaded or not atm.Parent then
-				for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
-				atmLocks[atm] = nil
-				return
+local function refreshAtmosphereCache()
+	for _, ch in ipairs(Lighting:GetChildren()) do
+		if ch:IsA("Atmosphere") then
+			cachedAtmospheres[ch] = true
+			if Config.noFog and not origAtmospheres[ch] then
+				origAtmospheres[ch] = { Density = ch.Density, Haze = ch.Haze, Glare = ch.Glare }
 			end
-			if Config.noFog then applyAtmNoFog(atm) end
-		end)
-	end
-	atmLocks[atm] = conns
-end
-
-local function applyNoFogNow()
-	if lightingGuard or not Config.noFog or State.unloaded then return end
-	lightingGuard = true
-	if Lighting.FogStart ~= 2000 then Lighting.FogStart = 2000 end
-	if Lighting.FogEnd ~= 2600 then Lighting.FogEnd = 2600 end
-	for atm in pairs(cachedAtmospheres) do
-		if atm and atm.Parent then
-			lockAtmosphere(atm)
-			applyAtmNoFog(atm)
-		else
-			cachedAtmospheres[atm] = nil
 		end
 	end
-	lightingGuard = false
 end
 
-local function registerAtmosphere(atm)
-	if not (atm and atm:IsA("Atmosphere")) then return end
-	cachedAtmospheres[atm] = true
+local function applyLightingFrame()
+	if State.unloaded then return end
+	if Config.fullbright then
+		if Lighting.Brightness ~= 2 then Lighting.Brightness = 2 end
+		if Lighting.Ambient ~= FB_AMBIENT then Lighting.Ambient = FB_AMBIENT end
+		if Lighting.OutdoorAmbient ~= FB_AMBIENT then Lighting.OutdoorAmbient = FB_AMBIENT end
+		if Lighting.ExposureCompensation ~= 0.35 then Lighting.ExposureCompensation = 0.35 end
+	end
 	if Config.noFog then
-		lockAtmosphere(atm)
-		applyAtmNoFog(atm)
+		if Lighting.FogStart ~= 2000 then Lighting.FogStart = 2000 end
+		if Lighting.FogEnd ~= 2600 then Lighting.FogEnd = 2600 end
+		for atm in pairs(cachedAtmospheres) do
+			if atm and atm.Parent then
+				if atm.Density > 0.005 then atm.Density = 0 end
+				if atm.Haze > 0.005 then atm.Haze = 0 end
+				if atm.Glare > 0.005 then atm.Glare = 0 end
+			else
+				cachedAtmospheres[atm] = nil
+				origAtmospheres[atm] = nil
+			end
+		end
 	end
 end
 
-for _, ch in ipairs(Lighting:GetChildren()) do
-	if ch:IsA("Atmosphere") then cachedAtmospheres[ch] = true end
-end
+refreshAtmosphereCache()
 addConn(Lighting.ChildAdded:Connect(function(ch)
-	if ch:IsA("Atmosphere") then registerAtmosphere(ch) end
+	if ch:IsA("Atmosphere") then
+		cachedAtmospheres[ch] = true
+		if Config.noFog then
+			if not origAtmospheres[ch] then
+				origAtmospheres[ch] = { Density = ch.Density, Haze = ch.Haze, Glare = ch.Glare }
+			end
+			ch.Density = 0
+			ch.Haze = 0
+			ch.Glare = 0
+		end
+	end
 end))
 addConn(Lighting.ChildRemoved:Connect(function(ch)
 	cachedAtmospheres[ch] = nil
 	origAtmospheres[ch] = nil
-	local lc = atmLocks[ch]
-	if lc then
-		for _, c in ipairs(lc) do pcall(function() c:Disconnect() end) end
-		atmLocks[ch] = nil
-	end
 end))
 
-local function ensureLightingLocks()
-	if #lightingLockConns > 0 or State.unloaded then return end
-	for _, prop in ipairs({ "Brightness", "Ambient", "OutdoorAmbient", "ExposureCompensation" }) do
-		lightingLockConns[#lightingLockConns + 1] = Lighting:GetPropertyChangedSignal(prop):Connect(applyFullbrightNow)
-	end
-	for _, prop in ipairs({ "FogStart", "FogEnd" }) do
-		lightingLockConns[#lightingLockConns + 1] = Lighting:GetPropertyChangedSignal(prop):Connect(applyNoFogNow)
-	end
-end
-
-local function releaseLightingLocksIfIdle()
-	if Config.fullbright or Config.noFog then return end
-	for _, c in ipairs(lightingLockConns) do pcall(function() c:Disconnect() end) end
-	table.clear(lightingLockConns)
-	for atm, lc in pairs(atmLocks) do
-		for _, c in ipairs(lc) do pcall(function() c:Disconnect() end) end
-		atmLocks[atm] = nil
+local function syncLightStep()
+	local want = (Config.fullbright or Config.noFog) and not State.unloaded
+	if want and not lightStepBound then
+		lightStepBound = true
+		bindStep(LIGHT_BIND, Enum.RenderPriority.Last.Value + 40, applyLightingFrame)
+	elseif (not want) and lightStepBound then
+		lightStepBound = false
+		unbindStep(LIGHT_BIND)
 	end
 end
 
@@ -3157,19 +3184,17 @@ local function setFullbright(enabled)
 				ExposureCompensation = Lighting.ExposureCompensation,
 			}
 		end
-		ensureLightingLocks()
-		applyFullbrightNow()
+		syncLightStep()
+		applyLightingFrame()
 	else
-		releaseLightingLocksIfIdle()
+		syncLightStep()
 		if origFB then
-			lightingGuard = true
 			pcall(function()
 				Lighting.Brightness = origFB.Brightness
 				Lighting.Ambient = origFB.Ambient
 				Lighting.OutdoorAmbient = origFB.OutdoorAmbient
 				Lighting.ExposureCompensation = origFB.ExposureCompensation
 			end)
-			lightingGuard = false
 			origFB = nil
 		end
 	end
@@ -3184,17 +3209,16 @@ local function setNoFog(enabled)
 				FogEnd = Lighting.FogEnd,
 			}
 		end
-		ensureLightingLocks()
-		applyNoFogNow()
+		refreshAtmosphereCache()
+		syncLightStep()
+		applyLightingFrame()
 	else
-		releaseLightingLocksIfIdle()
+		syncLightStep()
 		if origFog then
-			lightingGuard = true
 			pcall(function()
 				Lighting.FogStart = origFog.FogStart
 				Lighting.FogEnd = origFog.FogEnd
 			end)
-			lightingGuard = false
 			origFog = nil
 		end
 		for atm, data in pairs(origAtmospheres) do
@@ -3231,8 +3255,7 @@ local LiveFovLogFn = nil
 local zoomSuppressUntil = 0
 
 local function getDynamicBaseFov()
-	local st = getPlayerStatsFolder()
-	local fm = st and st:FindFirstChild("FovMultiplier")
+	local fm = getCachedStat("FovMultiplier")
 	if fm and fm:IsA("NumberValue") and fm.Value >= 55 and fm.Value <= 105 then
 		return fm.Value
 	end
@@ -3363,9 +3386,9 @@ local function isProtectedGameplaySound(snd)
 	return false
 end
 
-local mutedSoundOrigVol = setmetatable({}, { __mode = "k" })
-local watchedSounds = setmetatable({}, { __mode = "k" })
-local watchedContainers = setmetatable({}, { __mode = "k" })
+local mutedSoundOrigVol = {}
+local watchedSounds = {}
+local watchedContainers = {}
 local soundWatchConns = {} -- ONLY container-level watchers (6 max), NEVER per-sound!
 local soundHooksInstalled = false
 local refreshRemotesFn = nil
@@ -3480,7 +3503,16 @@ local function watchSingleSound(snd)
 			silenceSoundInstance(snd)
 		end
 	end)
-	watchedSounds[snd] = { c1, c2, c3 }
+	local c4
+	c4 = snd.Destroying:Connect(function()
+		pcall(function() c1:Disconnect() end)
+		pcall(function() c2:Disconnect() end)
+		pcall(function() c3:Disconnect() end)
+		pcall(function() c4:Disconnect() end)
+		watchedSounds[snd] = nil
+		mutedSoundOrigVol[snd] = nil
+	end)
+	watchedSounds[snd] = { c1, c2, c3, c4 }
 	if shouldMuteSoundNow(snd) then
 		silenceSoundInstance(snd)
 	end
@@ -3492,9 +3524,20 @@ local function watchSoundContainer(root)
 	for _, d in ipairs(root:GetDescendants()) do
 		if d:IsA("Sound") then watchSingleSound(d) end
 	end
-	table.insert(soundWatchConns, root.DescendantAdded:Connect(function(d)
+	local dc, rc
+	dc = root.DescendantAdded:Connect(function(d)
+		if State.unloaded then dc:Disconnect() return end
 		if d:IsA("Sound") then watchSingleSound(d) end
-	end))
+	end)
+	rc = root.AncestryChanged:Connect(function(_, np)
+		if not np then
+			pcall(function() dc:Disconnect() end)
+			pcall(function() rc:Disconnect() end)
+			watchedContainers[root] = nil
+		end
+	end)
+	table.insert(soundWatchConns, dc)
+	table.insert(soundWatchConns, rc)
 end
 
 local function ensureSoundHooksInstalled()
@@ -3856,7 +3899,7 @@ local function updateFovLockLoop()
 
 			local function refreshMonsterPart(fromPos)
 				local now = os.clock()
-				if (now - lastMonRefresh) > 0.2 then
+				if (now - lastMonRefresh) > 0.25 then
 					lastMonRefresh = now
 					local m = getNearestMonster(fromPos)
 					cachedMonsterPart = m and getAnyPart(m) or nil
@@ -4656,11 +4699,11 @@ local Extras = (function()
 	end
 
 	-- === 4) SMART CHASE MUSIC (RS.Modules.Music UPVALUES + REALTIME VOLUME LOCK + ГЛУШЕНИЕ НОЧНОЙ/ПОГОННОЙ МУЗЫКИ ВДАЛИ) ===
-	local chaseOrigVol = setmetatable({}, { __mode = "k" })
-	local chaseMutedNow = setmetatable({}, { __mode = "k" })
-	local chaseWatched = setmetatable({}, { __mode = "k" })
+	local chaseOrigVol = {}
+	local chaseMutedNow = {}
+	local chaseWatched = {}
 	local chaseConns = {}
-	local musicOwnedSounds = setmetatable({}, { __mode = "k" })
+	local musicOwnedSounds = {}
 	local musicMod = nil
 	local musicModOrig = {}
 	local musicHooked = false
@@ -4800,7 +4843,17 @@ local Extras = (function()
 				enforceChaseSound(snd, false)
 			end
 		end)
-		chaseWatched[snd] = { cv, cp }
+		local cd
+		cd = snd.Destroying:Connect(function()
+			pcall(function() cv:Disconnect() end)
+			pcall(function() cp:Disconnect() end)
+			pcall(function() cd:Disconnect() end)
+			chaseWatched[snd] = nil
+			chaseOrigVol[snd] = nil
+			chaseMutedNow[snd] = nil
+			musicOwnedSounds[snd] = nil
+		end)
+		chaseWatched[snd] = { cv, cp, cd }
 	end
 
 	local function hookMusicModuleOnce()
@@ -4868,7 +4921,7 @@ local Extras = (function()
 		end
 	end
 
-	local chasePoolsWatched = setmetatable({}, { __mode = "k" })
+	local chasePoolsWatched = {}
 	local lastFullChaseScan = 0
 
 	local function ensureChasePoolsWatched()
@@ -4887,12 +4940,23 @@ local Extras = (function()
 						watchChaseSound(d)
 					end
 				end
-				table.insert(chaseConns, root.DescendantAdded:Connect(function(d)
-					if Config.muteChaseMusic and not State.unloaded and d:IsA("Sound") and isChaseMusicSound(d) then
+				local dc, rc
+				dc = root.DescendantAdded:Connect(function(d)
+					if State.unloaded then dc:Disconnect() return end
+					if Config.muteChaseMusic and d:IsA("Sound") and isChaseMusicSound(d) then
 						watchChaseSound(d)
 						enforceChaseSound(d, isPlayerFightingKiller())
 					end
-				end))
+				end)
+				rc = root.AncestryChanged:Connect(function(_, np)
+					if not np then
+						pcall(function() dc:Disconnect() end)
+						pcall(function() rc:Disconnect() end)
+						chasePoolsWatched[root] = nil
+					end
+				end)
+				table.insert(chaseConns, dc)
+				table.insert(chaseConns, rc)
 			end
 		end
 	end
@@ -5070,27 +5134,54 @@ end
 
 do
 	local lastPressTime = 0
+	local lastScanTime = 0
 	local busy = false
+	local scrapPartCache = {}
+	local cachedScrapFolderRef = nil
+	local scrapCacheConns = {}
+
+	local function ensureScrapPartCache(sf)
+		if cachedScrapFolderRef == sf then return end
+		for _, c in ipairs(scrapCacheConns) do pcall(function() c:Disconnect() end) end
+		table.clear(scrapCacheConns)
+		table.clear(scrapPartCache)
+		cachedScrapFolderRef = sf
+		if not sf then return end
+		table.insert(scrapCacheConns, sf.ChildRemoved:Connect(function(ch)
+			scrapPartCache[ch] = nil
+		end))
+		addConn(scrapCacheConns[#scrapCacheConns])
+	end
+
 	addConn(RunService.Heartbeat:Connect(function()
 		if State.unloaded or busy or not Config.autoCollectScrap or Config.autoFarmScrap then return end
 		local now = os.clock()
-		local delaySec = math.max(0.02, (Config.autoCollectDelayMs or 50) / 1000)
+		local delaySec = math.max(0.025, (Config.autoCollectDelayMs or 50) / 1000)
 		if (now - lastPressTime) < delaySec then return end
 
+		-- Fast-path: check ActivePrompts at up to 20Hz; fallback full scrap scan max 8Hz with cached parts (saves ~95% CPU!)
 		local pPos = getPlayerPos()
 		local scrapFolder = getScrapFolder()
 		if not pPos or not scrapFolder then return end
 
 		local target = nil
 		if Config.autoCollectUsePrompts then
+			if (now - lastScanTime) < 0.05 then return end
 			target = findActiveScrapPromptTarget(pPos, scrapFolder, Config.autoCollectRange)
 		end
 
 		if not target then
+			if (now - lastScanTime) < 0.12 then return end
+			lastScanTime = now
+			ensureScrapPartCache(scrapFolder)
 			local curCam = Workspace.CurrentCamera
 			local bestDist = Config.autoCollectRange
 			for _, item in ipairs(scrapFolder:GetChildren()) do
-				local part = getVisiblePart(item)
+				local part = scrapPartCache[item]
+				if not (part and part.Parent and part.Transparency < 0.99) then
+					part = getVisiblePart(item)
+					if part then scrapPartCache[item] = part end
+				end
 				if part then
 					local dist = (part.Position - pPos).Magnitude
 					if dist <= bestDist then
@@ -5106,6 +5197,8 @@ do
 					end
 				end
 			end
+		else
+			lastScanTime = now
 		end
 
 		if target then
@@ -6229,7 +6322,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Public v1.4] Press SCAN NOW or START LIVE before fight/zoom."
+swStatus.Text = "[Public v1.5] Press SCAN NOW or START LIVE before fight/zoom."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -6349,7 +6442,7 @@ local function scanSetCompact(c)
 end
 
 local function runEmbeddedScan()
-	scanLog("=== [THE HELL ON EARTH Public v1.4 | WindUI] ===")
+	scanLog("=== [THE HELL ON EARTH Public v1.5 | WindUI] ===")
 	scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 	pcall(function()
 		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6991,35 +7084,30 @@ pcall(function()
 		-- Camera & combat stay 100% unlocked while Scanner is open in LIVE mode; only WindUI menu unlocks cursor!
 		local wantCursor = isWindWindowOpen()
 		State.isOpen = wantCursor
-		modalUnlocker.Visible = wantCursor
+		if modalUnlocker.Visible ~= wantCursor then
+			modalUnlocker.Visible = wantCursor
+		end
 
 		if wantCursor then
 			if not cursorWasUnlocked then
 				cursorWasUnlocked = true
 				State.savedMouseBehavior = UIS.MouseBehavior
 				State.savedMouseIcon = UIS.MouseIconEnabled
-				local st = getPlayerStatsFolder()
-				if st then
-					local ca = st:FindFirstChild("CanAttack")
-					if ca and ca:IsA("BoolValue") then savedCanAttack = ca.Value end
-					local cs = st:FindFirstChild("CanShiftlock")
-					if cs and cs:IsA("BoolValue") then savedCanShiftlock = cs.Value end
-					local sl = st:FindFirstChild("Shiftlock")
-					if sl and sl:IsA("BoolValue") then savedShiftlock = sl.Value end
-				end
+				local ca = getCachedStat("CanAttack")
+				if ca and ca:IsA("BoolValue") then savedCanAttack = ca.Value end
+				local cs = getCachedStat("CanShiftlock")
+				if cs and cs:IsA("BoolValue") then savedCanShiftlock = cs.Value end
+				local sl = getCachedStat("Shiftlock")
+				if sl and sl:IsA("BoolValue") then savedShiftlock = sl.Value end
 			end
-			-- Разблокируем курсор и временно отключаем ShiftLock/атаку ЛКМ, чтобы клики по WindUI работали даже с оружием в руках!
-			UIS.MouseIconEnabled = true
-			UIS.MouseBehavior = Enum.MouseBehavior.Default
-			local st = getPlayerStatsFolder()
-			if st then
-				local ca = st:FindFirstChild("CanAttack")
-				if ca and ca:IsA("BoolValue") and ca.Value == true then ca.Value = false end
-				local sl = st:FindFirstChild("Shiftlock")
-				if sl and sl:IsA("BoolValue") and sl.Value == true then sl.Value = false end
-				local cs = st:FindFirstChild("CanShiftlock")
-				if cs and cs:IsA("BoolValue") and cs.Value == true then cs.Value = false end
-			end
+			if not UIS.MouseIconEnabled then UIS.MouseIconEnabled = true end
+			if UIS.MouseBehavior ~= Enum.MouseBehavior.Default then UIS.MouseBehavior = Enum.MouseBehavior.Default end
+			local ca = getCachedStat("CanAttack")
+			if ca and ca:IsA("BoolValue") and ca.Value == true then ca.Value = false end
+			local sl = getCachedStat("Shiftlock")
+			if sl and sl:IsA("BoolValue") and sl.Value == true then sl.Value = false end
+			local cs = getCachedStat("CanShiftlock")
+			if cs and cs:IsA("BoolValue") and cs.Value == true then cs.Value = false end
 		elseif cursorWasUnlocked then
 			restoreCursorAndWeaponState()
 		end
@@ -7686,7 +7774,7 @@ rebuildWindUI = function(silent)
 
 	pcall(function()
 		Window:Tag({
-			Title = "v1.4 Public",
+			Title = "v1.5 Public",
 			Color = Color3.fromHex("#30ff6a"),
 		})
 	end)
@@ -8174,4 +8262,4 @@ do
 	end
 end
 
-print("[The Hell On Earth Public v1.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[The Hell On Earth Public v1.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
