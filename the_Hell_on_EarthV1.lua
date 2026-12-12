@@ -1101,7 +1101,7 @@ local function isRealPlayerCharacter(model)
 	return false
 end
 
-local friendlyNpcCache = setmetatable({}, { __mode = "k" })
+local friendlyNpcCache = {}
 
 local function isFriendlyNpc(model)
 	if not model then return true end
@@ -1138,6 +1138,11 @@ local function isFriendlyNpc(model)
 		end
 	end
 	friendlyNpcCache[model] = res
+	local dc
+	dc = model.Destroying:Connect(function()
+		pcall(function() dc:Disconnect() end)
+		friendlyNpcCache[model] = nil
+	end)
 	return res
 end
 
@@ -1223,17 +1228,86 @@ local function collectNpcModels()
 	return models
 end
 
+-- Event-driven O(1) Monster & Dealer tracker (eliminates 45Hz Characters x Players scans!)
+local TrackedMonsters = {}
+local TrackedDealers = {}
+local trackedCharsFolder = nil
+local trackedCharsConns = {}
+
+local function registerTrackedChar(ch)
+	if not (ch and ch:IsA("Model")) then return end
+	if ch.Name == "Monster" and not isRealPlayerCharacter(ch) then
+		TrackedMonsters[ch] = true
+	elseif ch.Name == "Dealer" and not isRealPlayerCharacter(ch) then
+		TrackedDealers[ch] = true
+	end
+end
+
+local function syncTrackedCharactersFolder()
+	local chars = Workspace:FindFirstChild("Characters")
+	if chars == trackedCharsFolder then return end
+	for _, c in ipairs(trackedCharsConns) do pcall(function() c:Disconnect() end) end
+	table.clear(trackedCharsConns)
+	table.clear(TrackedMonsters)
+	table.clear(TrackedDealers)
+	trackedCharsFolder = chars
+	if not chars then return end
+	for _, ch in ipairs(chars:GetChildren()) do registerTrackedChar(ch) end
+	table.insert(trackedCharsConns, chars.ChildAdded:Connect(function(ch)
+		if not State.unloaded then registerTrackedChar(ch) end
+	end))
+	table.insert(trackedCharsConns, chars.ChildRemoved:Connect(function(ch)
+		TrackedMonsters[ch] = nil
+		TrackedDealers[ch] = nil
+	end))
+	for _, c in ipairs(trackedCharsConns) do addConn(c) end
+end
+syncTrackedCharactersFolder()
+addConn(Workspace.ChildAdded:Connect(function(ch)
+	if not State.unloaded and ch.Name == "Characters" then syncTrackedCharactersFolder() end
+end))
+
+local function hasActiveMonster()
+	if not trackedCharsFolder or not trackedCharsFolder.Parent then
+		syncTrackedCharactersFolder()
+	end
+	for m in pairs(TrackedMonsters) do
+		if m and m.Parent then return true
+		else TrackedMonsters[m] = nil end
+	end
+	return false
+end
+
 -- Строгий поиск реального Monster / Dealer ТОЛЬКО в Workspace.Characters (работает даже при StreamingEnabled через GetPivot!)
 local function getCharacterTargets(name)
-	local chars = Workspace:FindFirstChild("Characters")
-	if not chars then return {} end
+	if not trackedCharsFolder or not trackedCharsFolder.Parent then
+		syncTrackedCharactersFolder()
+	end
+	local pool = (name == "Monster") and TrackedMonsters or ((name == "Dealer") and TrackedDealers or nil)
 	local out = {}
+	if pool then
+		for ch in pairs(pool) do
+			if ch and ch.Parent then
+				local hum = ch:FindFirstChildOfClass("Humanoid")
+				if not hum or hum.Health > 0 then
+					if getModelPosition(ch) ~= nil then
+						out[#out + 1] = ch
+					end
+				end
+			else
+				pool[ch] = nil
+			end
+		end
+		return out
+	end
+	local chars = trackedCharsFolder
+	if not chars then return out end
 	for _, ch in ipairs(chars:GetChildren()) do
 		if ch:IsA("Model") and ch.Name == name and not isRealPlayerCharacter(ch) then
 			local hum = ch:FindFirstChildOfClass("Humanoid")
 			if not hum or hum.Health > 0 then
 				if getModelPosition(ch) ~= nil then
-					table.insert(out, ch)
+					out[#out + 1] = ch
 				end
 			end
 		end
@@ -1503,19 +1577,17 @@ local function createLootEsp(opts)
 		bb.AlwaysOnTop = true
 		bb.Parent = screenGui
 
-		local dot = Instance.new("Frame")
-		dot.Size = UDim2.fromOffset(8, 8)
-		dot.AnchorPoint = Vector2.new(0.5, 0.5)
-		dot.Position = UDim2.fromScale(0.5, 0.5)
-		dot.BackgroundColor3 = opts.color
-		dot.BorderSizePixel = 0
-		dot.Visible = opts.showDot()
-		dot.Parent = bb
-		Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
-
-		local stroke = Instance.new("UIStroke", dot)
-		stroke.Color = Color3.fromRGB(0, 0, 0)
-		stroke.Thickness = 1
+		local dot = nil
+		if opts.showDot() then
+			dot = Instance.new("Frame")
+			dot.Size = UDim2.fromOffset(7, 7)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.BackgroundColor3 = opts.color
+			dot.BorderSizePixel = 0
+			dot.Parent = bb
+			Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+		end
 
 		local lbl = Instance.new("TextLabel")
 		lbl.Size = UDim2.new(1, 0, 0, 13)
@@ -1532,7 +1604,7 @@ local function createLootEsp(opts)
 			if not newParent or (folder and not item:IsDescendantOf(folder)) then remove(item) end
 		end)
 
-		entries[item] = { bb = bb, dot = dot, stroke = stroke, lbl = lbl, adornee = adornee, ancConn = ancConn }
+		entries[item] = { bb = bb, dot = dot, lbl = lbl, adornee = adornee, ancConn = ancConn }
 	end
 
 	local dirtyFolders = true
@@ -1571,27 +1643,41 @@ local function createLootEsp(opts)
 						entry.bb.Enabled = wantEn
 					end
 					if wantEn then
-						if entry.lastDot ~= showDot then
+						if showDot and not entry.dot then
+							local d = Instance.new("Frame")
+							d.Size = UDim2.fromOffset(7, 7)
+							d.AnchorPoint = Vector2.new(0.5, 0.5)
+							d.Position = UDim2.fromScale(0.5, 0.5)
+							d.BackgroundColor3 = opts.color
+							d.BorderSizePixel = 0
+							d.Parent = entry.bb
+							Instance.new("UICorner", d).CornerRadius = UDim.new(1, 0)
+							entry.dot = d
+							entry.lastFadeQ = nil
+						end
+						if entry.dot and entry.lastDot ~= showDot then
 							entry.lastDot = showDot
 							entry.dot.Visible = showDot
 						end
 
 						if fadeFar then
-							local q = math.floor(math.clamp(dist / fadeDenom, 0, 1) * 10 + 0.5)
+							local q = math.floor(math.clamp(dist / fadeDenom, 0, 1) * 25 + 0.5)
 							if entry.lastFadeQ ~= q then
 								entry.lastFadeQ = q
-								local t = q * 0.1
-								local px = math.floor(9 - t * 4 + 0.5)
-								entry.dot.Size = UDim2.fromOffset(px, px)
-								entry.dot.BackgroundTransparency = t * 0.6
-								entry.stroke.Transparency = t * 0.65
+								local t = q * 0.04
+								if entry.dot and showDot then
+									local px = math.floor(8 - t * 3 + 0.5)
+									entry.dot.Size = UDim2.fromOffset(px, px)
+									entry.dot.BackgroundTransparency = t * 0.6
+								end
 								entry.lbl.TextTransparency = t * 0.55
 							end
 						elseif entry.lastFadeQ ~= -1 then
 							entry.lastFadeQ = -1
-							entry.dot.Size = UDim2.fromOffset(8, 8)
-							entry.dot.BackgroundTransparency = 0
-							entry.stroke.Transparency = 0
+							if entry.dot then
+								entry.dot.Size = UDim2.fromOffset(7, 7)
+								entry.dot.BackgroundTransparency = 0
+							end
 							entry.lbl.TextTransparency = 0
 						end
 
@@ -2103,7 +2189,7 @@ ESP.mimics = createEntityEsp({
 	showChams = function() return Config.mimicsChams end,
 })
 
-local alertedRare = setmetatable({}, { __mode = "k" })
+local alertedRare = {}
 
 local function checkRareGuiText(txt)
 	if not (Config.espEnabled and Config.rareEnabled and Config.rareAlert) then return end
@@ -2120,23 +2206,29 @@ if localPlayer then
 	task.spawn(function()
 		local pg = localPlayer:FindFirstChildOfClass("PlayerGui") or localPlayer:WaitForChild("PlayerGui", 5)
 		if not pg or State.unloaded then return end
-		local watchedRareLbls = setmetatable({}, { __mode = "k" })
+		local watchedRareLbls = {}
 		local skipRareGuis = { WindUI = true, [GUI_NAME] = true, CsWindCursorUnlocker = true, ActivePrompts = true, HUD = true, Chat = true }
 		local function watchRareContainer(gui)
 			if not gui or skipRareGuis[gui.Name] or gui == screenGui then return end
 			local function hookLbl(d)
 				if not (d and d:IsA("TextLabel")) or watchedRareLbls[d] then return end
 				checkRareGuiText(d.Text)
-				local c
+				local c, cd
 				c = d:GetPropertyChangedSignal("Text"):Connect(function()
 					if State.unloaded then
-						if c then c:Disconnect() end
+						pcall(function() c:Disconnect() end)
+						pcall(function() cd:Disconnect() end)
 						watchedRareLbls[d] = nil
 						return
 					end
 					if Config.espEnabled and Config.rareEnabled and Config.rareAlert then
 						checkRareGuiText(d.Text)
 					end
+				end)
+				cd = d.Destroying:Connect(function()
+					pcall(function() c:Disconnect() end)
+					pcall(function() cd:Disconnect() end)
+					watchedRareLbls[d] = nil
 				end)
 				watchedRareLbls[d] = c
 			end
@@ -2172,6 +2264,11 @@ ESP.rare = createEntityEsp({
 	onNewTarget = function(target)
 		if not alertedRare[target] then
 			alertedRare[target] = true
+			local dc
+			dc = target.Destroying:Connect(function()
+				pcall(function() dc:Disconnect() end)
+				alertedRare[target] = nil
+			end)
 			showRareAlert(target.Name, true)
 		end
 	end,
@@ -2621,21 +2718,19 @@ local function pressMiddleMouseBurst()
 end
 
 local function clearParryBlockers()
-	local st = getPlayerStatsFolder()
-	if not st then return nil end
-	local att = st:FindFirstChild("Attacking")
+	local att = getCachedStat("Attacking")
 	if att and att:IsA("BoolValue") and att.Value == true then
 		pcall(function() att.Value = false end)
 	end
-	local using = st:FindFirstChild("Using")
+	local using = getCachedStat("Using")
 	if using and using:IsA("BoolValue") and using.Value == true then
 		pcall(function() using.Value = false end)
 	end
-	local kd = st:FindFirstChild("ParryingKD")
+	local kd = getCachedStat("ParryingKD")
 	if kd and kd:IsA("NumberValue") and kd.Value > 0 then
 		pcall(function() kd.Value = 0 end)
 	end
-	return st
+	return getPlayerStatsFolder()
 end
 
 local function triggerParryInput()
@@ -2914,11 +3009,27 @@ do
 	end)
 end
 
--- Событийное авто-парирование (точный тайминг Перфект-блока без гонки с резервным трекером!)
+-- Событийное авто-парирование (сильные ключи с автоочисткой — 0 дублей AnimationPlayed, 0 нагрузки днём!)
 do
-	local hookedAnimators = setmetatable({}, { __mode = "k" })
-	local handledTracks = setmetatable({}, { __mode = "k" })
+	local hookedAnimators = {}
+	local handledTracks = {}
 	local parryInProgress = false
+
+	local function markTrackHandled(track)
+		if handledTracks[track] then return end
+		handledTracks[track] = true
+		local sc
+		sc = track.Stopped:Connect(function()
+			pcall(function() sc:Disconnect() end)
+			handledTracks[track] = nil
+		end)
+		task.delay(2.0, function()
+			if handledTracks[track] then
+				pcall(function() sc:Disconnect() end)
+				handledTracks[track] = nil
+			end
+		end)
+	end
 
 	local function executeParryFor(monster)
 		if State.isOpen then return false end
@@ -2950,18 +3061,18 @@ do
 		local hum = monster and monster:FindFirstChildOfClass("Humanoid")
 		local anim = hum and hum:FindFirstChildOfClass("Animator")
 		if not anim or hookedAnimators[anim] then return end
-		local c
+		local c, cd
+		local function detach()
+			pcall(function() c:Disconnect() end)
+			pcall(function() cd:Disconnect() end)
+			hookedAnimators[anim] = nil
+		end
 		c = anim.AnimationPlayed:Connect(function(track)
-			if State.unloaded or not anim.Parent then
-				if c then c:Disconnect() end
-				hookedAnimators[anim] = nil
-				return
-			end
+			if State.unloaded or not anim.Parent then detach() return end
 			if not Config.autoParry then return end
 			if not isAttackSwingTrack(track) then return end
 
-			-- Сразу помечаем трек обработанным, чтобы резервный цикл НЕ срабатывал раньше времени и не сбивал Перфект-блок!
-			handledTracks[track] = true
+			markTrackHandled(track)
 
 			local pPos = getPlayerPos()
 			local mPart = getAnyPart(monster)
@@ -2970,9 +3081,15 @@ do
 			local startDist = (mPart.Position - pPos).Magnitude
 			if startDist > (Config.parryRange + 14) then return end
 
+			local reactDelay = math.max(0, (Config.parryDelayMs or 100) / 1000)
+			-- Instant trigger when reactDelay == 0 and already in range (zero extra frame delay!)
+			if reactDelay <= 0.001 and startDist <= Config.parryRange then
+				executeParryFor(monster)
+				return
+			end
+
 			task.spawn(function()
 				local startedAt = os.clock()
-				local reactDelay = math.max(0, (Config.parryDelayMs or 100) / 1000)
 				local maxTrackWindow = math.max(0.5, reactDelay + 0.35)
 
 				while Config.autoParry and not State.unloaded do
@@ -2985,7 +3102,6 @@ do
 					if not pNow or not mNow then break end
 
 					local dNow = (mNow.Position - pNow).Magnitude
-					-- Чётко соблюдаем reactDelay даже вплотную, чтобы попадать ровно в окно Perfect Parry!
 					if dNow <= Config.parryRange and elapsed >= reactDelay then
 						executeParryFor(monster)
 						break
@@ -2994,45 +3110,52 @@ do
 				end
 			end)
 		end)
-		hookedAnimators[anim] = c
+		cd = anim.Destroying:Connect(detach)
+		hookedAnimators[anim] = detach
+		addConn(c)
+		addConn(cd)
 	end
 
-	-- Резервный трекер: подхватывает ТОЛЬКО пропущенный трек и ТОЛЬКО после reactDelay
+	-- Резервный трекер: спит 0.25с когда монстра нет на карте (0% CPU днём!), 0.03с в бою
 	task.spawn(function()
 		local lastHookScan = 0
 		while not State.unloaded do
-			local now = os.clock()
-			if (now - lastHookScan) >= 0.5 then
-				lastHookScan = now
-				for _, m in ipairs(getCharacterTargets("Monster")) do
-					hookMonsterParry(m)
+			if not hasActiveMonster() then
+				task.wait(0.25)
+			else
+				local now = os.clock()
+				if (now - lastHookScan) >= 0.5 then
+					lastHookScan = now
+					for _, m in ipairs(getCharacterTargets("Monster")) do
+						hookMonsterParry(m)
+					end
 				end
-			end
 
-			if Config.autoParry and not parryInProgress and (now - State.lastParryTime) >= (Config.parryCooldownMs / 1000) then
-				local pPos = getPlayerPos()
-				if pPos then
-					local monster, dist = getNearestMonster(pPos)
-					if monster and dist and dist <= Config.parryRange then
-						local hum = monster:FindFirstChildOfClass("Humanoid")
-						local anim = hum and hum:FindFirstChildOfClass("Animator")
-						if anim then
-							local reactDelay = math.max(0, (Config.parryDelayMs or 100) / 1000)
-							local okT, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
-							if okT and tracks then
-								for _, tr in ipairs(tracks) do
-									if not handledTracks[tr] and isAttackSwingTrack(tr) and tr.TimePosition >= reactDelay and tr.TimePosition < 0.45 then
-										handledTracks[tr] = true
-										executeParryFor(monster)
-										break
+				if Config.autoParry and not parryInProgress and (now - State.lastParryTime) >= (Config.parryCooldownMs / 1000) then
+					local pPos = getPlayerPos()
+					if pPos then
+						local monster, dist = getNearestMonster(pPos)
+						if monster and dist and dist <= Config.parryRange then
+							local hum = monster:FindFirstChildOfClass("Humanoid")
+							local anim = hum and hum:FindFirstChildOfClass("Animator")
+							if anim then
+								local reactDelay = math.max(0, (Config.parryDelayMs or 100) / 1000)
+								local okT, tracks = pcall(function() return anim:GetPlayingAnimationTracks() end)
+								if okT and tracks then
+									for _, tr in ipairs(tracks) do
+										if not handledTracks[tr] and isAttackSwingTrack(tr) and tr.TimePosition >= reactDelay and tr.TimePosition < 0.45 then
+											markTrackHandled(tr)
+											executeParryFor(monster)
+											break
+										end
 									end
 								end
 							end
 						end
 					end
 				end
+				task.wait(0.03)
 			end
-			task.wait(0.03)
 		end
 	end)
 end
@@ -3923,6 +4046,10 @@ local function updateFovLockLoop()
 			pcall(function()
 				bindStep(CAM_PRE_BIND, Enum.RenderPriority.Camera.Value - 5, function()
 					if State.unloaded or not (Config.noKillerZoom and Config.noZoomAntiYank) then return end
+					if not hasActiveMonster() and os.clock() >= zoomSuppressUntil then
+						endOfPrevLook = nil
+						return
+					end
 					local c = Workspace.CurrentCamera
 					if not c or isPlayerInFinisher() or isMapModeCamera(c) or State.farmAimActive then
 						endOfPrevLook = nil
@@ -3965,6 +4092,10 @@ local function updateFovLockLoop()
 			-- Этап 2 (201): СРАЗУ ПОСЛЕ PlayerModule (200) — запоминаем чистый угол игрока (с его мышкой)
 			pcall(function()
 				bindStep(CAM_MID_BIND, Enum.RenderPriority.Camera.Value + 1, function()
+					if not hasActiveMonster() and os.clock() >= zoomSuppressUntil and not Config.noZoomNoShake then
+						afterMouseLook = nil
+						return
+					end
 					local c = Workspace.CurrentCamera
 					if not c or isPlayerInFinisher() or isMapModeCamera(c) or State.farmAimActive then
 						afterMouseLook = nil
@@ -4006,8 +4137,18 @@ local function updateFovLockLoop()
 						end
 					end
 
-					local char, _, hum = getPlayerRoot()
 					local inZoom = os.clock() < zoomSuppressUntil
+					if not inZoom and not hasActiveMonster() then
+						if Config.noZoomNoShake and afterMouseLook then
+							local _, _, rz = c.CFrame:ToOrientation()
+							if math.abs(rz) > 0.025 then
+								c.CFrame = CFrame.lookAt(c.CFrame.Position, c.CFrame.Position + afterMouseLook)
+							end
+						end
+						endOfPrevLook = nil
+						return
+					end
+					local char, _, hum = getPlayerRoot()
 					if Config.noZoomAntiYank and inZoom and hum then
 						if c.CameraSubject ~= hum then c.CameraSubject = hum end
 						if c.CameraType == Enum.CameraType.Scriptable then c.CameraType = Enum.CameraType.Custom end
@@ -4361,8 +4502,8 @@ local Extras = (function()
 	-- === 2) FASTER BANDAGE (+30% — УСКОРЕНИЕ АНИМАЦИИ ПЕРЕВЯЗКИ: VIEWMODEL + CHARACTER + ToolAnimationCompletion) ===
 	local tacModOrig = {}
 	local tacHooked = false
-	local bandageToolConns = setmetatable({}, { __mode = "k" })
-	local bandageAnimatorHooked = setmetatable({}, { __mode = "k" })
+	local bandageToolConns = {}
+	local bandageAnimatorHooked = {}
 	local bandageCharConns = {}
 	local bandageUsingConn = nil
 	local bandageLastFire = 0
@@ -4407,7 +4548,13 @@ local Extras = (function()
 				end
 				speedUpTrackIfBandage(tr)
 			end)
-			bandageAnimatorHooked[anim] = c
+			local cd
+			cd = anim.Destroying:Connect(function()
+				pcall(function() c:Disconnect() end)
+				pcall(function() cd:Disconnect() end)
+				bandageAnimatorHooked[anim] = nil
+			end)
+			bandageAnimatorHooked[anim] = { c, cd }
 		else
 			bandageAnimatorHooked[anim] = true
 		end
@@ -4510,7 +4657,13 @@ local Extras = (function()
 			end
 			fireBandageBoost()
 		end)
-		bandageToolConns[tool] = tc
+		local td
+		td = tool.Destroying:Connect(function()
+			pcall(function() tc:Disconnect() end)
+			pcall(function() td:Disconnect() end)
+			bandageToolConns[tool] = nil
+		end)
+		bandageToolConns[tool] = { tc, td }
 	end
 
 	local function bindBandageUsingSignal()
@@ -5041,6 +5194,14 @@ local Extras = (function()
 			setInstantBandage(false)
 			for _, c in ipairs(bandageCharConns) do pcall(function() c:Disconnect() end) end
 			table.clear(bandageCharConns)
+			for k, v in pairs(bandageToolConns) do
+				if type(v) == "table" then for _, c in ipairs(v) do pcall(function() c:Disconnect() end) end end
+				bandageToolConns[k] = nil
+			end
+			for k, v in pairs(bandageAnimatorHooked) do
+				if type(v) == "table" then for _, c in ipairs(v) do pcall(function() c:Disconnect() end) end end
+				bandageAnimatorHooked[k] = nil
+			end
 			if bandageUsingConn then pcall(function() bandageUsingConn:Disconnect() end) bandageUsingConn = nil end
 			restoreToolAnimCompletion()
 			setInfInventory(false)
@@ -5134,7 +5295,8 @@ end
 
 do
 	local lastPressTime = 0
-	local lastScanTime = 0
+	local lastPromptScan = 0
+	local lastFallbackScan = 0
 	local busy = false
 	local scrapPartCache = {}
 	local cachedScrapFolderRef = nil
@@ -5159,20 +5321,22 @@ do
 		local delaySec = math.max(0.025, (Config.autoCollectDelayMs or 50) / 1000)
 		if (now - lastPressTime) < delaySec then return end
 
-		-- Fast-path: check ActivePrompts at up to 20Hz; fallback full scrap scan max 8Hz with cached parts (saves ~95% CPU!)
+		local checkPrompts = Config.autoCollectUsePrompts and ((now - lastPromptScan) >= 0.07)
+		local checkFallback = (now - lastFallbackScan) >= 0.18
+		if not checkPrompts and not checkFallback then return end
+
 		local pPos = getPlayerPos()
 		local scrapFolder = getScrapFolder()
 		if not pPos or not scrapFolder then return end
 
 		local target = nil
-		if Config.autoCollectUsePrompts then
-			if (now - lastScanTime) < 0.05 then return end
+		if checkPrompts then
+			lastPromptScan = now
 			target = findActiveScrapPromptTarget(pPos, scrapFolder, Config.autoCollectRange)
 		end
 
-		if not target then
-			if (now - lastScanTime) < 0.12 then return end
-			lastScanTime = now
+		if not target and checkFallback then
+			lastFallbackScan = now
 			ensureScrapPartCache(scrapFolder)
 			local curCam = Workspace.CurrentCamera
 			local bestDist = Config.autoCollectRange
@@ -5197,8 +5361,6 @@ do
 					end
 				end
 			end
-		else
-			lastScanTime = now
 		end
 
 		if target then
@@ -5225,7 +5387,7 @@ do
 	local safePadPart = nil
 	local farmZeroVel = nil
 	local antiFallActiveHum = nil
-	local savedCollide = setmetatable({}, { __mode = "k" })
+	local savedCollide = {}
 
 	local BANDIT_SAFE_DIST = 40
 	local MIMIC_SAFE_DIST = 60
@@ -6187,24 +6349,21 @@ modalUnlocker.Visible = false
 modalUnlocker.Parent = cursorGui
 
 local function isWindWindowOpen()
-	if not activeWindow then return false end
-	local ok, res = pcall(function()
-		if type(activeWindow.Closed) == "boolean" then
-			return not activeWindow.Closed
-		end
-		if type(activeWindow.Opened) == "boolean" then
-			return activeWindow.Opened
-		end
-		local ui = activeWindow.UIElements
-		local m = ui and (ui.Main or ui.MainFrame or ui.Window)
-		if m and typeof(m) == "Instance" and m:IsA("GuiObject") then
-			if not m.Visible then return false end
-			if m:IsA("CanvasGroup") and m.GroupTransparency > 0.95 then return false end
-			return m.AbsoluteSize.X > 15 and m.AbsoluteSize.Y > 15
-		end
-		return windOpenHint == true
-	end)
-	return ok and res == true
+	local w = activeWindow
+	if not w then return false end
+	if type(w.Closed) == "boolean" then
+		return not w.Closed
+	end
+	if type(w.Opened) == "boolean" then
+		return w.Opened
+	end
+	local ui = w.UIElements
+	local m = ui and (ui.Main or ui.MainFrame or ui.Window)
+	if m and typeof(m) == "Instance" then
+		if not m.Visible then return false end
+		return m.AbsoluteSize.X > 15 and m.AbsoluteSize.Y > 15
+	end
+	return windOpenHint == true
 end
 
 local function setMenuOpen(open)
@@ -6322,7 +6481,7 @@ swStatus.Font = Enum.Font.Gotham
 swStatus.TextSize = 11
 swStatus.TextXAlignment = Enum.TextXAlignment.Left
 swStatus.TextColor3 = Color3.fromRGB(180, 225, 255)
-swStatus.Text = "[Public v1.5] Press SCAN NOW or START LIVE before fight/zoom."
+swStatus.Text = "[Public v1.6] Press SCAN NOW or START LIVE before fight/zoom."
 swStatus.ZIndex = 131
 swStatus.Parent = scanWin
 
@@ -6442,7 +6601,7 @@ local function scanSetCompact(c)
 end
 
 local function runEmbeddedScan()
-	scanLog("=== [THE HELL ON EARTH Public v1.5 | WindUI] ===")
+	scanLog("=== [THE HELL ON EARTH Public v1.6 | WindUI] ===")
 	scanLog("=== 1. REMOTES & CONFIGURATION (RS) ===")
 	pcall(function()
 		local cfg = ReplicatedStorage:FindFirstChild("Configuration")
@@ -6514,7 +6673,16 @@ local function runEmbeddedScan()
 	scanLog("\n=== 4. SCRAP & LINEPROMPTS ===")
 	pcall(function()
 		local sf = getScrapFolder()
-		local first = sf and sf:GetChildren()[1]
+		local allScrap = sf and sf:GetChildren() or {}
+		local hlCnt, fxCnt = 0, 0
+		for _, sc in ipairs(allScrap) do
+			for _, d in ipairs(sc:GetDescendants()) do
+				if d:IsA("Highlight") then hlCnt = hlCnt + 1
+				elseif d:IsA("ParticleEmitter") or d:IsA("PointLight") or d:IsA("Sparkles") or d:IsA("Beam") then fxCnt = fxCnt + 1 end
+			end
+		end
+		scanLog(string.format("  ScrapCount=%d | ScrapHighlights=%d | ScrapFX=%d", #allScrap, hlCnt, fxCnt))
+		local first = allScrap[1]
 		if first then
 			scanLog("  FirstScrap: " .. first.Name .. scanFmtAttrs(first))
 			for _, d in ipairs(first:GetDescendants()) do
@@ -7489,9 +7657,6 @@ local CfgSys = (function()
 				task.defer(rebuildFn)
 			else
 				syncWindUIFromConfig()
-				task.delay(0.5, function()
-					if not State.unloaded then refreshAllEsp() end
-				end)
 			end
 		end
 		return true, T("cfg_loaded") .. name
@@ -7774,7 +7939,7 @@ rebuildWindUI = function(silent)
 
 	pcall(function()
 		Window:Tag({
-			Title = "v1.5 Public",
+			Title = "v1.6 Public",
 			Color = Color3.fromHex("#30ff6a"),
 		})
 	end)
@@ -8262,4 +8427,4 @@ do
 	end
 end
 
-print("[The Hell On Earth Public v1.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[The Hell On Earth Public v1.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
