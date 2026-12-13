@@ -81,11 +81,14 @@ local LangData = {
 		tab_settings = "Настройки",
 		tab_credits = "Авторы",
 
+		sec_wave_spawner = "Сетап спавна по волнам (Авто-фарм)",
 		sec_abilities = "Умные авто-абилки юнитов и босса",
 		sec_tower_hp = "Точное HP башен и Anti-AFK",
 		sec_notes = "Секретные ноты (Лобби)",
 		sec_crates = "Безопасное открытие ящиков (строго ≤ 25)",
-		sec_upgrades = "Авто-улучшение юнитов",
+		sec_upgrades = "Авто-улучшение юнитов и рун",
+		sec_merchant = "Торговец (Авто-покупка по выбору)",
+		sec_skilltree = "Древо навыков (Авто-вложение SP)",
 		sec_achiev = "Достижения",
 		sec_scan_ctrl = "TD Сканер и Remote Spy",
 		sec_spy_filters = "Фильтры LIVE-записи",
@@ -93,6 +96,14 @@ local LangData = {
 		sec_configs = "Сетапы (Конфиги)",
 		sec_tools = "Консоль и Выход",
 
+		opt_wave_enable = "Включить умный авто-спавн по квотам",
+		opt_wave_reserve = "Резервировать энергию под квоту (ждать КД големов)",
+		opt_wave_no_native = "Отключать игровой авто-спавн (чтобы не тратил энергию)",
+		opt_wave_slot = "Слот %d • Квота/волну (0=Выкл, 16=∞ Добив)",
+		opt_wave_boss = "Босс • Квота/волну (0=Выкл, 16=∞ Добив)",
+		opt_wave_custom = "Своё правило по именам (пусто = по слотам выше)",
+		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
+		opt_wave_check = "Показать текущие слоты, цены и план волны",
 		opt_auto_abilities = "Включить авто-абилки",
 		opt_smart_heal = "Умный хил (ждать раненых союзников в радиусе)",
 		opt_heal_pct = "Порог HP для умного хила (%)",
@@ -115,6 +126,19 @@ local LangData = {
 		opt_upg_now = "Улучшить всех готовых юнитов сейчас",
 		opt_upg_key = "Клавиша быстрого улучшения юнитов",
 		opt_upg_auto = "Авто-улучшение юнитов в лобби (и после ящиков)",
+		opt_upg_runes_eq = "Улучшать только экипированные руны",
+		opt_upg_runes_now = "Улучшить все готовые руны сейчас",
+		opt_upg_runes_key = "Клавиша быстрого улучшения рун",
+		opt_upg_runes_auto = "Авто-улучшение рун в лобби (и после ящиков)",
+		opt_merch_items = "Что покупать у Торговца (точный выбор)",
+		opt_merch_mingold = "Не тратить ниже запаса золота",
+		opt_merch_buy_now = "Купить выбранное у Торговца сейчас",
+		opt_merch_auto = "Авто-покупка у Торговца (в лобби и при рестоке)",
+		opt_skill_target = "Основной навык для авто-прокачки",
+		opt_skill_backup = "Запасной навык (когда основной макс.)",
+		opt_skill_remember = "Автоматически запоминать последний прокачанный навык",
+		opt_skill_now = "Вложить SP в выбранный навык сейчас",
+		opt_skill_auto = "Авто-вложение SP при появлении очков",
 		opt_claim_achiev = "Забрать все готовые достижения",
 
 		opt_open_scanner = "Показать / скрыть окно сканера",
@@ -156,7 +180,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v1.6 загружен! Меню: ",
+		wind_loaded = "Reverse TD v2.0 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -167,6 +191,14 @@ local LangData = {
 		upg_done = "Улучшение завершено. Прокачано: ",
 		upg_none = "Нет юнитов, готовых к улучшению (или не хватает золота).",
 		upg_upgraded = "Улучшено: ",
+		rune_done = "Улучшение рун завершено. Прокачано: ",
+		rune_none = "Нет рун, готовых к улучшению (или не хватает золота).",
+		merch_bought = "Куплено у Торговца: ",
+		merch_none = "У Торговца нет выбранных товаров в наличии (или не хватает золота).",
+		merch_empty = "Сначала выбери нужные товары в списке Торговца.",
+		skill_done = "Навык прокачан! Вложено SP: ",
+		skill_none = "Нет доступных SP или навык уже максимальный.",
+		skill_rem_msg = "Запомнен целевой навык: ",
 
 		cred_by = "Разработчик",
 		cred_l1 = "Скрипт и TD-сканер для Reverse Tower Defense от 9icon.",
@@ -181,11 +213,14 @@ local LangData = {
 		tab_settings = "Settings",
 		tab_credits = "Credits",
 
+		sec_wave_spawner = "Wave Spawn Presets (Auto-Farm)",
 		sec_abilities = "Smart Unit & Boss Auto-Abilities",
 		sec_tower_hp = "Exact Tower HP & Anti-AFK",
 		sec_notes = "Secret Music Notes (Lobby)",
 		sec_crates = "Safe Crate Opener (Strictly ≤ 25)",
-		sec_upgrades = "Auto-Upgrade Units",
+		sec_upgrades = "Auto-Upgrade Units & Runes",
+		sec_merchant = "Merchant Auto-Buy (Exact Filter)",
+		sec_skilltree = "Skill Tree Auto-Upgrade (SP)",
 		sec_achiev = "Achievements",
 		sec_scan_ctrl = "TD Scanner & Remote Spy",
 		sec_spy_filters = "LIVE Recording Filters",
@@ -193,6 +228,14 @@ local LangData = {
 		sec_configs = "Configs (Setups)",
 		sec_tools = "Console & Exit",
 
+		opt_wave_enable = "Enable Smart Quota Wave Spawner",
+		opt_wave_reserve = "Reserve Energy for Quota Units (Wait for Long CDs)",
+		opt_wave_no_native = "Disable Game Auto-Spawn (Prevent Energy Waste)",
+		opt_wave_slot = "Slot %d • Quota/Wave (0=Off, 16=∞ Fill)",
+		opt_wave_boss = "Boss • Quota/Wave (0=Off, 16=∞ Fill)",
+		opt_wave_custom = "Custom Name Rules (Blank = Use Slot Sliders)",
+		opt_wave_custom_ph = "Ex: RockGolem=2, Archer=2, Mummy=*",
+		opt_wave_check = "Show Current Slots, Costs & Wave Plan",
 		opt_auto_abilities = "Enable Auto-Abilities",
 		opt_smart_heal = "Smart Heal (Wait for Wounded Allies in Radius)",
 		opt_heal_pct = "HP Threshold for Smart Heal (%)",
@@ -215,6 +258,19 @@ local LangData = {
 		opt_upg_now = "Upgrade All Ready Units Now",
 		opt_upg_key = "Hotkey: Upgrade Ready Units",
 		opt_upg_auto = "Auto-Upgrade Units in Lobby (and After Crates)",
+		opt_upg_runes_eq = "Only Upgrade Equipped Runes",
+		opt_upg_runes_now = "Upgrade All Ready Runes Now",
+		opt_upg_runes_key = "Hotkey: Upgrade Ready Runes",
+		opt_upg_runes_auto = "Auto-Upgrade Runes in Lobby (and After Crates)",
+		opt_merch_items = "Merchant Buy List (Exact Items)",
+		opt_merch_mingold = "Minimum Gold Reserve to Keep",
+		opt_merch_buy_now = "Buy Selected Merchant Offers Now",
+		opt_merch_auto = "Auto-Buy Merchant Offers (Lobby & Restock)",
+		opt_skill_target = "Primary Target Skill",
+		opt_skill_backup = "Backup Skill (Once Primary is Maxed)",
+		opt_skill_remember = "Auto-Remember Last Manually Upgraded Skill",
+		opt_skill_now = "Spend SP on Target Skill Now",
+		opt_skill_auto = "Auto-Spend SP Whenever Available",
 		opt_claim_achiev = "Claim All Ready Achievements",
 
 		opt_open_scanner = "Show / Hide Floating Scanner",
@@ -256,7 +312,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v1.6 loaded! Menu: ",
+		wind_loaded = "Reverse TD v2.0 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -267,6 +323,14 @@ local LangData = {
 		upg_done = "Unit upgrade sweep finished. Upgraded: ",
 		upg_none = "No units ready to upgrade (or not enough gold).",
 		upg_upgraded = "Upgraded: ",
+		rune_done = "Rune upgrade finished. Upgraded: ",
+		rune_none = "No runes ready to upgrade (or not enough gold).",
+		merch_bought = "Bought from Merchant: ",
+		merch_none = "No selected Merchant items in stock (or not enough gold).",
+		merch_empty = "Select at least one item in Merchant Buy List first.",
+		skill_done = "Skill upgraded! SP spent: ",
+		skill_none = "No SP available or skill already maxed.",
+		skill_rem_msg = "Remembered target skill: ",
 
 		cred_by = "Developer",
 		cred_l1 = "Script & TD Remote Spy for Reverse Tower Defense by 9icon.",
@@ -281,11 +345,14 @@ local LangData = {
 		tab_settings = "Налаштування",
 		tab_credits = "Автори",
 
+		sec_wave_spawner = "Сетап спавну по хвилях (Авто-фарм)",
 		sec_abilities = "Розумні авто-здібності юнітів і боса",
 		sec_tower_hp = "Точне HP веж і Anti-AFK",
 		sec_notes = "Секретні ноти (Лобі)",
 		sec_crates = "Безпечне відкриття ящиків (строго ≤ 25)",
-		sec_upgrades = "Авто-покращення юнітів",
+		sec_upgrades = "Авто-покращення юнітів і рун",
+		sec_merchant = "Торговець (Авто-покупка за вибором)",
+		sec_skilltree = "Дерево навичок (Авто-вкладення SP)",
 		sec_achiev = "Досягнення",
 		sec_scan_ctrl = "TD Сканер і Remote Spy",
 		sec_spy_filters = "Фільтри LIVE-запису",
@@ -293,6 +360,14 @@ local LangData = {
 		sec_configs = "Сетапи (Конфіги)",
 		sec_tools = "Консоль і Вихід",
 
+		opt_wave_enable = "Увімкнути розумний авто-спавн за квотами",
+		opt_wave_reserve = "Резервувати енергію під квоту (чекати КД големів)",
+		opt_wave_no_native = "Вимикати ігровий авто-спавн (щоб не витрачав енергію)",
+		opt_wave_slot = "Слот %d • Квота/хвилю (0=Вимк, 16=∞ Добів)",
+		opt_wave_boss = "Бос • Квота/хвилю (0=Вимк, 16=∞ Добів)",
+		opt_wave_custom = "Своє правило за іменами (пусто = за слотами вище)",
+		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
+		opt_wave_check = "Показати поточні слоти, ціни та план хвилі",
 		opt_auto_abilities = "Увімкнути авто-здібності",
 		opt_smart_heal = "Розумний хіл (чекати поранених союзників у радіусі)",
 		opt_heal_pct = "Поріг HP для розумного хілу (%)",
@@ -315,6 +390,19 @@ local LangData = {
 		opt_upg_now = "Покращити всіх готових юнітів зараз",
 		opt_upg_key = "Клавіша швидкого покращення юнітів",
 		opt_upg_auto = "Авто-покращення юнітів у лобі (і після ящиків)",
+		opt_upg_runes_eq = "Покращувати лише екіпіровані руни",
+		opt_upg_runes_now = "Покращити всі готові руни зараз",
+		opt_upg_runes_key = "Клавіша швидкого покращення рун",
+		opt_upg_runes_auto = "Авто-покращення рун у лобі (і після ящиків)",
+		opt_merch_items = "Що купувати у Торговця (точний вибір)",
+		opt_merch_mingold = "Не витрачати нижче запасу золота",
+		opt_merch_buy_now = "Купити обране у Торговця зараз",
+		opt_merch_auto = "Авто-покупка у Торговця (в лобі та при рестоку)",
+		opt_skill_target = "Основна навичка для авто-прокачки",
+		opt_skill_backup = "Запасна навичка (коли основна макс.)",
+		opt_skill_remember = "Автоматично запам'ятовувати останню прокачану навичку",
+		opt_skill_now = "Вкласти SP в обрану навичку зараз",
+		opt_skill_auto = "Авто-вкладення SP при появі очок",
 		opt_claim_achiev = "Забрати всі готові досягнення",
 
 		opt_open_scanner = "Показати / сховати вікно сканера",
@@ -356,7 +444,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v1.6 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v2.0 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -367,6 +455,14 @@ local LangData = {
 		upg_done = "Покращення завершено. Прокачано: ",
 		upg_none = "Немає юнітів, готових до покращення (або замало золота).",
 		upg_upgraded = "Покращено: ",
+		rune_done = "Покращення рун завершено. Прокачано: ",
+		rune_none = "Немає рун, готових до покращення (або замало золота).",
+		merch_bought = "Куплено у Торговця: ",
+		merch_none = "У Торговця немає обраних товарів у наявності (або замало золота).",
+		merch_empty = "Спочатку обери потрібні товари у списку Торговця.",
+		skill_done = "Навичку прокачано! Вкладено SP: ",
+		skill_none = "Немає доступних SP або навичка вже максимальна.",
+		skill_rem_msg = "Запам'ятано цільову навичку: ",
 
 		cred_by = "Розробник",
 		cred_l1 = "Скрипт та TD-сканер для Reverse Tower Defense від 9icon.",
@@ -383,6 +479,17 @@ end
 
 -- === CONFIG & STATE ===
 local Config = {
+	waveSpawnerEnabled = false,
+	waveReserveEnergy = true,
+	waveDisableNativeAuto = true,
+	waveSlot1 = 0,
+	waveSlot2 = 0,
+	waveSlot3 = 0,
+	waveSlot4 = 0,
+	waveSlot5 = 0,
+	waveBossSlot = 0,
+	waveCustomRules = "",
+
 	autoAbilities = false,
 	smartHealMode = true,
 	healHpPct = 35,
@@ -403,6 +510,19 @@ local Config = {
 	upgradeEquippedOnly = false,
 	skipUpgradeCutscene = true,
 	upgradeUnitsKey = nil,
+
+	autoUpgradeRunes = false,
+	upgradeEquippedRunesOnly = false,
+	upgradeRunesKey = nil,
+
+	merchantWhitelist = {},
+	merchantMinGold = 0,
+	autoBuyMerchant = false,
+
+	skillTreeTarget = "None",
+	skillTreeBackup = "None",
+	skillTreeRememberLast = true,
+	autoUpgradeSkillTree = false,
 
 	spyOutgoing = true,
 	spyIncoming = true,
@@ -448,7 +568,14 @@ local State = {
 	disabledUpgradeConns = {},
 	upgradeAckCount = 0,
 	upgradeRunning = false,
+	runeUpgradeRunning = false,
+	merchantRunning = false,
+	skillUpgradeRunning = false,
+	skillAckCount = 0,
 	pendingUpgradeAfterCrateAt = 0,
+	pendingSkillSpendAt = 0,
+	pendingMerchantAt = 0,
+	pendingRememberedSkill = nil,
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
 	origCrateSpeedBig = nil,
@@ -662,6 +789,7 @@ end
 
 -- === CONSOLE ERROR CAPTURE ===
 local liveLog = nil
+local notifyUser = nil
 addConn(LogService.MessageOut:Connect(function(msg, msgType)
 	if State.unloaded then return end
 	if msgType == Enum.MessageType.MessageError or msgType == Enum.MessageType.MessageWarning then
@@ -746,7 +874,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v1.6] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v2.0] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -775,7 +903,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v1.6] Ready."
+ScanUI.box.Text = "[Reverse TD v2.0] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -899,7 +1027,15 @@ end
 
 -- === DUAL OUTGOING REMOTE SPY (__namecall + direct FireServer/InvokeServer hookfunction for pcall(rem.FireServer, ...)!) ===
 local function enqueueSpyCall(method, selfObj, ...)
-	if State.unloaded or not State.liveActive or not Config.spyOutgoing then return end
+	if State.unloaded then return end
+	-- Remember manually upgraded Skill Tree skill even when LIVE Scanner is OFF (table-lookup only, zero C stack risk!)
+	if Config.skillTreeRememberLast and method == "FireServer" and selfObj == State.skillUpgradeRemote then
+		local a1 = ...
+		if type(a1) == "string" and a1 ~= "" then
+			State.pendingRememberedSkill = a1
+		end
+	end
+	if not State.liveActive or not Config.spyOutgoing then return end
 	if #State.pendingNcQueue >= 140 then return end
 	local n = select("#", ...)
 	local a1, a2, a3, a4, a5, a6 = ...
@@ -2146,45 +2282,967 @@ local function upgradeAllReadyUnits()
 	return totalUpgraded, true
 end
 
--- Periodic gameplay, auto-crate & auto-upgrade loop
-task.spawn(function()
-	local lastCrateAt = 0
-	local lastUpgradeAt = 0
-	while not State.unloaded do
-		if Config.exactTowerHp then
-			pcall(refreshTowerHpLabels)
-		elseif next(State.towerHpLabels) ~= nil then
-			clearTowerHpLabels()
+-- === FEATURE 7: SMART WAVE SPAWN PRESETS (QUOTA + ENERGY RESERVATION + CUSTOM MULTI-WAVE RULES!) ===
+local WaveBot = {
+	waveNum = 1,
+	waveSpawned = {},
+	pendingSpawnUntil = {},
+	unitCdUntil = {},
+	unitMaxCd = {},
+	unitCostCache = {},
+	equippedSlots = {},
+	bossSlotUnit = nil,
+	lastSlotsFetch = 0,
+	lastTick = 0,
+}
+
+function WaveBot.normKey(s)
+	return string.lower(tostring(s or "")):gsub("[%s_%-]", "")
+end
+
+function WaveBot.loadUnitCostsFromStats()
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local usMod = mods and mods:FindFirstChild("UnitStats")
+		if not (usMod and usMod:IsA("ModuleScript")) then return end
+		local us = require(usMod)
+		if type(us) ~= "table" or type(us.GetAllStats) ~= "function" then return end
+		local all = us.GetAllStats()
+		if type(all) ~= "table" then return end
+		for unitName, uData in pairs(all) do
+			if type(uData) == "table" then
+				local cost = tonumber(uData.Cost or uData.EnergyCost or uData.Energy or uData.SpawnCost or uData.Price)
+				if cost and cost >= 0 then
+					WaveBot.unitCostCache[tostring(unitName)] = cost
+				end
+				local cd = tonumber(uData.Cooldown or uData.SpawnCooldown or uData.Cd or uData.CD)
+				if cd and cd > 0 then
+					WaveBot.unitMaxCd[tostring(unitName)] = cd
+				end
+			end
+		end
+	end)
+end
+
+function WaveBot.readCostsAndSlotsFromGui()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local su = pg and pg:FindFirstChild("SpawnUnits")
+	if not su then return end
+	local ue = su:FindFirstChild("UnitsEquipped")
+	local main = (ue and ue:FindFirstChild("UnitsMainFrame")) or su
+	if not main then return end
+	for i = 1, 5 do
+		local slot = main:FindFirstChild("Slot" .. i) or main:FindFirstChild("UnitSlot" .. i)
+		if slot then
+			local prof = slot:FindFirstChild("UnitProfile") or slot
+			local unitName = nil
+			for _, ch in ipairs(prof:GetChildren()) do
+				if (ch:IsA("Frame") or ch:IsA("ImageButton") or ch:IsA("TextButton")) and ch.Visible and ch.Name ~= "Empty" and ch.Name ~= "Locked" then
+					if ch.Name ~= "UICorner" and ch.Name ~= "UIStroke" and ch.Name ~= "UIPadding" and ch.Name ~= "UIListLayout" and ch.Name ~= "UIGridLayout" then
+						unitName = ch.Name
+						break
+					end
+				end
+			end
+			if unitName and unitName ~= "" and not WaveBot.equippedSlots[i] then
+				WaveBot.equippedSlots[i] = unitName
+			end
+			local targetName = WaveBot.equippedSlots[i] or unitName
+			if targetName and not WaveBot.unitCostCache[targetName] then
+				for _, d in ipairs(slot:GetDescendants()) do
+					if d:IsA("TextLabel") and (string.lower(d.Name):find("cost", 1, true) or string.lower(d.Name):find("energy", 1, true)) then
+						local num = tonumber(d.Text:match("%d+"))
+						if num then WaveBot.unitCostCache[targetName] = num break end
+					end
+				end
+			end
+		end
+	end
+	local bSlot = main:FindFirstChild("BossSlot1") or main:FindFirstChild("BossSlot")
+	if bSlot then
+		local prof = bSlot:FindFirstChild("UnitProfile") or bSlot
+		for _, ch in ipairs(prof:GetChildren()) do
+			if (ch:IsA("Frame") or ch:IsA("ImageButton") or ch:IsA("TextButton")) and ch.Visible and ch.Name ~= "Empty" and ch.Name ~= "Locked" then
+				if not WaveBot.bossSlotUnit then WaveBot.bossSlotUnit = ch.Name end
+				break
+			end
+		end
+		if WaveBot.bossSlotUnit and not WaveBot.unitCostCache[WaveBot.bossSlotUnit] then
+			for _, d in ipairs(bSlot:GetDescendants()) do
+				if d:IsA("TextLabel") and (string.lower(d.Name):find("cost", 1, true) or string.lower(d.Name):find("energy", 1, true)) then
+					local num = tonumber(d.Text:match("%d+"))
+					if num then WaveBot.unitCostCache[WaveBot.bossSlotUnit] = num break end
+				end
+			end
+		end
+	end
+end
+
+function WaveBot.refreshEquippedSlots(force)
+	local now = os.clock()
+	if not force and (now - WaveBot.lastSlotsFetch) < 5.0 and next(WaveBot.equippedSlots) ~= nil then
+		return
+	end
+	WaveBot.lastSlotsFetch = now
+	if next(WaveBot.unitCostCache) == nil then
+		WaveBot.loadUnitCostsFromStats()
+	end
+	local ev = getEvents()
+	if ev then
+		local gEqU = ev:FindFirstChild("GetUnitsEquippedInfo")
+		if gEqU and gEqU:IsA("RemoteFunction") then
+			local ok, res = pcall(function() return gEqU:InvokeServer() end)
+			if ok and type(res) == "table" then
+				table.clear(WaveBot.equippedSlots)
+				for idx = 1, 5 do
+					local entry = res[idx] or res[tostring(idx)] or res["Slot" .. idx]
+					local nm = nil
+					if type(entry) == "string" then nm = entry
+					elseif type(entry) == "table" then nm = entry.Name or entry.UnitName or entry.Unit end
+					if type(nm) == "string" and nm ~= "" and nm ~= "None" then
+						WaveBot.equippedSlots[idx] = nm
+					end
+				end
+			end
+		end
+		local gEqB = ev:FindFirstChild("GetBossesEquippedInfo")
+		if gEqB and gEqB:IsA("RemoteFunction") then
+			local ok, res = pcall(function() return gEqB:InvokeServer() end)
+			if ok then
+				WaveBot.bossSlotUnit = nil
+				if type(res) == "string" and res ~= "" and res ~= "None" then
+					WaveBot.bossSlotUnit = res
+				elseif type(res) == "table" then
+					local b1 = res[1] or res["1"] or res.Boss1 or res.Boss
+					local nm = type(b1) == "string" and b1 or (type(b1) == "table" and (b1.Name or b1.UnitName or b1.Unit))
+					if type(nm) == "string" and nm ~= "" and nm ~= "None" then
+						WaveBot.bossSlotUnit = nm
+					end
+				end
+			end
+		end
+	end
+	-- Fallback to FollowerUnits attribute ("RockGolem,Boulder,None,None,None|EssenceCultist")
+	if next(WaveBot.equippedSlots) == nil and localPlayer then
+		local fu = localPlayer:GetAttribute("FollowerUnits")
+		if type(fu) == "string" and fu ~= "" then
+			local uPart, bPart = fu:match("^([^|]*)|?(.*)$")
+			local idx = 0
+			for tok in string.gmatch(uPart or "", "[^,]+") do
+				idx = idx + 1
+				if tok ~= "" and tok ~= "None" then WaveBot.equippedSlots[idx] = tok end
+			end
+			if bPart and bPart ~= "" and bPart ~= "None" and not WaveBot.bossSlotUnit then
+				WaveBot.bossSlotUnit = bPart:match("^[^,]+")
+			end
+		end
+	end
+	WaveBot.readCostsAndSlotsFromGui()
+end
+
+function WaveBot.resolveEquippedName(query)
+	local qn = WaveBot.normKey(query)
+	if qn == "" then return nil end
+	-- Support slot aliases: s1..s5, slot1..slot5, boss
+	local slotIdx = tonumber(qn:match("^slot(%d)$") or qn:match("^s(%d)$"))
+	if slotIdx and WaveBot.equippedSlots[slotIdx] then
+		return WaveBot.equippedSlots[slotIdx]
+	end
+	if (qn == "boss" or qn == "b1" or qn == "bossslot") and WaveBot.bossSlotUnit then
+		return WaveBot.bossSlotUnit
+	end
+	for i = 1, 5 do
+		local u = WaveBot.equippedSlots[i]
+		if u and WaveBot.normKey(u) == qn then return u end
+	end
+	if WaveBot.bossSlotUnit and WaveBot.normKey(WaveBot.bossSlotUnit) == qn then
+		return WaveBot.bossSlotUnit
+	end
+	-- Prefix / substring match against equipped units (e.g. "Golem" -> "RockGolem", "Cultist" -> "EssenceCultist")
+	for i = 1, 5 do
+		local u = WaveBot.equippedSlots[i]
+		if u and WaveBot.normKey(u):find(qn, 1, true) then return u end
+	end
+	if WaveBot.bossSlotUnit and WaveBot.normKey(WaveBot.bossSlotUnit):find(qn, 1, true) then
+		return WaveBot.bossSlotUnit
+	end
+	return query
+end
+
+function WaveBot.waveCondMatches(condStr, curWave)
+	local c = tostring(condStr or "*"):gsub("%s+", "")
+	if c == "" or c == "*" or string.lower(c) == "all" then return true end
+	local w = tonumber(curWave) or 1
+	if string.lower(c) == "boss" then return w < 0 end
+	local plus = tonumber(c:match("^(%-?%d+)%+$"))
+	if plus then return w >= plus end
+	local lo, hi = c:match("^(%-?%d+)%-(%-?%d+)$")
+	if lo and hi then return w >= tonumber(lo) and w <= tonumber(hi) end
+	local exact = tonumber(c)
+	if exact then return w == exact end
+	return false
+end
+
+function WaveBot.buildActiveWavePlan()
+	local plan = {} -- list of { unit = str, quota = num (999 = infinite fill), order = num, cost = num, maxCd = num }
+	local seen = {}
+	local orderIdx = 0
+
+	local function pushUnit(uName, quotaNum)
+		if type(uName) ~= "string" or uName == "" or uName == "None" then return end
+		if not quotaNum or quotaNum <= 0 then return end
+		if seen[uName] then return end
+		seen[uName] = true
+		orderIdx = orderIdx + 1
+		local q = (quotaNum >= 16) and 999 or math.floor(quotaNum)
+		plan[#plan + 1] = {
+			unit = uName,
+			quota = q,
+			order = orderIdx,
+			cost = WaveBot.unitCostCache[uName] or 1,
+			maxCd = WaveBot.unitMaxCd[uName] or 0,
+		}
+	end
+
+	local rawRules = tostring(Config.waveCustomRules or ""):gsub("^%s+", ""):gsub("%s+$", "")
+	if rawRules ~= "" then
+		-- Format: "RockGolem=2, Archer=2, Mummy=*" OR multi-wave "1: RockGolem=1, Mummy=*; 2+: RockGolem=2, Archer=2, Mummy=*"
+		local matchedRuleStr = nil
+		if rawRules:find(";", 1, true) or rawRules:find(":", 1, true) then
+			for seg in string.gmatch(rawRules, "[^;]+") do
+				local cond, body = seg:match("^%s*([^:]+):(.*)$")
+				if cond and body then
+					if WaveBot.waveCondMatches(cond, WaveBot.waveNum) then
+						matchedRuleStr = body
+					end
+				else
+					matchedRuleStr = seg
+				end
+			end
+		else
+			matchedRuleStr = rawRules
 		end
 
-		if Config.autoAbilities and isInMatch() then
-			pcall(runAutoAbilitiesTick)
+		if matchedRuleStr then
+			for item in string.gmatch(matchedRuleStr, "[^,]+") do
+				local uRaw, qRaw = item:match("^%s*([^=:]+)[=:]([^=:]+)%s*$")
+				if uRaw and qRaw then
+					uRaw = uRaw:gsub("^%s+", ""):gsub("%s+$", "")
+					qRaw = qRaw:gsub("^%s+", ""):gsub("%s+$", "")
+					local resolved = WaveBot.resolveEquippedName(uRaw)
+					local qVal = nil
+					local ql = string.lower(qRaw)
+					if qRaw == "*" or ql == "inf" or ql == "fill" or ql == "max" or qRaw == "∞" then
+						qVal = 999
+					else
+						qVal = tonumber(qRaw)
+					end
+					if resolved and qVal and qVal > 0 then
+						pushUnit(resolved, qVal)
+					end
+				end
+			end
+		end
+	else
+		local slotKeys = { "waveSlot1", "waveSlot2", "waveSlot3", "waveSlot4", "waveSlot5" }
+		for i = 1, 5 do
+			local q = tonumber(Config[slotKeys[i]]) or 0
+			local u = WaveBot.equippedSlots[i]
+			if u and q > 0 then
+				pushUnit(u, q)
+			end
+		end
+		local bq = tonumber(Config.waveBossSlot) or 0
+		if WaveBot.bossSlotUnit and bq > 0 then
+			pushUnit(WaveBot.bossSlotUnit, bq)
+		end
+	end
+	return plan
+end
+
+function WaveBot.getEnergyValues()
+	local pv = localPlayer and localPlayer:FindFirstChild("PlayerValues")
+	local eObj = pv and pv:FindFirstChild("Energy")
+	local mObj = pv and pv:FindFirstChild("MaxEnergy")
+	local cur = (eObj and (eObj:IsA("IntValue") or eObj:IsA("NumberValue"))) and eObj.Value or 0
+	local maxE = (mObj and (mObj:IsA("IntValue") or mObj:IsA("NumberValue"))) and mObj.Value or 10
+	return cur, maxE
+end
+
+function WaveBot.disableNativeAutoSpawnIfNeeded()
+	if not (Config.waveDisableNativeAuto and localPlayer) then return end
+	local ev = getEvents()
+	local setAuto = ev and ev:FindFirstChild("SetAutoSpawnSlot")
+	if not (setAuto and setAuto:IsA("RemoteEvent")) then return end
+	for i = 1, 5 do
+		if localPlayer:GetAttribute("AutoSpawn_" .. i) == true then
+			pcall(function() setAuto:FireServer(i, false) end)
+		end
+	end
+end
+
+function WaveBot.describeStatus()
+	WaveBot.refreshEquippedSlots(true)
+	local parts = {}
+	for i = 1, 5 do
+		local u = WaveBot.equippedSlots[i]
+		if u then
+			local cost = WaveBot.unitCostCache[u] or "?"
+			local q = tonumber(Config["waveSlot" .. i]) or 0
+			local qs = q == 0 and "Off" or (q >= 16 and "∞" or tostring(q))
+			parts[#parts + 1] = string.format("S%d:%s(E=%s,Q=%s)", i, u, tostring(cost), qs)
+		end
+	end
+	if WaveBot.bossSlotUnit then
+		local cost = WaveBot.unitCostCache[WaveBot.bossSlotUnit] or "?"
+		local q = tonumber(Config.waveBossSlot) or 0
+		local qs = q == 0 and "Off" or (q >= 16 and "∞" or tostring(q))
+		parts[#parts + 1] = string.format("Boss:%s(E=%s,Q=%s)", WaveBot.bossSlotUnit, tostring(cost), qs)
+	end
+	if tostring(Config.waveCustomRules or ""):gsub("%s+", "") ~= "" then
+		parts[#parts + 1] = "Custom=[" .. tostring(Config.waveCustomRules) .. "]"
+	end
+	return #parts > 0 and table.concat(parts, " | ") or "No equipped units detected yet"
+end
+
+function WaveBot.tick()
+	if not (Config.waveSpawnerEnabled and isInMatch()) then return end
+	local now = os.clock()
+	if (now - WaveBot.lastTick) < 0.14 then return end
+	WaveBot.lastTick = now
+
+	local ev = getEvents()
+	local spawnRem = ev and ev:FindFirstChild("SpawnUnit")
+	if not (spawnRem and spawnRem:IsA("RemoteEvent")) then return end
+
+	WaveBot.disableNativeAutoSpawnIfNeeded()
+	WaveBot.refreshEquippedSlots(false)
+
+	local plan = WaveBot.buildActiveWavePlan()
+	if #plan == 0 then return end
+
+	local curEnergy, maxEnergy = WaveBot.getEnergyValues()
+	if curEnergy <= 0 then return end
+
+	local quotaList = {}
+	local fillerList = {}
+	local reservedEnergy = 0
+
+	for _, entry in ipairs(plan) do
+		local spawned = WaveBot.waveSpawned[entry.unit] or 0
+		local isPending = (WaveBot.pendingSpawnUntil[entry.unit] or 0) > now
+		local effectiveSpawned = spawned + (isPending and 1 or 0)
+		if entry.quota < 999 then
+			local rem = entry.quota - effectiveSpawned
+			if rem > 0 then
+				reservedEnergy = reservedEnergy + (rem * entry.cost)
+				if not isPending then
+					quotaList[#quotaList + 1] = entry
+				end
+			end
+		else
+			if not isPending then
+				fillerList[#fillerList + 1] = entry
+			end
+		end
+	end
+
+	-- Prioritize long-cooldown / high-cost quota units first (e.g. RockGolem starts its 15s CD immediately!)
+	table.sort(quotaList, function(a, b)
+		if a.maxCd ~= b.maxCd then return a.maxCd > b.maxCd end
+		if a.cost ~= b.cost then return a.cost > b.cost end
+		return a.order < b.order
+	end)
+
+	-- 1. Spawn first ready Quota unit
+	for _, entry in ipairs(quotaList) do
+		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
+		if now >= cdEnd and curEnergy >= entry.cost then
+			WaveBot.pendingSpawnUntil[entry.unit] = now + 0.35
+			pcall(function() spawnRem:FireServer(entry.unit) end)
+			return
+		end
+	end
+
+	-- 2. Spawn Filler (∞) units using surplus energy (or freely when all quotas are met / reserve is OFF)
+	local effReserve = Config.waveReserveEnergy and math.min(reservedEnergy, maxEnergy) or 0
+	for _, entry in ipairs(fillerList) do
+		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
+		if now >= cdEnd and curEnergy >= entry.cost and (curEnergy - entry.cost) >= effReserve then
+			WaveBot.pendingSpawnUntil[entry.unit] = now + 0.35
+			pcall(function() spawnRem:FireServer(entry.unit) end)
+			return
+		end
+	end
+end
+
+-- Hook WaveBot to exact server wave, spawn-confirm & cooldown events!
+do
+	local ev = getEvents()
+	if ev then
+		local swEv = ev:FindFirstChild("StartWave")
+		if swEv and swEv:IsA("RemoteEvent") then
+			addConn(swEv.OnClientEvent:Connect(function(waveNum)
+				if State.unloaded then return end
+				WaveBot.waveNum = tonumber(waveNum) or (WaveBot.waveNum + 1)
+				table.clear(WaveBot.waveSpawned)
+				table.clear(WaveBot.pendingSpawnUntil)
+			end))
+		end
+		local confEv = ev:FindFirstChild("UnitSpawnConfirmed")
+		if confEv and confEv:IsA("RemoteEvent") then
+			addConn(confEv.OnClientEvent:Connect(function(unitName)
+				if State.unloaded or type(unitName) ~= "string" then return end
+				WaveBot.waveSpawned[unitName] = (WaveBot.waveSpawned[unitName] or 0) + 1
+				WaveBot.pendingSpawnUntil[unitName] = nil
+			end))
+		end
+		local cdEv = ev:FindFirstChild("UpdateUnitCooldownGui")
+		if cdEv and cdEv:IsA("RemoteEvent") then
+			addConn(cdEv.OnClientEvent:Connect(function(unitName, remCd, kind, maxCd)
+				if State.unloaded or type(unitName) ~= "string" then return end
+				local kl = string.lower(tostring(kind or ""))
+				if kl == "unit" or kl == "boss" or kl == "" then
+					local sec = tonumber(remCd) or 0
+					WaveBot.unitCdUntil[unitName] = sec > 0 and (os.clock() + sec) or 0
+					local mc = tonumber(maxCd)
+					if mc and mc > 0 then WaveBot.unitMaxCd[unitName] = mc end
+				end
+			end))
+		end
+		local restEv = ev:FindFirstChild("MatchRestarted")
+		if restEv and restEv:IsA("RemoteEvent") then
+			addConn(restEv.OnClientEvent:Connect(function()
+				WaveBot.waveNum = 1
+				table.clear(WaveBot.waveSpawned)
+				table.clear(WaveBot.pendingSpawnUntil)
+				table.clear(WaveBot.unitCdUntil)
+			end))
+		end
+	end
+end
+
+-- === FEATURE 8: AUTO-UPGRADE RUNES ===
+local RuneUpg = {}
+
+function RuneUpg.getKnownRuneSet()
+	local set = {}
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local iiMod = mods and mods:FindFirstChild("ItemsInfo")
+		if not (iiMod and iiMod:IsA("ModuleScript")) then return end
+		local ii = require(iiMod)
+		if type(ii) == "table" and type(ii.Info) == "table" then
+			for itemName, info in pairs(ii.Info) do
+				if type(info) == "table" and info.ItemType == "Rune" then
+					set[tostring(itemName)] = true
+				end
+			end
+		end
+	end)
+	return set
+end
+
+function RuneUpg.upgradeAllReadyRunes()
+	if State.runeUpgradeRunning then return 0 end
+	local ev = getEvents()
+	local upgRem = ev and ev:FindFirstChild("UpgradeRune")
+	if not (upgRem and upgRem:IsA("RemoteEvent")) then return 0 end
+
+	State.runeUpgradeRunning = true
+	local totalUpgraded = 0
+
+	pcall(function()
+		if Config.skipUpgradeCutscene then
+			syncSkipUpgradeCutscene(true)
+		end
+		local knownRunes = RuneUpg.getKnownRuneSet()
+		local getInv = ev:FindFirstChild("GetInventoryInfo")
+		local getEqR = ev:FindFirstChild("GetRunesEquippedInfo")
+		local getReq = ev:FindFirstChild("GetExpAndGoldNeededRunesInfo")
+		local getGold = ev:FindFirstChild("GetGoldInfo")
+
+		local invData, reqData, currentGold = nil, nil, nil
+		if getInv and getInv:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getInv:InvokeServer() end)
+			if ok and type(r) == "table" then invData = r end
+		end
+		if getReq and getReq:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getReq:InvokeServer() end)
+			if ok and type(r) == "table" then reqData = r end
+		end
+		if getGold and getGold:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getGold:InvokeServer() end)
+			if ok then currentGold = extractGoldAmount(r) end
 		end
 
-		if Config.autoOpenCrates and isInLobby() then
-			local now = os.clock()
-			local delaySec = math.max(0.2, tonumber(Config.crateBatchDelay) or 0.6)
-			local notBusy = Config.skipCrateAnim or Config.fastCrateSpeed or (localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true)
-			if (now - lastCrateAt) >= delaySec and notBusy then
-				lastCrateAt = now
-				local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
-				if not ok and msg == T("crates_none") then
-					Config.autoOpenCrates = false
+		local equippedSet = {}
+		if getEqR and getEqR:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getEqR:InvokeServer(localPlayer) end)
+			if ok then collectUnitNamesFromEquippedTable(r, equippedSet) end
+		end
+
+		local candidates = {}
+		local seen = {}
+		local function addRune(entry)
+			if not (entry and entry.name) or seen[entry.name] then return end
+			if Config.upgradeEquippedRunesOnly and next(equippedSet) ~= nil and not equippedSet[entry.name] then
+				return
+			end
+			seen[entry.name] = true
+			candidates[#candidates + 1] = entry
+		end
+
+		if type(invData) == "table" then
+			local buckets = {}
+			if type(invData.Runes) == "table" then buckets[#buckets + 1] = invData.Runes end
+			if type(invData.Items) == "table" then buckets[#buckets + 1] = invData.Items end
+			if #buckets == 0 then buckets[1] = invData end
+			for _, b in ipairs(buckets) do
+				for k, v in pairs(b) do
+					local nm = type(k) == "string" and k or (type(v) == "table" and (v.Name or v.Item or v.Rune))
+					if type(nm) == "string" and (knownRunes[nm] or string.lower(nm):find("rune", 1, true)) then
+						local parsed = parseUnitUpgradeEntry(nm, v, reqData, currentGold)
+						if parsed then addRune(parsed) end
+					end
 				end
 			end
 		end
 
-		if Config.autoUpgradeUnits and isInLobby() and not State.upgradeRunning then
-			local now = os.clock()
-			local dueCrate = (State.pendingUpgradeAfterCrateAt > 0 and now >= State.pendingUpgradeAfterCrateAt)
-			if dueCrate or (now - lastUpgradeAt) >= 3.5 then
-				State.pendingUpgradeAfterCrateAt = 0
-				lastUpgradeAt = now
-				task.spawn(upgradeAllReadyUnits)
+		if #candidates == 0 and next(equippedSet) ~= nil then
+			for rName in pairs(equippedSet) do
+				addRune({ name = rName })
 			end
 		end
 
-		task.wait(0.25)
+		for _, c in ipairs(candidates) do
+			if State.unloaded then break end
+			for _ = 1, 6 do
+				if State.unloaded then break end
+				local beforeAck = State.upgradeAckCount
+				pcall(function() upgRem:FireServer(c.name) end)
+				local confirmed = false
+				local t0 = os.clock()
+				while (os.clock() - t0) < 0.28 do
+					if State.upgradeAckCount > beforeAck then
+						confirmed = true
+						break
+					end
+					task.wait(0.03)
+				end
+				if confirmed then
+					totalUpgraded = totalUpgraded + 1
+					task.wait(0.08)
+				else
+					break
+				end
+			end
+		end
+	end)
+
+	State.runeUpgradeRunning = false
+	return totalUpgraded
+end
+
+-- === FEATURE 9: AUTO-BUY MERCHANT (EXACT ITEM FILTER — E.G. ONLY ATTACK RUNE!) ===
+local MerchantBot = {
+	ALL_RUNES = "All Runes (Все руны)",
+	ALL_POTIONS = "All Potions (Все зелья)",
+	ALL_ECHOES = "All Echoes (Все эхо)",
+	itemTypes = nil,
+}
+
+function MerchantBot.loadCatalog()
+	local types = {}
+	local runes, echoes, potions, others = {}, {}, {}, {}
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local iiMod = mods and mods:FindFirstChild("ItemsInfo")
+		if not (iiMod and iiMod:IsA("ModuleScript")) then return end
+		local ii = require(iiMod)
+		if type(ii) ~= "table" or type(ii.Info) ~= "table" then return end
+		for name, info in pairs(ii.Info) do
+			if type(info) == "table" then
+				local it = tostring(info.ItemType or "")
+				types[tostring(name)] = it
+				if it == "Rune" then
+					runes[#runes + 1] = tostring(name)
+				elseif it == "Echo" then
+					echoes[#echoes + 1] = tostring(name)
+				elseif it == "Potion" then
+					potions[#potions + 1] = tostring(name)
+				elseif info.Merchant ~= nil and it ~= "MusicNote" then
+					others[#others + 1] = tostring(name)
+				end
+			end
+		end
+	end)
+	table.sort(runes)
+	table.sort(echoes)
+	table.sort(potions)
+	table.sort(others)
+	MerchantBot.itemTypes = types
+	local values = { MerchantBot.ALL_RUNES, MerchantBot.ALL_ECHOES, MerchantBot.ALL_POTIONS }
+	for _, n in ipairs(runes) do values[#values + 1] = n end
+	for _, n in ipairs(echoes) do values[#values + 1] = n end
+	for _, n in ipairs(potions) do values[#values + 1] = n end
+	for _, n in ipairs(others) do values[#values + 1] = n end
+	return values
+end
+
+function MerchantBot.isItemWanted(itemName)
+	if type(itemName) ~= "string" or itemName == "" then return false end
+	local wl = Config.merchantWhitelist
+	if type(wl) ~= "table" or next(wl) == nil then return false end
+	if wl[itemName] == true then return true end
+	if not MerchantBot.itemTypes then MerchantBot.loadCatalog() end
+	local it = MerchantBot.itemTypes and MerchantBot.itemTypes[itemName] or ""
+	local low = string.lower(itemName)
+	if wl[MerchantBot.ALL_RUNES] and (it == "Rune" or low:find("rune", 1, true)) then return true end
+	if wl[MerchantBot.ALL_POTIONS] and (it == "Potion" or low:find("potion", 1, true)) then return true end
+	if wl[MerchantBot.ALL_ECHOES] and (it == "Echo" or low:find("echo", 1, true)) then return true end
+	for k, active in pairs(wl) do
+		if active == true and type(k) == "string" and string.lower(k) == low then
+			return true
+		end
+	end
+	return false
+end
+
+function MerchantBot.isBuySuccess(res)
+	if res == true then return true end
+	if type(res) == "number" and res > 0 then return true end
+	if type(res) == "table" then
+		if res.Success == false or res.Ok == false or res.Error ~= nil then return false end
+		if res.Success == true or res.Ok == true or res.Bought == true or res.Purchased == true then return true end
+		return next(res) ~= nil
+	end
+	if type(res) == "string" and res ~= "" then
+		local l = string.lower(res)
+		return not (l:find("fail", 1, true) or l:find("not enough", 1, true) or l:find("sold", 1, true) or l:find("err", 1, true) or l:find("invalid", 1, true))
+	end
+	return false
+end
+
+function MerchantBot.buySelectedOffers()
+	if State.merchantRunning then return 0, {} end
+	if type(Config.merchantWhitelist) ~= "table" or next(Config.merchantWhitelist) == nil then
+		return -1, {}
+	end
+	local ev = getEvents()
+	local getOff = ev and ev:FindFirstChild("GetMerchantOffers")
+	local buyOff = ev and ev:FindFirstChild("BuyMerchantOffer")
+	if not (getOff and getOff:IsA("RemoteFunction") and buyOff and buyOff:IsA("RemoteFunction")) then
+		return 0, {}
+	end
+
+	State.merchantRunning = true
+	local boughtCount = 0
+	local boughtNames = {}
+
+	pcall(function()
+		local okO, rawOffers = pcall(function() return getOff:InvokeServer() end)
+		if not (okO and type(rawOffers) == "table") then return end
+
+		local currentGold = nil
+		local getGold = ev:FindFirstChild("GetGoldInfo")
+		if getGold and getGold:IsA("RemoteFunction") then
+			local okG, rG = pcall(function() return getGold:InvokeServer() end)
+			if okG then currentGold = extractGoldAmount(rG) end
+		end
+		local minReserve = tonumber(Config.merchantMinGold) or 0
+
+		local offerList = type(rawOffers.Offers) == "table" and rawOffers.Offers or rawOffers
+		for k, offer in pairs(offerList) do
+			if State.unloaded then break end
+			if type(offer) == "table" then
+				local itemName = offer.Item or offer.ItemName or offer.Name or offer.Reward or (type(k) == "string" and k or nil)
+				if type(itemName) == "string" and MerchantBot.isItemWanted(itemName) then
+					local soldOut = (offer.SoldOut == true) or (offer.Purchased == true) or (offer.Bought == true)
+					local stock = tonumber(offer.Stock or offer.Remaining or offer.Left or offer.AmountLeft or offer.MaxPurchases)
+					local boughtAlready = tonumber(offer.PurchasedCount or offer.BoughtCount) or 0
+					if stock ~= nil and offer.MaxPurchases ~= nil and offer.Remaining == nil and offer.Stock == nil then
+						stock = stock - boughtAlready
+					end
+					if not soldOut and (stock == nil or stock > 0) then
+						local price = tonumber(offer.Price or offer.Cost or offer.Gold or offer.GoldCost) or 0
+						local attempts = math.clamp(stock or 1, 1, 10)
+						local keysToTry = {}
+						local seenK = {}
+						local function addK(v)
+							if v ~= nil and not seenK[v] then seenK[v] = true keysToTry[#keysToTry + 1] = v end
+						end
+						addK(offer.Id)
+						addK(offer.OfferId)
+						addK(offer.Index)
+						addK(k)
+						addK(itemName)
+
+						for _ = 1, attempts do
+							if State.unloaded then break end
+							if currentGold ~= nil and price > 0 and (currentGold - price) < minReserve then
+								break
+							end
+							local okThis = false
+							for _, keyArg in ipairs(keysToTry) do
+								local okB, resB = pcall(function() return buyOff:InvokeServer(keyArg) end)
+								if okB and MerchantBot.isBuySuccess(resB) then
+									okThis = true
+									keysToTry = { keyArg }
+									break
+								end
+							end
+							if okThis then
+								boughtCount = boughtCount + 1
+								boughtNames[#boughtNames + 1] = itemName
+								if currentGold ~= nil and price > 0 then currentGold = currentGold - price end
+								task.wait(0.12)
+							else
+								break
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+
+	State.merchantRunning = false
+	return boughtCount, boughtNames
+end
+
+-- === FEATURE 10: AUTO-UPGRADE SKILL TREE (REMEMBERS TARGET/LAST SKILL & AUTO-SPENDS SP!) ===
+local SkillBot = {}
+
+function SkillBot.loadSkillList()
+	local list = {}
+	local seen = {}
+	local function addS(nm)
+		if type(nm) == "string" and nm ~= "" and not seen[nm] then
+			seen[nm] = true
+			list[#list + 1] = nm
+		end
+	end
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local stMod = mods and mods:FindFirstChild("SkillTreeInfo")
+		if not (stMod and stMod:IsA("ModuleScript")) then return end
+		local st = require(stMod)
+		if type(st) ~= "table" then return end
+		if type(st.Info) == "table" then
+			for k, v in pairs(st.Info) do
+				if type(k) == "string" then addS(k)
+				elseif type(v) == "table" and type(v.Name) == "string" then addS(v.Name) end
+			end
+		end
+		if type(st.Config) == "table" then
+			if type(st.Config.MaxEnergyUpgrade) == "string" then addS(st.Config.MaxEnergyUpgrade) end
+			if type(st.Config.SlotUpgrades) == "table" then
+				for _, v in pairs(st.Config.SlotUpgrades) do addS(v) end
+			end
+			if type(st.Config.SlotBoosts) == "table" then
+				for k in pairs(st.Config.SlotBoosts) do addS(k) end
+			end
+		end
+	end)
+	table.sort(list)
+	table.insert(list, 1, "None")
+	return list
+end
+
+function SkillBot.getAvailableSP()
+	local ev = getEvents()
+	local spRf = ev and ev:FindFirstChild("GetSPInfo")
+	if spRf and spRf:IsA("RemoteFunction") then
+		local ok, r = pcall(function() return spRf:InvokeServer() end)
+		if ok then
+			if type(r) == "number" then return r end
+			if type(r) == "table" then return tonumber(r.SP or r.Sp or r.Points or r.Amount or r[1]) or 0 end
+		end
+	end
+	return nil
+end
+
+function SkillBot.trySpendOnce(skillName)
+	if type(skillName) ~= "string" or skillName == "" or skillName == "None" then return false end
+	local ev = getEvents()
+	local upgSt = ev and ev:FindFirstChild("UpgradeSkillTreeUpgrade")
+	if not (upgSt and upgSt:IsA("RemoteEvent")) then return false end
+	local beforeAck = State.skillAckCount
+	pcall(function() upgSt:FireServer(skillName) end)
+	local t0 = os.clock()
+	while (os.clock() - t0) < 0.35 do
+		if State.skillAckCount > beforeAck then
+			return true
+		end
+		task.wait(0.03)
+	end
+	return false
+end
+
+function SkillBot.spendAllAvailableSP()
+	if State.skillUpgradeRunning then return 0 end
+	local targets = {}
+	if type(Config.skillTreeTarget) == "string" and Config.skillTreeTarget ~= "" and Config.skillTreeTarget ~= "None" then
+		targets[#targets + 1] = Config.skillTreeTarget
+	end
+	if type(Config.skillTreeBackup) == "string" and Config.skillTreeBackup ~= "" and Config.skillTreeBackup ~= "None" and Config.skillTreeBackup ~= Config.skillTreeTarget then
+		targets[#targets + 1] = Config.skillTreeBackup
+	end
+	if #targets == 0 then return 0 end
+
+	State.skillUpgradeRunning = true
+	local spent = 0
+	pcall(function()
+		local sp = SkillBot.getAvailableSP()
+		if sp ~= nil and sp <= 0 then return end
+		local maxTries = sp and math.min(sp, 10) or 5
+		for _, skillName in ipairs(targets) do
+			if State.unloaded then break end
+			for _ = 1, maxTries do
+				if State.unloaded then break end
+				if SkillBot.trySpendOnce(skillName) then
+					spent = spent + 1
+					task.wait(0.10)
+				else
+					break
+				end
+			end
+		end
+	end)
+	State.skillUpgradeRunning = false
+	return spent
+end
+
+-- Hook SkillTree confirmation & SP gain + Merchant restock watcher!
+do
+	local ev = getEvents()
+	if ev then
+		State.skillUpgradeRemote = ev:FindFirstChild("UpgradeSkillTreeUpgrade")
+		local upgStDone = ev:FindFirstChild("UpgradedSkillTreeUpgrade")
+		if upgStDone and upgStDone:IsA("RemoteEvent") then
+			addConn(upgStDone.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					State.skillAckCount = State.skillAckCount + 1
+				end
+			end))
+		end
+		local spEv = ev:FindFirstChild("UpdatePlayerSP")
+		if spEv and spEv:IsA("RemoteEvent") then
+			addConn(spEv.OnClientEvent:Connect(function()
+				if not State.unloaded and Config.autoUpgradeSkillTree then
+					State.pendingSkillSpendAt = os.clock() + 0.5
+				end
+			end))
+		end
+		local invAfter = ev:FindFirstChild("UpdateInventoryAfterUpgrade")
+		if invAfter and invAfter:IsA("RemoteEvent") then
+			addConn(invAfter.OnClientEvent:Connect(function()
+				if not State.unloaded then State.upgradeAckCount = State.upgradeAckCount + 1 end
+			end))
+		end
+	end
+	if localPlayer then
+		addConn(localPlayer:GetAttributeChangedSignal("MerchantRestockAt"):Connect(function()
+			if not State.unloaded and Config.autoBuyMerchant then
+				State.pendingMerchantAt = os.clock() + 1.0
+			end
+		end))
+		addConn(localPlayer:GetAttributeChangedSignal("Alert_Merchant"):Connect(function()
+			if not State.unloaded and Config.autoBuyMerchant and localPlayer:GetAttribute("Alert_Merchant") == true then
+				State.pendingMerchantAt = os.clock() + 0.8
+			end
+		end))
+	end
+end
+
+-- Periodic gameplay, wave-spawner, auto-crate, auto-upgrade, merchant & skill-tree loop
+task.spawn(function()
+	local lastCrateAt = 0
+	local lastUpgradeAt = 0
+	local lastRuneAt = 0
+	local lastMerchantAt = 0
+	local lastSkillAt = 0
+	local lastHpTick = 0
+	while not State.unloaded do
+		local now = os.clock()
+
+		if Config.waveSpawnerEnabled and isInMatch() then
+			pcall(WaveBot.tick)
+		end
+
+		if (now - lastHpTick) >= 0.24 then
+			lastHpTick = now
+			if Config.exactTowerHp then
+				pcall(refreshTowerHpLabels)
+			elseif next(State.towerHpLabels) ~= nil then
+				clearTowerHpLabels()
+			end
+
+			if Config.autoAbilities and isInMatch() then
+				pcall(runAutoAbilitiesTick)
+			end
+
+			if Config.autoOpenCrates and isInLobby() then
+				local delaySec = math.max(0.2, tonumber(Config.crateBatchDelay) or 0.6)
+				local notBusy = Config.skipCrateAnim or Config.fastCrateSpeed or (localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true)
+				if (now - lastCrateAt) >= delaySec and notBusy then
+					lastCrateAt = now
+					local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
+					if not ok and msg == T("crates_none") then
+						Config.autoOpenCrates = false
+					end
+				end
+			end
+
+			if Config.autoUpgradeUnits and isInLobby() and not State.upgradeRunning then
+				local dueCrate = (State.pendingUpgradeAfterCrateAt > 0 and now >= State.pendingUpgradeAfterCrateAt)
+				if dueCrate or (now - lastUpgradeAt) >= 3.5 then
+					if not Config.autoUpgradeRunes then State.pendingUpgradeAfterCrateAt = 0 end
+					lastUpgradeAt = now
+					task.spawn(upgradeAllReadyUnits)
+				end
+			end
+
+			if Config.autoUpgradeRunes and isInLobby() and not State.runeUpgradeRunning then
+				local dueCrate = (State.pendingUpgradeAfterCrateAt > 0 and now >= State.pendingUpgradeAfterCrateAt)
+				if dueCrate or (now - lastRuneAt) >= 4.0 then
+					State.pendingUpgradeAfterCrateAt = 0
+					lastRuneAt = now
+					task.spawn(RuneUpg.upgradeAllReadyRunes)
+				end
+			end
+
+			if Config.autoBuyMerchant and isInLobby() and not State.merchantRunning then
+				local dueMerch = (State.pendingMerchantAt > 0 and now >= State.pendingMerchantAt)
+				if dueMerch or (now - lastMerchantAt) >= 8.0 then
+					State.pendingMerchantAt = 0
+					lastMerchantAt = now
+					task.spawn(function()
+						local cnt, names = MerchantBot.buySelectedOffers()
+						if cnt > 0 then
+							notifyUser("Merchant", T("merch_bought") .. table.concat(names, ", "), "shopping-bag", 4)
+						end
+					end)
+				end
+			end
+
+			if Config.autoUpgradeSkillTree and not State.skillUpgradeRunning then
+				local dueSp = (State.pendingSkillSpendAt > 0 and now >= State.pendingSkillSpendAt)
+				if dueSp or (now - lastSkillAt) >= 6.0 then
+					State.pendingSkillSpendAt = 0
+					lastSkillAt = now
+					task.spawn(function()
+						local spent = SkillBot.spendAllAvailableSP()
+						if spent > 0 then
+							notifyUser("Skill Tree", T("skill_done") .. tostring(spent), "sparkles", 3.5)
+						end
+					end)
+				end
+			end
+		end
+
+		task.wait(0.12)
 	end
 end)
 
@@ -2256,7 +3314,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v1.6 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v2.0 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -2377,6 +3435,21 @@ local function runTdSnapshotAsync(onDone)
 				local ok, r = pcall(function() return gReq:InvokeServer() end)
 				if ok then add("  GetExpAndGoldNeededUnitsInfo() = " .. serializeVal(r, 1)) end
 			end
+			local gMerch = evS:FindFirstChild("GetMerchantOffers")
+			if gMerch and gMerch:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gMerch:InvokeServer() end)
+				if ok then add("  GetMerchantOffers() = " .. serializeVal(r, 0)) end
+			end
+			local gRuneReq = evS:FindFirstChild("GetExpAndGoldNeededRunesInfo")
+			if gRuneReq and gRuneReq:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gRuneReq:InvokeServer() end)
+				if ok then add("  GetExpAndGoldNeededRunesInfo() = " .. serializeVal(r, 1)) end
+			end
+			local gSp = evS:FindFirstChild("GetSPInfo")
+			if gSp and gSp:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gSp:InvokeServer() end)
+				if ok then add("  GetSPInfo() = " .. serializeVal(r, 0)) end
+			end
 		end)
 		local notes = findLobbyMusicNotes()
 		add("  Lobby MusicNotes Found: " .. tostring(#notes))
@@ -2404,7 +3477,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.6] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.0] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -2475,7 +3548,7 @@ local function syncWindUIFromConfig()
 	isSyncingUI = false
 end
 
-local function notifyUser(title, content, icon, duration)
+notifyUser = function(title, content, icon, duration)
 	if WindUI and type(WindUI.Notify) == "function" then
 		pcall(function()
 			WindUI:Notify({
@@ -2506,6 +3579,25 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 			local cnt = upgradeAllReadyUnits()
 			notifyUser("Upgrade", cnt > 0 and (T("upg_done") .. tostring(cnt)) or T("upg_none"), cnt > 0 and "arrow-up-circle" or "info", 3)
 		end)
+	elseif Config.upgradeRunesKey and inp.KeyCode == Config.upgradeRunesKey then
+		task.spawn(function()
+			local cnt = RuneUpg.upgradeAllReadyRunes()
+			notifyUser("Runes", cnt > 0 and (T("rune_done") .. tostring(cnt)) or T("rune_none"), cnt > 0 and "arrow-up-circle" or "info", 3)
+		end)
+	end
+end))
+
+-- Watch manual Skill Tree upgrades to auto-remember Target Skill!
+addConn(RunService.Heartbeat:Connect(function()
+	if State.unloaded then return end
+	local remSkill = State.pendingRememberedSkill
+	if remSkill then
+		State.pendingRememberedSkill = nil
+		if Config.skillTreeRememberLast and Config.skillTreeTarget ~= remSkill then
+			Config.skillTreeTarget = remSkill
+			syncWindUIFromConfig()
+			notifyUser("Skill Tree", T("skill_rem_msg") .. remSkill, "sparkles", 3)
+		end
 	end
 end))
 
@@ -2571,7 +3663,7 @@ do
 				notifyUser(title, summary, "box", 6.5)
 				print("[Reverse TD Crate Drop] " .. title .. ": " .. summary)
 			end
-			if Config.autoUpgradeUnits then
+			if Config.autoUpgradeUnits or Config.autoUpgradeRunes then
 				State.pendingUpgradeAfterCrateAt = os.clock() + 0.65
 			end
 		end))
@@ -2835,6 +3927,10 @@ local CfgSys = (function()
 		for k, v in pairs(Config) do
 			if typeof(v) == "EnumItem" then
 				payload.data[k] = { __key = v.Name }
+			elseif type(v) == "table" then
+				local copy = {}
+				for tk, tv in pairs(v) do copy[tk] = tv end
+				payload.data[k] = copy
 			elseif type(v) == "boolean" or type(v) == "number" or type(v) == "string" then
 				payload.data[k] = v
 			end
@@ -2889,6 +3985,13 @@ local CfgSys = (function()
 				if type(v) == "table" and v.__key then
 					local okK, kc = pcall(function() return Enum.KeyCode[v.__key] end)
 					if okK and kc then Config[k] = kc end
+				elseif k == "merchantWhitelist" and type(v) == "table" then
+					local map = {}
+					for mk, mv in pairs(v) do
+						if mv == true then map[mk] = true
+						elseif type(mv) == "string" then map[mv] = true end
+					end
+					Config.merchantWhitelist = map
 				elseif type(v) == type(Config[k]) then
 					Config[k] = v
 				end
@@ -3072,13 +4175,50 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.6 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.0 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
 	local tabCombat = Window:Tab({ Title = T("tab_combat"), Icon = "swords" })
 	do
-		local secAb = tabCombat:Section({ Title = T("sec_abilities"), Opened = true })
+		local secWave = tabCombat:Section({ Title = T("sec_wave_spawner"), Opened = true })
+		FnUI.bindToggle(secWave, T("opt_wave_enable"), "waveSpawnerEnabled", function(v)
+			if v then
+				WaveBot.refreshEquippedSlots(true)
+				WaveBot.disableNativeAutoSpawnIfNeeded()
+			end
+		end)
+		FnUI.bindToggle(secWave, T("opt_wave_reserve"), "waveReserveEnergy")
+		FnUI.bindToggle(secWave, T("opt_wave_no_native"), "waveDisableNativeAuto")
+		for si = 1, 5 do
+			FnUI.bindSlider(secWave, string.format(T("opt_wave_slot"), si), 1, 0, 16, "waveSlot" .. si)
+		end
+		FnUI.bindSlider(secWave, T("opt_wave_boss"), 1, 0, 16, "waveBossSlot")
+		local inpWaveRules = secWave:Input({
+			Title = T("opt_wave_custom"),
+			Value = tostring(Config.waveCustomRules or ""),
+			Placeholder = T("opt_wave_custom_ph"),
+			Callback = function(txt)
+				if isUiSyncGuarded() then return end
+				Config.waveCustomRules = tostring(txt or "")
+			end,
+		})
+		FnUI.regSync(function()
+			if inpWaveRules and type(inpWaveRules.Set) == "function" then
+				inpWaveRules:Set(tostring(Config.waveCustomRules or ""))
+			end
+		end)
+		secWave:Button({
+			Title = T("opt_wave_check"),
+			Icon = "list",
+			Callback = function()
+				task.spawn(function()
+					notifyUser("Wave Plan", WaveBot.describeStatus(), "list", 6)
+				end)
+			end,
+		})
+
+		local secAb = tabCombat:Section({ Title = T("sec_abilities"), Opened = false })
 		FnUI.bindToggle(secAb, T("opt_auto_abilities"), "autoAbilities")
 		FnUI.bindToggle(secAb, T("opt_smart_heal"), "smartHealMode")
 		FnUI.bindSlider(secAb, T("opt_heal_pct"), 1, 5, 90, "healHpPct")
@@ -3181,8 +4321,97 @@ rebuildWindUI = function(silent)
 			end
 		end)
 		FnUI.bindToggle(secUpg, T("opt_upg_auto"), "autoUpgradeUnits")
+		FnUI.bindToggle(secUpg, T("opt_upg_runes_eq"), "upgradeEquippedRunesOnly")
+		secUpg:Button({
+			Title = T("opt_upg_runes_now"),
+			Icon = "sparkles",
+			Callback = function()
+				task.spawn(function()
+					local cnt = RuneUpg.upgradeAllReadyRunes()
+					notifyUser("Runes", cnt > 0 and (T("rune_done") .. tostring(cnt)) or T("rune_none"), cnt > 0 and "sparkles" or "info", 3.5)
+				end)
+			end,
+		})
+		local kbRuneUpg = secUpg:Keybind({
+			Title = T("opt_upg_runes_key"),
+			Value = Config.upgradeRunesKey and Config.upgradeRunesKey.Name or "None",
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				Config.upgradeRunesKey = FnUI.parseKeybindArg(v)
+			end,
+		})
+		FnUI.regSync(function()
+			if kbRuneUpg and type(kbRuneUpg.Set) == "function" then
+				kbRuneUpg:Set(Config.upgradeRunesKey and Config.upgradeRunesKey.Name or "None")
+			end
+		end)
+		FnUI.bindToggle(secUpg, T("opt_upg_runes_auto"), "autoUpgradeRunes")
 
-		local secAch = tabLobby:Section({ Title = T("sec_achiev"), Opened = true })
+		local secMerch = tabLobby:Section({ Title = T("sec_merchant"), Opened = false })
+		local merchCatalog = MerchantBot.loadCatalog()
+		local function getMerchSelectedArr()
+			local out = {}
+			for k, v in pairs(Config.merchantWhitelist) do
+				if v == true then out[#out + 1] = k end
+			end
+			table.sort(out)
+			return out
+		end
+		FnUI.bindDropdown(secMerch, {
+			Title = T("opt_merch_items"),
+			Values = merchCatalog,
+			Multi = true,
+			AllowNone = true,
+		}, getMerchSelectedArr, function(sel)
+			Config.merchantWhitelist = {}
+			if type(sel) == "table" then
+				for k, v in pairs(sel) do
+					if v == true then Config.merchantWhitelist[k] = true
+					elseif type(v) == "string" then Config.merchantWhitelist[v] = true end
+				end
+			end
+		end)
+		FnUI.bindSlider(secMerch, T("opt_merch_mingold"), 250, 0, 50000, "merchantMinGold")
+		secMerch:Button({
+			Title = T("opt_merch_buy_now"),
+			Icon = "shopping-bag",
+			Callback = function()
+				task.spawn(function()
+					local cnt, names = MerchantBot.buySelectedOffers()
+					if cnt == -1 then
+						notifyUser("Merchant", T("merch_empty"), "alert-triangle", 3)
+					elseif cnt > 0 then
+						notifyUser("Merchant", T("merch_bought") .. table.concat(names, ", "), "shopping-bag", 4)
+					else
+						notifyUser("Merchant", T("merch_none"), "info", 3)
+					end
+				end)
+			end,
+		})
+		FnUI.bindToggle(secMerch, T("opt_merch_auto"), "autoBuyMerchant")
+
+		local secSkill = tabLobby:Section({ Title = T("sec_skilltree"), Opened = false })
+		local skillChoices = SkillBot.loadSkillList()
+		FnUI.bindDropdown(secSkill, { Title = T("opt_skill_target"), Values = skillChoices },
+			function() return Config.skillTreeTarget or "None" end,
+			function(val) Config.skillTreeTarget = tostring(val or "None") end)
+		FnUI.bindDropdown(secSkill, { Title = T("opt_skill_backup"), Values = skillChoices },
+			function() return Config.skillTreeBackup or "None" end,
+			function(val) Config.skillTreeBackup = tostring(val or "None") end)
+		FnUI.bindToggle(secSkill, T("opt_skill_remember"), "skillTreeRememberLast")
+		secSkill:Button({
+			Title = T("opt_skill_now"),
+			Icon = "sparkles",
+			Callback = function()
+				task.spawn(function()
+					local spent = SkillBot.spendAllAvailableSP()
+					notifyUser("Skill Tree", spent > 0 and (T("skill_done") .. tostring(spent)) or T("skill_none"), spent > 0 and "sparkles" or "info", 3.5)
+				end)
+			end,
+		})
+		FnUI.bindToggle(secSkill, T("opt_skill_auto"), "autoUpgradeSkillTree")
+
+		local secAch = tabLobby:Section({ Title = T("sec_achiev"), Opened = false })
 		secAch:Button({
 			Title = T("opt_claim_achiev"),
 			Icon = "award",
@@ -3515,4 +4744,4 @@ do
 	end)
 end
 
-print("[Reverse TD v1.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v2.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
