@@ -349,7 +349,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.2.3 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.4 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -519,7 +519,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.2.3 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.2.4 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -689,7 +689,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.2.3 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.4 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -944,6 +944,8 @@ local State = {
 	liveDupesTotal = 0,
 	liveActive = false,
 	liveConns = {},
+	spyAllRemotes = false,
+	spyConns = {},
 	origLighting = {
 		Brightness = Lighting.Brightness,
 		Ambient = Lighting.Ambient,
@@ -1180,11 +1182,12 @@ local function mkScanBtn(txt, x, w, col)
 	return b
 end
 
-ScanUI.btnLive = mkScanBtn("START LIVE", 0, 0.27, Color3.fromRGB(40, 145, 75))
-ScanUI.btnCopy = mkScanBtn("COPY LOG", 0.28, 0.27, Color3.fromRGB(45, 105, 195))
-ScanUI.btnScan = mkScanBtn("SCAN NOW", 0.56, 0.22, Color3.fromRGB(65, 65, 80))
-ScanUI.btnMin = mkScanBtn("_", 0.79, 0.10, Color3.fromRGB(50, 50, 60))
-ScanUI.btnClose = mkScanBtn("X", 0.90, 0.10, Color3.fromRGB(150, 45, 45))
+ScanUI.btnLive = mkScanBtn("START LIVE", 0, 0.22, Color3.fromRGB(40, 145, 75))
+ScanUI.btnSpy = mkScanBtn("SPY: OFF", 0.22, 0.20, Color3.fromRGB(95, 55, 130))
+ScanUI.btnCopy = mkScanBtn("COPY LOG", 0.42, 0.20, Color3.fromRGB(45, 105, 195))
+ScanUI.btnScan = mkScanBtn("SCAN NOW", 0.62, 0.20, Color3.fromRGB(65, 65, 80))
+ScanUI.btnMin = mkScanBtn("_", 0.82, 0.09, Color3.fromRGB(50, 50, 60))
+ScanUI.btnClose = mkScanBtn("X", 0.91, 0.09, Color3.fromRGB(150, 45, 45))
 
 ScanUI.status = Instance.new("TextLabel")
 ScanUI.status.Size = UDim2.new(1, -16, 0, 18)
@@ -1194,7 +1197,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.2.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.2.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1223,7 +1226,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.2.3] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.2.4] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1269,10 +1272,90 @@ liveLog = function(msg, customSig)
 	State.liveCounts[sig] = 1
 end
 
+local function stopRemoteSpy()
+	State.spyAllRemotes = false
+	for _, c in ipairs(State.spyConns) do pcall(function() c:Disconnect() end) end
+	table.clear(State.spyConns)
+	if ScanUI.btnSpy then
+		ScanUI.btnSpy.Text = "SPY: OFF"
+		ScanUI.btnSpy.BackgroundColor3 = Color3.fromRGB(95, 55, 130)
+	end
+end
+
 local function stopLiveScanner()
 	State.liveActive = false
+	stopRemoteSpy()
 	for _, c in ipairs(State.liveConns) do pcall(function() c:Disconnect() end) end
 	table.clear(State.liveConns)
+end
+
+local function fmtSpyArg(v)
+	local tv = typeof(v)
+	if tv == "nil" then return "nil"
+	elseif tv == "Instance" then return v:GetFullName()
+	elseif tv == "string" then return string.format("%q", v)
+	elseif tv == "table" then
+		local parts = {}
+		local cnt = 0
+		for k, val in pairs(v) do
+			cnt = cnt + 1
+			if cnt > 8 then table.insert(parts, "...") break end
+			local sv = (typeof(val) == "Instance") and val.Name or tostring(val)
+			table.insert(parts, tostring(k) .. "=" .. sv)
+		end
+		return "{" .. table.concat(parts, ", ") .. "}"
+	else
+		return tostring(v)
+	end
+end
+
+local function startRemoteSpy()
+	stopRemoteSpy()
+	State.spyAllRemotes = true
+	if ScanUI.btnSpy then
+		ScanUI.btnSpy.Text = "SPY: ON"
+		ScanUI.btnSpy.BackgroundColor3 = Color3.fromRGB(190, 45, 165)
+	end
+	liveLog("=== REMOTE SPY ENABLED (ALL FireServer / InvokeServer + Prompts + Modifier Attrs) ===", "SPY_START_" .. tostring(os.clock()))
+	ScanUI.status.Text = "REMOTE SPY ON — press target button, then COPY LOG!"
+
+	-- Capture ALL PromptTriggered even if START LIVE wasn't clicked separately (with full button attributes + child Remotes!)
+	table.insert(State.spyConns, ProximityPromptService.PromptTriggered:Connect(function(prompt, plr)
+		if not State.spyAllRemotes or plr ~= localPlayer then return end
+		local parent = prompt.Parent
+		local model = parent and parent:FindFirstAncestorOfClass("Model") or parent
+		local target = model or parent
+		local childrenInfo = {}
+		if target then
+			for _, ch in ipairs(target:GetDescendants()) do
+				if ch:IsA("RemoteEvent") or ch:IsA("RemoteFunction") then
+					table.insert(childrenInfo, ch.Name .. "[" .. ch.ClassName .. "]")
+				elseif ch:IsA("ValueBase") and #childrenInfo < 12 then
+					table.insert(childrenInfo, ch.Name .. "=" .. tostring(ch.Value))
+				end
+			end
+		end
+		local tName = target and target.Name or "?"
+		local tAttrs = fmtInstAttrs(target)
+		local pAttrs = fmtInstAttrs(prompt)
+		liveLog(string.format("SPY_PROMPT: %s | Act='%s' Obj='%s'%s | Target=%s%s | Remotes/Vals=[%s]",
+			prompt:GetFullName(), tostring(prompt.ActionText), tostring(prompt.ObjectText), pAttrs,
+			tName, tAttrs, table.concat(childrenInfo, ", ")),
+			"SPY_PR|" .. prompt:GetFullName() .. "|" .. tostring(os.clock()))
+	end))
+
+	-- Watch attribute changes on ReplicatedStorage, Workspace, GameplayFolder, LocalPlayer (catches modifier toggles!)
+	local gfSpy = Workspace:FindFirstChild("GameplayFolder")
+	for _, obj in ipairs({ ReplicatedStorage, Workspace, gfSpy, localPlayer }) do
+		if obj then
+			table.insert(State.spyConns, obj.AttributeChanged:Connect(function(attrName)
+				if not State.spyAllRemotes then return end
+				local val = tostring(obj:GetAttribute(attrName))
+				liveLog(string.format("SPY_ATTR: %s.%s = %s", obj.Name, tostring(attrName), val),
+					"SPY_ATTR|" .. obj.Name .. "|" .. tostring(attrName) .. "|" .. val)
+			end))
+		end
+	end
 end
 
 local function fmtScalarTable(tbl)
@@ -1295,7 +1378,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.2.3 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v4.2.4 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1430,6 +1513,34 @@ local function buildSnapshotLines()
 	end
 	table.insert(out, string.format("\n[Currently Playing Sounds (%d)]", #playing))
 	for _, pl in ipairs(playing) do table.insert(out, pl) end
+
+	-- Active Modifiers / Game State Attributes Snapshot
+	local modDump = {}
+	local gfSnap = Workspace:FindFirstChild("GameplayFolder")
+	for _, holder in ipairs({ ReplicatedStorage, Workspace, gfSnap }) do
+		if holder then
+			local at = fmtInstAttrs(holder)
+			if at ~= "" then table.insert(modDump, holder.Name .. at) end
+		end
+	end
+	for _, root in ipairs({ ReplicatedStorage, gfSnap }) do
+		if root then
+			for _, ch in ipairs(root:GetChildren()) do
+				local cl = string.lower(ch.Name)
+				if cl:find("modif", 1, true) or cl:find("chaos", 1, true) or cl:find("mutat", 1, true) then
+					local sub = {}
+					for _, m in ipairs(ch:GetChildren()) do
+						local vp = m:IsA("ValueBase") and ("=" .. tostring(m.Value)) or ""
+						table.insert(sub, m.Name .. vp .. fmtInstAttrs(m))
+					end
+					table.insert(modDump, ch:GetFullName() .. fmtInstAttrs(ch) .. " [" .. table.concat(sub, ", ") .. "]")
+				end
+			end
+		end
+	end
+	if #modDump > 0 then
+		table.insert(out, "\n[Modifiers / State Attrs]\n  " .. table.concat(modDump, "\n  "))
+	end
 
 	-- ReplicatedStorage.Events Remote Names
 	if Events then
@@ -1776,6 +1887,15 @@ addConn(ScanUI.btnLive.MouseButton1Click:Connect(function()
 		pcall(writefile, "pressure_diag_backup.txt", prevFull)
 	end
 	startLiveScanner()
+end))
+addConn(ScanUI.btnSpy.MouseButton1Click:Connect(function()
+	if State.spyAllRemotes then
+		stopRemoteSpy()
+		ScanUI.status.Text = string.format("SPY OFF | Captured: %d unique -> COPY LOG", #State.liveLogs)
+	else
+		startRemoteSpy()
+		setScannerCompact(true)
+	end
 end))
 addConn(ScanUI.btnScan.MouseButton1Click:Connect(function()
 	stopLiveScanner()
@@ -3157,7 +3277,7 @@ local function isGenFailArg(v)
 end
 
 -- Swappable zero-recursion handler (ONLY Lua table lookups — NEVER calls IsA/GetAttribute/GetFullName/FindFirstChild!)
-ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3)
+ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3, a4, a5)
 	if State.unloaded then return true end
 	-- Intercept SoundService:PlayLocalSound(sound) for instant card/NeoStyk/item pickup sound muting!
 	if method == "PlayLocalSound" then
@@ -3180,7 +3300,11 @@ ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3)
 	local isGen = State.genFailRemotes[self]
 	local isDmg = State.damageRemotes[self]
 	local isHp = State.changeHealthRemotes[self]
-	if State.liveActive and (isGen or isDmg or isHp) and #State.pendingNcLogs < 64 then
+	if State.spyAllRemotes then
+		if #State.pendingNcLogs < 256 then
+			State.pendingNcLogs[#State.pendingNcLogs + 1] = { "SPY_" .. method, self, a1, a2, a3, a4, a5 }
+		end
+	elseif State.liveActive and (isGen or isDmg or isHp) and #State.pendingNcLogs < 64 then
 		State.pendingNcLogs[#State.pendingNcLogs + 1] = { method, self, a1, a2, a3 }
 	end
 
@@ -5846,18 +5970,32 @@ do
 		if #State.pendingNcLogs > 0 then
 			local q = State.pendingNcLogs
 			State.pendingNcLogs = {}
-			if State.liveActive and liveLog then
+			if (State.liveActive or State.spyAllRemotes) and liveLog then
 				for _, item in ipairs(q) do
 					if item[1] == "PLS" then
-						local sndObj = item[2]
-						local nm = (typeof(sndObj) == "Instance") and sndObj:GetFullName() or tostring(sndObj)
-						local idStr = (typeof(sndObj) == "Instance" and sndObj:IsA("Sound")) and tostring(sndObj.SoundId) or ""
-						liveLog(string.format("PLAY_LOCAL_SND(blocked=%s): %s | id=%s", tostring(item[3]), nm, idStr), "PLS|" .. nm .. "|" .. tostring(item[3]))
+						if State.liveActive then
+							local sndObj = item[2]
+							local nm = (typeof(sndObj) == "Instance") and sndObj:GetFullName() or tostring(sndObj)
+							local idStr = (typeof(sndObj) == "Instance" and sndObj:IsA("Sound")) and tostring(sndObj.SoundId) or ""
+							liveLog(string.format("PLAY_LOCAL_SND(blocked=%s): %s | id=%s", tostring(item[3]), nm, idStr), "PLS|" .. nm .. "|" .. tostring(item[3]))
+						end
 					else
 						local remObj = item[2]
 						local nm = (typeof(remObj) == "Instance") and remObj:GetFullName() or tostring(remObj)
-						liveLog(string.format("NC_%s: %s (%s, %s, %s)", tostring(item[1]), nm, tostring(item[3]), tostring(item[4]), tostring(item[5])), "NC|" .. nm .. "|" .. tostring(item[3]) .. "|" .. tostring(item[4]))
+						local argsOut = {}
+						local lastNonNil = 0
+						for ai = 3, 7 do
+							if item[ai] ~= nil then lastNonNil = ai end
+						end
+						for ai = 3, lastNonNil do
+							argsOut[#argsOut + 1] = fmtSpyArg(item[ai])
+						end
+						local argStr = table.concat(argsOut, ", ")
+						liveLog(string.format("NC_%s: %s (%s)", tostring(item[1]), nm, argStr), "NC|" .. tostring(item[1]) .. "|" .. nm .. "|" .. argStr)
 					end
+				end
+				if State.spyAllRemotes and not State.liveActive then
+					ScanUI.status.Text = string.format("SPY ON | Captured: %d unique (%d dupes) | RightShift->COPY", #State.liveLogs, State.liveDupesTotal)
 				end
 			end
 		end
@@ -6870,7 +7008,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v4.2.3 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v4.2.4 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7474,4 +7612,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.2.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.2.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
