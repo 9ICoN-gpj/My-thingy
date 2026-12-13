@@ -104,6 +104,7 @@ local LangData = {
 		opt_wave_custom = "Своё правило по именам (пусто = по слотам выше)",
 		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Показать текущие слоты, цены и план волны",
+		opt_skip_victory = "Мгновенный пропуск победы + Авто-Retry (работает в фоне)",
 		opt_auto_abilities = "Включить авто-абилки",
 		opt_smart_heal = "Умный хил (ждать раненых союзников в радиусе)",
 		opt_heal_pct = "Порог HP для умного хила (%)",
@@ -180,7 +181,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v2.0 загружен! Меню: ",
+		wind_loaded = "Reverse TD v2.1 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -236,6 +237,7 @@ local LangData = {
 		opt_wave_custom = "Custom Name Rules (Blank = Use Slot Sliders)",
 		opt_wave_custom_ph = "Ex: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Show Current Slots, Costs & Wave Plan",
+		opt_skip_victory = "Instant Skip Victory Screen + Auto-Retry (Works in Background)",
 		opt_auto_abilities = "Enable Auto-Abilities",
 		opt_smart_heal = "Smart Heal (Wait for Wounded Allies in Radius)",
 		opt_heal_pct = "HP Threshold for Smart Heal (%)",
@@ -312,7 +314,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v2.0 loaded! Menu: ",
+		wind_loaded = "Reverse TD v2.1 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -368,6 +370,7 @@ local LangData = {
 		opt_wave_custom = "Своє правило за іменами (пусто = за слотами вище)",
 		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Показати поточні слоти, ціни та план хвилі",
+		opt_skip_victory = "Миттєвий пропуск перемоги + Авто-Retry (працює у фоні)",
 		opt_auto_abilities = "Увімкнути авто-здібності",
 		opt_smart_heal = "Розумний хіл (чекати поранених союзників у радіусі)",
 		opt_heal_pct = "Поріг HP для розумного хілу (%)",
@@ -444,7 +447,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v2.0 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v2.1 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -489,6 +492,7 @@ local Config = {
 	waveSlot5 = 0,
 	waveBossSlot = 0,
 	waveCustomRules = "",
+	skipVictoryAutoRetry = false,
 
 	autoAbilities = false,
 	smartHealMode = true,
@@ -576,6 +580,8 @@ local State = {
 	pendingSkillSpendAt = 0,
 	pendingMerchantAt = 0,
 	pendingRememberedSkill = nil,
+	retryPulseActive = false,
+	retryDecided = false,
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
 	origCrateSpeedBig = nil,
@@ -874,7 +880,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v2.0] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v2.1] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -903,7 +909,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v2.0] Ready."
+ScanUI.box.Text = "[Reverse TD v2.1] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -2142,7 +2148,7 @@ local function parseUnitUpgradeEntry(nameHint, val, reqTable, currentGold)
 	local lvl, exp, reqExp, reqGold = nil, nil, nil, nil
 	local explicitlyReady = nil
 	if type(val) == "table" then
-		if val.Owned == false then return nil end
+		if val.Owned == false or val.IsUnlocked == false then return nil end
 		lvl = tonumber(val.Level or val.Lvl or val.Tier)
 		exp = tonumber(val.Exp or val.EXP or val.Xp or val.XP or val.Copies or val.Amount or val.Count or val.Progress)
 		reqExp = tonumber(val.ExpNeeded or val.NeededExp or val.RequiredExp or val.MaxExp or val.CopiesNeeded or val.NeededCopies)
@@ -2166,6 +2172,9 @@ local function parseUnitUpgradeEntry(nameHint, val, reqTable, currentGold)
 	end
 
 	if explicitlyReady == false then return nil end
+	if (reqExp ~= nil and reqExp >= 99999999) or (reqGold ~= nil and reqGold >= 99999999) then
+		return nil
+	end
 	if reqExp ~= nil and reqExp > 0 and exp ~= nil and exp < reqExp then
 		return nil
 	end
@@ -2289,7 +2298,7 @@ local WaveBot = {
 	pendingSpawnUntil = {},
 	unitCdUntil = {},
 	unitMaxCd = {},
-	unitCostCache = {},
+	unitCostCache = { Mummy = 0 },
 	equippedSlots = {},
 	bossSlotUnit = nil,
 	lastSlotsFetch = 0,
@@ -2312,7 +2321,7 @@ function WaveBot.loadUnitCostsFromStats()
 		for unitName, uData in pairs(all) do
 			if type(uData) == "table" then
 				local cost = tonumber(uData.Cost or uData.EnergyCost or uData.Energy or uData.SpawnCost or uData.Price)
-				if cost and cost >= 0 then
+				if cost ~= nil and cost >= 0 then
 					WaveBot.unitCostCache[tostring(unitName)] = cost
 				end
 				local cd = tonumber(uData.Cooldown or uData.SpawnCooldown or uData.Cd or uData.CD)
@@ -2437,6 +2446,26 @@ function WaveBot.refreshEquippedSlots(force)
 			end
 		end
 	end
+	-- Read exact live slot stats (Cost / Cooldown) in match via GetSlotUnitsStats()
+	if ev and isInMatch() then
+		local gSlot = ev:FindFirstChild("GetSlotUnitsStats")
+		if gSlot and gSlot:IsA("RemoteFunction") then
+			local okS, sData = pcall(function() return gSlot:InvokeServer() end)
+			if okS and type(sData) == "table" then
+				for k, v in pairs(sData) do
+					if type(v) == "table" then
+						local uNm = (type(k) == "string" and k) or v.Name or v.UnitName or v.Unit or (type(k) == "number" and WaveBot.equippedSlots[k])
+						if type(uNm) == "string" and uNm ~= "" and uNm ~= "None" then
+							local c = tonumber(v.Cost or v.EnergyCost or v.Energy or v.SpawnCost)
+							if c ~= nil and c >= 0 then WaveBot.unitCostCache[uNm] = c end
+							local cd = tonumber(v.Cooldown or v.SpawnCooldown or v.Cd or v.CD)
+							if cd ~= nil and cd > 0 then WaveBot.unitMaxCd[uNm] = cd end
+						end
+					end
+				end
+			end
+		end
+	end
 	WaveBot.readCostsAndSlotsFromGui()
 end
 
@@ -2499,7 +2528,7 @@ function WaveBot.buildActiveWavePlan()
 			unit = uName,
 			quota = q,
 			order = orderIdx,
-			cost = WaveBot.unitCostCache[uName] or 1,
+			cost = (WaveBot.unitCostCache[uName] ~= nil) and WaveBot.unitCostCache[uName] or 1,
 			maxCd = WaveBot.unitMaxCd[uName] or 0,
 		}
 	end
@@ -2622,8 +2651,8 @@ function WaveBot.tick()
 	if #plan == 0 then return end
 
 	local curEnergy, maxEnergy = WaveBot.getEnergyValues()
-	if curEnergy <= 0 then return end
 
+	local freeReadyList = {}
 	local quotaList = {}
 	local fillerList = {}
 	local reservedEnergy = 0
@@ -2632,20 +2661,40 @@ function WaveBot.tick()
 		local spawned = WaveBot.waveSpawned[entry.unit] or 0
 		local isPending = (WaveBot.pendingSpawnUntil[entry.unit] or 0) > now
 		local effectiveSpawned = spawned + (isPending and 1 or 0)
+		local isFree = (entry.cost <= 0)
 		if entry.quota < 999 then
 			local rem = entry.quota - effectiveSpawned
 			if rem > 0 then
-				reservedEnergy = reservedEnergy + (rem * entry.cost)
+				reservedEnergy = reservedEnergy + (rem * math.max(entry.cost, 0))
 				if not isPending then
-					quotaList[#quotaList + 1] = entry
+					if isFree then
+						freeReadyList[#freeReadyList + 1] = entry
+					else
+						quotaList[#quotaList + 1] = entry
+					end
 				end
 			end
 		else
 			if not isPending then
-				fillerList[#fillerList + 1] = entry
+				if isFree then
+					freeReadyList[#freeReadyList + 1] = entry
+				else
+					fillerList[#fillerList + 1] = entry
+				end
 			end
 		end
 	end
+
+	-- 0. ALWAYS spawn 0-cost units (e.g. Mummy) whenever off cooldown — even at 0 Energy & without touching energy reserve!
+	for _, entry in ipairs(freeReadyList) do
+		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
+		if now >= cdEnd then
+			WaveBot.pendingSpawnUntil[entry.unit] = now + 0.35
+			pcall(function() spawnRem:FireServer(entry.unit) end)
+		end
+	end
+
+	if curEnergy <= 0 then return end
 
 	-- Prioritize long-cooldown / high-cost quota units first (e.g. RockGolem starts its 15s CD immediately!)
 	table.sort(quotaList, function(a, b)
@@ -2654,7 +2703,7 @@ function WaveBot.tick()
 		return a.order < b.order
 	end)
 
-	-- 1. Spawn first ready Quota unit
+	-- 1. Spawn first ready paid Quota unit
 	for _, entry in ipairs(quotaList) do
 		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
 		if now >= cdEnd and curEnergy >= entry.cost then
@@ -2664,7 +2713,7 @@ function WaveBot.tick()
 		end
 	end
 
-	-- 2. Spawn Filler (∞) units using surplus energy (or freely when all quotas are met / reserve is OFF)
+	-- 2. Spawn paid Filler (∞) units using surplus energy (or freely when all quotas are met / reserve is OFF)
 	local effReserve = Config.waveReserveEnergy and math.min(reservedEnergy, maxEnergy) or 0
 	for _, entry in ipairs(fillerList) do
 		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
@@ -2717,6 +2766,76 @@ do
 				table.clear(WaveBot.waveSpawned)
 				table.clear(WaveBot.pendingSpawnUntil)
 				table.clear(WaveBot.unitCdUntil)
+				State.retryPulseActive = false
+				State.retryDecided = false
+			end))
+		end
+
+		-- === INSTANT VICTORY CUTSCENE SKIP + BACKGROUND AUTO-RETRY ===
+		local function tryClickVictorySkipButtons()
+			if not firesignal then return end
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			if not pg then return end
+			for _, g in ipairs(pg:GetChildren()) do
+				if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "SpawnUnits" and g.Name ~= "MainGui" then
+					local gl = string.lower(g.Name)
+					if gl:find("end", 1, true) or gl:find("win", 1, true) or gl:find("vict", 1, true)
+						or gl:find("reward", 1, true) or gl:find("result", 1, true) or gl:find("stat", 1, true)
+						or gl:find("defeat", 1, true) or gl:find("lose", 1, true) or gl:find("over", 1, true) then
+						for _, d in ipairs(g:GetDescendants()) do
+							if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible then
+								local bl = string.lower(d.Name .. " " .. (d:IsA("TextButton") and d.Text or ""))
+								if bl:find("skip", 1, true) or bl:find("continue", 1, true) or bl:find("retry", 1, true)
+									or bl:find("click", 1, true) or bl:find("next", 1, true) or bl:find("close", 1, true)
+									or d.Size.X.Scale >= 0.8 then
+									pcall(firesignal, d.MouseButton1Click)
+									pcall(firesignal, d.Activated)
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+
+		local function triggerInstantVictoryRetry()
+			if State.unloaded or not Config.skipVictoryAutoRetry or State.retryPulseActive or State.retryDecided then return end
+			local retryEv = ev:FindFirstChild("Retry")
+			if not (retryEv and retryEv:IsA("RemoteEvent")) then return end
+			State.retryPulseActive = true
+			task.spawn(function()
+				for attempt = 1, 14 do
+					if State.unloaded or not Config.skipVictoryAutoRetry or State.retryDecided or not isInMatch() then
+						break
+					end
+					pcall(function() retryEv:FireServer() end)
+					pcall(tryClickVictorySkipButtons)
+					-- First two pulses are fast (0.12s, 0.25s) to catch instant acceptance, then 0.45s
+					task.wait(attempt <= 2 and 0.18 or 0.45)
+				end
+				State.retryPulseActive = false
+			end)
+		end
+
+		local retryTxtEv = ev:FindFirstChild("UpdateRetryText")
+		if retryTxtEv and retryTxtEv:IsA("RemoteEvent") then
+			addConn(retryTxtEv.OnClientEvent:Connect(function(votes)
+				if State.unloaded or not Config.skipVictoryAutoRetry then return end
+				local v = tonumber(votes) or 0
+				if v <= 0 then
+					State.retryDecided = false
+					triggerInstantVictoryRetry()
+				end
+			end))
+		end
+
+		local endDecEv = ev:FindFirstChild("EndVoteDecided")
+		if endDecEv and endDecEv:IsA("RemoteEvent") then
+			addConn(endDecEv.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					State.retryDecided = true
+					State.retryPulseActive = false
+				end
 			end))
 		end
 	end
@@ -3314,7 +3433,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v2.0 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v2.1 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -3445,6 +3564,11 @@ local function runTdSnapshotAsync(onDone)
 				local ok, r = pcall(function() return gRuneReq:InvokeServer() end)
 				if ok then add("  GetExpAndGoldNeededRunesInfo() = " .. serializeVal(r, 1)) end
 			end
+			local gSlotS = evS:FindFirstChild("GetSlotUnitsStats")
+			if gSlotS and gSlotS:IsA("RemoteFunction") and isInMatch() then
+				local ok, r = pcall(function() return gSlotS:InvokeServer() end)
+				if ok then add("  GetSlotUnitsStats() = " .. serializeVal(r, 1)) end
+			end
 			local gSp = evS:FindFirstChild("GetSPInfo")
 			if gSp and gSp:IsA("RemoteFunction") then
 				local ok, r = pcall(function() return gSp:InvokeServer() end)
@@ -3477,7 +3601,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.0] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.1] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -4175,7 +4299,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.0 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.1 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -4190,6 +4314,7 @@ rebuildWindUI = function(silent)
 		end)
 		FnUI.bindToggle(secWave, T("opt_wave_reserve"), "waveReserveEnergy")
 		FnUI.bindToggle(secWave, T("opt_wave_no_native"), "waveDisableNativeAuto")
+		FnUI.bindToggle(secWave, T("opt_skip_victory"), "skipVictoryAutoRetry")
 		for si = 1, 5 do
 			FnUI.bindSlider(secWave, string.format(T("opt_wave_slot"), si), 1, 0, 16, "waveSlot" .. si)
 		end
@@ -4744,4 +4869,4 @@ do
 	end)
 end
 
-print("[Reverse TD v2.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v2.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
