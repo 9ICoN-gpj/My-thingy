@@ -32,8 +32,19 @@ local LANG_FILE = PUBLIC_DIR .. "/_lang.txt"
 local CONTACT_PLATFORM = "Telegram"
 local CONTACT_URL = "https://t.me/mi_sonik"
 
+if not game:IsLoaded() then
+	pcall(function() game.Loaded:Wait() end)
+end
+
 local localPlayer = Players.LocalPlayer
-local Events = ReplicatedStorage:FindFirstChild("Events")
+while not localPlayer do
+	pcall(function() Players:GetPropertyChangedSignal("LocalPlayer"):Wait() end)
+	localPlayer = Players.LocalPlayer
+	if not localPlayer then task.wait(0.1) end
+end
+pcall(function() localPlayer:WaitForChild("PlayerGui", 15) end)
+
+local Events = ReplicatedStorage:FindFirstChild("Events") or ReplicatedStorage:WaitForChild("Events", 15)
 
 -- === LOCALIZATION (RU / EN / UA) ===
 local function detectInitialLang()
@@ -139,7 +150,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v1.3 загружен! Меню: ",
+		wind_loaded = "Reverse TD v1.5 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -230,7 +241,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v1.3 loaded! Menu: ",
+		wind_loaded = "Reverse TD v1.5 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -321,7 +332,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v1.3 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v1.5 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -400,6 +411,7 @@ local State = {
 	towerHpLabels = {},
 	unitAbilityCatalog = nil,
 	measuredAbilityRange = {},
+	unitChargeMap = {},
 	disabledCrateConns = {},
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
@@ -461,34 +473,62 @@ if localPlayer then
 	end))
 end
 
--- === SHIFTLOCK GUARD (STOP RIGHTSHIFT FROM TOGGLING ROBLOX SHIFTLOCK!) ===
+-- === SHIFTLOCK GUARD (AUTO-EXECUTE SAFE: WAITS FOR PlayerScripts/BoundKeys & LOCKS RightShift OUT OF SHIFTLOCK!) ===
+local function stripMenuKeyFromBoundKeys(bk)
+	if not (bk and bk:IsA("StringValue")) then return false end
+	if not State.origBoundKeysObj then
+		State.origBoundKeysObj = bk
+		State.origBoundKeysVal = bk.Value
+		addConn(bk:GetPropertyChangedSignal("Value"):Connect(function()
+			if State.unloaded then return end
+			local menuKeyName = Config.menuKey and Config.menuKey.Name or "RightShift"
+			if bk.Value:find(menuKeyName, 1, true) then
+				stripMenuKeyFromBoundKeys(bk)
+			end
+		end))
+	end
+	local menuKeyName = Config.menuKey and Config.menuKey.Name or "RightShift"
+	local baseVal = State.origBoundKeysVal or bk.Value
+	local kept = {}
+	for part in string.gmatch(baseVal, "[^,%s]+") do
+		if part ~= menuKeyName then
+			kept[#kept + 1] = part
+		end
+	end
+	local targetVal = table.concat(kept, ",")
+	if bk.Value ~= targetVal then
+		bk.Value = targetVal
+	end
+	return true
+end
+
 local function syncShiftLockGuard()
+	local okFound = false
 	pcall(function()
-		local ps = localPlayer and localPlayer:FindFirstChildOfClass("PlayerScripts")
+		local ps = localPlayer and (localPlayer:FindFirstChildOfClass("PlayerScripts") or localPlayer:FindFirstChild("PlayerScripts"))
 		if not ps then return end
 		local bk = ps:FindFirstChild("BoundKeys", true)
-		if not (bk and bk:IsA("StringValue")) then return end
-		if not State.origBoundKeysObj then
-			State.origBoundKeysObj = bk
-			State.origBoundKeysVal = bk.Value
-		end
-		local menuKeyName = Config.menuKey and Config.menuKey.Name or "RightShift"
-		local baseVal = State.origBoundKeysVal or bk.Value
-		local kept = {}
-		for part in string.gmatch(baseVal, "[^,%s]+") do
-			if part ~= menuKeyName then
-				kept[#kept + 1] = part
-			end
-		end
-		local targetVal = table.concat(kept, ",")
-		if bk.Value ~= targetVal then
-			bk.Value = targetVal
+		if bk and bk:IsA("StringValue") then
+			okFound = stripMenuKeyFromBoundKeys(bk)
 		end
 	end)
+	return okFound
 end
-syncShiftLockGuard()
-task.delay(1.5, function()
-	if not State.unloaded then syncShiftLockGuard() end
+
+task.spawn(function()
+	local ps = localPlayer and (localPlayer:FindFirstChildOfClass("PlayerScripts") or localPlayer:WaitForChild("PlayerScripts", 15))
+	if ps and not State.unloaded then
+		addConn(ps.DescendantAdded:Connect(function(d)
+			if not State.unloaded and d.Name == "BoundKeys" and d:IsA("StringValue") then
+				task.defer(stripMenuKeyFromBoundKeys, d)
+			end
+		end))
+	end
+	for _ = 1, 20 do
+		if State.unloaded then break end
+		if syncShiftLockGuard() then break end
+		task.wait(0.5)
+	end
 end)
 
 -- === SAFE VALUE / TABLE / BUFFER SERIALIZER ===
@@ -670,7 +710,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v1.3] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v1.5] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -699,7 +739,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v1.3] Ready."
+ScanUI.box.Text = "[Reverse TD v1.5] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1164,10 +1204,13 @@ local function loadUnitAbilityCatalog()
 				local found = {}
 				local ab = uData.Ability or uData.ActiveAbility or uData.Skill
 				if type(ab) == "string" and ab ~= "" then
-					found[#found + 1] = { ability = ab, kind = classifyAbilityKind(ab, nil), range = unitBaseRange }
+					if ab ~= "Mix It Up" then
+						found[#found + 1] = { ability = ab, kind = classifyAbilityKind(ab, nil), range = unitBaseRange }
+					end
 				elseif type(ab) == "table" then
 					local an = ab.Name or ab.AbilityName or ab.Title
-					if type(an) == "string" and an ~= "" then
+					local isModeSwitch = (ab.ModeImages ~= nil) or (type(ab.Cooldown) == "number" and ab.Cooldown <= 0.5) or (an == "Mix It Up")
+					if type(an) == "string" and an ~= "" and not isModeSwitch then
 						found[#found + 1] = { ability = an, kind = classifyAbilityKind(an, ab), range = extractNumericRange(ab) or unitBaseRange }
 					end
 				end
@@ -1280,11 +1323,20 @@ do
 				end
 			end))
 		end
+		local chargeEv = ev:FindFirstChild("UnitChargeStage")
+		if chargeEv and chargeEv:IsA("RemoteEvent") then
+			addConn(chargeEv.OnClientEvent:Connect(function(unitId, stage)
+				if State.unloaded or type(unitId) ~= "string" then return end
+				local st = tonumber(stage)
+				if st then State.unitChargeMap[unitId] = st end
+			end))
+		end
 		local restartEv = ev:FindFirstChild("MatchRestarted")
 		if restartEv and restartEv:IsA("RemoteEvent") then
 			addConn(restartEv.OnClientEvent:Connect(function()
 				table.clear(State.unitHpMap)
 				table.clear(State.abilityCdUntil)
+				table.clear(State.unitChargeMap)
 			end))
 		end
 		local annEv = ev:FindFirstChild("RemoteAnnouncement")
@@ -1303,7 +1355,7 @@ local function discoverEquippedAbilities()
 	local seen = {}
 	local cat = loadUnitAbilityCatalog()
 	local function addEntry(uName, abName, kind, range)
-		if not (uName and abName) then return end
+		if not (uName and abName) or abName == "Mix It Up" then return end
 		local key = uName .. "|" .. abName
 		if seen[key] then return end
 		seen[key] = true
@@ -1418,8 +1470,9 @@ local function shouldCastOffenseSmart(casters, abName, radius, towerPositions)
 		for _, tPos in ipairs(towerPositions) do
 			local d = flatDist(c.pos, tPos)
 			if isDetonate then
-				-- Detonate ONLY when right next to an alive tower (or about to die right beside it)
-				if d <= effR or (d <= effR + 3 and c.hp and c.hp.pct <= 35) then
+				-- Snowy Squad Detonate: wait until close to a tower & either high charge or low HP!
+				local stg = State.unitChargeMap[c.name] or 0
+				if (d <= 14 and stg >= 3) or (d <= 22 and c.hp and c.hp.pct <= 35) or (d <= 10) then
 					return true
 				end
 			else
@@ -1739,32 +1792,100 @@ local function openOneSafeCrateBatch(crateName, reqBatch)
 	return true, T("crates_opened") .. string.format("%s x%d", tostring(crateName), safeBatch)
 end
 
--- === FEATURE 5: AUTO-CLAIM ACHIEVEMENTS ===
+-- === FEATURE 5: AUTO-CLAIM ACHIEVEMENTS (USES AchievementsInfo.List + MULTI-TIER LOOP!) ===
+local KNOWN_ACHIEVEMENTS = {
+	"Demolisher", "Alchemist", "Gold Digger", "Bob's Buddy", "Veteran",
+	"Level Up", "Craftsman", "Loot Hunter",
+	"Grassland Raider", "Sands Raider", "Shiverpeak Raider",
+}
+
+local function getAllAchievementNames()
+	local names = {}
+	local seen = {}
+	local function addName(nm)
+		if type(nm) == "string" and nm ~= "" and not seen[nm] then
+			seen[nm] = true
+			names[#names + 1] = nm
+		end
+	end
+	-- 1. Authoritative game list from ReplicatedStorage.Modules.AchievementsInfo.List
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local aiMod = mods and mods:FindFirstChild("AchievementsInfo")
+		if not (aiMod and aiMod:IsA("ModuleScript")) then return end
+		local ai = require(aiMod)
+		if type(ai) == "table" and type(ai.List) == "table" then
+			for _, entry in ipairs(ai.List) do
+				if type(entry) == "table" then addName(entry.Name) end
+			end
+		end
+	end)
+	-- 2. Built-in fallback list in case module require is restricted
+	for _, nm in ipairs(KNOWN_ACHIEVEMENTS) do addName(nm) end
+	return names
+end
+
+local function isClaimSuccessResult(res)
+	if res == true then return true end
+	if type(res) == "number" and res > 0 then return true end
+	if type(res) == "string" and res ~= "" then
+		local l = string.lower(res)
+		if not l:find("fail", 1, true) and not l:find("not", 1, true) and not l:find("no ", 1, true) and not l:find("err", 1, true) then
+			return true
+		end
+	end
+	if type(res) == "table" then
+		if res.Success == false or res.Ok == false or res.Error ~= nil then return false end
+		if res.Success == true or res.Ok == true or res.Claimed == true
+			or res.Gold ~= nil or res.SP ~= nil or res.Tier ~= nil or res.Rewards ~= nil or res.Reward ~= nil then
+			return true
+		end
+		return next(res) ~= nil
+	end
+	return false
+end
+
 local function claimAllReadyAchievements()
 	local ev = getEvents()
 	local claimRf = ev and ev:FindFirstChild("ClaimAchievement")
-	local infoRf = ev and ev:FindFirstChild("GetAchievementsInfo")
-	if not (claimRf and claimRf:IsA("RemoteFunction") and infoRf and infoRf:IsA("RemoteFunction")) then
+	if not (claimRf and claimRf:IsA("RemoteFunction")) then
 		return 0
 	end
-	local ok, data = pcall(function() return infoRf:InvokeServer() end)
-	if not (ok and type(data) == "table") then return 0 end
+	local beforeClaimable = localPlayer and tonumber(localPlayer:GetAttribute("AchievementsClaimable")) or nil
+	local names = getAllAchievementNames()
 	local claimed = 0
-	for k, v in pairs(data) do
-		if type(v) == "table" and (v.Claimable == true or (type(v.ClaimableTiers) == "table" and #v.ClaimableTiers > 0)) then
-			local achName = v.Name or tostring(k)
-			local okC = pcall(function() return claimRf:InvokeServer(achName) end)
-			if okC then claimed = claimed + 1 end
-			task.wait(0.12)
+
+	for _, achName in ipairs(names) do
+		if State.unloaded then break end
+		-- Claim up to 5 stacked tiers per achievement (Bronze -> Silver -> Gold -> etc.)
+		for _ = 1, 5 do
+			local okC, res = pcall(function() return claimRf:InvokeServer(achName) end)
+			if okC and isClaimSuccessResult(res) then
+				claimed = claimed + 1
+				task.wait(0.08)
+			else
+				break
+			end
+		end
+		task.wait(0.05)
+	end
+
+	-- Reconcile counter if server updated AchievementsClaimable attribute even when returning nil
+	if claimed == 0 and beforeClaimable and beforeClaimable > 0 and localPlayer then
+		task.wait(0.25)
+		local afterClaimable = tonumber(localPlayer:GetAttribute("AchievementsClaimable")) or 0
+		if afterClaimable < beforeClaimable then
+			claimed = beforeClaimable - afterClaimable
 		end
 	end
-	-- Fallback: also click visible CLAIM buttons inside PlayerGui.Achievements if data schema differed
+
+	-- Fallback: also click any visible Claim buttons inside PlayerGui.Achievements if GUI is open
 	if claimed == 0 then
 		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 		local achGui = pg and pg:FindFirstChild("Achievements")
 		if achGui and firesignal then
 			for _, d in ipairs(achGui:GetDescendants()) do
-				if d:IsA("TextLabel") and d.Text == "CLAIM" and d.Visible then
+				if d:IsA("TextLabel") and string.upper(d.Text) == "CLAIM" and d.Visible then
 					local btn = d:FindFirstAncestorWhichIsA("GuiButton")
 					if btn and btn.Visible then
 						pcall(firesignal, btn.MouseButton1Click)
@@ -1877,7 +1998,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v1.3 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v1.5 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -2000,7 +2121,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.3] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.5] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -2157,7 +2278,10 @@ do
 				for _, nm in ipairs(order) do
 					parts[#parts + 1] = string.format("%dx %s", counts[nm], nm)
 				end
-				notifyUser(string.format("%s x%s", tostring(crateName or "Crate"), tostring(count or #drops)), table.concat(parts, ", "), "box", 4)
+				local summary = table.concat(parts, ", ")
+				local title = string.format("%s x%s", tostring(crateName or "Crate"), tostring(count or #drops))
+				notifyUser(title, summary, "box", 6.5)
+				print("[Reverse TD Crate Drop] " .. title .. ": " .. summary)
 			end
 		end))
 	end
@@ -2635,7 +2759,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.3 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v1.5 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -3040,6 +3164,12 @@ do
 			CfgSys.applyAll()
 		end
 	end)
+	task.delay(2.0, function()
+		if not State.unloaded then
+			if Config.skipCrateAnim then syncSkipCrateAnim(true) end
+			syncShiftLockGuard()
+		end
+	end)
 end
 
-print("[Reverse TD v1.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v1.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
