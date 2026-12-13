@@ -349,7 +349,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.1.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.2 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -519,7 +519,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.1.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.2.2 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -689,7 +689,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.1.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.2 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -827,7 +827,7 @@ local Config = {
 	autoHideLocker = false,
 	a200LockerDist = 65,
 	avoidSkyZone = false,
-	speedFlyGuard = true,
+	speedFlyGuard = false,
 	triggerDist = 320,
 	safeHeight = 220,
 
@@ -1194,7 +1194,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.1.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.2.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1223,7 +1223,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.1.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.2.2] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1295,7 +1295,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.1.0 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v4.2.2 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1321,7 +1321,22 @@ local function buildSnapshotLines()
 		end
 		table.sort(mcMods)
 		table.insert(out, "MainClient Tables: " .. table.concat(mcMods, ", "))
-		for _, modKey in ipairs({ "FixMiniGame", "LocalDamage", "SkinlessClient" }) do
+		if type(mc.LocalEntities) == "table" and type(mc.LocalEntities.List) == "table" then
+			local leKeys = {}
+			for k in pairs(mc.LocalEntities.List) do leKeys[#leKeys + 1] = tostring(k) end
+			table.sort(leKeys)
+			table.insert(out, "LocalEntities.List: " .. table.concat(leKeys, ", "))
+		end
+		if type(mc.DistanceChecks) == "table" and type(mc.DistanceChecks.List) == "table" then
+			local dcItems = {}
+			for part, val in pairs(mc.DistanceChecks.List) do
+				if #dcItems >= 15 then break end
+				local pn = (typeof(part) == "Instance") and part:GetFullName() or tostring(part)
+				dcItems[#dcItems + 1] = pn .. "=" .. type(val)
+			end
+			table.insert(out, "DistanceChecks.List: " .. table.concat(dcItems, " | "))
+		end
+		for _, modKey in ipairs({ "FixMiniGame", "LocalDamage", "SkinlessClient", "SlowDownParts", "CementShoesClient", "StatusEffects", "AttackedByGoodPeople" }) do
 			if type(mc[modKey]) == "table" then
 				local ks = {}
 				for k, v in pairs(mc[modKey]) do
@@ -2148,7 +2163,8 @@ local function registerMonster(inst, label)
 		State.activeRushers[inst] = true
 		isRush = true
 	end
-	if isRush and not isA200Monster(inst) and triggerInstantSkyAvoid then
+	-- Only lift on spawn if user explicitly turned ON BOTH avoidSkyZone AND speedFlyGuard while flying!
+	if isRush and not isA200Monster(inst) and Config.avoidSkyZone and Config.flyEnabled and Config.speedFlyGuard and triggerInstantSkyAvoid then
 		triggerInstantSkyAvoid(inst)
 	end
 	if Config.monsterAudioBoost then
@@ -2219,10 +2235,9 @@ local function setSafeStabilizer(hrp, enable)
 	end
 end
 
-local function applySafeZoneHold(char, hrp, hasSightMonster)
+local function applySafeZoneHold(char, hrp)
 	if not (char and hrp and State.avoidSavedCF) then return end
-	-- For sight-based nodes (Pandemonium / Pipsqueak / Harbinger / Death Angel), lift to +650 studs (outside their 250-350 stud LoS sphere so they NEVER enter Phase 2!)
-	local targetH = hasSightMonster and math.max(Config.safeHeight or 220, 650) or (Config.safeHeight or 220)
+	local targetH = Config.safeHeight or 220
 	local safeCF = State.avoidSavedCF + Vector3.new(0, targetH, 0)
 	if not (State.safePad and State.safePad.Parent) then
 		local pad = Instance.new("Part")
@@ -2271,12 +2286,12 @@ triggerInstantSkyAvoid = function(monInst)
 	local dynTrigger = Config.flyEnabled
 		and math.max(Config.triggerDist, Config.triggerDist + (Config.flySpeed or 55) * 2.2)
 		or Config.triggerDist
+	-- STRICTLY respect triggerDist unless Speed-Fly Guard is explicitly enabled while flying!
 	local forceForSpeedFly = Config.flyEnabled and Config.speedFlyGuard
-	local isSightMon = isSightBasedNodeMonster(monInst)
-
-	-- Lift IMMEDIATELY on spawn if Speed-Fly Guard is active, OR sight-based node (Pipsqueak/Pandemonium/Harbinger), OR within trigger radius!
-	if not forceForSpeedFly and not isSightMon and mPos and (curPos - mPos).Magnitude > dynTrigger then
-		return
+	if not forceForSpeedFly then
+		if not mPos or (curPos - mPos).Magnitude > dynTrigger then
+			return
+		end
 	end
 
 	local now = os.clock()
@@ -2287,7 +2302,6 @@ triggerInstantSkyAvoid = function(monInst)
 		State.avoidWasFlying = Config.flyEnabled == true
 		State.avoidLastSync = 0
 		if Config.flyEnabled then
-			-- CRITICAL: while flying, save CURRENT hrp.CFrame (NEVER a stale lastGroundedCF from 30 rooms ago!)
 			State.avoidSavedCF = hrp.CFrame
 		elseif State.lastGroundedCF and (hrp.Position - State.lastGroundedCF.Position).Magnitude <= 25 then
 			State.avoidSavedCF = State.lastGroundedCF
@@ -2295,8 +2309,8 @@ triggerInstantSkyAvoid = function(monInst)
 			State.avoidSavedCF = hrp.CFrame
 		end
 	end
-	State.avoidMinUntil = math.max(State.avoidMinUntil or 0, now + 1.1)
-	applySafeZoneHold(char, hrp, isSightBasedNodeMonster(monInst))
+	State.avoidMinUntil = math.max(State.avoidMinUntil or 0, now + 0.9)
+	applySafeZoneHold(char, hrp)
 end
 
 local function returnFromSafeZone(targetCF)
@@ -2385,7 +2399,7 @@ function FnLoot.isShopItem(inst)
 	end
 	-- Free KeyCards / Passwords inside Sebastian's MaintenanceShop are REQUIRED for progression — NEVER treat as paid shop items!
 	local it = inst:GetAttribute("InteractionType")
-	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" then
+	if it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper" or (type(it) == "string" and string.lower(it):find("keycard", 1, true) ~= nil) then
 		return false
 	end
 	if string.sub(string.lower(inst.Name), 1, 4) == "shop" then
@@ -3279,17 +3293,56 @@ onMainClientResolved = function(mc)
 			return res
 		end
 	end
-	if mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
-		local orig = mc.LocalEntities.List.Eyefestation.new
-		State.origHooks.eyefest = orig
-		mc.LocalEntities.List.Eyefestation.new = function(selfMc, spawnPart, ...)
-			if not State.unloaded and Config.noEyefestation then
-				if typeof(spawnPart) == "Instance" then
-					pcall(function() spawnPart:SetAttribute("StartDespawn", true) end)
+	if mc.LocalEntities and mc.LocalEntities.List then
+		if mc.LocalEntities.List.Eyefestation then
+			local orig = mc.LocalEntities.List.Eyefestation.new
+			State.origHooks.eyefest = orig
+			mc.LocalEntities.List.Eyefestation.new = function(selfMc, spawnPart, ...)
+				if not State.unloaded and Config.noEyefestation then
+					if typeof(spawnPart) == "Instance" then
+						pcall(function() spawnPart:SetAttribute("StartDespawn", true) end)
+					end
+					return
 				end
-				return
+				return orig(selfMc, spawnPart, ...)
 			end
-			return orig(selfMc, spawnPart, ...)
+		end
+		-- Block client-side NoGood / Handy / Rebar / Cement entity constructors when GodMode or EnemyImmunity is active!
+		State.origHooks.localEntNews = {}
+		for entName, entTbl in pairs(mc.LocalEntities.List) do
+			local el = string.lower(tostring(entName))
+			if type(entTbl) == "table" and type(entTbl.new) == "function" then
+				if el:find("nogood", 1, true) or el:find("handy", 1, true) or el:find("rebar", 1, true) or el:find("cement", 1, true) then
+					local origNew = entTbl.new
+					State.origHooks.localEntNews[entName] = origNew
+					entTbl.new = function(...)
+						if not State.unloaded and (Config.godMode or Config.enemyImmunity or Config.autoResist) then
+							return nil
+						end
+						return origNew(...)
+					end
+				end
+			end
+		end
+	end
+	-- Block client-side AttackedByGoodPeople / NoGood / CementShoesClient knockdowns when GodMode/EnemyImmunity is active!
+	if type(mc.AttackedByGoodPeople) == "table" then
+		State.origHooks.goodPeopleFns = {}
+		for k, fn in pairs(mc.AttackedByGoodPeople) do
+			if type(fn) == "function" then
+				State.origHooks.goodPeopleFns[k] = fn
+				mc.AttackedByGoodPeople[k] = function(...)
+					if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
+					return fn(...)
+				end
+			end
+		end
+	elseif type(mc.AttackedByGoodPeople) == "function" then
+		local origGP = mc.AttackedByGoodPeople
+		State.origHooks.goodPeopleFn = origGP
+		mc.AttackedByGoodPeople = function(...)
+			if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
+			return origGP(...)
 		end
 	end
 	if mc.LocalEdentree and mc.LocalEdentree.raycastEdentree then
@@ -3395,6 +3448,24 @@ function FnSafe.syncAntiRagdollRemotes()
 	end
 end
 
+function FnSafe.disarmHazardInstance(obj)
+	if not (obj and obj.Parent) then return end
+	pcall(function()
+		if obj:IsA("BasePart") then
+			obj.CanTouch = false
+			local tt = obj:FindFirstChildOfClass("TouchTransmitter")
+			if tt then tt:Destroy() end
+		end
+		for _, d in ipairs(obj:GetDescendants()) do
+			if d:IsA("BasePart") then
+				if d.CanTouch then d.CanTouch = false end
+			elseif d:IsA("TouchTransmitter") then
+				d:Destroy()
+			end
+		end
+	end)
+end
+
 function FnSafe.neutralizeNoGoodModel(m)
 	if not (m and m.Parent) then return end
 	if not (Config.godMode or Config.enemyImmunity or Config.autoResist) then return end
@@ -3404,20 +3475,16 @@ function FnSafe.neutralizeNoGoodModel(m)
 				d.CanTouch = false
 				d.CanCollide = false
 				d.CanQuery = false
+			elseif d:IsA("TouchTransmitter") then
+				d:Destroy()
+			elseif d:IsA("LocalScript") or d:IsA("Script") then
+				d.Disabled = true
 			elseif d:IsA("Sound") then
 				d.Volume = 0
 			end
 		end
-		local root = m:FindFirstChild("Root") or m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Torso") or (m:IsA("Model") and m.PrimaryPart)
-		if root and root:IsA("BasePart") then
-			root.Anchored = true
-			root.AssemblyLinearVelocity = Vector3.zero
-		end
-		if m:IsA("Model") then
-			m:PivotTo(CFrame.new(0, -4500, 0))
-		elseif m:IsA("BasePart") then
-			m.CFrame = CFrame.new(0, -4500, 0)
-		end
+		-- Destroy ONLY Workspace.NoGood itself — NEVER touch Room.Exits or main doors!
+		m:Destroy()
 	end)
 end
 
@@ -3969,13 +4036,16 @@ function FnLoot.shouldAutoCollectInstance(inst)
 		return true
 	end
 
-	-- 3. Keys / Passwords / CodeBreacher (CodeBreacher limit = 3; Keycards = 1 per type!)
-	if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
+	-- 3. Keys / Passwords / CodeBreacher (ALL Keycard types: Normal/Blue, Ridge/Orange, Inner/Purple, Red/Special — tracked per type!)
+	local itLow = string.lower(tostring(it or ""))
+	if it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper"
+		or itLow:find("keycard", 1, true) or itLow:find("key_card", 1, true)
 		or combined:find("keycard", 1, true) or combined:find("key card", 1, true)
-		or combined:find("ridgekey", 1, true)
+		or combined:find("ridgekey", 1, true) or combined:find("passcard", 1, true) or combined:find("accesscard", 1, true)
 		or combined:find("codebreacher", 1, true) or combined:find("code breacher", 1, true) then
 		if not Config.lootKeys then return false end
 		local isInnerPickup = (it == "InnerKeyCard") or combined:find("inner", 1, true) ~= nil or combined:find("purple", 1, true) ~= nil
+		local isOrangePickup = (it == "RidgeKeyCard" or it == "OrangeKeyCard") or combined:find("ridge", 1, true) ~= nil or combined:find("orange", 1, true) ~= nil
 		local isBreacherPickup = combined:find("breacher", 1, true) ~= nil
 		local isPassPickup = (it == "PasswordPaper") or combined:find("password", 1, true) ~= nil
 
@@ -3997,8 +4067,12 @@ function FnLoot.shouldAutoCollectInstance(inst)
 		if isInnerPickup then
 			return FnLoot.getOwnedStackCount("inner") == 0 and FnLoot.getOwnedStackCount("purple") == 0
 		end
-		-- Standard / Ridge KeyCard: hold max 1
-		if FnLoot.getOwnedStackCount("keycard", "inner") > 0 or FnLoot.getOwnedStackCount("key card", "inner") > 0 or FnLoot.getOwnedStackCount("ridgekey", "inner") > 0 then
+		if isOrangePickup then
+			return FnLoot.getOwnedStackCount("ridge") == 0 and FnLoot.getOwnedStackCount("orange") == 0
+		end
+		-- Check duplicate strictly by exact card name (or NormalKeyCard) so Normal never blocks Orange/Purple/Special cards!
+		local exactLow = string.lower(tostring(inst.Name))
+		if exactLow ~= "" and FnLoot.getOwnedStackCount(exactLow) > 0 then
 			return false
 		end
 		return true
@@ -4172,7 +4246,18 @@ end
 
 function FnLoot.getDoorLockObject(inst)
 	if not inst then return nil end
-	return inst:FindFirstChild("Lock") or inst:FindFirstChild("CodeLock") or inst:FindFirstChild("KeycardLock") or inst:FindFirstChild("Keypad")
+	for _, nm in ipairs({ "Lock", "CodeLock", "KeycardLock", "Keypad", "InnerLock", "CardLock", "RidgeLock", "OrangeLock", "PurpleLock", "KeyLock", "DoorLock", "KeycardReader", "CardReader" }) do
+		local found = inst:FindFirstChild(nm)
+		if found then return found end
+	end
+	for _, ch in ipairs(inst:GetChildren()) do
+		local low = string.lower(ch.Name)
+		if (low:find("lock", 1, true) and not low:find("locker", 1, true))
+			or low:find("keypad", 1, true) or low:find("keycard", 1, true) or low:find("reader", 1, true) then
+			return ch
+		end
+	end
+	return nil
 end
 
 function FnLoot.isDoorLocked(inst, lockObj)
@@ -4201,56 +4286,64 @@ function FnLoot.isProgressionDoor(inst)
 		or ((it == "BigDoor" or it == "LargeRoundDoor") and pName ~= "Prefabs")
 end
 
-local function isBrightRedColor3(c)
-	return typeof(c) == "Color3" and c.R > 0.72 and c.G < 0.24 and c.B < 0.24
+local function isPurpleColor3(c)
+	return typeof(c) == "Color3" and c.B > 0.50 and c.R > 0.22 and c.G < 0.38
 end
 
-local function isNonRedLockColor3(c)
-	if typeof(c) ~= "Color3" then return false end
-	-- Blue / Cyan / Purple / Green / Orange screens indicate standard keycard/keypad locks
-	return (c.B > 0.45 and c.R < 0.65) or (c.G > 0.42 and c.R < 0.55) or (c.R > 0.55 and c.G > 0.30 and c.B < 0.25)
-end
-
-function FnLoot.isRedCodeBreacherDoor(inst, lockOverride)
+function FnLoot.isPurpleInnerDoor(inst, lockOverride)
 	if not inst then return false end
+	local it = inst:GetAttribute("InteractionType")
+	if it == "InnerLock" or inst:GetAttribute("InnerDoor") == true then return true end
 	local lowName = string.lower(inst.Name)
-	if lowName:find("gatedoff", 1, true) or lowName:find("codebreacher", 1, true) or lowName:find("redlock", 1, true) then
-		return true
-	end
-	if inst:GetAttribute("CodeBreacherOnly") == true or inst:GetAttribute("BreacherOnly") == true or inst:GetAttribute("RedLock") == true then
-		return true
-	end
-	if isBrightRedColor3(inst:GetAttribute("NumberColor")) then
-		return true
-	end
-	local lock = lockOverride or FnLoot.getDoorLockObject(inst) or (inst:GetAttribute("InteractionType") == "InnerLock" and inst or nil)
+	if lowName:find("inner", 1, true) or lowName:find("purple", 1, true) then return true end
+	if isPurpleColor3(inst:GetAttribute("NumberColor")) or isPurpleColor3(inst:GetAttribute("LockColor")) then return true end
+	local lock = lockOverride or FnLoot.getDoorLockObject(inst)
 	if lock then
-		if lock:GetAttribute("CodeBreacherOnly") == true or lock:GetAttribute("BreacherOnly") == true or lock:GetAttribute("RedLock") == true then
-			return true
-		end
-		if isBrightRedColor3(lock:GetAttribute("NumberColor")) or isBrightRedColor3(lock:GetAttribute("LockColor")) then
-			return true
-		end
+		local lLow = string.lower(lock.Name)
+		if lLow:find("inner", 1, true) or lLow:find("purple", 1, true) then return true end
+		if isPurpleColor3(lock:GetAttribute("NumberColor")) or isPurpleColor3(lock:GetAttribute("LockColor")) then return true end
 		for _, attrNm in ipairs({ "KeycardType", "LockType", "CardType", "Color" }) do
 			local av = lock:GetAttribute(attrNm)
 			if type(av) == "string" then
 				local al = string.lower(av)
-				if al:find("breacher", 1, true) or al == "red" or al == "redkeycard" then return true end
-			elseif isBrightRedColor3(av) then
+				if al:find("inner", 1, true) or al:find("purple", 1, true) then return true end
+			elseif isPurpleColor3(av) then
 				return true
 			end
 		end
-		-- Inspect Lock prompts & text ONLY (NEVER treat a normal Keycard reader's red "LOCKED" LED / icon as CodeBreacher-only!)
+	end
+	return false
+end
+
+-- STRICT CodeBreacher-only check: NEVER false-triggers on normal/orange/purple Keycard locks showing "DENIED"/"ERROR"/red LED!
+function FnLoot.isRedCodeBreacherDoor(inst, lockOverride)
+	if not inst then return false end
+	local lowName = string.lower(inst.Name)
+	if lowName:find("gatedoff", 1, true) or lowName:find("codebreacher", 1, true) or lowName:find("breacheronly", 1, true) then
+		return true
+	end
+	if inst:GetAttribute("CodeBreacherOnly") == true or inst:GetAttribute("BreacherOnly") == true then
+		return true
+	end
+	local lock = lockOverride or FnLoot.getDoorLockObject(inst) or (inst:GetAttribute("InteractionType") == "InnerLock" and inst or nil)
+	if lock then
+		local lLow = string.lower(lock.Name)
+		if lLow:find("gatedoff", 1, true) or lLow:find("codebreacher", 1, true) or lLow:find("breacheronly", 1, true) then
+			return true
+		end
+		if lock:GetAttribute("CodeBreacherOnly") == true or lock:GetAttribute("BreacherOnly") == true then
+			return true
+		end
+		for _, attrNm in ipairs({ "KeycardType", "LockType", "CardType" }) do
+			local av = lock:GetAttribute(attrNm)
+			if type(av) == "string" and string.lower(av):find("breacher", 1, true) then
+				return true
+			end
+		end
 		for _, d in ipairs(lock:GetDescendants()) do
 			if d:IsA("ProximityPrompt") then
 				local pt = string.lower(tostring(d.ActionText) .. " " .. tostring(d.ObjectText))
 				if pt:find("breacher", 1, true) or pt:find("hack", 1, true) or pt:find("bypass", 1, true) then
-					return true
-				end
-			elseif d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
-				local tx = string.lower(d.Text)
-				if tx:find("breacher", 1, true) or tx:find("hack", 1, true) or tx:find("bypass", 1, true)
-					or tx:find("denied", 1, true) or tx:find("error", 1, true) or tx:find("####", 1, true) then
 					return true
 				end
 			end
@@ -4373,30 +4466,50 @@ function FnLoot.resolveDoorKeypadCode(inst, rf)
 	return nil, false
 end
 
--- STRICT card check: NEVER count CodeBreacher as a KeyCard, catches NormalKeyCard / RidgeKeyCard / ShopKeycard / Key attributes!
-function FnLoot.hasUnlockCardFor(needInner)
+-- FULL card scanner: catches ALL keycards (Normal/Blue, Ridge/Orange, Inner/Purple, Red, Staff, Admin, Vault, PassCard — NEVER counts CodeBreacher/PasswordPaper!)
+function FnLoot.getOwnedCardKinds()
+	local res = { normal = false, orange = false, inner = false, other = false, any = false }
 	local tools = FnLoot.getInventoryToolsAndCount()
 	for _, t in ipairs(tools) do
-		local low = string.lower(tostring(t.Name) .. " " .. tostring(t:GetAttribute("DisplayName") or ""))
-		if not low:find("breacher", 1, true) then
-			if needInner then
+		local low = string.lower(tostring(t.Name) .. " " .. tostring(t:GetAttribute("DisplayName") or "") .. " " .. tostring(t:GetAttribute("Icon") or ""))
+		if not low:find("breacher", 1, true) and not low:find("password", 1, true) and not low:find("document", 1, true) then
+			local isCard = low:find("keycard", 1, true) or low:find("key card", 1, true) or low:find("key_card", 1, true)
+				or low:find("ridgekey", 1, true) or low:find("passcard", 1, true) or low:find("accesscard", 1, true)
+				or low:find("card", 1, true)
+			if isCard then
+				res.any = true
 				if low:find("inner", 1, true) or low:find("purple", 1, true) then
-					return true
-				end
-			else
-				if (low:find("keycard", 1, true) or low:find("key card", 1, true) or low:find("ridgekey", 1, true) or low:find("passcard", 1, true))
-					and not low:find("inner", 1, true) and not low:find("purple", 1, true) then
-					return true
+					res.inner = true
+				elseif low:find("ridge", 1, true) or low:find("orange", 1, true) then
+					res.orange = true
+				elseif low:find("normal", 1, true) or low:find("blue", 1, true) or low:find("shop", 1, true) or low == "keycard" then
+					res.normal = true
+				else
+					res.other = true
 				end
 			end
 		end
 	end
-	if not needInner and localPlayer then
+	if localPlayer then
+		if localPlayer:GetAttribute("InnerKeyCard") == true or localPlayer:GetAttribute("PurpleKeyCard") == true then
+			res.inner = true res.any = true
+		end
+		if localPlayer:GetAttribute("RidgeKeyCard") == true or localPlayer:GetAttribute("OrangeKeyCard") == true then
+			res.orange = true res.any = true
+		end
 		if localPlayer:GetAttribute("KeyCard") == true or localPlayer:GetAttribute("NormalKeyCard") == true or localPlayer:GetAttribute("HasKeyCard") == true then
-			return true
+			res.normal = true res.any = true
 		end
 	end
-	return false
+	return res
+end
+
+function FnLoot.hasUnlockCardFor(needInner)
+	local c = FnLoot.getOwnedCardKinds()
+	if needInner then
+		return c.inner or c.other
+	end
+	return c.normal or c.orange or c.other
 end
 
 function FnLoot.fireAllPromptsIn(container, cooldownKey, cdSec, skipLockChildren, preserveHold)
@@ -4447,7 +4560,13 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 	if not (inst and inst:IsDescendantOf(Workspace)) then return false end
 	if inst:FindFirstAncestor("TricksterRoom") then return false end
 	local it = inst:GetAttribute("InteractionType")
-	if it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" then
+	local itLow = string.lower(tostring(it or ""))
+	if it == "Trickster" or it == "ChaseDoor" or it == "ChaseEmptyDoor" then return false end
+
+	local isStandardDoor = (it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor")
+		or (it ~= "LargeRoundDoor" and it ~= "InnerLock" and itLow:find("door", 1, true) ~= nil)
+
+	if isStandardDoor then
 		local ov = inst:FindFirstChild("OpenValue")
 		if ov and ov.Value then return false end
 		local lockObj = FnLoot.getDoorLockObject(inst)
@@ -4464,8 +4583,8 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 				lockPrompt:SetAttribute("OrigMaxDist", origPrDist)
 			end
 			local effectiveRange = (type(origPrDist) == "number" and origPrDist >= 4 and origPrDist <= 14)
-				and math.clamp(origPrDist + 1.5, 9.0, 11.5)
-				or math.max(maxDist or 10, 10)
+				and math.clamp(origPrDist + 1.5, 9.5, 11.5)
+				or math.max(maxDist or 10.5, 10.5)
 			if lockDist > effectiveRange then
 				return false
 			end
@@ -4484,14 +4603,14 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 				return false
 			end
 
-			-- 1. KEYPAD CODE SUBMIT (if rf exists AND we actually have a code — NEVER blocks Keycard locks that also have a RemoteFunction!)
+			-- 1. KEYPAD CODE SUBMIT (if rf exists AND we actually have a code — NEVER blocks Keycard locks!)
 			local rf = lockMain:FindFirstChild("RemoteFunction") or lockObj:FindFirstChildWhichIsA("RemoteFunction", true)
 			if rf then
 				local code, isExactRoomCode = FnLoot.resolveDoorKeypadCode(inst, rf)
 				if code then
 					local now = os.clock()
 					local last = State.lockCooldown[rf]
-					if not last or (now - last) >= 0.22 then
+					if not last or (now - last) >= 0.20 then
 						State.lockCooldown[rf] = now
 						local codeStr = tostring(code)
 						local distAtInvoke = lockDist
@@ -4513,8 +4632,11 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 				end
 			end
 
-			-- 2. KEYCARD LOCK (instant 0.14s retry — works on Door 001 / 500% entrance & all Keycard doors even if Lock has a RemoteFunction!)
-			if FnLoot.hasUnlockCardFor(false) then
+			-- 2. ALL KEYCARD LOCKS (Blue/Normal, Orange/Ridge, Purple/Inner, Red/Special — instant 0.14s!)
+			local cards = FnLoot.getOwnedCardKinds()
+			local isPurpleDoor = FnLoot.isPurpleInnerDoor(inst, lockObj)
+			local canSwipeCard = isPurpleDoor and (cards.inner or cards.other) or (cards.normal or cards.orange or cards.other)
+			if canSwipeCard then
 				return FnLoot.fireAllPromptsIn(lockObj, inst, 0.14)
 			elseif holdingCB then
 				return FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true)
@@ -4522,7 +4644,7 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			return false
 		else
 			local doorRoot = inst:FindFirstChild("Root") or getInteractPart(inst)
-			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= math.min(maxDist or 10, 10) then
+			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= math.min(maxDist or 10.5, 10.5) then
 				local rem = doorRoot:FindFirstChild("RemoteEvent") or inst:FindFirstChild("RemoteEvent")
 				if rem then
 					local now = os.clock()
@@ -4546,7 +4668,7 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			pcall(function() rem:FireServer() end)
 			return true
 		end
-	elseif it == "InnerLock" then
+	elseif it == "InnerLock" or (itLow:find("lock", 1, true) ~= nil and not itLow:find("locker", 1, true)) then
 		-- Skip if already unlocked
 		local ov = inst:FindFirstChild("OpenValue", true)
 		if (ov and ov.Value) or inst:GetAttribute("Opened") == true or inst:GetAttribute("Unlocked") == true then return false end
@@ -4559,8 +4681,8 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			inPr:SetAttribute("OrigMaxDist", origInDist)
 		end
 		local effInRange = (type(origInDist) == "number" and origInDist >= 4 and origInDist <= 14)
-			and math.min(maxDist or 9, origInDist + 0.35)
-			or math.min(maxDist or 8.5, 8.5)
+			and math.clamp(origInDist + 1.5, 9.5, 11.5)
+			or math.max(maxDist or 10.5, 10.5)
 		if (rootPos - lm.Position).Magnitude > effInRange then return false end
 		local holdingCB = FnLoot.isHoldingCodeBreacher()
 		if FnLoot.isRedCodeBreacherDoor(inst, inst) then
@@ -4571,9 +4693,11 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			end
 			return false
 		end
-		-- Purple InnerLock: open with InnerKeyCard (fast 0.25s retry inside real range!) OR manually holding CodeBreacher
-		if FnLoot.hasUnlockCardFor(true) then
-			return FnLoot.fireAllPromptsIn(inst, inst, 0.25)
+		-- Open Purple InnerLock with InnerKeyCard, AND open Orange/Ridge/Other special locks with matching cards (fast 0.14s!)
+		local cards = FnLoot.getOwnedCardKinds()
+		local isStrictInner = (it == "InnerLock") or FnLoot.isPurpleInnerDoor(inst, inst)
+		if (isStrictInner and (cards.inner or cards.other)) or (not isStrictInner and cards.any) then
+			return FnLoot.fireAllPromptsIn(inst, inst, 0.14)
 		elseif holdingCB then
 			return FnLoot.fireAllPromptsIn(inst, inst, 2.2, false, true)
 		end
@@ -5096,10 +5220,27 @@ do
 	if dropped then FnAudio.watchAudioContainer(dropped) end
 	local rooms = gf and gf:FindFirstChild("Rooms")
 	if rooms then
-		-- Single listener catches light_shatter*, LightFlicker*, KeycardJingle, Fungi*, DoorUnlock, WaterLeak, etc. on spawn with 0 leak!
+		-- Single listener catches room audio AND instantly disarms EVERY WaterPuddle / puddle / Landmine / Handy exit trigger!
 		addConn(rooms.DescendantAdded:Connect(function(d)
-			if not State.unloaded and FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then
-				FnAudio.applySilenceToSound(d)
+			if State.unloaded then return end
+			if d:IsA("Sound") then
+				if FnAudio.anyAudioMuteEnabled() then FnAudio.applySilenceToSound(d) end
+
+			elseif (Config.godMode or Config.enemyImmunity) then
+				local nm = d.Name
+				if nm == "WaterPuddle" or nm == "puddle" or nm == "Landmine" or nm == "LandmineSpawn" or nm == "DamagePart" or nm == "DamageParts" or nm == "DiVine" then
+					task.defer(FnSafe.disarmHazardInstance, d)
+				elseif d:IsA("TouchTransmitter") and d.Parent then
+					local p = d.Parent
+					local pn = p.Name
+					local ppn = p.Parent and p.Parent.Name or ""
+					if pn == "puddle" or pn == "WaterPuddle" or ppn == "WaterPuddle"
+						or pn == "Landmine" or pn == "LandmineSpawn" or ppn == "Landmine"
+						or pn == "DamagePart" or ppn == "DamageParts" or ppn == "DiVine" then
+						task.defer(function() pcall(function() if d and d.Parent then d:Destroy() end end) end)
+						if p:IsA("BasePart") then pcall(function() p.CanTouch = false end) end
+					end
+				end
 			end
 		end))
 	end
@@ -5812,14 +5953,16 @@ do
 		if (Config.noTurrets or Config.noSearchlights or Config.godMode or Config.enemyImmunity or Config.autoResist) and (now - lastTurretTick) >= 0.22 then
 			lastTurretTick = now
 			local function disableTouchOnce(obj)
-				if not obj or godDisarmedCache[obj] then return end
-				godDisarmedCache[obj] = true
-				pcall(function()
-					if obj:IsA("BasePart") and obj.CanTouch then obj.CanTouch = false end
-					for _, d in ipairs(obj:GetDescendants()) do
-						if d:IsA("BasePart") and d.CanTouch then d.CanTouch = false end
+				if not obj then return end
+				-- Always strip any newly replicated TouchTransmitters on WaterPuddle / Landmine even if parent was seen earlier!
+				if godDisarmedCache[obj] then
+					if obj.Name == "WaterPuddle" or obj.Name == "LandmineSpawn" or obj.Name == "Landmine" then
+						FnSafe.disarmHazardInstance(obj)
 					end
-				end)
+					return
+				end
+				godDisarmedCache[obj] = true
+				FnSafe.disarmHazardInstance(obj)
 			end
 			for _, inst in ipairs(getInteractList()) do
 				local it = inst:GetAttribute("InteractionType")
@@ -5859,9 +6002,11 @@ do
 			if Config.godMode or Config.enemyImmunity then
 				if roomsNow then
 					for _, rm in ipairs(roomsNow:GetChildren()) do
-						for _, childName in ipairs({ "DamagePart", "DamageParts", "Landmine", "WaterPuddle", "DiVine", "LandmineSpawn" }) do
-							local sub = rm:FindFirstChild(childName)
-							if sub then disableTouchOnce(sub) end
+						for _, sub in ipairs(rm:GetChildren()) do
+							local sn = sub.Name
+							if sn == "DamagePart" or sn == "DamageParts" or sn == "Landmine" or sn == "WaterPuddle" or sn == "DiVine" or sn == "LandmineSpawn" then
+								disableTouchOnce(sub)
+							end
 						end
 					end
 				end
@@ -6047,7 +6192,7 @@ do
 			if Config.autoDoors then
 				pcall(function()
 					for _, inst in ipairs(getInteractList()) do
-						FnLoot.tryOpenDoorInstance(inst, hrp.Position, 9.5)
+						FnLoot.tryOpenDoorInstance(inst, hrp.Position, 11.5)
 					end
 				end)
 			end
@@ -6069,7 +6214,6 @@ do
 			local nearestDist = math.huge
 			local nearestA200Dist = math.huge
 			local hasActiveRusher = false
-			local hasSightMonster = false
 
 			for _, ch in ipairs(Workspace:GetChildren()) do
 				if isA200Monster(ch) then State.activeA200[ch] = true State.activeRushers[ch] = true
@@ -6093,9 +6237,10 @@ do
 			for inst in pairs(State.activeRushers) do
 				if inst and inst.Parent then
 					hasActiveRusher = true
-					if isSightBasedNodeMonster(inst) then hasSightMonster = true end
 					local mp = getEntityPos(inst)
-					if mp then nearestDist = math.min(nearestDist, (refOrigin - mp).Magnitude) end
+					if mp then
+						nearestDist = math.min(nearestDist, (refOrigin - mp).Magnitude)
+					end
 				else
 					State.activeRushers[inst] = nil
 				end
@@ -6110,7 +6255,7 @@ do
 			local wantLockerNow = Config.autoHideLocker and (lockerTargetDist <= Config.a200LockerDist)
 			local wantSkyNow = (Config.avoidSkyZone or rushSkyActive)
 				and not wantLockerNow
-				and (nearestDist <= dynTrigger or speedFlyForceLift or hasSightMonster or (State.isAvoiding and now < (State.avoidMinUntil or 0)))
+				and (nearestDist <= dynTrigger or speedFlyForceLift or (State.isAvoiding and now < (State.avoidMinUntil or 0)))
 
 			if wantLockerNow then
 				if State.isAvoiding then
@@ -6145,14 +6290,14 @@ do
 				end
 
 				if State.isAvoiding and State.avoidSavedCF then
-					applySafeZoneHold(char, hrp, hasSightMonster)
+					applySafeZoneHold(char, hrp)
 				end
 			else
 				if State.autoHidLocker and mc.LockerState and mc.Locker and not mc.Locker.CantExit and (now >= State.autoHidUntil or lockerTargetDist > (Config.a200LockerDist + 50)) then
 					State.autoHidLocker = nil
 					task.spawn(function() pcall(mc.Locker.Exit) end)
 				end
-				if State.isAvoiding and now >= (State.avoidMinUntil or 0) and (not speedFlyForceLift) and (not hasSightMonster) and nearestDist > (dynTrigger + 90) then
+				if State.isAvoiding and now >= (State.avoidMinUntil or 0) and (not speedFlyForceLift) and nearestDist > (dynTrigger + 90) then
 					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
 				end
 			end
@@ -6670,7 +6815,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v4.1.0 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v4.2.2 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7216,6 +7361,16 @@ ENV.__CsPressureCleanup = function()
 		if State.origHooks.localDmgFns and type(mc.LocalDamage) == "table" then
 			for k, fn in pairs(State.origHooks.localDmgFns) do mc.LocalDamage[k] = fn end
 		end
+		if State.origHooks.localEntNews and mc.LocalEntities and mc.LocalEntities.List then
+			for k, fn in pairs(State.origHooks.localEntNews) do
+				if type(mc.LocalEntities.List[k]) == "table" then mc.LocalEntities.List[k].new = fn end
+			end
+		end
+		if State.origHooks.goodPeopleFns and type(mc.AttackedByGoodPeople) == "table" then
+			for k, fn in pairs(State.origHooks.goodPeopleFns) do mc.AttackedByGoodPeople[k] = fn end
+		elseif State.origHooks.goodPeopleFn then
+			mc.AttackedByGoodPeople = State.origHooks.goodPeopleFn
+		end
 		if State.origHooks.fixMgFns and type(mc.FixMiniGame) == "table" then
 			for k, fn in pairs(State.origHooks.fixMgFns) do mc.FixMiniGame[k] = fn end
 		end
@@ -7255,4 +7410,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.1.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.2.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
