@@ -349,7 +349,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.2.2 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.3 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -519,7 +519,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.2.2 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.2.3 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -689,7 +689,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.2.2 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.3 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1194,7 +1194,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.2.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.2.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1223,7 +1223,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.2.2] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.2.3] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1295,7 +1295,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.2.2 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v4.2.3 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1323,9 +1323,18 @@ local function buildSnapshotLines()
 		table.insert(out, "MainClient Tables: " .. table.concat(mcMods, ", "))
 		if type(mc.LocalEntities) == "table" and type(mc.LocalEntities.List) == "table" then
 			local leKeys = {}
-			for k in pairs(mc.LocalEntities.List) do leKeys[#leKeys + 1] = tostring(k) end
+			for k, v in pairs(mc.LocalEntities.List) do
+				local info = tostring(k) .. ":" .. type(v)
+				if type(v) == "table" then
+					local sub = {}
+					for sk, sv in pairs(v) do sub[#sub + 1] = tostring(sk) .. ":" .. type(sv) end
+					table.sort(sub)
+					info = info .. "{" .. table.concat(sub, ",") .. "}"
+				end
+				leKeys[#leKeys + 1] = info
+			end
 			table.sort(leKeys)
-			table.insert(out, "LocalEntities.List: " .. table.concat(leKeys, ", "))
+			table.insert(out, "LocalEntities.List: " .. table.concat(leKeys, " | "))
 		end
 		if type(mc.DistanceChecks) == "table" and type(mc.DistanceChecks.List) == "table" then
 			local dcItems = {}
@@ -3307,35 +3316,57 @@ onMainClientResolved = function(mc)
 				return orig(selfMc, spawnPart, ...)
 			end
 		end
-		-- Block client-side NoGood / Handy / Rebar / Cement entity constructors when GodMode or EnemyImmunity is active!
-		State.origHooks.localEntNews = {}
-		for entName, entTbl in pairs(mc.LocalEntities.List) do
+		-- Neutralize client-side sight/chase AI for Pipsqueak, Harbinger (Death Angel), Pandemonium (+ NoGood/Handy/Rebar/Cement) when GodMode or EnemyImmunity is ON!
+		-- Returns a safe no-op stub so LocalEntityDestroy / LocalEntityPathExpand never throw nil errors!
+		local noopFn = function() return nil end
+		local safeDummyStub = setmetatable({}, { __index = function() return noopFn end })
+		State.origHooks.localEntFns = {}
+		State.origHooks.localEntDirect = {}
+		for entName, entObj in pairs(mc.LocalEntities.List) do
 			local el = string.lower(tostring(entName))
-			if type(entTbl) == "table" and type(entTbl.new) == "function" then
-				if el:find("nogood", 1, true) or el:find("handy", 1, true) or el:find("rebar", 1, true) or el:find("cement", 1, true) then
-					local origNew = entTbl.new
-					State.origHooks.localEntNews[entName] = origNew
-					entTbl.new = function(...)
-						if not State.unloaded and (Config.godMode or Config.enemyImmunity or Config.autoResist) then
-							return nil
+			local isTargetEnt = (el == "pipsqueak" or el == "harbinger" or el == "pandemonium"
+				or el:find("pipsqueak", 1, true) or el:find("harbinger", 1, true) or el:find("deathangel", 1, true)
+				or el:find("pandemonium", 1, true) or el:find("nogood", 1, true) or el:find("handy", 1, true)
+				or el:find("rebar", 1, true) or el:find("cement", 1, true))
+			if isTargetEnt then
+				if type(entObj) == "function" then
+					local origFn = entObj
+					State.origHooks.localEntDirect[entName] = origFn
+					mc.LocalEntities.List[entName] = function(...)
+						if not State.unloaded and (Config.godMode or Config.enemyImmunity) then
+							return safeDummyStub
 						end
-						return origNew(...)
+						return origFn(...)
+					end
+				elseif type(entObj) == "table" then
+					State.origHooks.localEntFns[entName] = {}
+					for k, fn in pairs(entObj) do
+						if type(fn) == "function" then
+							local kl = string.lower(tostring(k))
+							if kl ~= "destroy" and kl ~= "despawn" and kl ~= "cleanup" and kl ~= "clean" and kl ~= "init" then
+								State.origHooks.localEntFns[entName][k] = fn
+								local isCtor = (kl == "new" or kl == "spawn" or kl == "create")
+								entObj[k] = function(...)
+									if not State.unloaded and (Config.godMode or Config.enemyImmunity) then
+										if isCtor then return safeDummyStub end
+										return false
+									end
+									return fn(...)
+								end
+							end
+						end
 					end
 				end
 			end
 		end
 	end
-	-- Block client-side AttackedByGoodPeople / NoGood / CementShoesClient knockdowns when GodMode/EnemyImmunity is active!
-	if type(mc.AttackedByGoodPeople) == "table" then
-		State.origHooks.goodPeopleFns = {}
-		for k, fn in pairs(mc.AttackedByGoodPeople) do
-			if type(fn) == "function" then
-				State.origHooks.goodPeopleFns[k] = fn
-				mc.AttackedByGoodPeople[k] = function(...)
-					if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
-					return fn(...)
-				end
-			end
+	-- Block ONLY .Fire on AttackedByGoodPeople Signal (never break Connect/Once/Wait!)
+	if type(mc.AttackedByGoodPeople) == "table" and type(mc.AttackedByGoodPeople.Fire) == "function" then
+		local origFire = mc.AttackedByGoodPeople.Fire
+		State.origHooks.goodPeopleFire = origFire
+		mc.AttackedByGoodPeople.Fire = function(...)
+			if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
+			return origFire(...)
 		end
 	elseif type(mc.AttackedByGoodPeople) == "function" then
 		local origGP = mc.AttackedByGoodPeople
@@ -4603,42 +4634,66 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 				return false
 			end
 
-			-- 1. KEYPAD CODE SUBMIT (if rf exists AND we actually have a code — NEVER blocks Keycard locks!)
 			local rf = lockMain:FindFirstChild("RemoteFunction") or lockObj:FindFirstChildWhichIsA("RemoteFunction", true)
+			local code, isExactRoomCode = nil, false
 			if rf then
-				local code, isExactRoomCode = FnLoot.resolveDoorKeypadCode(inst, rf)
-				if code then
-					local now = os.clock()
-					local last = State.lockCooldown[rf]
-					if not last or (now - last) >= 0.20 then
-						State.lockCooldown[rf] = now
-						local codeStr = tostring(code)
-						local distAtInvoke = lockDist
-						task.spawn(function()
-							local ok, res = pcall(function() return rf:InvokeServer(codeStr) end)
-							if (not isExactRoomCode) and distAtInvoke <= 7.0 and (not ok or res == false) then
-								if not State.failedKeypadCounts[rf] then State.failedKeypadCounts[rf] = {} end
-								local cnt = (State.failedKeypadCounts[rf][codeStr] or 0) + 1
-								State.failedKeypadCounts[rf][codeStr] = cnt
-								if cnt >= 2 then
-									if not State.failedKeypadCodes[rf] then State.failedKeypadCodes[rf] = {} end
-									State.failedKeypadCodes[rf][codeStr] = true
-								end
-							end
-						end)
-						return true
-					end
-					return false
-				end
+				code, isExactRoomCode = FnLoot.resolveDoorKeypadCode(inst, rf)
 			end
-
-			-- 2. ALL KEYCARD LOCKS (Blue/Normal, Orange/Ridge, Purple/Inner, Red/Special — instant 0.14s!)
 			local cards = FnLoot.getOwnedCardKinds()
 			local isPurpleDoor = FnLoot.isPurpleInnerDoor(inst, lockObj)
 			local canSwipeCard = isPurpleDoor and (cards.inner or cards.other) or (cards.normal or cards.orange or cards.other)
+
+			local function submitKeypadCode()
+				if not (rf and code) then return false end
+				local now = os.clock()
+				local last = State.lockCooldown[rf]
+				if last and (now - last) < 0.20 then return false end
+				State.lockCooldown[rf] = now
+				local codeStr = tostring(code)
+				local distAtInvoke = lockDist
+				task.spawn(function()
+					local ok, res = pcall(function() return rf:InvokeServer(codeStr) end)
+					-- If stale player-attr code fails (false OR still locked after 0.55s), blacklist after 2 close attempts so it never loops forever!
+					if not isExactRoomCode and distAtInvoke <= 8.0 then
+						local failedNow = (not ok or res == false)
+						if not failedNow then
+							task.wait(0.55)
+							if inst and inst.Parent and FnLoot.isDoorLocked(inst, lockObj) then
+								failedNow = true
+							end
+						end
+						if failedNow then
+							if not State.failedKeypadCounts[rf] then State.failedKeypadCounts[rf] = {} end
+							local cnt = (State.failedKeypadCounts[rf][codeStr] or 0) + 1
+							State.failedKeypadCounts[rf][codeStr] = cnt
+							if cnt >= 2 then
+								if not State.failedKeypadCodes[rf] then State.failedKeypadCodes[rf] = {} end
+								State.failedKeypadCodes[rf][codeStr] = true
+							end
+						end
+					end
+				end)
+				return true
+			end
+
+			-- PRIORITY 1: Exact code from THIS door / THIS room's PasswordPaper -> submit keypad code immediately!
+			if rf and code and isExactRoomCode then
+				return submitKeypadCode()
+			end
+
+			-- PRIORITY 2: Player holds a matching KeyCard (Normal/Blue, Ridge/Orange, Inner/Purple, Special) -> swipe IMMEDIATELY!
+			-- CRITICAL FIX: NEVER let a stale localPlayer:GetAttribute("Code") from 20 rooms ago hijack a Keycard door that also has a RemoteFunction!
 			if canSwipeCard then
 				return FnLoot.fireAllPromptsIn(lockObj, inst, 0.14)
-			elseif holdingCB then
+			end
+
+			-- PRIORITY 3: Fallback picked-up Code attribute (when player holds NO keycard)
+			if rf and code then
+				return submitKeypadCode()
+			end
+
+			-- PRIORITY 4: Player manually holding CodeBreacher next to a locked door
+			if holdingCB then
 				return FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true)
 			end
 			return false
@@ -6815,7 +6870,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v4.2.2 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v4.2.3 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7361,13 +7416,22 @@ ENV.__CsPressureCleanup = function()
 		if State.origHooks.localDmgFns and type(mc.LocalDamage) == "table" then
 			for k, fn in pairs(State.origHooks.localDmgFns) do mc.LocalDamage[k] = fn end
 		end
-		if State.origHooks.localEntNews and mc.LocalEntities and mc.LocalEntities.List then
-			for k, fn in pairs(State.origHooks.localEntNews) do
-				if type(mc.LocalEntities.List[k]) == "table" then mc.LocalEntities.List[k].new = fn end
+		if mc.LocalEntities and mc.LocalEntities.List then
+			if State.origHooks.localEntDirect then
+				for k, fn in pairs(State.origHooks.localEntDirect) do
+					mc.LocalEntities.List[k] = fn
+				end
+			end
+			if State.origHooks.localEntFns then
+				for entName, fnMap in pairs(State.origHooks.localEntFns) do
+					if type(mc.LocalEntities.List[entName]) == "table" then
+						for k, fn in pairs(fnMap) do mc.LocalEntities.List[entName][k] = fn end
+					end
+				end
 			end
 		end
-		if State.origHooks.goodPeopleFns and type(mc.AttackedByGoodPeople) == "table" then
-			for k, fn in pairs(State.origHooks.goodPeopleFns) do mc.AttackedByGoodPeople[k] = fn end
+		if State.origHooks.goodPeopleFire and type(mc.AttackedByGoodPeople) == "table" then
+			mc.AttackedByGoodPeople.Fire = State.origHooks.goodPeopleFire
 		elseif State.origHooks.goodPeopleFn then
 			mc.AttackedByGoodPeople = State.origHooks.goodPeopleFn
 		end
@@ -7410,4 +7474,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.2.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.2.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
