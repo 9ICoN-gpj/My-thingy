@@ -83,17 +83,17 @@ local LangData = {
 
 		opt_auto_abilities = "Включить авто-абилки",
 		opt_smart_heal = "Умный хил (ждать раненых союзников в радиусе)",
-		opt_heal_pct = "Порог HP союзника для хила (%)",
-		opt_heal_radius = "Радиус поиска раненых вокруг босса (студы)",
-		opt_auto_offense = "Авто-прожим атакующих / бафф абилок по КД",
+		opt_heal_pct = "Порог HP для умного хила (%)",
+		opt_auto_offense = "Умные атакующие и бафф-абилки (авто-дальность по башням/союзникам)",
 		opt_exact_tower_hp = "Точное числовое HP над башнями (цифрами)",
 		opt_anti_afk = "Anti-AFK (защита от кика за 20 мин)",
 
 		opt_collect_notes = "Собрать все 10 музыкальных нот (1 клик)",
 		opt_crate_type = "Тип ящика",
 		opt_crate_batch = "Открывать за раз (строгий лимит ≤ 25)",
-		opt_crate_delay = "Пауза между пачками (сек)",
-		opt_crate_fast = "Ускоренное открытие ящиков (CrateSpeedBig макс.)",
+		opt_crate_delay = "Пауза между пачками по ≤25 (сек)",
+		opt_crate_skip_anim = "Мгновенное открытие (пропуск анимации ящиков)",
+		opt_crate_fast = "Макс. скорость анимации игры (CrateSpeedBig)",
 		opt_crate_open_once = "Открыть 1 пачку сейчас (≤ 25)",
 		opt_crate_key = "Клавиша открытия пачки ящиков",
 		opt_crate_auto = "Авто-открытие всех ящиков выбранного типа",
@@ -139,7 +139,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v1.2 загружен! Меню: ",
+		wind_loaded = "Reverse TD v1.3 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -174,17 +174,17 @@ local LangData = {
 
 		opt_auto_abilities = "Enable Auto-Abilities",
 		opt_smart_heal = "Smart Heal (Wait for Wounded Allies in Radius)",
-		opt_heal_pct = "Ally HP Threshold for Heal (%)",
-		opt_heal_radius = "Search Radius Around Boss (studs)",
-		opt_auto_offense = "Auto-Cast Offensive / Buff Abilities on CD",
+		opt_heal_pct = "HP Threshold for Smart Heal (%)",
+		opt_auto_offense = "Smart Offense & Buff Abilities (Auto-Range to Towers/Allies)",
 		opt_exact_tower_hp = "Exact Numeric HP Above Towers",
 		opt_anti_afk = "Anti-AFK (Prevent 20m Idle Kick)",
 
 		opt_collect_notes = "Collect All 10 Music Notes (1 Click)",
 		opt_crate_type = "Crate Type",
 		opt_crate_batch = "Batch Size (Hard Cap ≤ 25)",
-		opt_crate_delay = "Delay Between Batches (sec)",
-		opt_crate_fast = "Fast / Instant Crate Speed (Max CrateSpeedBig)",
+		opt_crate_delay = "Delay Between ≤25 Batches (sec)",
+		opt_crate_skip_anim = "Instant Open (Skip Crate Opening Animation)",
+		opt_crate_fast = "Max Native Crate Animation Speed (CrateSpeedBig)",
 		opt_crate_open_once = "Open 1 Batch Now (≤ 25)",
 		opt_crate_key = "Hotkey: Open 1 Crate Batch",
 		opt_crate_auto = "Auto-Open All Crates of Selected Type",
@@ -230,7 +230,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v1.2 loaded! Menu: ",
+		wind_loaded = "Reverse TD v1.3 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -265,17 +265,17 @@ local LangData = {
 
 		opt_auto_abilities = "Увімкнути авто-здібності",
 		opt_smart_heal = "Розумний хіл (чекати поранених союзників у радіусі)",
-		opt_heal_pct = "Поріг HP союзника для хілу (%)",
-		opt_heal_radius = "Радіус пошуку поранених навколо боса (студи)",
-		opt_auto_offense = "Авто-прожим атакувальних / баф здібностей по КД",
+		opt_heal_pct = "Поріг HP для розумного хілу (%)",
+		opt_auto_offense = "Розумні атакувальні та баф-здібності (авто-дальність)",
 		opt_exact_tower_hp = "Точне числове HP над вежами (цифрами)",
 		opt_anti_afk = "Anti-AFK (захист від кіку за 20 хв)",
 
 		opt_collect_notes = "Зібрати всі 10 музичних нот (1 клік)",
 		opt_crate_type = "Тип ящика",
 		opt_crate_batch = "Відкривати за раз (строгий ліміт ≤ 25)",
-		opt_crate_delay = "Пауза між пачками (сек)",
-		opt_crate_fast = "Прискорене відкриття ящиків (CrateSpeedBig макс.)",
+		opt_crate_delay = "Пауза між пачками по ≤25 (сек)",
+		opt_crate_skip_anim = "Миттєве відкриття (пропуск анімації ящиків)",
+		opt_crate_fast = "Макс. швидкість анімації гри (CrateSpeedBig)",
 		opt_crate_open_once = "Відкрити 1 пачку зараз (≤ 25)",
 		opt_crate_key = "Клавіша відкриття пачки ящиків",
 		opt_crate_auto = "Авто-відкриття всіх ящиків обраного типу",
@@ -321,7 +321,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v1.2 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v1.3 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -347,15 +347,15 @@ end
 local Config = {
 	autoAbilities = false,
 	smartHealMode = true,
-	healHpPct = 20,
-	healRadius = 45,
-	autoOffenseAbilities = false,
+	healHpPct = 35,
+	autoOffenseAbilities = true,
 	exactTowerHp = false,
 	antiAfk = true,
 
 	selectedCrate = "Grass Crate",
 	crateBatchSize = 25,
 	crateBatchDelay = 0.6,
+	skipCrateAnim = true,
 	fastCrateSpeed = true,
 	crateOpenKey = Enum.KeyCode.K,
 	crateAutoKey = nil,
@@ -399,6 +399,8 @@ local State = {
 	abilityCdUntil = {},
 	towerHpLabels = {},
 	unitAbilityCatalog = nil,
+	measuredAbilityRange = {},
+	disabledCrateConns = {},
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
 	origCrateSpeedBig = nil,
@@ -668,7 +670,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v1.2] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v1.3] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -697,7 +699,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v1.2] Ready."
+ScanUI.box.Text = "[Reverse TD v1.3] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1103,23 +1105,50 @@ local function refreshTowerHpLabels()
 	end
 end
 
--- === FEATURE 2: SMART UNIT & BOSS AUTO-ABILITIES (UnitStats AUTO-DISCOVERY + EXACT HP & CD TRACKING!) ===
+-- === FEATURE 2: SMART AUTO-RANGE UNIT & BOSS ABILITIES (EXACT UnitStats + AbilityRangeModel + TOWER/ALLY TARGETING!) ===
 local KNOWN_HEAL_ABILITIES = {
 	["Vital Pulse"] = true,
 }
 
-local function isHealAbilityName(abName)
-	if KNOWN_HEAL_ABILITIES[abName] then return true end
+local KNOWN_BUFF_ABILITIES = {
+	["Mix It Up"] = true,
+}
+
+local function classifyAbilityKind(abName, abTbl)
+	if KNOWN_HEAL_ABILITIES[abName] then return "heal" end
+	if KNOWN_BUFF_ABILITIES[abName] then return "buff" end
 	local l = string.lower(tostring(abName or ""))
-	return l:find("heal", 1, true) ~= nil or l:find("vital", 1, true) ~= nil
-		or l:find("mend", 1, true) ~= nil or l:find("regen", 1, true) ~= nil
-		or l:find("cure", 1, true) ~= nil or l:find("pulse", 1, true) ~= nil
+	if l:find("heal", 1, true) or l:find("vital", 1, true) or l:find("mend", 1, true)
+		or l:find("regen", 1, true) or l:find("cure", 1, true) or l:find("pulse", 1, true) then
+		return "heal"
+	end
+	if type(abTbl) == "table" then
+		if abTbl.Heal ~= nil or abTbl.HealPercent ~= nil or abTbl.Type == "Heal" then return "heal" end
+		if abTbl.Buff ~= nil or abTbl.Type == "Buff" or abTbl.Target == "Allies" then return "buff" end
+	end
+	if l:find("mix", 1, true) or l:find("buff", 1, true) or l:find("boost", 1, true)
+		or l:find("aura", 1, true) or l:find("rally", 1, true) or l:find("haste", 1, true)
+		or l:find("inspire", 1, true) or l:find("shield", 1, true) then
+		return "buff"
+	end
+	return "offense"
+end
+
+local function extractNumericRange(tbl)
+	if type(tbl) ~= "table" then return nil end
+	for _, k in ipairs({ "AbilityRange", "AbilityRadius", "SkillRange", "SkillRadius", "HealRange", "HealRadius", "AuraRange", "AuraRadius", "ExplosionRange", "ExplosionRadius", "Radius", "AOE", "Aoe", "Range", "Distance" }) do
+		local v = tbl[k]
+		if type(v) == "number" and v > 0 and v <= 200 then
+			return v
+		end
+	end
+	return nil
 end
 
 local function loadUnitAbilityCatalog()
 	if State.unitAbilityCatalog then return State.unitAbilityCatalog end
 	local cat = {
-		EssenceCultist = { { ability = "Vital Pulse", isHeal = true } },
+		EssenceCultist = { { ability = "Vital Pulse", kind = "heal", range = nil } },
 	}
 	pcall(function()
 		local mods = ReplicatedStorage:FindFirstChild("Modules")
@@ -1131,23 +1160,23 @@ local function loadUnitAbilityCatalog()
 		if type(all) ~= "table" then return end
 		for unitName, uData in pairs(all) do
 			if type(uData) == "table" then
+				local unitBaseRange = extractNumericRange(uData)
 				local found = {}
 				local ab = uData.Ability or uData.ActiveAbility or uData.Skill
 				if type(ab) == "string" and ab ~= "" then
-					found[#found + 1] = { ability = ab, isHeal = isHealAbilityName(ab) }
+					found[#found + 1] = { ability = ab, kind = classifyAbilityKind(ab, nil), range = unitBaseRange }
 				elseif type(ab) == "table" then
 					local an = ab.Name or ab.AbilityName or ab.Title
 					if type(an) == "string" and an ~= "" then
-						local isH = isHealAbilityName(an) or (type(ab.Heal) == "number") or (type(ab.HealPercent) == "number") or (ab.Type == "Heal")
-						found[#found + 1] = { ability = an, isHeal = isH, range = tonumber(ab.Range or ab.Radius) }
+						found[#found + 1] = { ability = an, kind = classifyAbilityKind(an, ab), range = extractNumericRange(ab) or unitBaseRange }
 					end
 				end
 				if type(uData.Abilities) == "table" then
 					for ak, av in pairs(uData.Abilities) do
 						local an = (type(av) == "table" and (av.Name or av.AbilityName)) or (type(av) == "string" and av) or (type(ak) == "string" and ak)
 						if type(an) == "string" and an ~= "" then
-							local isH = isHealAbilityName(an) or (type(av) == "table" and (av.Heal ~= nil or av.HealPercent ~= nil or av.Type == "Heal"))
-							found[#found + 1] = { ability = an, isHeal = isH, range = (type(av) == "table" and tonumber(av.Range or av.Radius)) or nil }
+							local r = (type(av) == "table" and extractNumericRange(av)) or unitBaseRange
+							found[#found + 1] = { ability = an, kind = classifyAbilityKind(an, av), range = r }
 						end
 					end
 				end
@@ -1161,6 +1190,40 @@ local function loadUnitAbilityCatalog()
 	return cat
 end
 
+-- Auto-measure true world radius whenever the game spawns AbilityRangeModel for any unit!
+addConn(Workspace.ChildAdded:Connect(function(ch)
+	if State.unloaded or not ch or ch.Name ~= "AbilityRangeModel" then return end
+	task.defer(function()
+		if not (ch and ch.Parent) then return end
+		local unitId = ch:GetAttribute("Unit")
+		if type(unitId) ~= "string" or unitId == "" then return end
+		local baseName = unitId:gsub("%d+$", "")
+		local ok, _, sz = pcall(function() return ch:GetBoundingBox() end)
+		if ok and typeof(sz) == "Vector3" then
+			local rad = math.max(sz.X, sz.Z) * 0.5
+			if rad >= 2 and rad <= 120 then
+				State.measuredAbilityRange[baseName] = rad
+			end
+		end
+	end)
+end))
+
+local function getEffectiveAbilityRange(unitName, ab)
+	local measured = State.measuredAbilityRange[unitName]
+	if type(measured) == "number" and measured >= 2 then
+		return measured
+	end
+	if ab and type(ab.range) == "number" and ab.range >= 2 then
+		return ab.range
+	end
+	-- Tight realistic defaults (map itself is ~45 studs, actual unit skill circles are ~8-14 studs!)
+	if ab and ab.kind == "heal" then return 14 end
+	if ab and ab.kind == "buff" then return 14 end
+	local low = string.lower(tostring(ab and ab.ability or ""))
+	if low:find("detonate", 1, true) then return 9 end
+	return 12
+end
+
 local function getModelPos(m)
 	if not (m and m.Parent) then return nil end
 	local pp = (m:IsA("Model") and m.PrimaryPart) or m:FindFirstChild("HumanoidRootPart") or m:FindFirstChildWhichIsA("BasePart", true)
@@ -1170,6 +1233,12 @@ local function getModelPos(m)
 		if ok and typeof(cf) == "CFrame" then return cf.Position end
 	end
 	return nil
+end
+
+local function flatDist(a, b)
+	local dx = a.X - b.X
+	local dz = a.Z - b.Z
+	return math.sqrt(dx * dx + dz * dz)
 end
 
 -- Track real unit & boss HP from UpdateUnitHp / UpdateBossHealth + exact CD from UpdateUnitCooldownGui!
@@ -1233,15 +1302,15 @@ local function discoverEquippedAbilities()
 	local list = {}
 	local seen = {}
 	local cat = loadUnitAbilityCatalog()
-	local function addEntry(uName, abName, isHeal, range)
+	local function addEntry(uName, abName, kind, range)
 		if not (uName and abName) then return end
 		local key = uName .. "|" .. abName
 		if seen[key] then return end
 		seen[key] = true
-		list[#list + 1] = { unit = uName, ability = abName, isHeal = isHeal == true, range = range }
+		list[#list + 1] = { unit = uName, ability = abName, kind = kind or classifyAbilityKind(abName, nil), range = range }
 	end
 
-	-- 1. Inspect live GUI AbilityButtons (e.g. BossSlot1.UnitProfile.EssenceCultist.UnitAbilityFrame.AbilityButton)
+	-- 1. Inspect live GUI AbilityButtons
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local su = pg and pg:FindFirstChild("SpawnUnits")
 	if su then
@@ -1259,24 +1328,30 @@ local function discoverEquippedAbilities()
 					end
 				end
 				if unitName and abName then
-					addEntry(unitName, abName, isHealAbilityName(abName))
+					local catRange = nil
+					if cat[unitName] then
+						for _, info in ipairs(cat[unitName]) do
+							if info.ability == abName then catRange = info.range break end
+						end
+					end
+					addEntry(unitName, abName, classifyAbilityKind(abName, nil), catRange)
 				elseif unitName and cat[unitName] then
 					for _, info in ipairs(cat[unitName]) do
-						addEntry(unitName, info.ability, info.isHeal, info.range)
+						addEntry(unitName, info.ability, info.kind, info.range)
 					end
 				end
 			end
 		end
 	end
 
-	-- 2. Fallback: scan alive units in Workspace.Units against UnitStats catalog!
+	-- 2. Scan alive units in Workspace.Units against UnitStats catalog
 	local unitsFolder = Workspace:FindFirstChild("Units")
 	if unitsFolder then
 		for _, u in ipairs(unitsFolder:GetChildren()) do
 			local un = u:GetAttribute("UnitName") or u.Name:gsub("%d+$", "")
 			if cat[un] then
 				for _, info in ipairs(cat[un]) do
-					addEntry(un, info.ability, info.isHeal, info.range)
+					addEntry(un, info.ability, info.kind, info.range)
 				end
 			end
 		end
@@ -1284,26 +1359,97 @@ local function discoverEquippedAbilities()
 	return list
 end
 
-local function hasWoundedAllyNearCaster(casterUnitName, maxPct, radius)
+local function getAliveTowerPositions()
+	local list = {}
+	for _, tw in ipairs(CollectionService:GetTagged("Tower")) do
+		if tw and tw.Parent and tw:IsDescendantOf(Workspace) then
+			local hp = readTowerHp(tw)
+			if hp == nil or hp > 0 then
+				local p = (tw.Parent and tw.Parent:IsA("BasePart") and tw.Parent.Position) or getModelPos(tw)
+				if p then list[#list + 1] = p end
+			end
+		end
+	end
+	return list
+end
+
+local function getCastersOnField(casterUnitName)
+	local out = {}
 	local unitsFolder = Workspace:FindFirstChild("Units")
-	if not unitsFolder then return false end
-	local casterPosList = {}
+	if not unitsFolder then return out end
 	for _, u in ipairs(unitsFolder:GetChildren()) do
 		local un = u:GetAttribute("UnitName") or u.Name:gsub("%d+$", "")
 		if un == casterUnitName then
 			local p = getModelPos(u)
-			if p then casterPosList[#casterPosList + 1] = p end
+			if p then
+				out[#out + 1] = { model = u, name = u.Name, pos = p, hp = State.unitHpMap[u.Name] }
+			end
 		end
 	end
-	if #casterPosList == 0 then return false end
+	return out
+end
 
+local function shouldCastHealSmart(casters, maxPct, radius)
+	if #casters == 0 then return false end
+	local unitsFolder = Workspace:FindFirstChild("Units")
+	if not unitsFolder then return false end
 	for _, ally in ipairs(unitsFolder:GetChildren()) do
 		local hpData = State.unitHpMap[ally.Name]
 		if hpData and hpData.hp > 0 and hpData.pct <= maxPct then
 			local aPos = getModelPos(ally)
 			if aPos then
-				for _, cPos in ipairs(casterPosList) do
-					if (aPos - cPos).Magnitude <= radius then
+				for _, c in ipairs(casters) do
+					if flatDist(aPos, c.pos) <= radius then
+						return true
+					end
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function shouldCastOffenseSmart(casters, abName, radius, towerPositions)
+	if #casters == 0 or #towerPositions == 0 then return false end
+	local isDetonate = string.lower(tostring(abName or "")):find("detonate", 1, true) ~= nil
+	-- Add 2.5 studs for tower footprint radius so edge-contact triggers cleanly
+	local effR = radius + 2.5
+	for _, c in ipairs(casters) do
+		for _, tPos in ipairs(towerPositions) do
+			local d = flatDist(c.pos, tPos)
+			if isDetonate then
+				-- Detonate ONLY when right next to an alive tower (or about to die right beside it)
+				if d <= effR or (d <= effR + 3 and c.hp and c.hp.pct <= 35) then
+					return true
+				end
+			else
+				if d <= effR then
+					return true
+				end
+			end
+		end
+	end
+	return false
+end
+
+local function shouldCastBuffSmart(casters, radius, towerPositions)
+	if #casters == 0 then return false end
+	local unitsFolder = Workspace:FindFirstChild("Units")
+	if not unitsFolder then return false end
+	for _, c in ipairs(casters) do
+		-- Verify at least 1 other ally is inside aura radius AND an alive tower is in combat proximity!
+		local nearTower = (#towerPositions == 0)
+		for _, tPos in ipairs(towerPositions) do
+			if flatDist(c.pos, tPos) <= (radius + 22) then
+				nearTower = true
+				break
+			end
+		end
+		if nearTower then
+			for _, ally in ipairs(unitsFolder:GetChildren()) do
+				if ally ~= c.model then
+					local aPos = getModelPos(ally)
+					if aPos and flatDist(aPos, c.pos) <= radius then
 						return true
 					end
 				end
@@ -1322,30 +1468,36 @@ local function runAutoAbilitiesTick()
 	if now < (State.abilityCdUntil.__global or 0) then return end
 
 	local abilities = discoverEquippedAbilities()
+	if #abilities == 0 then return end
+	local towerPositions = nil
+
 	for _, ab in ipairs(abilities) do
 		local key = ab.unit .. "|" .. ab.ability
 		local unitCd = State.abilityCdUntil["unit:" .. ab.unit] or 0
 		if now >= (State.abilityCdUntil[key] or 0) and now >= unitCd then
-			local shouldFire = false
-			if ab.isHeal then
-				if Config.smartHealMode then
-					shouldFire = hasWoundedAllyNearCaster(ab.unit, Config.healHpPct or 20, ab.range or Config.healRadius or 45)
-				else
-					shouldFire = true
-				end
-			elseif Config.autoOffenseAbilities then
-				local unitsFolder = Workspace:FindFirstChild("Units")
-				if unitsFolder then
-					for _, u in ipairs(unitsFolder:GetChildren()) do
-						local un = u:GetAttribute("UnitName") or u.Name:gsub("%d+$", "")
-						if un == ab.unit then shouldFire = true break end
+			local casters = getCastersOnField(ab.unit)
+			if #casters > 0 then
+				local effRange = getEffectiveAbilityRange(ab.unit, ab)
+				local shouldFire = false
+				if ab.kind == "heal" then
+					if Config.smartHealMode then
+						shouldFire = shouldCastHealSmart(casters, Config.healHpPct or 35, effRange)
+					else
+						shouldFire = true
+					end
+				elseif Config.autoOffenseAbilities then
+					if towerPositions == nil then towerPositions = getAliveTowerPositions() end
+					if ab.kind == "buff" then
+						shouldFire = shouldCastBuffSmart(casters, effRange, towerPositions)
+					else
+						shouldFire = shouldCastOffenseSmart(casters, ab.ability, effRange, towerPositions)
 					end
 				end
-			end
 
-			if shouldFire then
-				State.abilityCdUntil[key] = now + 2.0
-				pcall(function() useAb:FireServer(ab.ability, ab.unit) end)
+				if shouldFire then
+					State.abilityCdUntil[key] = now + 1.8
+					pcall(function() useAb:FireServer(ab.ability, ab.unit) end)
+				end
 			end
 		end
 	end
@@ -1476,6 +1628,43 @@ local function getMaxCrateSpeedOption()
 	return bestVal
 end
 
+local function syncSkipCrateAnim(enable)
+	Config.skipCrateAnim = enable == true
+	local ev = getEvents()
+	local crateEv = ev and ev:FindFirstChild("CrateOpened")
+	if not (crateEv and crateEv:IsA("RemoteEvent")) then return end
+	if Config.skipCrateAnim then
+		if getconnections then
+			pcall(function()
+				for _, conn in ipairs(getconnections(crateEv.OnClientEvent)) do
+					if conn and conn.Enabled and conn.Disable and conn ~= State.ourCrateToastConn then
+						-- Never disable our own SPY or toast listener!
+						local isLiveConn = false
+						for _, lc in ipairs(State.liveConns) do
+							if lc == conn then isLiveConn = true break end
+						end
+						if not isLiveConn then
+							pcall(function() conn:Disable() end)
+							State.disabledCrateConns[#State.disabledCrateConns + 1] = conn
+						end
+					end
+				end
+			end)
+		end
+		if localPlayer then
+			pcall(function()
+				localPlayer:SetAttribute("CrateOpeningBusy", false)
+				localPlayer:SetAttribute("OwnCratesOpening", 0)
+			end)
+		end
+	else
+		for _, conn in ipairs(State.disabledCrateConns) do
+			pcall(function() if conn and conn.Enable then conn:Enable() end end)
+		end
+		table.clear(State.disabledCrateConns)
+	end
+end
+
 local function applyFastCrateSpeed(enable)
 	if not localPlayer then return end
 	local ev = getEvents()
@@ -1537,8 +1726,14 @@ local function openOneSafeCrateBatch(crateName, reqBatch)
 		if owned <= 0 then return false, T("crates_none") end
 		safeBatch = math.min(safeBatch, owned, 25)
 	end
-	if Config.fastCrateSpeed and localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") == true then
-		pcall(function() localPlayer:SetAttribute("CrateOpeningBusy", false) end)
+	if Config.skipCrateAnim then
+		syncSkipCrateAnim(true)
+	end
+	if (Config.fastCrateSpeed or Config.skipCrateAnim) and localPlayer then
+		pcall(function()
+			if localPlayer:GetAttribute("CrateOpeningBusy") == true then localPlayer:SetAttribute("CrateOpeningBusy", false) end
+			if (tonumber(localPlayer:GetAttribute("OwnCratesOpening")) or 0) > 0 then localPlayer:SetAttribute("OwnCratesOpening", 0) end
+		end)
 	end
 	pcall(function() openRem:FireServer(crateName, safeBatch, nil) end)
 	return true, T("crates_opened") .. string.format("%s x%d", tostring(crateName), safeBatch)
@@ -1600,7 +1795,7 @@ task.spawn(function()
 		if Config.autoOpenCrates and isInLobby() then
 			local now = os.clock()
 			local delaySec = math.max(0.2, tonumber(Config.crateBatchDelay) or 0.6)
-			local notBusy = Config.fastCrateSpeed or (localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true)
+			local notBusy = Config.skipCrateAnim or Config.fastCrateSpeed or (localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true)
 			if (now - lastCrateAt) >= delaySec and notBusy then
 				lastCrateAt = now
 				local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
@@ -1682,7 +1877,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v1.2 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v1.3 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -1751,18 +1946,33 @@ local function runTdSnapshotAsync(onDone)
 			if siMod and siMod:IsA("ModuleScript") then
 				local si = require(siMod)
 				if type(si) == "table" and type(si.ByName) == "table" and si.ByName.CrateSpeedBig then
-					add("  SettingsInfo.CrateSpeedBig = " .. serializeVal(si.ByName.CrateSpeedBig, 3))
+					add("  SettingsInfo.CrateSpeedBig = " .. serializeVal(si.ByName.CrateSpeedBig, 0))
 				end
 			end
 			local cat = loadUnitAbilityCatalog()
 			local abDump = {}
 			for un, lst in pairs(cat) do
 				local names = {}
-				for _, a in ipairs(lst) do names[#names + 1] = a.ability .. (a.isHeal and "[HEAL]" or "[OFF]") end
+				for _, a in ipairs(lst) do
+					names[#names + 1] = string.format("%s[%s r=%s]", a.ability, tostring(a.kind), tostring(getEffectiveAbilityRange(un, a)))
+				end
 				abDump[#abDump + 1] = un .. "={" .. table.concat(names, ",") .. "}"
 			end
 			table.sort(abDump)
 			add("  UnitAbilities (" .. tostring(#abDump) .. "): " .. table.concat(abDump, " | "))
+			-- Dump exact raw UnitStats for ability units so all range/CD field names are visible
+			local usMod = mods and mods:FindFirstChild("UnitStats")
+			if usMod and usMod:IsA("ModuleScript") then
+				local us = require(usMod)
+				local all = type(us) == "table" and type(us.GetAllStats) == "function" and us.GetAllStats()
+				if type(all) == "table" then
+					for un in pairs(cat) do
+						if all[un] then
+							add("    UnitStats[" .. un .. "] = " .. serializeVal(all[un], 0))
+						end
+					end
+				end
+			end
 		end)
 		local notes = findLobbyMusicNotes()
 		add("  Lobby MusicNotes Found: " .. tostring(#notes))
@@ -1790,7 +2000,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.2] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.3] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -1918,21 +2128,40 @@ local function setMenuOpen(open)
 	end
 end
 
--- Reliable Menu Keybind fallback (fires ONLY if WindUI's own ToggleKey didn't toggle on this keypress — zero double-toggle!)
-addConn(UIS.InputBegan:Connect(function(inp)
-	if State.unloaded then return end
-	if inp.UserInputType == Enum.UserInputType.Keyboard and Config.menuKey and inp.KeyCode == Config.menuKey then
-		local focused = UIS:GetFocusedTextBox()
-		if focused and focused ~= ScanUI.box then return end
-		if focused == ScanUI.box then pcall(function() ScanUI.box:ReleaseFocus() end) end
-		local before = isWindWindowOpen()
-		task.defer(function()
-			if not State.unloaded and isWindWindowOpen() == before then
-				setMenuOpen(not before)
+-- Instant Crate Loot Toast (shows rolled drops cleanly when crate animation is skipped!)
+do
+	local ev = getEvents()
+	local crateEv = ev and ev:FindFirstChild("CrateOpened")
+	if crateEv and crateEv:IsA("RemoteEvent") then
+		State.ourCrateToastConn = addConn(crateEv.OnClientEvent:Connect(function(plr, drops, crateName, count)
+			if State.unloaded or not Config.skipCrateAnim or plr ~= localPlayer then return end
+			pcall(function()
+				if localPlayer then
+					localPlayer:SetAttribute("CrateOpeningBusy", false)
+					localPlayer:SetAttribute("OwnCratesOpening", 0)
+				end
+			end)
+			if type(drops) == "table" then
+				local counts = {}
+				local order = {}
+				for _, item in ipairs(drops) do
+					local nm = tostring(item)
+					if not counts[nm] then
+						counts[nm] = 1
+						order[#order + 1] = nm
+					else
+						counts[nm] = counts[nm] + 1
+					end
+				end
+				local parts = {}
+				for _, nm in ipairs(order) do
+					parts[#parts + 1] = string.format("%dx %s", counts[nm], nm)
+				end
+				notifyUser(string.format("%s x%s", tostring(crateName or "Crate"), tostring(count or #drops)), table.concat(parts, ", "), "box", 4)
 			end
-		end)
+		end))
 	end
-end))
+end
 
 -- === START LIVE TD REMOTE SPY ===
 local function startLiveScanner()
@@ -2179,6 +2408,7 @@ local CfgSys = (function()
 
 	local function applyAll()
 		if Config.crateBatchSize > 25 then Config.crateBatchSize = 25 end
+		syncSkipCrateAnim(Config.skipCrateAnim)
 		applyFastCrateSpeed(Config.fastCrateSpeed)
 		syncShiftLockGuard()
 		if Config.exactTowerHp then refreshTowerHpLabels() else clearTowerHpLabels() end
@@ -2405,7 +2635,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.2 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v1.3 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -2415,7 +2645,6 @@ rebuildWindUI = function(silent)
 		FnUI.bindToggle(secAb, T("opt_auto_abilities"), "autoAbilities")
 		FnUI.bindToggle(secAb, T("opt_smart_heal"), "smartHealMode")
 		FnUI.bindSlider(secAb, T("opt_heal_pct"), 1, 5, 90, "healHpPct")
-		FnUI.bindSlider(secAb, T("opt_heal_radius"), 5, 10, 120, "healRadius")
 		FnUI.bindToggle(secAb, T("opt_auto_offense"), "autoOffenseAbilities")
 
 		local secHp = tabCombat:Section({ Title = T("sec_tower_hp"), Opened = true })
@@ -2444,6 +2673,7 @@ rebuildWindUI = function(silent)
 		FnUI.bindDropdown(secCrates, { Title = T("opt_crate_type"), Values = CRATE_TYPES },
 			function() return Config.selectedCrate or "Grass Crate" end,
 			function(val) Config.selectedCrate = tostring(val) end)
+		FnUI.bindToggle(secCrates, T("opt_crate_skip_anim"), "skipCrateAnim", syncSkipCrateAnim)
 		FnUI.bindToggle(secCrates, T("opt_crate_fast"), "fastCrateSpeed", applyFastCrateSpeed)
 		FnUI.bindSlider(secCrates, T("opt_crate_batch"), 1, 1, 25, "crateBatchSize")
 		FnUI.bindSlider(secCrates, T("opt_crate_delay"), 0.1, 0.2, 5.0, "crateBatchDelay")
@@ -2769,6 +2999,7 @@ ENV.__CsRtdCleanup = function()
 	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
 		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
 	end
+	syncSkipCrateAnim(false)
 	if State.origCrateSpeedBig ~= nil then
 		applyFastCrateSpeed(false)
 	end
@@ -2804,11 +3035,11 @@ do
 		print("[Reverse TD] Auto-loaded config:", autoName)
 	end
 	rebuildWindUI(false)
-	if autoName and autoName ~= "" then
-		task.defer(function()
-			if not State.unloaded then CfgSys.applyAll() end
-		end)
-	end
+	task.defer(function()
+		if not State.unloaded then
+			CfgSys.applyAll()
+		end
+	end)
 end
 
-print("[Reverse TD v1.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v1.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
