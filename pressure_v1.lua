@@ -201,7 +201,7 @@ local LangData = {
 	ru = {
 		tab_visuals = "Визуал (ESP)",
 		tab_safety = "Защита и Бог",
-		tab_auto = "Авто и 4★ Раш",
+		tab_auto = "Автоматизация",
 		tab_move = "Движение и Мир",
 		tab_guide = "Гайд",
 		tab_settings = "Настройки",
@@ -215,7 +215,6 @@ local LangData = {
 		sec_items_use = "Предметы, Медкиты и Шприцы",
 		sec_autoloot = "Мгновенный Авто-сбор и Анти-подбор",
 		sec_doors_qte = "Двери, Вентиляция, Турели и QTE",
-		sec_speedrun = "4★ / 350%+ Автопрохождение комнат",
 		sec_movement = "Полёт (Fly), Скорость и Ноуклип",
 		sec_world_audio = "Освещение, Звуки и Радар",
 		sec_appearance = "Внешний вид и язык",
@@ -283,11 +282,6 @@ local LangData = {
 		opt_skip_cutscenes = "Авто-скип катсцен боссов (Abomination / Searchlights / Подлодка)",
 		opt_skip_cutscene_btn = "Скипнуть катсцену / разлочить камеру сейчас",
 
-		opt_auto_rush = "Автопрохождение комнат (4★ / 350%+)",
-		opt_rush_delay = "Задержка между комнатами (сек)",
-		opt_rush_collect = "Собирать ключи, коды и деньги по пути",
-		opt_rush_safe = "Пережидать раш монстра в сейв-зоне / шкафу",
-
 		opt_fly = "Полёт (Fly — WASD + Space / Ctrl)",
 		opt_fly_key = "Клавиша быстрого полёта",
 		opt_fly_speed = "Скорость полёта",
@@ -349,7 +343,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.2.4 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.6 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -361,7 +355,7 @@ local LangData = {
 
 		cred_by = "Разработчик",
 		cred_l1 = "Скрипт создан с нуля разработчиком 9icon.",
-		cred_l2 = "Сделано для комфортного прохождения, анти-смерти и 4★ фарма в Pressure.",
+		cred_l2 = "Сделано для комфортного прохождения и анти-смерти в Pressure.",
 		cred_l3 = "Буду рад вашим отзывам и баг-репортам в Telegram!",
 		cred_l4 = "Спасибо dirol014 за поддержку и то, что ты рядом!",
 		cred_copy_tg = "Скопировать Telegram (@mi_sonik)",
@@ -371,7 +365,7 @@ local LangData = {
 	en = {
 		tab_visuals = "Visuals (ESP)",
 		tab_safety = "Safety & God",
-		tab_auto = "Auto & 4★ Rush",
+		tab_auto = "Automation",
 		tab_move = "Movement & World",
 		tab_guide = "Guide",
 		tab_settings = "Settings",
@@ -385,7 +379,6 @@ local LangData = {
 		sec_items_use = "Items, Medkits & Syringes",
 		sec_autoloot = "Instant Auto-Loot & Hard Ignore",
 		sec_doors_qte = "Doors, Vents, Turrets & QTEs",
-		sec_speedrun = "4★ / 350%+ Auto Room Runner",
 		sec_movement = "Fly, Speed & NoClip",
 		sec_world_audio = "Lighting, Audio & Radar",
 		sec_appearance = "Appearance & Language",
@@ -453,11 +446,6 @@ local LangData = {
 		opt_skip_cutscenes = "Auto-Skip Boss Cutscenes (Abomination / Searchlights / Sub)",
 		opt_skip_cutscene_btn = "Skip Cutscene / Unlock Camera Now",
 
-		opt_auto_rush = "Auto Advance Rooms (4★ / 350%+)",
-		opt_rush_delay = "Delay Between Rooms (sec)",
-		opt_rush_collect = "Grab Keys, Codes & Research on Way",
-		opt_rush_safe = "Wait Out Monster Rush in Safe Zone / Locker",
-
 		opt_fly = "Fly (WASD + Space / Ctrl)",
 		opt_fly_key = "Quick Fly Toggle Key",
 		opt_fly_speed = "Fly Speed",
@@ -519,7 +507,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.2.4 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.2.6 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -531,7 +519,7 @@ local LangData = {
 
 		cred_by = "Developer",
 		cred_l1 = "Built from scratch by 9icon.",
-		cred_l2 = "Designed for smooth runs, anti-void safety, and 4★ farming in Pressure.",
+		cred_l2 = "Designed for smooth runs and anti-void safety in Pressure.",
 		cred_l3 = "Feedback and bug reports are always welcome on Telegram!",
 		cred_l4 = "Thanks to dirol014 for the support and being there!",
 		cred_copy_tg = "Copy Telegram (@mi_sonik)",
@@ -541,7 +529,7 @@ local LangData = {
 	uk = {
 		tab_visuals = "Візуал (ESP)",
 		tab_safety = "Захист і Бог",
-		tab_auto = "Авто і 4★ Раш",
+		tab_auto = "Автоматизація",
 		tab_move = "Рух і Світ",
 		tab_guide = "Гайд",
 		tab_settings = "Налаштування",
@@ -555,7 +543,6 @@ local LangData = {
 		sec_items_use = "Предмети, Медкіти та Шприци",
 		sec_autoloot = "Миттєвий Авто-збір і Анти-підбір",
 		sec_doors_qte = "Двері, Вентиляція, Турелі та QTE",
-		sec_speedrun = "4★ / 350%+ Автопроходження кімнат",
 		sec_movement = "Політ (Fly), Швидкість і Ноукліп",
 		sec_world_audio = "Освітлення, Звуки та Радар",
 		sec_appearance = "Вигляд і мова",
@@ -623,11 +610,6 @@ local LangData = {
 		opt_skip_cutscenes = "Авто-скіп катсцен босів (Abomination / Searchlights / Субмарина)",
 		opt_skip_cutscene_btn = "Скіпнути катсцену / розлочити камеру зараз",
 
-		opt_auto_rush = "Автопроходження кімнат (4★ / 350%+)",
-		opt_rush_delay = "Затримка між кімнатами (сек)",
-		opt_rush_collect = "Збирати ключі, коды та гроші по дорозі",
-		opt_rush_safe = "Перечікувати раш монстра в сейв-зоні / шафі",
-
 		opt_fly = "Політ (Fly — WASD + Space / Ctrl)",
 		opt_fly_key = "Клавіша швидкого польоту",
 		opt_fly_speed = "Швидкість польоту",
@@ -689,7 +671,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.2.4 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.2.6 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -701,7 +683,7 @@ local LangData = {
 
 		cred_by = "Розробник",
 		cred_l1 = "Скрипт створено з нуля розробником 9icon.",
-		cred_l2 = "Зроблено для комфортного проходження, анти-смерті та 4★ фарму в Pressure.",
+		cred_l2 = "Зроблено для комфортного проходження та анти-смерті в Pressure.",
 		cred_l3 = "Буду радий вашим відгукам і баг-репортам у Telegram!",
 		cred_l4 = "Дякую dirol014 за підтримку і те, що ти поруч!",
 		cred_copy_tg = "Скопіювати Telegram (@mi_sonik)",
@@ -718,9 +700,9 @@ local GuideTopics = {
 			uk = "1. Швидкий старт і рекомендовані пресети",
 		},
 		body = {
-			ru = "• Меню открывается и закрывается клавишей RightShift (можно сменить в Настройках) или кнопкой «Hadal Pressure» сверху.\n• Пока меню открыто, курсор автоматически разблокирован; как только меню закрывается — камера снова управляется мышью.\n• Пресет «Чистая основа / своя музыка»: включи «Включить ESP» (оставь Ключи, Документы, Двери, Монстры и Кролики) + «Удалять Imaginary Friends» + «Убрать музыку и эмбиент игры» (или «Убрать ВСЕ звуки игры — оставить только монстров»). Никакого вмешательства в физику или сетевые вызовы.\n• Пресет «Комфортный забег»: ESP + Авто-отпор + Заморозка Статуй/Сквидлов/Двеллеров + Анти-Eyefestation + Анти-Searchlights + Авто-сбор (Research + Ключи + Документы) + Мгновенные двери и рубильники + Ускорение ходьбы/присяда/плавания.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога (включая защиту от мин и растяжек) + Анти-смерть + Небесная сейв-зона + Авто-шкаф (для A-200) + Авто-QTE + Автопрохождение комнат.",
-			en = "• Open/close the menu with RightShift (rebindable in Settings) or the top 'Hadal Pressure' button.\n• While the menu is open, your cursor is unlocked automatically; closing it immediately restores camera look.\n• 'Legit / Own Music' preset: Enable ESP (Keys, Documents, Doors, Monsters, Bunnies) + Remove Imaginary Friends + Mute Game Music & Ambience (or Mute ALL Game Audio — Keep Only Monsters). Zero physics or network tampering.\n• 'Smooth Run' preset: ESP + Auto Resist + Freeze Statues/Squiddles/Dwellers + No Eyefestation + No Searchlights + Auto-Loot (Research + Keys + Documents) + Instant Doors & Switches + Walk/Crouch/Swim Speed.\n• '4★ / 350%+ Farm' preset: God Mode (incl. mines/tripwires/explosions) + Anti-Void + Sky Safe Zone + Auto Locker (for A-200) + Auto-QTE + Auto Advance Rooms.",
-			uk = "• Меню відкривається і закривається клавішею RightShift (змінюється в Налаштуваннях) або кнопкою «Hadal Pressure» зверху.\n• Поки меню відкрите, курсор автоматично розблокований; після закриття камера знову керується мишею.\n• Пресет «Чиста основа / своя музика»: увімкни ESP (Ключі, Документи, Двері, Монстри й Кролики) + Видаляти Imaginary Friends + Прибрати музику та ембієнт (або Прибрати ВСІ звуки гри — залишити лише монстрів).\n• Пресет «Комфортний забіг»: ESP + Авто-відсіч + Заморозка Статуй/Сквідлів/Двеллерів + Анти-Eyefestation + Анти-Searchlights + Авто-збір (Research + Ключі + Документи) + Миттєві двері й рубильники + Прискорення.\n• Пресет «4★ / 350%+ Фарм»: Режим Бога (включно з мінами/розтяжками) + Анти-смерть + Небесна сейв-зона + Авто-шафа (для A-200) + Авто-QTE + Автопроходження кімнат.",
+			ru = "• Меню открывается и закрывается клавишей RightShift (можно сменить в Настройках) или кнопкой «Hadal Pressure» сверху.\n• Пока меню открыто, курсор автоматически разблокирован; как только меню закрывается — камера снова управляется мышью.\n• Пресет «Чистая основа / своя музыка»: включи «Включить ESP» (оставь Ключи, Документы, Двери, Монстры и Кролики) + «Удалять Imaginary Friends» + «Убрать музыку и эмбиент игры» (или «Убрать ВСЕ звуки игры — оставить только монстров»). Никакого вмешательства в физику или сетевые вызовы.\n• Пресет «Комфортный забег»: ESP + Авто-отпор + Заморозка Статуй/Сквидлов/Двеллеров + Анти-Eyefestation + Анти-Searchlights + Авто-сбор (Research + Ключи + Документы) + Мгновенные двери и рубильники + Ускорение ходьбы/присяда/плавания.\n• Пресет «Высокие модификаторы»: Режим Бога (включая защиту от мин и растяжек) + Анти-смерть + Небесная сейв-зона + Авто-шкаф (для A-200) + Авто-QTE.",
+			en = "• Open/close the menu with RightShift (rebindable in Settings) or the top 'Hadal Pressure' button.\n• While the menu is open, your cursor is unlocked automatically; closing it immediately restores camera look.\n• 'Legit / Own Music' preset: Enable ESP (Keys, Documents, Doors, Monsters, Bunnies) + Remove Imaginary Friends + Mute Game Music & Ambience (or Mute ALL Game Audio — Keep Only Monsters). Zero physics or network tampering.\n• 'Smooth Run' preset: ESP + Auto Resist + Freeze Statues/Squiddles/Dwellers + No Eyefestation + No Searchlights + Auto-Loot (Research + Keys + Documents) + Instant Doors & Switches + Walk/Crouch/Swim Speed.\n• 'High Modifiers' preset: God Mode (incl. mines/tripwires/explosions) + Anti-Void + Sky Safe Zone + Auto Locker (for A-200) + Auto-QTE.",
+			uk = "• Меню відкривається і закривається клавішею RightShift (змінюється в Налаштуваннях) або кнопкою «Hadal Pressure» зверху.\n• Поки меню відкрите, курсор автоматично розблокований; після закриття камера знову керується мишею.\n• Пресет «Чиста основа / своя музика»: увімкни ESP (Ключі, Документи, Двері, Монстри й Кролики) + Видаляти Imaginary Friends + Прибрати музику та ембієнт (або Прибрати ВСІ звуки гри — залишити лише монстрів).\n• Пресет «Комфортний забіг»: ESP + Авто-відсіч + Заморозка Статуй/Сквідлів/Двеллерів + Анти-Eyefestation + Анти-Searchlights + Авто-збір (Research + Ключі + Документи) + Миттєві двері й рубильники + Прискорення.\n• Пресет «Високі модифікатори»: Режим Бога (включно з мінами/розтяжками) + Анти-смерть + Небесна сейв-зона + Авто-шафа (для A-200) + Авто-QTE.",
 		},
 	},
 	{
@@ -752,9 +734,9 @@ local GuideTopics = {
 	{
 		id = "g_auto",
 		title = {
-			ru = "4. Предметы, Документы, Авто-сбор, Двери и 4★ Раш",
-			en = "4. Items, Documents, Auto-Loot, Doors & 4★ Runner",
-			uk = "4. Предмети, Документи, Авто-збір, Двері та 4★ Раш",
+			ru = "4. Предметы, Документы, Авто-сбор, Двери и QTE",
+			en = "4. Items, Documents, Auto-Loot, Doors & QTEs",
+			uk = "4. Предмети, Документи, Авто-збір, Двері та QTE",
 		},
 		body = {
 			ru = "• Мгновенные Медкиты и Шприцы + Безболезненный Шприц: ускоряет использование Medkit, Bandage, NeoStyk, SPR-INT (SPRINT) и Cocktail 'Perithesene' (HealthBoost) и убирает само-урон 1–6 HP от шприцов.\n• Мгновенное нажатие (Hold = 0): убирает удержание E на дверях, замках, ящиках и луте.\n• Авто-сбор лута (автоматически останавливается при смерти, без спама по трупу):\n  — Весь Research ($5–$500, колбы $50, Blueprint $75).\n  — Уникальные Документы (бесплатные документы в комнатах; платный документ за $1000 у Себастьяна не трогает).\n  — Ключи и пароли: Normal/Ridge/Inner KeyCard (включая бесплатную карту у Себастьяна!), записки с паролями (по коду конкретной записки — работает даже рядом с ключ-картой) и CodeBreacher (до 3 шт.).\n  — Жёсткие лимиты стопок: Батарейки 5/5, NeoStyk 5/5, SPRINT 5/5, Медкиты 2/2 (без спама даже если из контейнера Firewall вышло 3).\n  — Умная замена фонарика: меняет только на более высокий заряд.\n• Жёсткий Анти-подбор (Hard Ignore): выбранные предметы или «Все фонари и лампы» скрываются из ESP, пропускаются авто-сбором и физически отключают кнопку E.\n• Двери, рубильники и QTE: мгновенно открывает обычные/двойные/круглые двери, свайпает карты (строго нужного типа — без ложных срабатываний на красных дверях под CodeBreacher, редкой оранжевой двери с красным кодом после 100 и фиолетовых InnerLock без фиолетовой карты!), нажимает рубильники турелей/вентиляции/кранов и решает все QTE.",
@@ -848,11 +830,6 @@ local Config = {
 	autoSwitches = false,
 	autoQTE = false,
 	skipBossCutscenes = false,
-
-	autoRoomRush = false,
-	rushDelaySec = 0.85,
-	rushCollect = true,
-	rushSafeZone = true,
 
 	flyEnabled = false,
 	flyKey = Enum.KeyCode.X,
@@ -1197,7 +1174,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.2.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.2.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1226,7 +1203,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.2.4] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.2.6] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1378,7 +1355,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.2.4 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v4.2.6 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2404,8 +2381,7 @@ end
 
 triggerInstantSkyAvoid = function(monInst)
 	if State.unloaded then return end
-	local rushSkyActive = Config.autoRoomRush and Config.rushSafeZone
-	if not (Config.avoidSkyZone or rushSkyActive) then return end
+	if not Config.avoidSkyZone then return end
 	local mc = resolveMainClient()
 	local char, hrp = getRoot()
 	if not (char and hrp and mc) or mc.LockerState or FnSafe.isEffectivelyDead(mc) then return end
@@ -3440,45 +3416,21 @@ onMainClientResolved = function(mc)
 				return orig(selfMc, spawnPart, ...)
 			end
 		end
-		-- Neutralize client-side sight/chase AI for Pipsqueak, Harbinger (Death Angel), Pandemonium (+ NoGood/Handy/Rebar/Cement) when GodMode or EnemyImmunity is ON!
-		-- Returns a safe no-op stub so LocalEntityDestroy / LocalEntityPathExpand never throw nil errors!
-		local noopFn = function() return nil end
-		local safeDummyStub = setmetatable({}, { __index = function() return noopFn end })
+		-- Neutralize ONLY Phase-2 chase (PathFindToPlayer) on Pipsqueak, Harbinger, and Pandemonium!
+		-- Leaves .new & MoveOnPath intact so LocalEntities:42 NEVER throws table.insert errors and they pass straight down the path without chasing!
 		State.origHooks.localEntFns = {}
 		State.origHooks.localEntDirect = {}
 		for entName, entObj in pairs(mc.LocalEntities.List) do
 			local el = string.lower(tostring(entName))
-			local isTargetEnt = (el == "pipsqueak" or el == "harbinger" or el == "pandemonium"
-				or el:find("pipsqueak", 1, true) or el:find("harbinger", 1, true) or el:find("deathangel", 1, true)
-				or el:find("pandemonium", 1, true) or el:find("nogood", 1, true) or el:find("handy", 1, true)
-				or el:find("rebar", 1, true) or el:find("cement", 1, true))
-			if isTargetEnt then
-				if type(entObj) == "function" then
-					local origFn = entObj
-					State.origHooks.localEntDirect[entName] = origFn
-					mc.LocalEntities.List[entName] = function(...)
+			if type(entObj) == "table" and (el == "pipsqueak" or el == "harbinger" or el == "pandemonium" or el:find("pipsqueak", 1, true) or el:find("harbinger", 1, true) or el:find("pandemonium", 1, true)) then
+				if type(entObj.PathFindToPlayer) == "function" then
+					local origPf = entObj.PathFindToPlayer
+					State.origHooks.localEntFns[entName] = { PathFindToPlayer = origPf }
+					entObj.PathFindToPlayer = function(...)
 						if not State.unloaded and (Config.godMode or Config.enemyImmunity) then
-							return safeDummyStub
+							return nil
 						end
-						return origFn(...)
-					end
-				elseif type(entObj) == "table" then
-					State.origHooks.localEntFns[entName] = {}
-					for k, fn in pairs(entObj) do
-						if type(fn) == "function" then
-							local kl = string.lower(tostring(k))
-							if kl ~= "destroy" and kl ~= "despawn" and kl ~= "cleanup" and kl ~= "clean" and kl ~= "init" then
-								State.origHooks.localEntFns[entName][k] = fn
-								local isCtor = (kl == "new" or kl == "spawn" or kl == "create")
-								entObj[k] = function(...)
-									if not State.unloaded and (Config.godMode or Config.enemyImmunity) then
-										if isCtor then return safeDummyStub end
-										return false
-									end
-									return fn(...)
-								end
-							end
-						end
+						return origPf(...)
 					end
 				end
 			end
@@ -5982,6 +5934,9 @@ do
 					else
 						local remObj = item[2]
 						local nm = (typeof(remObj) == "Instance") and remObj:GetFullName() or tostring(remObj)
+						if nm == "ReplicatedStorage.Events.ReplicateCharacter" then
+							-- Skip 60Hz character torso replication spam in SPY logs
+						else
 						local argsOut = {}
 						local lastNonNil = 0
 						for ai = 3, 7 do
@@ -5992,6 +5947,7 @@ do
 						end
 						local argStr = table.concat(argsOut, ", ")
 						liveLog(string.format("NC_%s: %s (%s)", tostring(item[1]), nm, argStr), "NC|" .. tostring(item[1]) .. "|" .. nm .. "|" .. argStr)
+						end
 					end
 				end
 				if State.spyAllRemotes and not State.liveActive then
@@ -6399,8 +6355,7 @@ do
 		end
 
 		-- Monster Evasion (LIVE hrp.Position during Fly! Zero stale 30-rooms-back refOrigin, Speed-Fly Guard + Sight-Node Shield!)
-		local rushSkyActive = Config.autoRoomRush and Config.rushSafeZone
-		if (Config.autoHideLocker or Config.avoidSkyZone or rushSkyActive or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
+		if (Config.autoHideLocker or Config.avoidSkyZone or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
 			-- CRITICAL FIX: When NOT avoiding, ALWAYS measure from LIVE hrp.Position (never stale lastGroundedCF from 30 rooms ago!)
 			local refOrigin = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or hrp.Position
 
@@ -6446,7 +6401,7 @@ do
 
 			local lockerTargetDist = Config.avoidSkyZone and nearestA200Dist or nearestDist
 			local wantLockerNow = Config.autoHideLocker and (lockerTargetDist <= Config.a200LockerDist)
-			local wantSkyNow = (Config.avoidSkyZone or rushSkyActive)
+			local wantSkyNow = Config.avoidSkyZone
 				and not wantLockerNow
 				and (nearestDist <= dynTrigger or speedFlyForceLift or (State.isAvoiding and now < (State.avoidMinUntil or 0)))
 
@@ -6497,104 +6452,6 @@ do
 		end
 	end))
 end
-
--- === 4-STAR (350%+) AUTO ROOM RUNNER ===
-task.spawn(function()
-	while not State.unloaded do
-		if not Config.autoRoomRush or not isInRun() then
-			task.wait(0.25)
-		else
-			local mc = resolveMainClient()
-			local char, hrp = getRoot()
-			if not (char and hrp and mc and not FnSafe.isEffectivelyDead(mc)) then
-				task.wait(0.3)
-			elseif State.isAvoiding or State.isReturning then
-				task.wait(0.2)
-			else
-				local hasRusher = false
-				for inst in pairs(State.activeRushers) do
-					if inst and inst.Parent then hasRusher = true break end
-				end
-				if hasRusher and Config.rushSafeZone then
-					-- Monster Evasion loop handles lifting to Sky Safe Zone and returning cleanly when safe!
-					task.wait(0.2)
-				else
-					local targetDoor, targetPart, needsUnlock = nil, nil, false
-					local bestScore = math.huge
-
-					for _, inst in ipairs(getInteractList()) do
-						if inst:IsDescendantOf(Workspace) then
-							local it = inst:GetAttribute("InteractionType")
-							if it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" then
-								local ov = inst:FindFirstChild("OpenValue")
-								if not (ov and ov.Value) then
-									local part = getInteractPart(inst)
-									if part then
-										local roomNum = tonumber(inst:GetAttribute("RoomNumber")) or 9999
-										local d = (hrp.Position - part.Position).Magnitude
-										local score = (roomNum < 9999) and (roomNum * 100 + d * 0.01) or (50000 + d)
-										if score < bestScore then
-											bestScore = score
-											targetDoor = inst
-											targetPart = part
-											needsUnlock = (inst:GetAttribute("Locked") == true)
-										end
-									end
-								end
-							end
-						end
-					end
-
-					if targetDoor and needsUnlock then
-						local code = FnLoot.resolveDoorKeypadCode(targetDoor)
-						local hasKey = (code ~= nil) or FnLoot.hasUnlockCardFor(false)
-						if not hasKey then
-							for _, inst in ipairs(getInteractList()) do
-								if not FnLoot.isShopItem(inst) and not FnLoot.isItemBlacklisted(inst) then
-									local it = inst:GetAttribute("InteractionType")
-									local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-									if it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper" or dn == "CodeBreacher" or dn == "Code Breacher" then
-										local kp = getInteractPart(inst)
-										if kp then
-											local destCF = CFrame.new(kp.Position + Vector3.new(0, 3, 0))
-											char:PivotTo(destCF)
-											if Events and Events:FindFirstChild("SyncedPivot") then
-												pcall(function() Events.SyncedPivot:InvokeServer(destCF) end)
-											end
-											task.wait(0.14)
-											FnLoot.tryCollectNearbyLoot(kp.Position, Config.autoLootRange or 13)
-											break
-										end
-									end
-								end
-							end
-						end
-					end
-
-					if targetDoor and targetPart then
-						local toPlayer = hrp.Position - targetPart.Position
-						local flatDir = Vector3.new(toPlayer.X, 0, toPlayer.Z)
-						if flatDir.Magnitude < 0.2 then flatDir = targetPart.CFrame.LookVector end
-						local standPos = targetPart.Position + flatDir.Unit * 4.5 + Vector3.new(0, 2.5, 0)
-						local standCF = CFrame.lookAt(standPos, Vector3.new(targetPart.Position.X, standPos.Y, targetPart.Position.Z))
-
-						char:PivotTo(standCF)
-						hrp.AssemblyLinearVelocity = Vector3.zero
-						if Events and Events:FindFirstChild("SyncedPivot") then
-							pcall(function() Events.SyncedPivot:InvokeServer(standCF) end)
-						end
-						if Config.rushCollect then
-							FnLoot.tryCollectNearbyLoot(standPos, Config.autoLootRange or 13)
-						end
-						FnLoot.tryOpenDoorInstance(targetDoor, standPos, 15)
-					end
-
-					task.wait(math.max(0.4, Config.rushDelaySec or 0.85))
-				end
-			end
-		end
-	end
-end)
 
 -- === PERIODIC ESP, HARD BLACKLIST & RADAR HUD LOOP ===
 task.spawn(function()
@@ -7008,7 +6865,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v4.2.4 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v4.2.6 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7085,7 +6942,7 @@ rebuildWindUI = function(silent)
 		})
 	end
 
-	-- 3. AUTOMATION & 4-STAR RUSH
+	-- 3. AUTOMATION
 	local tabAuto = Window:Tab({ Title = T("tab_auto"), Icon = "zap" })
 	do
 		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = true })
@@ -7159,14 +7016,6 @@ rebuildWindUI = function(silent)
 			Icon = "fast-forward",
 			Callback = function() FnSafe.skipBossCutsceneNow(false) end,
 		})
-
-		local secRush = tabAuto:Section({ Title = T("sec_speedrun"), Opened = false })
-		FnUI.bindToggle(secRush, T("opt_auto_rush"), "autoRoomRush", function(v)
-			if not v and State.isAvoiding and not Config.avoidSkyZone then returnFromSafeZone(State.avoidSavedCF) end
-		end)
-		FnUI.bindSlider(secRush, T("opt_rush_delay"), 0.05, 0.4, 2.5, "rushDelaySec")
-		FnUI.bindToggle(secRush, T("opt_rush_collect"), "rushCollect")
-		FnUI.bindToggle(secRush, T("opt_rush_safe"), "rushSafeZone")
 	end
 
 	-- 4. MOVEMENT & WORLD
@@ -7465,7 +7314,6 @@ ENV.__CsPressureCleanup = function()
 	State.unloaded = true
 	ENV.__CsPressureNcHandler = nil
 	stopLiveScanner()
-	Config.autoRoomRush = false
 	Config.avoidSkyZone = false
 	Config.autoHideLocker = false
 	Config.flyEnabled = false
@@ -7612,4 +7460,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.2.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.2.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
