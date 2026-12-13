@@ -181,7 +181,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v2.1 загружен! Меню: ",
+		wind_loaded = "Reverse TD v2.2 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -314,7 +314,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v2.1 loaded! Menu: ",
+		wind_loaded = "Reverse TD v2.2 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -447,7 +447,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v2.1 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v2.2 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -580,6 +580,10 @@ local State = {
 	pendingSkillSpendAt = 0,
 	pendingMerchantAt = 0,
 	pendingRememberedSkill = nil,
+	matchId = 1,
+	matchStartedAt = os.clock(),
+	sawMainBaseAlive = false,
+	retryTriggeredMatchId = 0,
 	retryPulseActive = false,
 	retryDecided = false,
 	origBoundKeysObj = nil,
@@ -880,7 +884,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v2.1] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v2.2] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -909,7 +913,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v2.1] Ready."
+ScanUI.box.Text = "[Reverse TD v2.2] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -2733,9 +2737,15 @@ do
 		if swEv and swEv:IsA("RemoteEvent") then
 			addConn(swEv.OnClientEvent:Connect(function(waveNum)
 				if State.unloaded then return end
-				WaveBot.waveNum = tonumber(waveNum) or (WaveBot.waveNum + 1)
+				local wn = tonumber(waveNum)
+				WaveBot.waveNum = wn or (WaveBot.waveNum + 1)
 				table.clear(WaveBot.waveSpawned)
 				table.clear(WaveBot.pendingSpawnUntil)
+				if wn == 1 then
+					State.matchStartedAt = os.clock()
+					State.retryPulseActive = false
+					State.retryDecided = false
+				end
 			end))
 		end
 		local confEv = ev:FindFirstChild("UnitSpawnConfirmed")
@@ -2766,12 +2776,33 @@ do
 				table.clear(WaveBot.waveSpawned)
 				table.clear(WaveBot.pendingSpawnUntil)
 				table.clear(WaveBot.unitCdUntil)
+				State.matchId = State.matchId + 1
+				State.matchStartedAt = os.clock()
+				State.sawMainBaseAlive = false
 				State.retryPulseActive = false
 				State.retryDecided = false
 			end))
 		end
 
-		-- === INSTANT VICTORY CUTSCENE SKIP + BACKGROUND AUTO-RETRY ===
+		-- === SAFE INSTANT VICTORY CUTSCENE SKIP + BACKGROUND AUTO-RETRY ===
+		-- NEVER triggers from UpdateRetryText (which also fires on Wave 1 reset)!
+		-- Triggers ONLY on true end-of-match (Main Base dead / Unit "Wiped") with >= 5s match-age guard & 1x-per-match lock!
+		function WaveBot.isMainBaseAlive()
+			for _, tw in ipairs(CollectionService:GetTagged("Tower")) do
+				if tw and tw.Parent and tw:IsDescendantOf(Workspace) then
+					local tv = (tw.Parent and tw.Parent:FindFirstChild("TowerValues")) or tw:FindFirstChild("TowerValues")
+					local mb = tv and tv:FindFirstChild("IsMainBase")
+					if mb and mb:IsA("BoolValue") and mb.Value == true then
+						local hp = readTowerHp(tw)
+						if hp == nil or hp > 0 then
+							return true
+						end
+					end
+				end
+			end
+			return false
+		end
+
 		local function tryClickVictorySkipButtons()
 			if not firesignal then return end
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -2785,9 +2816,8 @@ do
 						for _, d in ipairs(g:GetDescendants()) do
 							if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible then
 								local bl = string.lower(d.Name .. " " .. (d:IsA("TextButton") and d.Text or ""))
-								if bl:find("skip", 1, true) or bl:find("continue", 1, true) or bl:find("retry", 1, true)
-									or bl:find("click", 1, true) or bl:find("next", 1, true) or bl:find("close", 1, true)
-									or d.Size.X.Scale >= 0.8 then
+								if bl:find("skip", 1, true) or bl:find("continue", 1, true) or bl:find("click", 1, true)
+									or bl:find("next", 1, true) or bl:find("close", 1, true) or d.Size.X.Scale >= 0.8 then
 									pcall(firesignal, d.MouseButton1Click)
 									pcall(firesignal, d.Activated)
 								end
@@ -2798,33 +2828,41 @@ do
 			end
 		end
 
-		local function triggerInstantVictoryRetry()
-			if State.unloaded or not Config.skipVictoryAutoRetry or State.retryPulseActive or State.retryDecided then return end
+		function WaveBot.triggerInstantVictoryRetry(reason)
+			if State.unloaded or not Config.skipVictoryAutoRetry or not isInMatch() then return end
+			if State.retryPulseActive or State.retryDecided then return end
+			local myMatchId = State.matchId
+			if State.retryTriggeredMatchId == myMatchId then return end
+			-- Hard safety guard: NEVER fire Retry within first 5 seconds of a match OR while Main Base is alive!
+			if (os.clock() - (State.matchStartedAt or 0)) < 5.0 then return end
+			if WaveBot.isMainBaseAlive() then return end
+
 			local retryEv = ev:FindFirstChild("Retry")
 			if not (retryEv and retryEv:IsA("RemoteEvent")) then return end
+
+			State.retryTriggeredMatchId = myMatchId
 			State.retryPulseActive = true
 			task.spawn(function()
-				for attempt = 1, 14 do
-					if State.unloaded or not Config.skipVictoryAutoRetry or State.retryDecided or not isInMatch() then
-						break
-					end
-					pcall(function() retryEv:FireServer() end)
+				-- Brief pause so server finishes crediting Gold/SP/Crates before Retry fires
+				task.wait(0.35)
+				for attempt = 1, 6 do
+					if State.unloaded or not Config.skipVictoryAutoRetry or not isInMatch() then break end
+					if State.matchId ~= myMatchId or State.retryDecided or WaveBot.isMainBaseAlive() then break end
 					pcall(tryClickVictorySkipButtons)
-					-- First two pulses are fast (0.12s, 0.25s) to catch instant acceptance, then 0.45s
-					task.wait(attempt <= 2 and 0.18 or 0.45)
+					pcall(function() retryEv:FireServer() end)
+					task.wait(attempt == 1 and 0.65 or 0.90)
 				end
 				State.retryPulseActive = false
 			end)
 		end
 
-		local retryTxtEv = ev:FindFirstChild("UpdateRetryText")
-		if retryTxtEv and retryTxtEv:IsA("RemoteEvent") then
-			addConn(retryTxtEv.OnClientEvent:Connect(function(votes)
+		-- Genuine End-of-Match Trigger 1: server wipes all units with reason "Wiped" on victory/defeat
+		local wipeHpEv = ev:FindFirstChild("UpdateUnitHp")
+		if wipeHpEv and wipeHpEv:IsA("RemoteEvent") then
+			addConn(wipeHpEv.OnClientEvent:Connect(function(_, _, _, _, reason)
 				if State.unloaded or not Config.skipVictoryAutoRetry then return end
-				local v = tonumber(votes) or 0
-				if v <= 0 then
-					State.retryDecided = false
-					triggerInstantVictoryRetry()
+				if reason == "Wiped" then
+					task.defer(WaveBot.triggerInstantVictoryRetry, "Wiped")
 				end
 			end))
 		end
@@ -3298,6 +3336,15 @@ task.spawn(function()
 				clearTowerHpLabels()
 			end
 
+			if Config.skipVictoryAutoRetry and isInMatch() and WaveBot.isMainBaseAlive then
+				local baseAlive = WaveBot.isMainBaseAlive()
+				if baseAlive then
+					State.sawMainBaseAlive = true
+				elseif State.sawMainBaseAlive and not State.retryDecided and not State.retryPulseActive then
+					WaveBot.triggerInstantVictoryRetry("MainBaseDead")
+				end
+			end
+
 			if Config.autoAbilities and isInMatch() then
 				pcall(runAutoAbilitiesTick)
 			end
@@ -3433,7 +3480,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v2.1 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v2.2 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -3601,7 +3648,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.1] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.2] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -4299,7 +4346,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.1 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.2 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -4869,4 +4916,4 @@ do
 	end)
 end
 
-print("[Reverse TD v2.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v2.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
