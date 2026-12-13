@@ -85,6 +85,7 @@ local LangData = {
 		sec_tower_hp = "Точное HP башен и Anti-AFK",
 		sec_notes = "Секретные ноты (Лобби)",
 		sec_crates = "Безопасное открытие ящиков (строго ≤ 25)",
+		sec_upgrades = "Авто-улучшение юнитов",
 		sec_achiev = "Достижения",
 		sec_scan_ctrl = "TD Сканер и Remote Spy",
 		sec_spy_filters = "Фильтры LIVE-записи",
@@ -109,6 +110,11 @@ local LangData = {
 		opt_crate_key = "Клавиша открытия пачки ящиков",
 		opt_crate_auto = "Авто-открытие всех ящиков выбранного типа",
 		opt_crate_auto_key = "Клавиша вкл/выкл авто-открытия",
+		opt_upg_skip_cutscene = "Пропуск катсцены улучшения (без UpgradeScene)",
+		opt_upg_equipped_only = "Улучшать только экипированных юнитов и босса",
+		opt_upg_now = "Улучшить всех готовых юнитов сейчас",
+		opt_upg_key = "Клавиша быстрого улучшения юнитов",
+		opt_upg_auto = "Авто-улучшение юнитов в лобби (и после ящиков)",
 		opt_claim_achiev = "Забрать все готовые достижения",
 
 		opt_open_scanner = "Показать / скрыть окно сканера",
@@ -150,7 +156,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v1.5 загружен! Меню: ",
+		wind_loaded = "Reverse TD v1.6 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -158,6 +164,9 @@ local LangData = {
 		crates_opened = "Отправлен запрос на открытие ящиков: ",
 		crates_none = "Нет ящиков выбранного типа в инвентаре.",
 		achiev_done = "Проверены достижения. Забрано: ",
+		upg_done = "Улучшение завершено. Прокачано: ",
+		upg_none = "Нет юнитов, готовых к улучшению (или не хватает золота).",
+		upg_upgraded = "Улучшено: ",
 
 		cred_by = "Разработчик",
 		cred_l1 = "Скрипт и TD-сканер для Reverse Tower Defense от 9icon.",
@@ -176,6 +185,7 @@ local LangData = {
 		sec_tower_hp = "Exact Tower HP & Anti-AFK",
 		sec_notes = "Secret Music Notes (Lobby)",
 		sec_crates = "Safe Crate Opener (Strictly ≤ 25)",
+		sec_upgrades = "Auto-Upgrade Units",
 		sec_achiev = "Achievements",
 		sec_scan_ctrl = "TD Scanner & Remote Spy",
 		sec_spy_filters = "LIVE Recording Filters",
@@ -200,6 +210,11 @@ local LangData = {
 		opt_crate_key = "Hotkey: Open 1 Crate Batch",
 		opt_crate_auto = "Auto-Open All Crates of Selected Type",
 		opt_crate_auto_key = "Hotkey: Toggle Auto-Open Crates",
+		opt_upg_skip_cutscene = "Skip Upgrade Cutscene (No UpgradeScene)",
+		opt_upg_equipped_only = "Only Upgrade Equipped Units & Boss",
+		opt_upg_now = "Upgrade All Ready Units Now",
+		opt_upg_key = "Hotkey: Upgrade Ready Units",
+		opt_upg_auto = "Auto-Upgrade Units in Lobby (and After Crates)",
 		opt_claim_achiev = "Claim All Ready Achievements",
 
 		opt_open_scanner = "Show / Hide Floating Scanner",
@@ -241,7 +256,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v1.5 loaded! Menu: ",
+		wind_loaded = "Reverse TD v1.6 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -249,6 +264,9 @@ local LangData = {
 		crates_opened = "Sent crate open batch: ",
 		crates_none = "No crates of this type left in inventory.",
 		achiev_done = "Checked achievements. Claimed: ",
+		upg_done = "Unit upgrade sweep finished. Upgraded: ",
+		upg_none = "No units ready to upgrade (or not enough gold).",
+		upg_upgraded = "Upgraded: ",
 
 		cred_by = "Developer",
 		cred_l1 = "Script & TD Remote Spy for Reverse Tower Defense by 9icon.",
@@ -267,6 +285,7 @@ local LangData = {
 		sec_tower_hp = "Точне HP веж і Anti-AFK",
 		sec_notes = "Секретні ноти (Лобі)",
 		sec_crates = "Безпечне відкриття ящиків (строго ≤ 25)",
+		sec_upgrades = "Авто-покращення юнітів",
 		sec_achiev = "Досягнення",
 		sec_scan_ctrl = "TD Сканер і Remote Spy",
 		sec_spy_filters = "Фільтри LIVE-запису",
@@ -291,6 +310,11 @@ local LangData = {
 		opt_crate_key = "Клавіша відкриття пачки ящиків",
 		opt_crate_auto = "Авто-відкриття всіх ящиків обраного типу",
 		opt_crate_auto_key = "Клавіша увімк/вимк авто-відкриття",
+		opt_upg_skip_cutscene = "Пропуск катсцени покращення (без UpgradeScene)",
+		opt_upg_equipped_only = "Покращувати лише екіпірованих юнітів і боса",
+		opt_upg_now = "Покращити всіх готових юнітів зараз",
+		opt_upg_key = "Клавіша швидкого покращення юнітів",
+		opt_upg_auto = "Авто-покращення юнітів у лобі (і після ящиків)",
 		opt_claim_achiev = "Забрати всі готові досягнення",
 
 		opt_open_scanner = "Показати / сховати вікно сканера",
@@ -332,7 +356,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v1.5 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v1.6 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -340,6 +364,9 @@ local LangData = {
 		crates_opened = "Надіслано запит на відкриття ящиків: ",
 		crates_none = "Немає ящиків обраного типу в інвентарі.",
 		achiev_done = "Перевірено досягнення. Забрано: ",
+		upg_done = "Покращення завершено. Прокачано: ",
+		upg_none = "Немає юнітів, готових до покращення (або замало золота).",
+		upg_upgraded = "Покращено: ",
 
 		cred_by = "Розробник",
 		cred_l1 = "Скрипт та TD-сканер для Reverse Tower Defense від 9icon.",
@@ -371,6 +398,11 @@ local Config = {
 	crateOpenKey = Enum.KeyCode.K,
 	crateAutoKey = nil,
 	autoOpenCrates = false,
+
+	autoUpgradeUnits = false,
+	upgradeEquippedOnly = false,
+	skipUpgradeCutscene = true,
+	upgradeUnitsKey = nil,
 
 	spyOutgoing = true,
 	spyIncoming = true,
@@ -413,6 +445,10 @@ local State = {
 	measuredAbilityRange = {},
 	unitChargeMap = {},
 	disabledCrateConns = {},
+	disabledUpgradeConns = {},
+	upgradeAckCount = 0,
+	upgradeRunning = false,
+	pendingUpgradeAfterCrateAt = 0,
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
 	origCrateSpeedBig = nil,
@@ -710,7 +746,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v1.5] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v1.6] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -739,7 +775,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v1.5] Ready."
+ScanUI.box.Text = "[Reverse TD v1.6] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1899,9 +1935,221 @@ local function claimAllReadyAchievements()
 	return claimed
 end
 
--- Periodic gameplay & auto-crate loop
+-- === FEATURE 6: AUTO-UPGRADE UNITS (+ SKIP UPGRADE CUTSCENE!) ===
+local function syncSkipUpgradeCutscene(enable)
+	Config.skipUpgradeCutscene = enable == true
+	local ev = getEvents()
+	local cutEv = ev and ev:FindFirstChild("UpgradeCutscene")
+	if not (cutEv and cutEv:IsA("RemoteEvent")) then return end
+	if Config.skipUpgradeCutscene then
+		if getconnections then
+			pcall(function()
+				for _, conn in ipairs(getconnections(cutEv.OnClientEvent)) do
+					if conn and conn.Enabled and conn.Disable and conn ~= State.ourUpgradeToastConn then
+						local isLiveConn = false
+						for _, lc in ipairs(State.liveConns) do
+							if lc == conn then isLiveConn = true break end
+						end
+						if not isLiveConn then
+							pcall(function() conn:Disable() end)
+							State.disabledUpgradeConns[#State.disabledUpgradeConns + 1] = conn
+						end
+					end
+				end
+			end)
+		end
+	else
+		for _, conn in ipairs(State.disabledUpgradeConns) do
+			pcall(function() if conn and conn.Enable then conn:Enable() end end)
+		end
+		table.clear(State.disabledUpgradeConns)
+	end
+end
+
+local function extractGoldAmount(raw)
+	if type(raw) == "number" then return raw end
+	if type(raw) == "table" then
+		return tonumber(raw.Gold or raw.Amount or raw.Value or raw[1])
+	end
+	return nil
+end
+
+local function collectUnitNamesFromEquippedTable(tbl, outSet)
+	if type(tbl) ~= "table" then return end
+	for k, v in pairs(tbl) do
+		if type(v) == "string" and v ~= "" and v ~= "None" then
+			outSet[v] = true
+		elseif type(v) == "table" then
+			local nm = v.Name or v.UnitName or v.Unit or v.Id
+			if type(nm) == "string" and nm ~= "" and nm ~= "None" then
+				outSet[nm] = true
+			else
+				collectUnitNamesFromEquippedTable(v, outSet)
+			end
+		elseif type(k) == "string" and v == true and k ~= "None" then
+			outSet[k] = true
+		end
+	end
+end
+
+local function parseUnitUpgradeEntry(nameHint, val, reqTable, currentGold)
+	local unitName = nil
+	if type(nameHint) == "string" and nameHint ~= "" then
+		unitName = nameHint
+	elseif type(val) == "table" then
+		unitName = val.Name or val.UnitName or val.Unit
+	elseif type(val) == "string" and val ~= "" then
+		unitName = val
+	end
+	if type(unitName) ~= "string" or unitName == "" or unitName == "None" then return nil end
+
+	local lvl, exp, reqExp, reqGold = nil, nil, nil, nil
+	local explicitlyReady = nil
+	if type(val) == "table" then
+		if val.Owned == false then return nil end
+		lvl = tonumber(val.Level or val.Lvl or val.Tier)
+		exp = tonumber(val.Exp or val.EXP or val.Xp or val.XP or val.Copies or val.Amount or val.Count or val.Progress)
+		reqExp = tonumber(val.ExpNeeded or val.NeededExp or val.RequiredExp or val.MaxExp or val.CopiesNeeded or val.NeededCopies)
+		reqGold = tonumber(val.GoldNeeded or val.NeededGold or val.GoldCost or val.UpgradeCost or val.Cost or val.Gold)
+		if val.CanUpgrade == true or val.Upgradeable == true then explicitlyReady = true
+		elseif val.CanUpgrade == false or val.Maxed == true or val.IsMax == true then explicitlyReady = false end
+	end
+
+	-- Cross-reference GetExpAndGoldNeededUnitsInfo() if available
+	if type(reqTable) == "table" then
+		local entry = reqTable[unitName] or (lvl and (reqTable[lvl] or reqTable[tostring(lvl)]))
+		if type(entry) == "table" then
+			if lvl and type(entry[lvl]) == "table" then entry = entry[lvl] end
+			if reqExp == nil then
+				reqExp = tonumber(entry.Exp or entry.EXP or entry.ExpNeeded or entry.NeededExp or entry.Copies or entry.Amount or entry[1])
+			end
+			if reqGold == nil then
+				reqGold = tonumber(entry.Gold or entry.GoldNeeded or entry.NeededGold or entry.Cost or entry[2])
+			end
+		end
+	end
+
+	if explicitlyReady == false then return nil end
+	if reqExp ~= nil and reqExp > 0 and exp ~= nil and exp < reqExp then
+		return nil
+	end
+	if reqGold ~= nil and reqGold > 0 and currentGold ~= nil and currentGold < reqGold then
+		return nil
+	end
+	return { name = unitName, lvl = lvl, exp = exp, reqExp = reqExp, reqGold = reqGold }
+end
+
+local function upgradeAllReadyUnits()
+	if State.upgradeRunning then return 0, false end
+	local ev = getEvents()
+	local upgRem = ev and ev:FindFirstChild("UpgradeUnit")
+	if not (upgRem and upgRem:IsA("RemoteEvent")) then return 0, false end
+
+	State.upgradeRunning = true
+	local totalUpgraded = 0
+
+	pcall(function()
+		if Config.skipUpgradeCutscene then
+			syncSkipUpgradeCutscene(true)
+		end
+
+		local getAdv = ev:FindFirstChild("GetUnitsAdvancedInfo")
+		local getReq = ev:FindFirstChild("GetExpAndGoldNeededUnitsInfo")
+		local getGold = ev:FindFirstChild("GetGoldInfo")
+		local getEqU = ev:FindFirstChild("GetUnitsEquippedInfo")
+		local getEqB = ev:FindFirstChild("GetBossesEquippedInfo")
+
+		local advData, reqData, currentGold = nil, nil, nil
+		if getAdv and getAdv:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getAdv:InvokeServer() end)
+			if ok and type(r) == "table" then advData = r end
+		end
+		if getReq and getReq:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getReq:InvokeServer() end)
+			if ok and type(r) == "table" then reqData = r end
+		end
+		if getGold and getGold:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getGold:InvokeServer() end)
+			if ok then currentGold = extractGoldAmount(r) end
+		end
+
+		local equippedSet = {}
+		if getEqU and getEqU:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getEqU:InvokeServer() end)
+			if ok then collectUnitNamesFromEquippedTable(r, equippedSet) end
+		end
+		if getEqB and getEqB:IsA("RemoteFunction") then
+			local ok, r = pcall(function() return getEqB:InvokeServer() end)
+			if ok then collectUnitNamesFromEquippedTable(r, equippedSet) end
+		end
+
+		local candidates = {}
+		local seen = {}
+		local function addCandidate(entry)
+			if not (entry and entry.name) or seen[entry.name] then return end
+			if Config.upgradeEquippedOnly and next(equippedSet) ~= nil and not equippedSet[entry.name] then
+				return
+			end
+			seen[entry.name] = true
+			candidates[#candidates + 1] = entry
+		end
+
+		if type(advData) == "table" then
+			-- Support both flat map { Barb = {...} } and nested { Units = {...}, Bosses = {...} }
+			local buckets = {}
+			if type(advData.Units) == "table" then buckets[#buckets + 1] = advData.Units end
+			if type(advData.Bosses) == "table" then buckets[#buckets + 1] = advData.Bosses end
+			if #buckets == 0 then buckets[1] = advData end
+			for _, b in ipairs(buckets) do
+				for k, v in pairs(b) do
+					local parsed = parseUnitUpgradeEntry(type(k) == "string" and k or nil, v, reqData, currentGold)
+					if parsed then addCandidate(parsed) end
+				end
+			end
+		end
+
+		-- Fallback: if equipped-only is ON or advData schema was empty, check equipped units directly
+		if #candidates == 0 and next(equippedSet) ~= nil then
+			for uName in pairs(equippedSet) do
+				addCandidate({ name = uName })
+			end
+		end
+
+		for _, c in ipairs(candidates) do
+			if State.unloaded then break end
+			-- Support multi-level upgrades per unit (up to 6 levels in one sweep)
+			for _ = 1, 6 do
+				if State.unloaded then break end
+				local beforeAck = State.upgradeAckCount
+				pcall(function() upgRem:FireServer(c.name) end)
+				-- Wait briefly for server confirmation (UpdateStatsAfterUpgrade / UpgradeCutscene)
+				local confirmed = false
+				local t0 = os.clock()
+				while (os.clock() - t0) < 0.28 do
+					if State.upgradeAckCount > beforeAck then
+						confirmed = true
+						break
+					end
+					task.wait(0.03)
+				end
+				if confirmed then
+					totalUpgraded = totalUpgraded + 1
+					task.wait(0.08)
+				else
+					break
+				end
+			end
+		end
+	end)
+
+	State.upgradeRunning = false
+	return totalUpgraded, true
+end
+
+-- Periodic gameplay, auto-crate & auto-upgrade loop
 task.spawn(function()
 	local lastCrateAt = 0
+	local lastUpgradeAt = 0
 	while not State.unloaded do
 		if Config.exactTowerHp then
 			pcall(refreshTowerHpLabels)
@@ -1923,6 +2171,16 @@ task.spawn(function()
 				if not ok and msg == T("crates_none") then
 					Config.autoOpenCrates = false
 				end
+			end
+		end
+
+		if Config.autoUpgradeUnits and isInLobby() and not State.upgradeRunning then
+			local now = os.clock()
+			local dueCrate = (State.pendingUpgradeAfterCrateAt > 0 and now >= State.pendingUpgradeAfterCrateAt)
+			if dueCrate or (now - lastUpgradeAt) >= 3.5 then
+				State.pendingUpgradeAfterCrateAt = 0
+				lastUpgradeAt = now
+				task.spawn(upgradeAllReadyUnits)
 			end
 		end
 
@@ -1998,7 +2256,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v1.5 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v1.6 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -2095,6 +2353,31 @@ local function runTdSnapshotAsync(onDone)
 				end
 			end
 		end)
+		-- Audit Upgrade & Gold schemas (helps verify Auto-Upgrade Units fields)
+		pcall(function()
+			local evS = getEvents()
+			if not evS then return end
+			local gGold = evS:FindFirstChild("GetGoldInfo")
+			if gGold and gGold:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gGold:InvokeServer() end)
+				if ok then add("  GetGoldInfo() = " .. serializeVal(r, 0)) end
+			end
+			local gEqU = evS:FindFirstChild("GetUnitsEquippedInfo")
+			if gEqU and gEqU:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gEqU:InvokeServer() end)
+				if ok then add("  GetUnitsEquippedInfo() = " .. serializeVal(r, 0)) end
+			end
+			local gAdv = evS:FindFirstChild("GetUnitsAdvancedInfo")
+			if gAdv and gAdv:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gAdv:InvokeServer() end)
+				if ok then add("  GetUnitsAdvancedInfo() = " .. serializeVal(r, 1)) end
+			end
+			local gReq = evS:FindFirstChild("GetExpAndGoldNeededUnitsInfo")
+			if gReq and gReq:IsA("RemoteFunction") then
+				local ok, r = pcall(function() return gReq:InvokeServer() end)
+				if ok then add("  GetExpAndGoldNeededUnitsInfo() = " .. serializeVal(r, 1)) end
+			end
+		end)
 		local notes = findLobbyMusicNotes()
 		add("  Lobby MusicNotes Found: " .. tostring(#notes))
 		if #notes > 0 then
@@ -2121,7 +2404,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.5] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.6] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -2218,6 +2501,11 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 		Config.autoOpenCrates = not Config.autoOpenCrates
 		if Config.autoOpenCrates and Config.fastCrateSpeed then applyFastCrateSpeed(true) end
 		notifyUser("Crates", "Auto-Open: " .. (Config.autoOpenCrates and "ON" or "OFF"), "box", 2)
+	elseif Config.upgradeUnitsKey and inp.KeyCode == Config.upgradeUnitsKey then
+		task.spawn(function()
+			local cnt = upgradeAllReadyUnits()
+			notifyUser("Upgrade", cnt > 0 and (T("upg_done") .. tostring(cnt)) or T("upg_none"), cnt > 0 and "arrow-up-circle" or "info", 3)
+		end)
 	end
 end))
 
@@ -2282,6 +2570,30 @@ do
 				local title = string.format("%s x%s", tostring(crateName or "Crate"), tostring(count or #drops))
 				notifyUser(title, summary, "box", 6.5)
 				print("[Reverse TD Crate Drop] " .. title .. ": " .. summary)
+			end
+			if Config.autoUpgradeUnits then
+				State.pendingUpgradeAfterCrateAt = os.clock() + 0.65
+			end
+		end))
+	end
+
+	-- Upgrade confirmation tracker + Instant Upgrade Toast (when cutscene is skipped!)
+	local statsUpgEv = ev and ev:FindFirstChild("UpdateStatsAfterUpgrade")
+	if statsUpgEv and statsUpgEv:IsA("RemoteEvent") then
+		addConn(statsUpgEv.OnClientEvent:Connect(function()
+			if State.unloaded then return end
+			State.upgradeAckCount = State.upgradeAckCount + 1
+		end))
+	end
+	local upgCutEv = ev and ev:FindFirstChild("UpgradeCutscene")
+	if upgCutEv and upgCutEv:IsA("RemoteEvent") then
+		State.ourUpgradeToastConn = addConn(upgCutEv.OnClientEvent:Connect(function(kind, targetName)
+			if State.unloaded then return end
+			State.upgradeAckCount = State.upgradeAckCount + 1
+			if Config.skipUpgradeCutscene then
+				local label = tostring(targetName or kind or "Unit")
+				notifyUser("Upgrade", T("upg_upgraded") .. label, "arrow-up-circle", 3.5)
+				print("[Reverse TD Upgrade] " .. tostring(kind) .. ": " .. label)
 			end
 		end))
 	end
@@ -2533,6 +2845,7 @@ local CfgSys = (function()
 	local function applyAll()
 		if Config.crateBatchSize > 25 then Config.crateBatchSize = 25 end
 		syncSkipCrateAnim(Config.skipCrateAnim)
+		syncSkipUpgradeCutscene(Config.skipUpgradeCutscene)
 		applyFastCrateSpeed(Config.fastCrateSpeed)
 		syncShiftLockGuard()
 		if Config.exactTowerHp then refreshTowerHpLabels() else clearTowerHpLabels() end
@@ -2759,7 +3072,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.5 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v1.6 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -2840,6 +3153,34 @@ rebuildWindUI = function(silent)
 				kbAutoCrate:Set(Config.crateAutoKey and Config.crateAutoKey.Name or "None")
 			end
 		end)
+
+		local secUpg = tabLobby:Section({ Title = T("sec_upgrades"), Opened = true })
+		FnUI.bindToggle(secUpg, T("opt_upg_skip_cutscene"), "skipUpgradeCutscene", syncSkipUpgradeCutscene)
+		FnUI.bindToggle(secUpg, T("opt_upg_equipped_only"), "upgradeEquippedOnly")
+		secUpg:Button({
+			Title = T("opt_upg_now"),
+			Icon = "arrow-up-circle",
+			Callback = function()
+				task.spawn(function()
+					local cnt = upgradeAllReadyUnits()
+					notifyUser("Upgrade", cnt > 0 and (T("upg_done") .. tostring(cnt)) or T("upg_none"), cnt > 0 and "arrow-up-circle" or "info", 3.5)
+				end)
+			end,
+		})
+		local kbUpg = secUpg:Keybind({
+			Title = T("opt_upg_key"),
+			Value = Config.upgradeUnitsKey and Config.upgradeUnitsKey.Name or "None",
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				Config.upgradeUnitsKey = FnUI.parseKeybindArg(v)
+			end,
+		})
+		FnUI.regSync(function()
+			if kbUpg and type(kbUpg.Set) == "function" then
+				kbUpg:Set(Config.upgradeUnitsKey and Config.upgradeUnitsKey.Name or "None")
+			end
+		end)
+		FnUI.bindToggle(secUpg, T("opt_upg_auto"), "autoUpgradeUnits")
 
 		local secAch = tabLobby:Section({ Title = T("sec_achiev"), Opened = true })
 		secAch:Button({
@@ -3124,6 +3465,7 @@ ENV.__CsRtdCleanup = function()
 		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
 	end
 	syncSkipCrateAnim(false)
+	syncSkipUpgradeCutscene(false)
 	if State.origCrateSpeedBig ~= nil then
 		applyFastCrateSpeed(false)
 	end
@@ -3167,9 +3509,10 @@ do
 	task.delay(2.0, function()
 		if not State.unloaded then
 			if Config.skipCrateAnim then syncSkipCrateAnim(true) end
+			if Config.skipUpgradeCutscene then syncSkipUpgradeCutscene(true) end
 			syncShiftLockGuard()
 		end
 	end)
 end
 
-print("[Reverse TD v1.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v1.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
