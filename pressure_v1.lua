@@ -349,7 +349,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.0.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.1.0 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -519,7 +519,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.0.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.1.0 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -689,7 +689,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.0.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.1.0 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1194,7 +1194,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.0.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.1.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1223,7 +1223,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.0.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.1.0] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1295,7 +1295,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.0.0 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
+		"=== HADAL PRESSURE v4.1.0 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
 		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1315,7 +1315,13 @@ local function buildSnapshotLines()
 		if type(mc.ImaginaryFriend) == "table" then
 			table.insert(out, "ImaginaryFriend: " .. fmtScalarTable(mc.ImaginaryFriend))
 		end
-		for _, modKey in ipairs({ "FixMiniGame", "LocalDamage" }) do
+		local mcMods = {}
+		for k, v in pairs(mc) do
+			if type(v) == "table" then mcMods[#mcMods + 1] = tostring(k) end
+		end
+		table.sort(mcMods)
+		table.insert(out, "MainClient Tables: " .. table.concat(mcMods, ", "))
+		for _, modKey in ipairs({ "FixMiniGame", "LocalDamage", "SkinlessClient" }) do
 			if type(mc[modKey]) == "table" then
 				local ks = {}
 				for k, v in pairs(mc[modKey]) do
@@ -2215,14 +2221,15 @@ end
 
 local function applySafeZoneHold(char, hrp, hasSightMonster)
 	if not (char and hrp and State.avoidSavedCF) then return end
-	local targetH = hasSightMonster and math.max(Config.safeHeight or 220, 270) or (Config.safeHeight or 220)
+	-- For sight-based nodes (Pandemonium / Pipsqueak / Harbinger / Death Angel), lift to +650 studs (outside their 250-350 stud LoS sphere so they NEVER enter Phase 2!)
+	local targetH = hasSightMonster and math.max(Config.safeHeight or 220, 650) or (Config.safeHeight or 220)
 	local safeCF = State.avoidSavedCF + Vector3.new(0, targetH, 0)
 	if not (State.safePad and State.safePad.Parent) then
 		local pad = Instance.new("Part")
 		pad.Name = "CsPressureSafePad"
-		pad.Size = Vector3.new(80, 4, 80)
-		pad.Transparency = 0.25
-		pad.Color = Color3.fromRGB(45, 220, 140)
+		pad.Size = Vector3.new(120, 6, 120)
+		pad.Transparency = 0
+		pad.Color = Color3.fromRGB(36, 185, 125)
 		pad.Material = Enum.Material.SmoothPlastic
 		pad.Anchored = true
 		pad.CanCollide = true
@@ -2230,7 +2237,7 @@ local function applySafeZoneHold(char, hrp, hasSightMonster)
 		pad.Parent = Workspace
 		State.safePad = pad
 	end
-	State.safePad.CFrame = safeCF * CFrame.new(0, -4.5, 0)
+	State.safePad.CFrame = safeCF * CFrame.new(0, -5.5, 0)
 	if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
 	hrp.Anchored = false
 	setSafeStabilizer(hrp, true)
@@ -2265,9 +2272,10 @@ triggerInstantSkyAvoid = function(monInst)
 		and math.max(Config.triggerDist, Config.triggerDist + (Config.flySpeed or 55) * 2.2)
 		or Config.triggerDist
 	local forceForSpeedFly = Config.flyEnabled and Config.speedFlyGuard
+	local isSightMon = isSightBasedNodeMonster(monInst)
 
-	-- Lift IMMEDIATELY on spawn if Speed-Fly Guard is active, OR position not yet replicated, OR within trigger radius!
-	if not forceForSpeedFly and mPos and (curPos - mPos).Magnitude > dynTrigger then
+	-- Lift IMMEDIATELY on spawn if Speed-Fly Guard is active, OR sight-based node (Pipsqueak/Pandemonium/Harbinger), OR within trigger radius!
+	if not forceForSpeedFly and not isSightMon and mPos and (curPos - mPos).Magnitude > dynTrigger then
 		return
 	end
 
@@ -3020,6 +3028,7 @@ function FnSafe.isDamageRemoteName(nm)
 		or low:find("explode", 1, true) or low:find("detonate", 1, true)
 		or low:find("bleed", 1, true) or low:find("burn", 1, true)
 		or low:find("poison", 1, true) or low:find("acid", 1, true)
+		or low == "cement_death" or low == "skinless_ragdoll" or low == "rag" or low == "harpoon_landed"
 		or low == "squidattack" or low == "squiddleattack" or low == "dwellereat" then
 		return true
 	end
@@ -3358,6 +3367,60 @@ end
 resolveMainClient()
 
 -- === FEATURE SETTERS ===
+local disabledRagConns = {}
+function FnSafe.syncAntiRagdollRemotes()
+	local wantBlock = (Config.godMode or Config.enemyImmunity) and not State.unloaded
+	if not getconnections then return end
+	if wantBlock then
+		local evF = FnSafe.getEventsFolder()
+		if not evF then return end
+		for _, rn in ipairs({ "Rag", "Skinless_Ragdoll", "Skinless_Spawn", "Harpoon_Landed", "Cement_Death" }) do
+			local rem = evF:FindFirstChild(rn)
+			if rem and rem:IsA("RemoteEvent") then
+				pcall(function()
+					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
+						if conn and conn.Enabled and conn.Disable then
+							pcall(function() conn:Disable() end)
+							disabledRagConns[#disabledRagConns + 1] = conn
+						end
+					end
+				end)
+			end
+		end
+	else
+		for _, conn in ipairs(disabledRagConns) do
+			pcall(function() if conn and conn.Enable then conn:Enable() end end)
+		end
+		table.clear(disabledRagConns)
+	end
+end
+
+function FnSafe.neutralizeNoGoodModel(m)
+	if not (m and m.Parent) then return end
+	if not (Config.godMode or Config.enemyImmunity or Config.autoResist) then return end
+	pcall(function()
+		for _, d in ipairs(m:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.CanTouch = false
+				d.CanCollide = false
+				d.CanQuery = false
+			elseif d:IsA("Sound") then
+				d.Volume = 0
+			end
+		end
+		local root = m:FindFirstChild("Root") or m:FindFirstChild("HumanoidRootPart") or m:FindFirstChild("Torso") or (m:IsA("Model") and m.PrimaryPart)
+		if root and root:IsA("BasePart") then
+			root.Anchored = true
+			root.AssemblyLinearVelocity = Vector3.zero
+		end
+		if m:IsA("Model") then
+			m:PivotTo(CFrame.new(0, -4500, 0))
+		elseif m:IsA("BasePart") then
+			m.CFrame = CFrame.new(0, -4500, 0)
+		end
+	end)
+end
+
 function FnSafe.setGodMode(enabled)
 	Config.godMode = enabled == true
 	local mc = resolveMainClient()
@@ -3366,6 +3429,7 @@ function FnSafe.setGodMode(enabled)
 		if Config.godMode then CollectionService:AddTag(localPlayer, "GodMode")
 		elseif not Config.enemyImmunity then CollectionService:RemoveTag(localPlayer, "GodMode") end
 	end)
+	FnSafe.syncAntiRagdollRemotes()
 end
 
 function FnSafe.setEnemyImmunity(enabled)
@@ -3381,6 +3445,7 @@ function FnSafe.setEnemyImmunity(enabled)
 			localPlayer:SetAttribute("ParasiteImmunity", nil)
 		end
 	end)
+	FnSafe.syncAntiRagdollRemotes()
 end
 
 function FnSafe.setNoEyefestation(enabled)
@@ -4175,37 +4240,20 @@ function FnLoot.isRedCodeBreacherDoor(inst, lockOverride)
 				return true
 			end
 		end
-		-- Inspect Lock's screen/keypad display color (catches rare 100+ Orange Doors whose Lock has a RED code/scanner!)
-		local sawRedDisplay = false
-		local sawNormalDisplay = false
+		-- Inspect Lock prompts & text ONLY (NEVER treat a normal Keycard reader's red "LOCKED" LED / icon as CodeBreacher-only!)
 		for _, d in ipairs(lock:GetDescendants()) do
 			if d:IsA("ProximityPrompt") then
 				local pt = string.lower(tostring(d.ActionText) .. " " .. tostring(d.ObjectText))
-				if pt:find("breacher", 1, true) or pt:find("hack", 1, true) then return true end
-			elseif d:IsA("TextLabel") then
-				if d.Visible and d.Text ~= "" then
-					if isBrightRedColor3(d.TextColor3) or (d.BackgroundTransparency < 0.5 and isBrightRedColor3(d.BackgroundColor3)) then
-						sawRedDisplay = true
-					elseif isNonRedLockColor3(d.TextColor3) then
-						sawNormalDisplay = true
-					end
+				if pt:find("breacher", 1, true) or pt:find("hack", 1, true) or pt:find("bypass", 1, true) then
+					return true
 				end
-			elseif d:IsA("ImageLabel") then
-				if d.Visible and d.ImageTransparency < 0.8 then
-					if isBrightRedColor3(d.ImageColor3) then sawRedDisplay = true
-					elseif isNonRedLockColor3(d.ImageColor3) then sawNormalDisplay = true end
-				end
-			elseif d:IsA("BasePart") and d.Material == Enum.Material.Neon and d.Transparency < 0.8 then
-				local dn = string.lower(d.Name)
-				if dn:find("screen", 1, true) or dn:find("display", 1, true) or dn:find("pad", 1, true)
-					or dn:find("scanner", 1, true) or dn:find("card", 1, true) or dn:find("glow", 1, true) or dn:find("glass", 1, true) then
-					if isBrightRedColor3(d.Color) then sawRedDisplay = true
-					elseif isNonRedLockColor3(d.Color) then sawNormalDisplay = true end
+			elseif d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+				local tx = string.lower(d.Text)
+				if tx:find("breacher", 1, true) or tx:find("hack", 1, true) or tx:find("bypass", 1, true)
+					or tx:find("denied", 1, true) or tx:find("error", 1, true) or tx:find("####", 1, true) then
+					return true
 				end
 			end
-		end
-		if sawRedDisplay and not sawNormalDisplay then
-			return true
 		end
 	end
 	return false
@@ -4325,7 +4373,7 @@ function FnLoot.resolveDoorKeypadCode(inst, rf)
 	return nil, false
 end
 
--- STRICT card check: NEVER count CodeBreacher as a KeyCard (prevents camera lock/shake on Red & Purple doors!)
+-- STRICT card check: NEVER count CodeBreacher as a KeyCard, catches NormalKeyCard / RidgeKeyCard / ShopKeycard / Key attributes!
 function FnLoot.hasUnlockCardFor(needInner)
 	local tools = FnLoot.getInventoryToolsAndCount()
 	for _, t in ipairs(tools) do
@@ -4336,11 +4384,16 @@ function FnLoot.hasUnlockCardFor(needInner)
 					return true
 				end
 			else
-				if (low:find("keycard", 1, true) or low:find("key card", 1, true) or low:find("ridgekey", 1, true))
-					and not low:find("inner", 1, true) then
+				if (low:find("keycard", 1, true) or low:find("key card", 1, true) or low:find("ridgekey", 1, true) or low:find("passcard", 1, true))
+					and not low:find("inner", 1, true) and not low:find("purple", 1, true) then
 					return true
 				end
 			end
+		end
+	end
+	if not needInner and localPlayer then
+		if localPlayer:GetAttribute("KeyCard") == true or localPlayer:GetAttribute("NormalKeyCard") == true or localPlayer:GetAttribute("HasKeyCard") == true then
+			return true
 		end
 	end
 	return false
@@ -4404,7 +4457,6 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			local lockMain = lockObj:FindFirstChild("Main") or getInteractPart(lockObj)
 			if not lockMain then return false end
 			local lockDist = (rootPos - lockMain.Position).Magnitude
-			-- Measure real native activation range (prevents firing outside server range & burning cooldown!)
 			local lockPrompt = lockObj:FindFirstChildWhichIsA("ProximityPrompt", true)
 			local origPrDist = lockPrompt and lockPrompt:GetAttribute("OrigMaxDist")
 			if lockPrompt and origPrDist == nil then
@@ -4412,8 +4464,8 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 				lockPrompt:SetAttribute("OrigMaxDist", origPrDist)
 			end
 			local effectiveRange = (type(origPrDist) == "number" and origPrDist >= 4 and origPrDist <= 14)
-				and math.min(maxDist or 9, origPrDist + 0.35)
-				or math.min(maxDist or 8.5, 8.5)
+				and math.clamp(origPrDist + 1.5, 9.0, 11.5)
+				or math.max(maxDist or 10, 10)
 			if lockDist > effectiveRange then
 				return false
 			end
@@ -4421,7 +4473,7 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			local holdingCB = FnLoot.isHoldingCodeBreacher()
 			local isRedCB = FnLoot.isRedCodeBreacherDoor(inst, lockObj)
 
-			-- RED / CODEBREACHER-ONLY LOCK (including rare 100+ Orange Progression Door with Red Code!):
+			-- RED / CODEBREACHER-ONLY LOCK:
 			if isRedCB then
 				if holdingCB then
 					return FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true)
@@ -4432,7 +4484,7 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 				return false
 			end
 
-			-- 1. KEYPAD LOCK FIRST! (Never let NormalKeyCard hijack a Keypad's ProximityPrompt!)
+			-- 1. KEYPAD CODE SUBMIT (if rf exists AND we actually have a code — NEVER blocks Keycard locks that also have a RemoteFunction!)
 			local rf = lockMain:FindFirstChild("RemoteFunction") or lockObj:FindFirstChildWhichIsA("RemoteFunction", true)
 			if rf then
 				local code, isExactRoomCode = FnLoot.resolveDoorKeypadCode(inst, rf)
@@ -4445,7 +4497,6 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 						local distAtInvoke = lockDist
 						task.spawn(function()
 							local ok, res = pcall(function() return rf:InvokeServer(codeStr) end)
-							-- NEVER permanently blacklist exact same-room codes! Only blacklist stale player-attr fallback after 2 close-range fails!
 							if (not isExactRoomCode) and distAtInvoke <= 7.0 and (not ok or res == false) then
 								if not State.failedKeypadCounts[rf] then State.failedKeypadCounts[rf] = {} end
 								local cnt = (State.failedKeypadCounts[rf][codeStr] or 0) + 1
@@ -4459,15 +4510,12 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 						return true
 					end
 					return false
-				elseif holdingCB then
-					return FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true)
 				end
-				return false
 			end
 
-			-- 2. KEYCARD LOCK (instant 0.18s retry inside real server range -> zero 2-3s delay!)
+			-- 2. KEYCARD LOCK (instant 0.14s retry — works on Door 001 / 500% entrance & all Keycard doors even if Lock has a RemoteFunction!)
 			if FnLoot.hasUnlockCardFor(false) then
-				return FnLoot.fireAllPromptsIn(lockObj, inst, 0.18)
+				return FnLoot.fireAllPromptsIn(lockObj, inst, 0.14)
 			elseif holdingCB then
 				return FnLoot.fireAllPromptsIn(lockObj, lockObj, 2.2, false, true)
 			end
@@ -4639,6 +4687,25 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 			ch.BlastRadius = 0
 			ch.DestroyJointRadiusPercent = 0
 		end)
+		return
+	end
+	-- Instantly bypass NoGood (white punching guy) & SkinlessCorpse so you NEVER get punched or ragdolled!
+	if ch.Name == "NoGood" or string.lower(ch.Name):find("nogood", 1, true) then
+		if Config.godMode or Config.enemyImmunity or Config.autoResist then
+			task.defer(FnSafe.neutralizeNoGoodModel, ch)
+		end
+		return
+	end
+	if ch.Name == "SkinlessCorpse" or string.lower(ch.Name):find("skinless", 1, true) then
+		if Config.godMode or Config.enemyImmunity then
+			task.defer(function()
+				pcall(function()
+					for _, d in ipairs(ch:GetDescendants()) do
+						if d:IsA("BasePart") then d.CanTouch = false end
+					end
+				end)
+			end)
+		end
 		return
 	end
 	-- SYNCHRONOUS instant detection for fast Ridge / Endless rushers (RidgeAngler, RidgeBlitz, Harbinger, etc.!)
@@ -5499,6 +5566,35 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 	end
 
+	-- Anti-Fling, Anti-Ragdoll & Instant Skinless/NoGood suppression (keeps you upright & inside map on 500% modifiers!)
+	if (Config.godMode or Config.enemyImmunity) and hum and hum.Health > 0 and not Config.flyEnabled and not State.isAvoiding and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
+		if mc and mc.SkinlessClient and mc.SkinlessClient.Spawned then
+			mc.SkinlessClient.OnLineOfSight = false
+			mc.SkinlessClient.Chase = false
+			mc.SkinlessClient.JumpscareTime = -1
+		end
+		local _, hrpF = getRoot()
+		if hrpF then
+			local st = hum:GetState()
+			if st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown then
+				pcall(function()
+					hum:SetStateEnabled(Enum.HumanoidStateType.Ragdoll, false)
+					hum:SetStateEnabled(Enum.HumanoidStateType.FallingDown, false)
+					hum.PlatformStand = false
+					hum:ChangeState(Enum.HumanoidStateType.Running)
+				end)
+			elseif hum.PlatformStand and not (mc and type(mc.Swimming) == "table" and mc.Swimming.State == true) then
+				pcall(function() hum.PlatformStand = false end)
+			end
+			-- Clamp sudden modifier fling/knockback impulse so you NEVER get thrown out of the map!
+			local v = hrpF.AssemblyLinearVelocity
+			local hSpeed = math.sqrt(v.X * v.X + v.Z * v.Z)
+			if hSpeed > 95 and not FnSafe.isInFirewallSequence(mc) then
+				hrpF.AssemblyLinearVelocity = Vector3.new(0, math.clamp(v.Y, -30, 20), 0)
+			end
+		end
+	end
+
 	if Config.fullbright and Lighting.Brightness < 2 then
 		FnSafe.applyFullbrightNow()
 	end
@@ -5713,7 +5809,7 @@ do
 		end
 
 		-- Continuously enforce NoTurrets, NoSearchlights, AND Cached O(N) God Mode Mine/Tripwire/DamagePart/Abomination Immunity!
-		if (Config.noTurrets or Config.noSearchlights or Config.godMode) and (now - lastTurretTick) >= 0.22 then
+		if (Config.noTurrets or Config.noSearchlights or Config.godMode or Config.enemyImmunity or Config.autoResist) and (now - lastTurretTick) >= 0.22 then
 			lastTurretTick = now
 			local function disableTouchOnce(obj)
 				if not obj or godDisarmedCache[obj] then return end
@@ -5732,7 +5828,7 @@ do
 					if inst:GetAttribute("Target") ~= nil then pcall(function() inst:SetAttribute("Target", nil) end) end
 				elseif Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
 					FnSafe.applyNoSearchlightsToInst(inst)
-				elseif Config.godMode and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine" or it == "ChaseFan" or it == "ChaseSteam" or it == "SeaMines") then
+				elseif (Config.godMode or Config.enemyImmunity) and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine" or it == "WaterPuddle" or it == "RebarMonster" or it == "DiVine" or it == "ChaseFan" or it == "ChaseSteam" or it == "SeaMines") then
 					disableTouchOnce(inst)
 					if it == "Tripwire" and inst.Parent then
 						local twModel = inst.Parent:FindFirstChild("Tripwire")
@@ -5748,10 +5844,22 @@ do
 					end
 				end
 			end
-			if Config.godMode then
+			if Config.godMode or Config.enemyImmunity or Config.autoResist then
+				-- Bypass NoGood (white punching guy) & SkinlessCorpse continuously
+				for _, wsCh in ipairs(Workspace:GetChildren()) do
+					if wsCh.Name == "NoGood" then
+						FnSafe.neutralizeNoGoodModel(wsCh)
+					elseif wsCh.Name == "SkinlessCorpse" or wsCh.Name == "LandmineSpawn" then
+						disableTouchOnce(wsCh)
+					elseif Config.godMode and isSightBasedNodeMonster(wsCh) then
+						disableTouchOnce(wsCh)
+					end
+				end
+			end
+			if Config.godMode or Config.enemyImmunity then
 				if roomsNow then
 					for _, rm in ipairs(roomsNow:GetChildren()) do
-						for _, childName in ipairs({ "DamagePart", "DamageParts", "Landmine" }) do
+						for _, childName in ipairs({ "DamagePart", "DamageParts", "Landmine", "WaterPuddle", "DiVine", "LandmineSpawn" }) do
 							local sub = rm:FindFirstChild(childName)
 							if sub then disableTouchOnce(sub) end
 						end
@@ -5848,10 +5956,20 @@ do
 						end
 					end
 				end
-				for _, dw in ipairs(CollectionService:GetTagged("Dweller")) do
+				local function scareDweller(dw)
+					if not (dw and dw.Parent) then return end
 					local ev = dw:FindFirstChild("Events") and dw.Events:FindFirstChild("RemoteEvent")
 					if ev and dw:GetAttribute("State") ~= "Scared" then
 						pcall(function() ev:FireServer(nil, true, false) end)
+					end
+				end
+				for _, dw in ipairs(CollectionService:GetTagged("Dweller")) do scareDweller(dw) end
+				local gfM = gfNow and gfNow:FindFirstChild("Monsters")
+				if gfM then
+					for _, m in ipairs(gfM:GetChildren()) do
+						if m:FindFirstChild("DwellerModel") or m:GetAttribute("InteractionType") == "Dweller" or string.lower(m.Name):find("dweller", 1, true) then
+							scareDweller(m)
+						end
 					end
 				end
 				if mc.LocalSquiddles and #(mc.LocalSquiddles.ActiveSquiddles or {}) > 0 then
@@ -5992,7 +6110,7 @@ do
 			local wantLockerNow = Config.autoHideLocker and (lockerTargetDist <= Config.a200LockerDist)
 			local wantSkyNow = (Config.avoidSkyZone or rushSkyActive)
 				and not wantLockerNow
-				and (nearestDist <= dynTrigger or speedFlyForceLift or (State.isAvoiding and now < (State.avoidMinUntil or 0)))
+				and (nearestDist <= dynTrigger or speedFlyForceLift or hasSightMonster or (State.isAvoiding and now < (State.avoidMinUntil or 0)))
 
 			if wantLockerNow then
 				if State.isAvoiding then
@@ -6034,7 +6152,7 @@ do
 					State.autoHidLocker = nil
 					task.spawn(function() pcall(mc.Locker.Exit) end)
 				end
-				if State.isAvoiding and now >= (State.avoidMinUntil or 0) and (not speedFlyForceLift) and nearestDist > (dynTrigger + 90) then
+				if State.isAvoiding and now >= (State.avoidMinUntil or 0) and (not speedFlyForceLift) and (not hasSightMonster) and nearestDist > (dynTrigger + 90) then
 					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
 				end
 			end
@@ -6552,7 +6670,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v4.0.0 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v4.1.0 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -6618,7 +6736,7 @@ rebuildWindUI = function(silent)
 		end)
 		FnUI.bindToggle(secEv, T("opt_speedfly_guard"), "speedFlyGuard")
 		FnUI.bindSlider(secEv, T("opt_trigger_dist"), 10, 100, 700, "triggerDist")
-		FnUI.bindSlider(secEv, T("opt_safe_height"), 10, 80, 400, "safeHeight")
+		FnUI.bindSlider(secEv, T("opt_safe_height"), 10, 80, 700, "safeHeight")
 		secEv:Button({
 			Title = T("opt_unstuck_btn"),
 			Icon = "corner-down-left",
@@ -7053,6 +7171,7 @@ ENV.__CsPressureCleanup = function()
 	FnEsp.clearAllEsp()
 	FnSafe.setGodMode(false)
 	FnSafe.setEnemyImmunity(false)
+	FnSafe.syncAntiRagdollRemotes()
 	FnSafe.setInfOxygen(false)
 	FnSafe.setFullbright(false)
 	FnSafe.setInstantPrompts(false)
@@ -7136,4 +7255,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.0.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.1.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
