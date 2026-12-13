@@ -93,8 +93,11 @@ local LangData = {
 		opt_crate_type = "Тип ящика",
 		opt_crate_batch = "Открывать за раз (строгий лимит ≤ 25)",
 		opt_crate_delay = "Пауза между пачками (сек)",
+		opt_crate_fast = "Ускоренное открытие ящиков (CrateSpeedBig макс.)",
 		opt_crate_open_once = "Открыть 1 пачку сейчас (≤ 25)",
+		opt_crate_key = "Клавиша открытия пачки ящиков",
 		opt_crate_auto = "Авто-открытие всех ящиков выбранного типа",
+		opt_crate_auto_key = "Клавиша вкл/выкл авто-открытия",
 		opt_claim_achiev = "Забрать все готовые достижения",
 
 		opt_open_scanner = "Показать / скрыть окно сканера",
@@ -136,7 +139,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v1.1 загружен! Меню: ",
+		wind_loaded = "Reverse TD v1.2 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -181,8 +184,11 @@ local LangData = {
 		opt_crate_type = "Crate Type",
 		opt_crate_batch = "Batch Size (Hard Cap ≤ 25)",
 		opt_crate_delay = "Delay Between Batches (sec)",
+		opt_crate_fast = "Fast / Instant Crate Speed (Max CrateSpeedBig)",
 		opt_crate_open_once = "Open 1 Batch Now (≤ 25)",
+		opt_crate_key = "Hotkey: Open 1 Crate Batch",
 		opt_crate_auto = "Auto-Open All Crates of Selected Type",
+		opt_crate_auto_key = "Hotkey: Toggle Auto-Open Crates",
 		opt_claim_achiev = "Claim All Ready Achievements",
 
 		opt_open_scanner = "Show / Hide Floating Scanner",
@@ -224,7 +230,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v1.1 loaded! Menu: ",
+		wind_loaded = "Reverse TD v1.2 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -269,8 +275,11 @@ local LangData = {
 		opt_crate_type = "Тип ящика",
 		opt_crate_batch = "Відкривати за раз (строгий ліміт ≤ 25)",
 		opt_crate_delay = "Пауза між пачками (сек)",
+		opt_crate_fast = "Прискорене відкриття ящиків (CrateSpeedBig макс.)",
 		opt_crate_open_once = "Відкрити 1 пачку зараз (≤ 25)",
+		opt_crate_key = "Клавіша відкриття пачки ящиків",
 		opt_crate_auto = "Авто-відкриття всіх ящиків обраного типу",
+		opt_crate_auto_key = "Клавіша увімк/вимк авто-відкриття",
 		opt_claim_achiev = "Забрати всі готові досягнення",
 
 		opt_open_scanner = "Показати / сховати вікно сканера",
@@ -312,7 +321,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v1.1 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v1.2 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -346,7 +355,10 @@ local Config = {
 
 	selectedCrate = "Grass Crate",
 	crateBatchSize = 25,
-	crateBatchDelay = 2.5,
+	crateBatchDelay = 0.6,
+	fastCrateSpeed = true,
+	crateOpenKey = Enum.KeyCode.K,
+	crateAutoKey = nil,
 	autoOpenCrates = false,
 
 	spyOutgoing = true,
@@ -386,6 +398,10 @@ local State = {
 	unitHpMap = {},
 	abilityCdUntil = {},
 	towerHpLabels = {},
+	unitAbilityCatalog = nil,
+	origBoundKeysObj = nil,
+	origBoundKeysVal = nil,
+	origCrateSpeedBig = nil,
 	activeConfigName = nil,
 	hasSavedLayoutFile = false,
 }
@@ -442,6 +458,36 @@ if localPlayer then
 		end
 	end))
 end
+
+-- === SHIFTLOCK GUARD (STOP RIGHTSHIFT FROM TOGGLING ROBLOX SHIFTLOCK!) ===
+local function syncShiftLockGuard()
+	pcall(function()
+		local ps = localPlayer and localPlayer:FindFirstChildOfClass("PlayerScripts")
+		if not ps then return end
+		local bk = ps:FindFirstChild("BoundKeys", true)
+		if not (bk and bk:IsA("StringValue")) then return end
+		if not State.origBoundKeysObj then
+			State.origBoundKeysObj = bk
+			State.origBoundKeysVal = bk.Value
+		end
+		local menuKeyName = Config.menuKey and Config.menuKey.Name or "RightShift"
+		local baseVal = State.origBoundKeysVal or bk.Value
+		local kept = {}
+		for part in string.gmatch(baseVal, "[^,%s]+") do
+			if part ~= menuKeyName then
+				kept[#kept + 1] = part
+			end
+		end
+		local targetVal = table.concat(kept, ",")
+		if bk.Value ~= targetVal then
+			bk.Value = targetVal
+		end
+	end)
+end
+syncShiftLockGuard()
+task.delay(1.5, function()
+	if not State.unloaded then syncShiftLockGuard() end
+end)
 
 -- === SAFE VALUE / TABLE / BUFFER SERIALIZER ===
 local function formatBuffer(buf)
@@ -622,7 +668,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v1.1] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v1.2] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -651,7 +697,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v1.1] Ready."
+ScanUI.box.Text = "[Reverse TD v1.2] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -919,42 +965,53 @@ addConn(RunService.Heartbeat:Connect(function()
 	end
 end))
 
--- === FEATURE 1: EXACT NUMERIC TOWER HP OVERLAY ===
+-- === FEATURE 1: EXACT NUMERIC TOWER HP OVERLAY (READS TowerValues.Health / MaxHealth / Shield!) ===
 local function readTowerHp(tower)
-	if not (tower and tower.Parent) then return nil, nil end
-	local hp, maxHp = nil, nil
+	if not (tower and tower.Parent) then return nil, nil, 0 end
+	local hp, maxHp, shield = nil, nil, 0
+
+	-- 1. Primary source verified from Reverse TD: TowerSpawnPoint.TowerValues.{Health, MaxHealth, Shield}
+	local tv = (tower.Parent and tower.Parent:FindFirstChild("TowerValues")) or tower:FindFirstChild("TowerValues")
+	if tv then
+		local hv = tv:FindFirstChild("Health") or tv:FindFirstChild("Hp") or tv:FindFirstChild("HP")
+		local mv = tv:FindFirstChild("MaxHealth") or tv:FindFirstChild("MaxHp") or tv:FindFirstChild("MaxHP")
+		local sv = tv:FindFirstChild("Shield")
+		if hv and (hv:IsA("NumberValue") or hv:IsA("IntValue")) then hp = hv.Value end
+		if mv and (mv:IsA("NumberValue") or mv:IsA("IntValue")) then maxHp = mv.Value end
+		if sv and (sv:IsA("NumberValue") or sv:IsA("IntValue")) then shield = sv.Value end
+	end
+
+	-- 2. Attributes fallback (TowerSpawnPoint / MainTower)
 	local function checkObj(o)
 		if not o then return end
 		local ah = o:GetAttribute("Hp") or o:GetAttribute("Health") or o:GetAttribute("HP") or o:GetAttribute("CurrentHp") or o:GetAttribute("CurrentHealth")
 		local am = o:GetAttribute("MaxHp") or o:GetAttribute("MaxHealth") or o:GetAttribute("MaxHP")
-		if type(ah) == "number" then hp = ah end
-		if type(am) == "number" then maxHp = am end
+		local as = o:GetAttribute("Shield")
+		if hp == nil and type(ah) == "number" then hp = ah end
+		if maxHp == nil and type(am) == "number" then maxHp = am end
+		if shield == 0 and type(as) == "number" then shield = as end
 	end
 	checkObj(tower)
-	if hp == nil then checkObj(tower.Parent) end
+	if tower.Parent then checkObj(tower.Parent) end
+
+	-- 3. Humanoid / Value children fallback
 	if hp == nil then
 		local hum = tower:FindFirstChildOfClass("Humanoid")
 		if hum and hum.MaxHealth > 0 then hp, maxHp = hum.Health, hum.MaxHealth end
 	end
 	if hp == nil then
-		for _, ch in ipairs(tower:GetChildren()) do
-			if ch:IsA("NumberValue") or ch:IsA("IntValue") then
-				local l = string.lower(ch.Name)
-				if l == "hp" or l == "health" or l == "currenthp" then hp = ch.Value
-				elseif l == "maxhp" or l == "maxhealth" then maxHp = ch.Value end
+		for _, parentObj in ipairs(tower.Parent and { tower, tower.Parent } or { tower }) do
+			for _, ch in ipairs(parentObj:GetChildren()) do
+				if ch:IsA("NumberValue") or ch:IsA("IntValue") then
+					local l = string.lower(ch.Name)
+					if l == "hp" or l == "health" or l == "currenthp" then hp = ch.Value
+					elseif l == "maxhp" or l == "maxhealth" then maxHp = ch.Value end
+				end
 			end
+			if hp ~= nil then break end
 		end
 	end
-	if hp == nil and tower.Parent then
-		for _, ch in ipairs(tower.Parent:GetChildren()) do
-			if ch:IsA("NumberValue") or ch:IsA("IntValue") then
-				local l = string.lower(ch.Name)
-				if l == "hp" or l == "health" or l == "currenthp" then hp = ch.Value
-				elseif l == "maxhp" or l == "maxhealth" then maxHp = ch.Value end
-			end
-		end
-	end
-	-- Fallback: parse existing tower BillboardGui HP text if server puts it there
+	-- 4. BillboardGui text fallback
 	if hp == nil then
 		local searchRoot = tower.Parent or tower
 		for _, d in ipairs(searchRoot:GetDescendants()) do
@@ -967,7 +1024,7 @@ local function readTowerHp(tower)
 			end
 		end
 	end
-	return hp, maxHp
+	return hp, maxHp, shield or 0
 end
 
 local function clearTowerHpLabels()
@@ -986,29 +1043,33 @@ local function refreshTowerHpLabels()
 	local valid = {}
 	for _, tw in ipairs(towers) do
 		if tw and tw.Parent and tw:IsDescendantOf(Workspace) then
-			local hp, maxHp = readTowerHp(tw)
+			local hp, maxHp, shield = readTowerHp(tw)
 			if hp ~= nil and hp > 0 then
 				valid[tw] = true
 				local entry = State.towerHpLabels[tw]
 				if not entry then
-					local part = tw:FindFirstChild("MainPart") or (tw:IsA("Model") and tw.PrimaryPart) or tw:FindFirstChildWhichIsA("BasePart", true)
+					local part = (tw.Parent and tw.Parent:IsA("BasePart") and tw.Parent)
+						or tw:FindFirstChild("MainPart")
+						or (tw:IsA("Model") and tw.PrimaryPart)
+						or tw:FindFirstChildWhichIsA("BasePart", true)
 					if part then
+						local bbH = tonumber(tw:GetAttribute("HpBillboardHeight")) or 6
 						local bb = Instance.new("BillboardGui")
 						bb.Name = "CsRtdTowerHp"
 						bb.Adornee = part
-						bb.Size = UDim2.fromOffset(110, 20)
-						bb.StudsOffset = Vector3.new(0, 4.5, 0)
+						bb.Size = UDim2.fromOffset(140, 22)
+						bb.StudsOffset = Vector3.new(0, math.clamp(bbH + 1.5, 4.5, 28), 0)
 						bb.AlwaysOnTop = true
-						bb.MaxDistance = 300
+						bb.MaxDistance = 350
 						bb.Parent = screenGui
 
 						local lbl = Instance.new("TextLabel")
 						lbl.Size = UDim2.fromScale(1, 1)
 						lbl.BackgroundTransparency = 1
 						lbl.Font = Enum.Font.GothamBold
-						lbl.TextSize = 12
+						lbl.TextSize = 13
 						lbl.TextColor3 = Color3.fromRGB(255, 245, 160)
-						lbl.TextStrokeTransparency = 0.2
+						lbl.TextStrokeTransparency = 0.15
 						lbl.Parent = bb
 						entry = { bb = bb, lbl = lbl, lastTxt = "" }
 						State.towerHpLabels[tw] = entry
@@ -1016,10 +1077,15 @@ local function refreshTowerHpLabels()
 				end
 				if entry then
 					local txt = maxHp and string.format("%d / %d", math.ceil(hp), math.ceil(maxHp)) or tostring(math.ceil(hp))
+					if shield and shield > 0 then
+						txt = txt .. string.format(" [+%d]", math.ceil(shield))
+					end
 					if entry.lastTxt ~= txt then
 						entry.lastTxt = txt
 						entry.lbl.Text = txt
-						if maxHp and maxHp > 0 then
+						if shield and shield > 0 then
+							entry.lbl.TextColor3 = Color3.fromRGB(115, 220, 255)
+						elseif maxHp and maxHp > 0 then
 							local r = hp / maxHp
 							entry.lbl.TextColor3 = r <= 0.25 and Color3.fromRGB(255, 90, 90)
 								or (r <= 0.6 and Color3.fromRGB(255, 195, 85) or Color3.fromRGB(165, 255, 165))
@@ -1037,7 +1103,7 @@ local function refreshTowerHpLabels()
 	end
 end
 
--- === FEATURE 2: SMART UNIT & BOSS AUTO-ABILITIES (TRACKS EXACT UNIT HP & RADIUS!) ===
+-- === FEATURE 2: SMART UNIT & BOSS AUTO-ABILITIES (UnitStats AUTO-DISCOVERY + EXACT HP & CD TRACKING!) ===
 local KNOWN_HEAL_ABILITIES = {
 	["Vital Pulse"] = true,
 }
@@ -1048,6 +1114,51 @@ local function isHealAbilityName(abName)
 	return l:find("heal", 1, true) ~= nil or l:find("vital", 1, true) ~= nil
 		or l:find("mend", 1, true) ~= nil or l:find("regen", 1, true) ~= nil
 		or l:find("cure", 1, true) ~= nil or l:find("pulse", 1, true) ~= nil
+end
+
+local function loadUnitAbilityCatalog()
+	if State.unitAbilityCatalog then return State.unitAbilityCatalog end
+	local cat = {
+		EssenceCultist = { { ability = "Vital Pulse", isHeal = true } },
+	}
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local usMod = mods and mods:FindFirstChild("UnitStats")
+		if not (usMod and usMod:IsA("ModuleScript")) then return end
+		local us = require(usMod)
+		if type(us) ~= "table" or type(us.GetAllStats) ~= "function" then return end
+		local all = us.GetAllStats()
+		if type(all) ~= "table" then return end
+		for unitName, uData in pairs(all) do
+			if type(uData) == "table" then
+				local found = {}
+				local ab = uData.Ability or uData.ActiveAbility or uData.Skill
+				if type(ab) == "string" and ab ~= "" then
+					found[#found + 1] = { ability = ab, isHeal = isHealAbilityName(ab) }
+				elseif type(ab) == "table" then
+					local an = ab.Name or ab.AbilityName or ab.Title
+					if type(an) == "string" and an ~= "" then
+						local isH = isHealAbilityName(an) or (type(ab.Heal) == "number") or (type(ab.HealPercent) == "number") or (ab.Type == "Heal")
+						found[#found + 1] = { ability = an, isHeal = isH, range = tonumber(ab.Range or ab.Radius) }
+					end
+				end
+				if type(uData.Abilities) == "table" then
+					for ak, av in pairs(uData.Abilities) do
+						local an = (type(av) == "table" and (av.Name or av.AbilityName)) or (type(av) == "string" and av) or (type(ak) == "string" and ak)
+						if type(an) == "string" and an ~= "" then
+							local isH = isHealAbilityName(an) or (type(av) == "table" and (av.Heal ~= nil or av.HealPercent ~= nil or av.Type == "Heal"))
+							found[#found + 1] = { ability = an, isHeal = isH, range = (type(av) == "table" and tonumber(av.Range or av.Radius)) or nil }
+						end
+					end
+				end
+				if #found > 0 then
+					cat[tostring(unitName)] = found
+				end
+			end
+		end
+	end)
+	State.unitAbilityCatalog = cat
+	return cat
 end
 
 local function getModelPos(m)
@@ -1061,21 +1172,41 @@ local function getModelPos(m)
 	return nil
 end
 
--- Track real unit HP from UpdateUnitHp & ability CD announcements!
+-- Track real unit & boss HP from UpdateUnitHp / UpdateBossHealth + exact CD from UpdateUnitCooldownGui!
 do
 	local ev = getEvents()
 	if ev then
+		local function onHpUpdate(unitId, curHp, maxHp)
+			if State.unloaded or type(unitId) ~= "string" then return end
+			local ch = tonumber(curHp)
+			local mh = tonumber(maxHp)
+			if ch and mh and mh > 0 then
+				if ch <= 0 then
+					State.unitHpMap[unitId] = nil
+				else
+					State.unitHpMap[unitId] = { hp = ch, max = mh, pct = (ch / mh) * 100 }
+				end
+			end
+		end
 		local hpEv = ev:FindFirstChild("UpdateUnitHp")
 		if hpEv and hpEv:IsA("RemoteEvent") then
-			addConn(hpEv.OnClientEvent:Connect(function(unitId, curHp, maxHp)
-				if State.unloaded or type(unitId) ~= "string" then return end
-				local ch = tonumber(curHp)
-				local mh = tonumber(maxHp)
-				if ch and mh and mh > 0 then
-					if ch <= 0 then
-						State.unitHpMap[unitId] = nil
+			addConn(hpEv.OnClientEvent:Connect(onHpUpdate))
+		end
+		local bossHpEv = ev:FindFirstChild("UpdateBossHealth")
+		if bossHpEv and bossHpEv:IsA("RemoteEvent") then
+			addConn(bossHpEv.OnClientEvent:Connect(onHpUpdate))
+		end
+		local cdEv = ev:FindFirstChild("UpdateUnitCooldownGui")
+		if cdEv and cdEv:IsA("RemoteEvent") then
+			addConn(cdEv.OnClientEvent:Connect(function(unitName, remCd, kind)
+				if State.unloaded or type(unitName) ~= "string" then return end
+				local kl = string.lower(tostring(kind or ""))
+				if kl ~= "unit" and kl ~= "" then
+					local sec = tonumber(remCd) or 0
+					if sec > 0 then
+						State.abilityCdUntil["unit:" .. unitName] = os.clock() + math.min(sec, 60)
 					else
-						State.unitHpMap[unitId] = { hp = ch, max = mh, pct = (ch / mh) * 100 }
+						State.abilityCdUntil["unit:" .. unitName] = 0
 					end
 				end
 			end))
@@ -1090,8 +1221,8 @@ do
 		local annEv = ev:FindFirstChild("RemoteAnnouncement")
 		if annEv and annEv:IsA("RemoteEvent") then
 			addConn(annEv.OnClientEvent:Connect(function(msg)
-				if type(msg) == "string" and string.lower(msg):find("cooldown", 1, true) then
-					State.abilityCdUntil.__global = os.clock() + 1.5
+				if type(msg) == "string" and string.lower(msg):find("ability is on cooldown", 1, true) then
+					State.abilityCdUntil.__global = os.clock() + 1.2
 				end
 			end))
 		end
@@ -1101,6 +1232,16 @@ end
 local function discoverEquippedAbilities()
 	local list = {}
 	local seen = {}
+	local cat = loadUnitAbilityCatalog()
+	local function addEntry(uName, abName, isHeal, range)
+		if not (uName and abName) then return end
+		local key = uName .. "|" .. abName
+		if seen[key] then return end
+		seen[key] = true
+		list[#list + 1] = { unit = uName, ability = abName, isHeal = isHeal == true, range = range }
+	end
+
+	-- 1. Inspect live GUI AbilityButtons (e.g. BossSlot1.UnitProfile.EssenceCultist.UnitAbilityFrame.AbilityButton)
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local su = pg and pg:FindFirstChild("SpawnUnits")
 	if su then
@@ -1111,27 +1252,32 @@ local function discoverEquippedAbilities()
 				local unitName = unitNode and unitNode.Name or nil
 				local abName = nil
 				if abFrame then
-					local nt = abFrame:FindFirstChild("NameText", true)
+					local nt = abFrame:FindFirstChild("NameText", true) or abFrame:FindFirstChild("AbilityName", true)
 					if nt and nt:IsA("TextLabel") and nt.Text ~= "" then abName = nt.Text end
 					if not abName then
 						abName = abFrame:GetAttribute("AbilityName") or abFrame:GetAttribute("Ability")
 					end
 				end
-				if unitName == "EssenceCultist" and not abName then abName = "Vital Pulse" end
-				if unitName and abName and not seen[unitName .. "|" .. abName] then
-					seen[unitName .. "|" .. abName] = true
-					list[#list + 1] = { unit = unitName, ability = abName, isHeal = isHealAbilityName(abName) }
+				if unitName and abName then
+					addEntry(unitName, abName, isHealAbilityName(abName))
+				elseif unitName and cat[unitName] then
+					for _, info in ipairs(cat[unitName]) do
+						addEntry(unitName, info.ability, info.isHeal, info.range)
+					end
 				end
 			end
 		end
 	end
-	-- Fallback: if EssenceCultist is alive in Workspace.Units even if NameText wasn't found inside AbilityFrame
+
+	-- 2. Fallback: scan alive units in Workspace.Units against UnitStats catalog!
 	local unitsFolder = Workspace:FindFirstChild("Units")
-	if unitsFolder and not seen["EssenceCultist|Vital Pulse"] then
+	if unitsFolder then
 		for _, u in ipairs(unitsFolder:GetChildren()) do
-			if u:GetAttribute("UnitName") == "EssenceCultist" or u.Name:sub(1, 14) == "EssenceCultist" then
-				list[#list + 1] = { unit = "EssenceCultist", ability = "Vital Pulse", isHeal = true }
-				break
+			local un = u:GetAttribute("UnitName") or u.Name:gsub("%d+$", "")
+			if cat[un] then
+				for _, info in ipairs(cat[un]) do
+					addEntry(un, info.ability, info.isHeal, info.range)
+				end
 			end
 		end
 	end
@@ -1178,16 +1324,16 @@ local function runAutoAbilitiesTick()
 	local abilities = discoverEquippedAbilities()
 	for _, ab in ipairs(abilities) do
 		local key = ab.unit .. "|" .. ab.ability
-		if now >= (State.abilityCdUntil[key] or 0) then
+		local unitCd = State.abilityCdUntil["unit:" .. ab.unit] or 0
+		if now >= (State.abilityCdUntil[key] or 0) and now >= unitCd then
 			local shouldFire = false
 			if ab.isHeal then
 				if Config.smartHealMode then
-					shouldFire = hasWoundedAllyNearCaster(ab.unit, Config.healHpPct or 20, Config.healRadius or 45)
+					shouldFire = hasWoundedAllyNearCaster(ab.unit, Config.healHpPct or 20, ab.range or Config.healRadius or 45)
 				else
 					shouldFire = true
 				end
 			elseif Config.autoOffenseAbilities then
-				-- Fire offensive ability only if caster is alive on field
 				local unitsFolder = Workspace:FindFirstChild("Units")
 				if unitsFolder then
 					for _, u in ipairs(unitsFolder:GetChildren()) do
@@ -1198,14 +1344,47 @@ local function runAutoAbilitiesTick()
 			end
 
 			if shouldFire then
-				State.abilityCdUntil[key] = now + 2.5
+				State.abilityCdUntil[key] = now + 2.0
 				pcall(function() useAb:FireServer(ab.ability, ab.unit) end)
 			end
 		end
 	end
 end
 
--- === FEATURE 3: COLLECT ALL 10 MUSIC NOTES IN LOBBY (1 CLICK) ===
+-- === FEATURE 3: COLLECT ALL 10 MUSIC NOTES IN LOBBY (ALWAYS TELEPORT + PROMPT + CLICK + PHYSICAL TOUCH!) ===
+local function findLobbyMusicNotes()
+	local notes = {}
+	local seen = {}
+	local function addNote(n)
+		if not (n and n.Parent and n:IsDescendantOf(Workspace)) or seen[n] then return end
+		seen[n] = true
+		notes[#notes + 1] = n
+	end
+	for _, n in ipairs(CollectionService:GetTagged("MusicNote")) do
+		addNote(n)
+	end
+	local lobby = Workspace:FindFirstChild("Lobby")
+	if lobby then
+		local notesFolder = lobby:FindFirstChild("Notes") or lobby:FindFirstChild("MusicNotes")
+		if notesFolder then
+			for _, n in ipairs(notesFolder:GetChildren()) do
+				addNote(n)
+			end
+		end
+		if #notes == 0 then
+			for _, d in ipairs(lobby:GetDescendants()) do
+				if (d:IsA("Model") or d:IsA("BasePart")) and not seen[d] then
+					local low = string.lower(d.Name)
+					if low:find("musicnote", 1, true) or low:match("^%a+%s+note$") or low:match("note%d+$") then
+						addNote(d)
+					end
+				end
+			end
+		end
+	end
+	return notes
+end
+
 local function collectAllMusicNotes()
 	if not isInLobby() then
 		return false, T("notes_not_lobby")
@@ -1214,50 +1393,109 @@ local function collectAllMusicNotes()
 	local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
 	if not hrp then return false, "No character root" end
 
-	local notes = {}
-	local seen = {}
-	for _, n in ipairs(CollectionService:GetTagged("MusicNote")) do
-		if n and n.Parent and not seen[n] then seen[n] = true notes[#notes + 1] = n end
-	end
-	local lobby = Workspace:FindFirstChild("Lobby")
-	local notesFolder = lobby and lobby:FindFirstChild("Notes")
-	if notesFolder then
-		for _, n in ipairs(notesFolder:GetChildren()) do
-			if n and n.Parent and not seen[n] then seen[n] = true notes[#notes + 1] = n end
-		end
-	end
-	if #notes == 0 then return false, "0 notes found" end
+	local notes = findLobbyMusicNotes()
+	if #notes == 0 then return false, "0 notes found (run SCAN NOW in Lobby!)" end
 
 	local origCF = hrp.CFrame
 	local touched = 0
 	for _, note in ipairs(notes) do
-		if State.unloaded then break end
+		if State.unloaded or not (char.Parent and hrp.Parent) then break end
 		local part = note:IsA("BasePart") and note or note:FindFirstChild("MainPart") or note:FindFirstChildWhichIsA("BasePart", true)
 		if part and part.Parent then
 			touched = touched + 1
-			local tt = part:FindFirstChildOfClass("TouchTransmitter") or note:FindFirstChildWhichIsA("TouchTransmitter", true)
-			local pr = note:FindFirstChildWhichIsA("ProximityPrompt", true)
-			if pr and fireproximityprompt then
-				pcall(fireproximityprompt, pr)
-			elseif tt and firetouchinterest then
-				pcall(firetouchinterest, hrp, part, 0)
-				task.wait(0.05)
-				pcall(firetouchinterest, hrp, part, 1)
-			else
-				char:PivotTo(part.CFrame + Vector3.new(0, 1, 0))
-				task.wait(0.14)
+			-- ALWAYS physically teleport onto the note so server distance checks & physical .Touched both pass!
+			hrp.AssemblyLinearVelocity = Vector3.zero
+			char:PivotTo(CFrame.new(part.Position + Vector3.new(0, 1.2, 0)))
+			task.wait(0.10)
+
+			-- Trigger EVERY available interaction mechanism on the note (Prompt + ClickDetector + TouchTransmitter)
+			for _, d in ipairs(note:GetDescendants()) do
+				if d:IsA("ProximityPrompt") and fireproximityprompt then
+					pcall(function()
+						d.HoldDuration = 0
+						d.RequiresLineOfSight = false
+						fireproximityprompt(d)
+					end)
+				elseif d:IsA("ClickDetector") and fireclickdetector then
+					pcall(fireclickdetector, d)
+				elseif d:IsA("TouchTransmitter") and firetouchinterest and d.Parent and d.Parent:IsA("BasePart") then
+					pcall(firetouchinterest, hrp, d.Parent, 0)
+					task.wait(0.04)
+					pcall(firetouchinterest, hrp, d.Parent, 1)
+				end
 			end
-			task.wait(0.08)
+			if note:IsA("BasePart") then
+				local pr = note:FindFirstChildOfClass("ProximityPrompt")
+				if pr and fireproximityprompt then pcall(function() pr.HoldDuration = 0 fireproximityprompt(pr) end) end
+				local cd = note:FindFirstChildOfClass("ClickDetector")
+				if cd and fireclickdetector then pcall(fireclickdetector, cd) end
+				if firetouchinterest then
+					pcall(firetouchinterest, hrp, note, 0)
+					task.wait(0.04)
+					pcall(firetouchinterest, hrp, note, 1)
+				end
+			end
+
+			-- Step directly into the center of the note for native Roblox physics .Touched
+			char:PivotTo(CFrame.new(part.Position))
+			task.wait(0.18)
 		end
 	end
 	if char and char.Parent and hrp and hrp.Parent then
+		hrp.AssemblyLinearVelocity = Vector3.zero
 		char:PivotTo(origCF)
 	end
 	return true, T("notes_done") .. tostring(touched)
 end
 
--- === FEATURE 4: SAFE CRATE OPENER (HARD-CAPPED AT <= 25 PER BATCH!) ===
+-- === FEATURE 4: SAFE & FAST CRATE OPENER (HARD-CAPPED <= 25 + CrateSpeedBig + HOTKEY!) ===
 local CRATE_TYPES = { "Grass Crate", "Sand Crate", "Ice Crate", "Potion Crate", "Rune Crate" }
+
+local function getMaxCrateSpeedOption()
+	local bestVal = 10
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local siMod = mods and mods:FindFirstChild("SettingsInfo")
+		if not (siMod and siMod:IsA("ModuleScript")) then return end
+		local si = require(siMod)
+		local csb = type(si) == "table" and type(si.ByName) == "table" and si.ByName.CrateSpeedBig
+		if type(csb) == "table" and type(csb.Options) == "table" then
+			local maxNum, lastVal = nil, nil
+			for _, opt in ipairs(csb.Options) do
+				local v = (type(opt) == "table") and (opt.Value or opt.Speed or opt[1]) or opt
+				if type(v) == "number" then
+					if not maxNum or v > maxNum then maxNum = v end
+				elseif v ~= nil then
+					lastVal = v
+				end
+			end
+			if maxNum ~= nil then bestVal = maxNum
+			elseif lastVal ~= nil then bestVal = lastVal end
+		end
+	end)
+	return bestVal
+end
+
+local function applyFastCrateSpeed(enable)
+	if not localPlayer then return end
+	local ev = getEvents()
+	local chSet = ev and ev:FindFirstChild("ChangeSetting")
+	if enable then
+		if State.origCrateSpeedBig == nil then
+			State.origCrateSpeedBig = localPlayer:GetAttribute("Setting_CrateSpeedBig")
+		end
+		local maxOpt = getMaxCrateSpeedOption()
+		pcall(function() localPlayer:SetAttribute("Setting_CrateSpeedBig", maxOpt) end)
+		if chSet and chSet:IsA("RemoteEvent") then
+			pcall(function() chSet:FireServer("CrateSpeedBig", maxOpt) end)
+		end
+	elseif State.origCrateSpeedBig ~= nil then
+		pcall(function() localPlayer:SetAttribute("Setting_CrateSpeedBig", State.origCrateSpeedBig) end)
+		if chSet and chSet:IsA("RemoteEvent") then
+			pcall(function() chSet:FireServer("CrateSpeedBig", State.origCrateSpeedBig) end)
+		end
+	end
+end
 
 local function getOwnedCrateCount(crateName)
 	local ev = getEvents()
@@ -1287,7 +1525,9 @@ local function openOneSafeCrateBatch(crateName, reqBatch)
 	local ev = getEvents()
 	local openRem = ev and ev:FindFirstChild("OpenCrate")
 	if not (openRem and openRem:IsA("RemoteEvent")) then return false, "OpenCrate remote missing" end
-	if localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") == true then
+	if Config.fastCrateSpeed then
+		applyFastCrateSpeed(true)
+	elseif localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") == true then
 		return false, "Crate busy"
 	end
 	-- HARD SERVER SAFETY CAP: NEVER EXCEED 25 CRATES PER CALL!
@@ -1296,6 +1536,9 @@ local function openOneSafeCrateBatch(crateName, reqBatch)
 	if owned ~= nil then
 		if owned <= 0 then return false, T("crates_none") end
 		safeBatch = math.min(safeBatch, owned, 25)
+	end
+	if Config.fastCrateSpeed and localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") == true then
+		pcall(function() localPlayer:SetAttribute("CrateOpeningBusy", false) end)
 	end
 	pcall(function() openRem:FireServer(crateName, safeBatch, nil) end)
 	return true, T("crates_opened") .. string.format("%s x%d", tostring(crateName), safeBatch)
@@ -1356,8 +1599,9 @@ task.spawn(function()
 
 		if Config.autoOpenCrates and isInLobby() then
 			local now = os.clock()
-			local delaySec = math.max(0.5, tonumber(Config.crateBatchDelay) or 2.5)
-			if (now - lastCrateAt) >= delaySec and localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true then
+			local delaySec = math.max(0.2, tonumber(Config.crateBatchDelay) or 0.6)
+			local notBusy = Config.fastCrateSpeed or (localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true)
+			if (now - lastCrateAt) >= delaySec and notBusy then
 				lastCrateAt = now
 				local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
 				if not ok and msg == T("crates_none") then
@@ -1438,7 +1682,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v1.1 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v1.2 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -1500,11 +1744,32 @@ local function runTdSnapshotAsync(onDone)
 			dumpValueTree(tw, "    ", 0, out, lim)
 			if tw.Parent then dumpValueTree(tw.Parent, "    (P) ", 0, out, lim) end
 		end
-		local notes = CollectionService:GetTagged("MusicNote")
+		-- Inspect SettingsInfo.CrateSpeedBig full Options & UnitStats abilities
+		pcall(function()
+			local mods = ReplicatedStorage:FindFirstChild("Modules")
+			local siMod = mods and mods:FindFirstChild("SettingsInfo")
+			if siMod and siMod:IsA("ModuleScript") then
+				local si = require(siMod)
+				if type(si) == "table" and type(si.ByName) == "table" and si.ByName.CrateSpeedBig then
+					add("  SettingsInfo.CrateSpeedBig = " .. serializeVal(si.ByName.CrateSpeedBig, 3))
+				end
+			end
+			local cat = loadUnitAbilityCatalog()
+			local abDump = {}
+			for un, lst in pairs(cat) do
+				local names = {}
+				for _, a in ipairs(lst) do names[#names + 1] = a.ability .. (a.isHeal and "[HEAL]" or "[OFF]") end
+				abDump[#abDump + 1] = un .. "={" .. table.concat(names, ",") .. "}"
+			end
+			table.sort(abDump)
+			add("  UnitAbilities (" .. tostring(#abDump) .. "): " .. table.concat(abDump, " | "))
+		end)
+		local notes = findLobbyMusicNotes()
+		add("  Lobby MusicNotes Found: " .. tostring(#notes))
 		if #notes > 0 then
-			add("  MusicNotes (" .. tostring(#notes) .. ") sample: " .. notes[1]:GetFullName() .. fmtAttrs(notes[1]))
+			add("  Sample Note: " .. notes[1]:GetFullName() .. fmtAttrs(notes[1]))
 			for _, d in ipairs(notes[1]:GetDescendants()) do
-				if d:IsA("TouchTransmitter") or d:IsA("ProximityPrompt") or d:IsA("ClickDetector") then
+				if d:IsA("TouchTransmitter") or d:IsA("ProximityPrompt") or d:IsA("ClickDetector") or d:IsA("RemoteEvent") then
 					add("    NoteInteract: " .. d.ClassName .. " on " .. d.Parent:GetFullName())
 				end
 			end
@@ -1525,7 +1790,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.1] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v1.2] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -1608,6 +1873,22 @@ local function notifyUser(title, content, icon, duration)
 		end)
 	end
 end
+
+-- Hotkeys for Crates (works directly in-game without opening the menu!)
+addConn(UIS.InputBegan:Connect(function(inp, gp)
+	if gp or State.unloaded or UIS:GetFocusedTextBox() then return end
+	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+	if Config.crateOpenKey and inp.KeyCode == Config.crateOpenKey then
+		task.spawn(function()
+			local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
+			notifyUser("Crates", msg, ok and "check" or "alert-triangle", 2.5)
+		end)
+	elseif Config.crateAutoKey and inp.KeyCode == Config.crateAutoKey then
+		Config.autoOpenCrates = not Config.autoOpenCrates
+		if Config.autoOpenCrates and Config.fastCrateSpeed then applyFastCrateSpeed(true) end
+		notifyUser("Crates", "Auto-Open: " .. (Config.autoOpenCrates and "ON" or "OFF"), "box", 2)
+	end
+end))
 
 local function isWindWindowOpen()
 	local w = activeWindow
@@ -1898,6 +2179,8 @@ local CfgSys = (function()
 
 	local function applyAll()
 		if Config.crateBatchSize > 25 then Config.crateBatchSize = 25 end
+		applyFastCrateSpeed(Config.fastCrateSpeed)
+		syncShiftLockGuard()
 		if Config.exactTowerHp then refreshTowerHpLabels() else clearTowerHpLabels() end
 		if WindUI and type(WindUI.SetTheme) == "function" then
 			pcall(function() WindUI:SetTheme(Config.uiTheme) end)
@@ -2122,7 +2405,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.1 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v1.2 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -2161,8 +2444,9 @@ rebuildWindUI = function(silent)
 		FnUI.bindDropdown(secCrates, { Title = T("opt_crate_type"), Values = CRATE_TYPES },
 			function() return Config.selectedCrate or "Grass Crate" end,
 			function(val) Config.selectedCrate = tostring(val) end)
+		FnUI.bindToggle(secCrates, T("opt_crate_fast"), "fastCrateSpeed", applyFastCrateSpeed)
 		FnUI.bindSlider(secCrates, T("opt_crate_batch"), 1, 1, 25, "crateBatchSize")
-		FnUI.bindSlider(secCrates, T("opt_crate_delay"), 0.5, 0.5, 8.0, "crateBatchDelay")
+		FnUI.bindSlider(secCrates, T("opt_crate_delay"), 0.1, 0.2, 5.0, "crateBatchDelay")
 		secCrates:Button({
 			Title = T("opt_crate_open_once"),
 			Icon = "box",
@@ -2173,7 +2457,35 @@ rebuildWindUI = function(silent)
 				end)
 			end,
 		})
-		FnUI.bindToggle(secCrates, T("opt_crate_auto"), "autoOpenCrates")
+		local kbCrate = secCrates:Keybind({
+			Title = T("opt_crate_key"),
+			Value = Config.crateOpenKey and Config.crateOpenKey.Name or "K",
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				Config.crateOpenKey = FnUI.parseKeybindArg(v)
+			end,
+		})
+		FnUI.regSync(function()
+			if kbCrate and type(kbCrate.Set) == "function" then
+				kbCrate:Set(Config.crateOpenKey and Config.crateOpenKey.Name or "None")
+			end
+		end)
+		FnUI.bindToggle(secCrates, T("opt_crate_auto"), "autoOpenCrates", function(v)
+			if v and Config.fastCrateSpeed then applyFastCrateSpeed(true) end
+		end)
+		local kbAutoCrate = secCrates:Keybind({
+			Title = T("opt_crate_auto_key"),
+			Value = Config.crateAutoKey and Config.crateAutoKey.Name or "None",
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				Config.crateAutoKey = FnUI.parseKeybindArg(v)
+			end,
+		})
+		FnUI.regSync(function()
+			if kbAutoCrate and type(kbAutoCrate.Set) == "function" then
+				kbAutoCrate:Set(Config.crateAutoKey and Config.crateAutoKey.Name or "None")
+			end
+		end)
 
 		local secAch = tabLobby:Section({ Title = T("sec_achiev"), Opened = true })
 		secAch:Button({
@@ -2289,6 +2601,7 @@ rebuildWindUI = function(silent)
 				local kc = FnUI.parseKeybindArg(v)
 				if kc then
 					Config.menuKey = kc
+					syncShiftLockGuard()
 					if activeWindow and type(activeWindow.SetToggleKey) == "function" then
 						pcall(function() activeWindow:SetToggleKey(kc) end)
 					end
@@ -2453,6 +2766,12 @@ ENV.__CsRtdCleanup = function()
 	ENV.__CsRtdFnHandler = nil
 	stopLiveScanner()
 	clearTowerHpLabels()
+	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
+		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
+	end
+	if State.origCrateSpeedBig ~= nil then
+		applyFastCrateSpeed(false)
+	end
 
 	for name in pairs(State.renderSteps) do
 		pcall(function() RunService:UnbindFromRenderStep(name) end)
@@ -2492,4 +2811,4 @@ do
 	end
 end
 
-print("[Reverse TD v1.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v1.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
