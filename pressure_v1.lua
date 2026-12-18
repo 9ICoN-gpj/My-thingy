@@ -250,6 +250,13 @@ local LangData = {
 
 		opt_esp_master = "Включить ESP",
 		opt_esp_fade = "Тускнеть вдали",
+		opt_esp_nofade_imp = "Не тускнеть и не резать дальность: Ключи, Коды и Закр. двери",
+		opt_esp_text_size = "Размер шрифта ESP (общий)",
+		opt_esp_dot_size = "Размер точек ESP (общий, px)",
+		opt_esp_keys_text = "Размер шрифта: Ключи, Коды и CodeBreacher",
+		opt_esp_keys_dot = "Размер точек: Ключи, Коды и CodeBreacher (px)",
+		opt_esp_doors_text = "Размер шрифта: Двери (Открытые и Закрытые)",
+		opt_esp_doors_dot = "Размер точек: Двери (px)",
 		opt_esp_maxdist = "Макс. дальность (1000 = ∞)",
 		sub_dot = "Точка",
 		sub_name = "Название",
@@ -262,7 +269,8 @@ local LangData = {
 		esp_cat_bossexit = "Реальный выход Босса (Зелёный маяк)",
 		esp_cat_generators = "Генераторы (Непочиненные)",
 		esp_cat_keys = "Ключ-карты, Коды и Breacher",
-		esp_cat_doors = "Дверь в след. комнату (Прогресс)",
+		esp_cat_doors = "Дверь в след. комнату (Открытая — лети насквозь)",
+		esp_cat_locked_doors = "Закрытая дверь (Нужен ключ / код / Breacher)",
 		opt_esp_doors_side = "Двери • Показывать боковые / офисные двери",
 		esp_cat_traps = "Фейк-двери и Ловушки",
 		esp_cat_lockers = "Безопасные шкафы и Кровати",
@@ -388,7 +396,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.4.1 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.5.0 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -433,6 +441,13 @@ local LangData = {
 
 		opt_esp_master = "Enable ESP",
 		opt_esp_fade = "Fade When Far",
+		opt_esp_nofade_imp = "Keep Keys, Codes & Locked Doors Full Bright + Infinite Range",
+		opt_esp_text_size = "Global ESP Font Size",
+		opt_esp_dot_size = "Global ESP Dot Size (px)",
+		opt_esp_keys_text = "Keys / Codes / CodeBreacher Font Size",
+		opt_esp_keys_dot = "Keys / Codes / CodeBreacher Dot Size (px)",
+		opt_esp_doors_text = "Doors (Open & Locked) Font Size",
+		opt_esp_doors_dot = "Doors Dot Size (px)",
 		opt_esp_maxdist = "Max Distance (1000 = ∞)",
 		sub_dot = "Dot",
 		sub_name = "Name",
@@ -445,7 +460,8 @@ local LangData = {
 		esp_cat_bossexit = "Boss Real Exit (Green Beacon)",
 		esp_cat_generators = "Generators (Unrepaired)",
 		esp_cat_keys = "Keycards, Codes & Breachers",
-		esp_cat_doors = "Next-Room Door (Progression)",
+		esp_cat_doors = "Next-Room Door (Open — Fly Straight Through)",
+		esp_cat_locked_doors = "Locked Door (Needs Key / Code / Breacher)",
 		opt_esp_doors_side = "Doors • Also Show Side / Staff Doors",
 		esp_cat_traps = "Fake Doors & Traps",
 		esp_cat_lockers = "Safe Lockers & Beds",
@@ -571,7 +587,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.4.1 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.5.0 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -616,6 +632,13 @@ local LangData = {
 
 		opt_esp_master = "Увімкнути ESP",
 		opt_esp_fade = "Тьмяніти вдалині",
+		opt_esp_nofade_imp = "Не тьмяніти й без ліміту дальності: Ключі, Коди та Закр. двері",
+		opt_esp_text_size = "Розмір шрифту ESP (загальний)",
+		opt_esp_dot_size = "Розмір крапок ESP (загальний, px)",
+		opt_esp_keys_text = "Розмір шрифту: Ключі, Коди та CodeBreacher",
+		opt_esp_keys_dot = "Розмір крапок: Ключі, Коди та CodeBreacher (px)",
+		opt_esp_doors_text = "Розмір шрифту: Двері (Відкриті й Закриті)",
+		opt_esp_doors_dot = "Розмір крапок: Двері (px)",
 		opt_esp_maxdist = "Макс. дальність (1000 = ∞)",
 		sub_dot = "Крапка",
 		sub_name = "Назва",
@@ -628,7 +651,8 @@ local LangData = {
 		esp_cat_bossexit = "Реальний вихід Боса (Зелений маяк)",
 		esp_cat_generators = "Генератори (Неполагоджені)",
 		esp_cat_keys = "Ключ-карти, Коди та Breacher",
-		esp_cat_doors = "Двері в наст. кімнату (Прогрес)",
+		esp_cat_doors = "Двері в наст. кімнату (Відкриті)",
+		esp_cat_locked_doors = "Закриті двері (Потрібен ключ / код / Breacher)",
 		opt_esp_doors_side = "Двері • Показувати бокові / офісні двері",
 		esp_cat_traps = "Фейк-двері та Пастки",
 		esp_cat_lockers = "Безпечні шафи та Ліжка",
@@ -754,7 +778,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.4.1 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.5.0 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -864,6 +888,13 @@ end
 local Config = {
 	espEnabled = false,
 	espFade = true,
+	espNoFadeImportant = true,
+	espTextSize = 13,
+	espDotSize = 9,
+	espKeysTextSize = 17,
+	espKeysDotSize = 14,
+	espDoorsTextSize = 15,
+	espDoorsDotSize = 11,
 	espMaxDist = 500,
 
 	espMonstersEnabled = true, espMonstersDot = true, espMonstersName = true, espMonstersDist = true, espMonstersChams = true, espMonstersColor = 1,
@@ -872,6 +903,7 @@ local Config = {
 	espGeneratorsEnabled = true, espGeneratorsDot = true, espGeneratorsName = true, espGeneratorsDist = true, espGeneratorsChams = false, espGeneratorsColor = 4,
 	espKeysEnabled = true, espKeysDot = true, espKeysName = true, espKeysDist = true, espKeysChams = true, espKeysColor = 2,
 	espDoorsEnabled = true, espDoorsSideRooms = false, espDoorsDot = false, espDoorsName = true, espDoorsDist = true, espDoorsChams = false, espDoorsColor = 5,
+	espLockedDoorsEnabled = true, espLockedDoorsDot = true, espLockedDoorsName = true, espLockedDoorsDist = true, espLockedDoorsChams = false, espLockedDoorsColor = 1,
 	espTrapsEnabled = true, espTrapsDot = true, espTrapsName = true, espTrapsDist = true, espTrapsChams = false, espTrapsColor = 1,
 	espLockersEnabled = false, espLockersDot = true, espLockersName = false, espLockersDist = true, espLockersChams = false, espLockersColor = 3,
 	espResearchEnabled = false, espResearchDot = true, espResearchName = false, espResearchDist = true, espResearchChams = false, espResearchColor = 4,
@@ -998,6 +1030,7 @@ local State = {
 	hotPotatoLastPulse = 0,
 	origRestlessObjs = setmetatable({}, { __mode = "k" }),
 	origAtmosMap = setmetatable({}, { __mode = "k" }),
+	fogPropLocks = setmetatable({}, { __mode = "k" }),
 	lastCamRecoveryAt = 0,
 	lastGroundedCF = nil,
 	avoidSavedCF = nil,
@@ -1278,7 +1311,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.4.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.5.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1307,7 +1340,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.4.1] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.5.0] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1459,7 +1492,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.4.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.5.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1509,7 +1542,7 @@ local function buildSnapshotLines()
 			end
 			table.insert(out, "DistanceChecks.List: " .. table.concat(dcItems, " | "))
 		end
-		for _, modKey in ipairs({ "FixMiniGame", "LocalDamage", "SkinlessClient", "SlowDownParts", "CementShoesClient", "StatusEffects", "AttackedByGoodPeople" }) do
+		for _, modKey in ipairs({ "AtmosphereManage", "FixMiniGame", "LocalDamage", "SkinlessClient", "SlowDownParts", "CementShoesClient", "StatusEffects", "AttackedByGoodPeople" }) do
 			if type(mc[modKey]) == "table" then
 				local ks = {}
 				for k, v in pairs(mc[modKey]) do
@@ -1588,6 +1621,25 @@ local function buildSnapshotLines()
 		table.insert(out, string.format("[Lobby Prompts & ClickDetectors Sample (%d)]", #pLines))
 		for _, pl in ipairs(pLines) do table.insert(out, pl) end
 	end
+
+	-- Lighting & PostFX Audit (shows exact Atmosphere / FogEnd / Blur / DoF / Camera fog objects!)
+	local lInfo = { string.format("Brightness=%.2f FogStart=%.0f FogEnd=%.0f Shadows=%s", Lighting.Brightness, Lighting.FogStart, Lighting.FogEnd, tostring(Lighting.GlobalShadows)) }
+	for _, ch in ipairs(Lighting:GetChildren()) do
+		if ch:IsA("Atmosphere") then
+			table.insert(lInfo, string.format("Atmos:%s(Dens=%.2f Off=%.2f Haze=%.2f Glare=%.2f)", ch.Name, ch.Density, ch.Offset, ch.Haze, ch.Glare))
+		elseif ch:IsA("PostEffect") then
+			table.insert(lInfo, string.format("%s:%s(en=%s)", ch.ClassName, ch.Name, tostring(ch.Enabled)))
+		elseif ch:IsA("Clouds") then
+			table.insert(lInfo, string.format("Clouds:%s(en=%s cov=%.2f dens=%.2f)", ch.Name, tostring(ch.Enabled), ch.Cover, ch.Density))
+		end
+	end
+	local camSnap = Workspace.CurrentCamera
+	if camSnap then
+		for _, cc in ipairs(camSnap:GetChildren()) do
+			table.insert(lInfo, "CamChild:" .. cc.Name .. "[" .. cc.ClassName .. "]")
+		end
+	end
+	table.insert(out, "[Lighting & PostFX] " .. table.concat(lInfo, " | "))
 
 	-- SoundService Groups & Sounds
 	local sgList = {}
@@ -2949,6 +3001,7 @@ local ESP_META = {
 	Generator  = { en = "espGeneratorsEnabled", dot = "espGeneratorsDot", name = "espGeneratorsName", dist = "espGeneratorsDist", chams = "espGeneratorsChams", col = "espGeneratorsColor" },
 	Key        = { en = "espKeysEnabled",     dot = "espKeysDot",     name = "espKeysName",     dist = "espKeysDist",     chams = "espKeysChams",     col = "espKeysColor" },
 	Door       = { en = "espDoorsEnabled",    dot = "espDoorsDot",    name = "espDoorsName",    dist = "espDoorsDist",    chams = "espDoorsChams",    col = "espDoorsColor" },
+	LockedDoor = { en = "espLockedDoorsEnabled", dot = "espLockedDoorsDot", name = "espLockedDoorsName", dist = "espLockedDoorsDist", chams = "espLockedDoorsChams", col = "espLockedDoorsColor" },
 	Trap       = { en = "espTrapsEnabled",    dot = "espTrapsDot",    name = "espTrapsName",    dist = "espTrapsDist",    chams = "espTrapsChams",    col = "espTrapsColor" },
 	Locker     = { en = "espLockersEnabled",  dot = "espLockersDot",  name = "espLockersName",  dist = "espLockersDist",  chams = "espLockersChams",  col = "espLockersColor" },
 	Research   = { en = "espResearchEnabled", dot = "espResearchDot", name = "espResearchName", dist = "espResearchDist", chams = "espResearchChams", col = "espResearchColor" },
@@ -3175,6 +3228,15 @@ function FnEsp.clearAllEsp()
 	for t in pairs(State.espEntries) do FnEsp.removeEspEntry(t) end
 end
 
+function FnEsp.getCatSizes(cat)
+	if cat == "Key" then
+		return math.clamp(tonumber(Config.espKeysTextSize) or 17, 8, 34), math.clamp(tonumber(Config.espKeysDotSize) or 14, 4, 30)
+	elseif cat == "Door" or cat == "LockedDoor" then
+		return math.clamp(tonumber(Config.espDoorsTextSize) or 15, 8, 32), math.clamp(tonumber(Config.espDoorsDotSize) or 11, 4, 28)
+	end
+	return math.clamp(tonumber(Config.espTextSize) or 13, 8, 30), math.clamp(tonumber(Config.espDotSize) or 9, 4, 26)
+end
+
 function FnEsp.upsertEsp(target, cat, text, partOverride, colOverride)
 	local meta = ESP_META[cat]
 	if not (meta and Config[meta.en]) then
@@ -3188,18 +3250,20 @@ function FnEsp.upsertEsp(target, cat, text, partOverride, colOverride)
 	end
 
 	local col = colOverride or FnEsp.getCatColor(cat)
+	local txtSz, dotSz = FnEsp.getCatSizes(cat)
+	local isImp = (cat == "Key" or cat == "LockedDoor" or cat == "BossExit" or cat == "Monster")
 	local e = State.espEntries[target]
 	if not e then
 		local bb = Instance.new("BillboardGui")
 		bb.Name = "CsPressureEsp"
 		bb.Adornee = part
-		bb.Size = UDim2.fromOffset(180, 32)
+		bb.Size = UDim2.fromOffset(math.max(260, txtSz * 18), txtSz + dotSz + 26)
 		bb.MaxDistance = 0
 		bb.AlwaysOnTop = true
 		bb.Parent = screenGui
 
 		local dot = Instance.new("Frame")
-		dot.Size = UDim2.fromOffset(8, 8)
+		dot.Size = UDim2.fromOffset(dotSz, dotSz)
 		dot.AnchorPoint = Vector2.new(0.5, 0.5)
 		dot.Position = UDim2.fromScale(0.5, 0.5)
 		dot.BackgroundColor3 = col
@@ -3208,16 +3272,17 @@ function FnEsp.upsertEsp(target, cat, text, partOverride, colOverride)
 		Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
 		local stroke = Instance.new("UIStroke", dot)
 		stroke.Color = Color3.new(0, 0, 0)
-		stroke.Thickness = 1
+		stroke.Thickness = 1.6
 
 		local lbl = Instance.new("TextLabel")
-		lbl.Size = UDim2.new(1, 0, 0, 14)
-		lbl.Position = UDim2.new(0, 0, 0.5, -18)
+		lbl.Size = UDim2.new(1, 0, 0, txtSz + 4)
+		lbl.Position = UDim2.new(0, 0, 0.5, -(math.floor(dotSz / 2) + txtSz + 5))
 		lbl.BackgroundTransparency = 1
-		lbl.Font = Enum.Font.GothamBold
-		lbl.TextSize = 11
+		lbl.Font = isImp and Enum.Font.GothamBlack or Enum.Font.GothamBold
+		lbl.TextSize = txtSz
 		lbl.TextColor3 = col
-		lbl.TextStrokeTransparency = 0.25
+		lbl.TextStrokeColor3 = Color3.new(0, 0, 0)
+		lbl.TextStrokeTransparency = 0
 		lbl.Parent = bb
 
 		e = { bb = bb, dot = dot, stroke = stroke, lbl = lbl, hl = nil, part = part, cat = cat, baseText = text }
@@ -3340,14 +3405,14 @@ function FnEsp.scanAndRefreshEsp()
 				if Config.espGeneratorsEnabled and FnEsp.isGeneratorUnfixed(inst) then
 					mark(inst, "Generator", "Generator")
 				end
-			elseif it == "KeyCard" or it == "InnerKeyCard" or it == "PasswordPaper"
-				or lowAll:find("keycard") or lowAll:find("key card") or lowAll:find("codebreacher") or lowAll:find("code breacher") then
+			elseif it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper"
+				or lowAll:find("keycard", 1, true) or lowAll:find("key card", 1, true) or lowAll:find("breacher", 1, true) then
 				if Config.espKeysEnabled and not FnLoot.isItemBlacklisted(inst) then
 					local label = dName
-					if it == "PasswordPaper" or lowAll:find("password") then
+					if it == "PasswordPaper" or lowAll:find("password", 1, true) then
 						local cg = inst:FindFirstChild("Code") and inst.Code:FindFirstChild("SurfaceGui")
 						local tl = cg and cg:FindFirstChild("TextLabel")
-						if tl and tl.Text ~= "" then label = "Code [" .. tl.Text .. "]" end
+						if tl and tl.Text ~= "" then label = "CODE [" .. tl.Text .. "]" else label = "CODE PAPER" end
 					end
 					mark(inst, "Key", label)
 				end
@@ -3355,9 +3420,9 @@ function FnEsp.scanAndRefreshEsp()
 				mark(inst, "Trap", it == "Trickster" and "FAKE DOOR" or ("TRAP: " .. tostring(it)))
 			elseif Config.espLockersEnabled and (it == "LockerBase" or it == "Bed") and not inst:GetAttribute("OneTimeUse") then
 				mark(inst, "Locker", it == "Bed" and "Bed" or "Locker")
-			elseif it == "DoorBase" or it == "DoubleDoor" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock"
+			elseif it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock"
 				or (type(it) == "string" and (string.lower(it):find("door", 1, true) ~= nil or (string.lower(it):find("lock", 1, true) ~= nil and not string.lower(it):find("locker", 1, true)))) then
-				if Config.espDoorsEnabled and it ~= "Trickster" and it ~= "ChaseDoor" and it ~= "ChaseEmptyDoor" and not inst:FindFirstAncestor("TricksterRoom") then
+				if (Config.espDoorsEnabled or Config.espLockedDoorsEnabled) and it ~= "Trickster" and it ~= "ChaseDoor" and it ~= "ChaseEmptyDoor" and not inst:FindFirstAncestor("TricksterRoom") then
 					local ov = inst:FindFirstChild("OpenValue")
 					if not (ov and ov.Value) then
 						local pName = inst.Parent and inst.Parent.Name or ""
@@ -3371,15 +3436,21 @@ function FnEsp.scanAndRefreshEsp()
 							local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
 							local tl = sg and sg:FindFirstChild("TextLabel")
 							if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
-							local nc = inst:GetAttribute("NumberColor")
-							local isRed = typeof(nc) == "Color3" and nc.R > 0.7 and nc.G < 0.2 and nc.B < 0.2
-							local isPurple = typeof(nc) == "Color3" and nc.B > 0.55 and nc.R > 0.2 and nc.G < 0.35
-							local isOrange = (inst:GetAttribute("ProgressDoor") == true) or (typeof(nc) == "Color3" and nc.R > 0.45 and nc.G > 0.25 and nc.B < 0.2)
+							local lockObj = FnLoot.getDoorLockObject(inst)
 							local isInner = (it == "InnerLock") or (inst:GetAttribute("InnerDoor") == true)
-							local lk = inst:GetAttribute("Locked") and " (Locked)" or ""
-							local baseLbl = isRed and "Red Door" or (isInner and "Inner Door" or (isOrange and "Next Door" or "Door"))
-							local colOv = isRed and Color3.fromRGB(255, 70, 70) or ((isPurple or isInner) and Color3.fromRGB(195, 95, 255) or nil)
-							mark(inst, "Door", baseLbl .. sign .. lk, nil, colOv)
+							local isLockedNow = FnLoot.isDoorLocked(inst, lockObj)
+								or (isInner and inst:GetAttribute("Opened") ~= true and inst:GetAttribute("Unlocked") ~= true)
+							if isLockedNow then
+								if Config.espLockedDoorsEnabled then
+									local isRedCB = FnLoot.isRedCodeBreacherDoor(inst, lockObj)
+									local isPurp = isInner or FnLoot.isPurpleInnerDoor(inst, lockObj)
+									local lockTag = isRedCB and "LOCKED [BREACHER]" or (isPurp and "LOCKED [INNER]" or "LOCKED [KEY/CODE]")
+									mark(inst, "LockedDoor", lockTag .. sign)
+								end
+							elseif Config.espDoorsEnabled then
+								local baseLbl = isProgress and "Next Door" or "Door"
+								mark(inst, "Door", baseLbl .. sign)
+							end
 						end
 					end
 				end
@@ -3507,7 +3578,9 @@ function FnEsp.scanAndRefreshEsp()
 			FnEsp.removeEspEntry(target)
 		else
 			local dist = refPos and (refPos - e.part.Position).Magnitude or 0
-			local catUnlimited = unlimited or (e.cat == "Keychain")
+			local isPriorityCat = (e.cat == "Key" or e.cat == "LockedDoor" or e.cat == "BossExit" or e.cat == "Monster")
+			local keepFullBright = Config.espNoFadeImportant and isPriorityCat
+			local catUnlimited = unlimited or (e.cat == "Keychain") or keepFullBright
 			if not catUnlimited and dist > Config.espMaxDist then
 				e.bb.Enabled = false
 				if e.hl then e.hl.Enabled = false end
@@ -3516,19 +3589,27 @@ function FnEsp.scanAndRefreshEsp()
 				e.dot.Visible = Config[meta.dot] == true
 				if e.hl then e.hl.Enabled = true end
 
-				if Config.espFade then
+				local txtSz, baseDotSz = FnEsp.getCatSizes(e.cat)
+				local px = baseDotSz
+				if Config.espFade and not keepFullBright then
 					local t = math.clamp(dist / math.max(unlimited and 450 or Config.espMaxDist, 60), 0, 1)
-					local px = math.floor(9 - t * 4 + 0.5)
-					e.dot.Size = UDim2.fromOffset(px, px)
+					px = math.max(4, math.floor(baseDotSz - t * (baseDotSz * 0.45) + 0.5))
 					e.dot.BackgroundTransparency = t * 0.55
 					e.stroke.Transparency = t * 0.6
 					e.lbl.TextTransparency = t * 0.5
+					e.lbl.TextStrokeTransparency = t * 0.55
 				else
-					e.dot.Size = UDim2.fromOffset(8, 8)
 					e.dot.BackgroundTransparency = 0
 					e.stroke.Transparency = 0
 					e.lbl.TextTransparency = 0
+					e.lbl.TextStrokeTransparency = 0
 				end
+				e.dot.Size = UDim2.fromOffset(px, px)
+				e.bb.Size = UDim2.fromOffset(math.max(260, txtSz * 18), txtSz + px + 26)
+				e.lbl.TextSize = txtSz
+				e.lbl.Size = UDim2.new(1, 0, 0, txtSz + 4)
+				e.lbl.Position = UDim2.new(0, 0, 0.5, -(math.floor(px / 2) + txtSz + 5))
+				e.lbl.Font = isPriorityCat and Enum.Font.GothamBlack or Enum.Font.GothamBold
 
 				local showN = Config[meta.name] == true
 				local showD = Config[meta.dist] == true
@@ -4009,12 +4090,19 @@ onMainClientResolved = function(mc)
 			return orig(...)
 		end
 	end
-	if mc.AtmosphereManage and mc.AtmosphereManage.ChangeAtmosphere then
-		local orig = mc.AtmosphereManage.ChangeAtmosphere
-		State.origHooks.atmos = orig
-		mc.AtmosphereManage.ChangeAtmosphere = function(arg)
-			if not State.unloaded and (Config.fullbright or Config.bypassRestlessDreams) then return end
-			return orig(arg)
+	if type(mc.AtmosphereManage) == "table" then
+		State.origHooks.atmosFns = {}
+		for k, fn in pairs(mc.AtmosphereManage) do
+			if type(fn) == "function" and k ~= "init" then
+				State.origHooks.atmosFns[k] = fn
+				mc.AtmosphereManage[k] = function(...)
+					if not State.unloaded and (Config.fullbright or Config.bypassRestlessDreams) then
+						FnSafe.clearAllLightingFogNow()
+						return nil
+					end
+					return fn(...)
+				end
+			end
 		end
 	end
 	if type(mc.ImaginaryFriend) == "table" and type(mc.ImaginaryFriend.new) == "function" then
@@ -4284,21 +4372,52 @@ if Events and Events:FindFirstChild("CheckOxygenLevel") then
 	end)
 end
 
+function FnSafe.lockAtmosphereNoFog(atm)
+	if not (atm and atm:IsA("Atmosphere")) then return end
+	if not State.origAtmosMap[atm] then
+		State.origAtmosMap[atm] = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare, Offset = atm.Offset }
+	end
+	-- CRITICAL: Offset MUST be 1 (farthest horizon), NEVER 0 (0 puts fog directly in your face!)
+	if atm.Density ~= 0 then atm.Density = 0 end
+	if atm.Haze ~= 0 then atm.Haze = 0 end
+	if atm.Glare ~= 0 then atm.Glare = 0 end
+	if atm.Offset ~= 1 then atm.Offset = 1 end
+	if not State.fogPropLocks[atm] then
+		local lockConns = {}
+		local function snap()
+			if State.unloaded or not (Config.fullbright or Config.bypassRestlessDreams) or not isInRun() then return end
+			if atm.Density ~= 0 then atm.Density = 0 end
+			if atm.Haze ~= 0 then atm.Haze = 0 end
+			if atm.Glare ~= 0 then atm.Glare = 0 end
+			if atm.Offset ~= 1 then atm.Offset = 1 end
+		end
+		for _, prop in ipairs({ "Density", "Haze", "Glare", "Offset" }) do
+			lockConns[#lockConns + 1] = atm:GetPropertyChangedSignal(prop):Connect(snap)
+		end
+		State.fogPropLocks[atm] = lockConns
+	end
+end
+
 function FnSafe.clearAllLightingFogNow()
-	if Lighting.FogStart < 90000 then Lighting.FogStart = 100000 end
-	if Lighting.FogEnd < 90000 then Lighting.FogEnd = 100000 end
+	if Lighting.FogStart < 900000 then Lighting.FogStart = 1000000 end
+	if Lighting.FogEnd < 900000 then Lighting.FogEnd = 1000000 end
 	for _, ch in ipairs(Lighting:GetChildren()) do
 		if ch:IsA("Atmosphere") then
-			if not State.origAtmosMap[ch] then
-				State.origAtmosMap[ch] = { Density = ch.Density, Haze = ch.Haze, Glare = ch.Glare, Offset = ch.Offset }
-			end
-			if ch.Density ~= 0 then ch.Density = 0 end
-			if ch.Haze ~= 0 then ch.Haze = 0 end
-			if ch.Glare ~= 0 then ch.Glare = 0 end
-			if ch.Offset ~= 0 then ch.Offset = 0 end
+			FnSafe.lockAtmosphereNoFog(ch)
 		end
 	end
 end
+
+addConn(Lighting:GetPropertyChangedSignal("FogEnd"):Connect(function()
+	if not State.unloaded and isInRun() and (Config.fullbright or Config.bypassRestlessDreams) and Lighting.FogEnd < 900000 then
+		Lighting.FogEnd = 1000000
+	end
+end))
+addConn(Lighting:GetPropertyChangedSignal("FogStart"):Connect(function()
+	if not State.unloaded and isInRun() and (Config.fullbright or Config.bypassRestlessDreams) and Lighting.FogStart < 900000 then
+		Lighting.FogStart = 1000000
+	end
+end))
 
 function FnSafe.restoreAllLightingFog()
 	Lighting.FogStart = State.origLighting.FogStart
@@ -4353,6 +4472,13 @@ function FnSafe.suppressRestlessObj(obj)
 	if obj:IsA("DepthOfFieldEffect") or obj:IsA("BlurEffect") or obj:IsA("Clouds") then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
 		if obj.Enabled then obj.Enabled = false end
+		if not State.fogPropLocks[obj] then
+			State.fogPropLocks[obj] = { obj:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if not State.unloaded and isInRun() and Config.bypassRestlessDreams and obj.Enabled then
+					obj.Enabled = false
+				end
+			end) }
+		end
 	elseif obj:IsA("ColorCorrectionEffect") and isFogEffectName(obj.Name) then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
 		if obj.Enabled then obj.Enabled = false end
@@ -6768,7 +6894,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 
 	if Config.fullbright then
-		if Lighting.Brightness < 2 or Lighting.FogEnd < 90000 then
+		if Lighting.Brightness < 2 or Lighting.FogEnd < 900000 then
 			FnSafe.applyFullbrightNow()
 		else
 			FnSafe.clearAllLightingFogNow()
@@ -6782,6 +6908,14 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	end
 end)
 end
+
+addConn(RunService.RenderStepped:Connect(function()
+	if State.unloaded or not isInRun() then return end
+	if Config.fullbright or Config.bypassRestlessDreams then
+		FnSafe.clearAllLightingFogNow()
+		if Config.fullbright and Lighting.Brightness < 2 then FnSafe.applyFullbrightNow() end
+	end
+end))
 
 -- === NOCLIP STEPPED (FAST DIRECT-CHILDREN LOOP; COMPLETELY PAUSED IN ABOMINATION/GLIDER & NEVER TOUCHES SWIMMING PHYSICS!) ===
 addConn(RunService.Stepped:Connect(function()
@@ -7840,7 +7974,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.4.1 • LOBBY" or "v4.4.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.5.0 • LOBBY" or "v4.5.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7892,7 +8026,14 @@ rebuildWindUI = function(silent)
 		local secMain = tabEsp:Section({ Title = T("sec_esp_main"), Opened = not isInLobby() })
 		FnUI.bindToggle(secMain, T("opt_esp_master"), "espEnabled", function() FnEsp.scanAndRefreshEsp() end)
 		FnUI.bindToggle(secMain, T("opt_esp_fade"), "espFade", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindToggle(secMain, T("opt_esp_nofade_imp"), "espNoFadeImportant", function() FnEsp.scanAndRefreshEsp() end)
 		FnUI.bindSlider(secMain, T("opt_esp_maxdist"), 25, 50, 1000, "espMaxDist", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_text_size"), 1, 8, 28, "espTextSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_dot_size"), 1, 4, 24, "espDotSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_keys_text"), 1, 10, 32, "espKeysTextSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_keys_dot"), 1, 4, 28, "espKeysDotSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_doors_text"), 1, 10, 28, "espDoorsTextSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_doors_dot"), 1, 4, 24, "espDoorsDotSize", function() FnEsp.scanAndRefreshEsp() end)
 
 		local secEnemies = tabEsp:Section({ Title = T("sec_esp_enemies"), Opened = false })
 		addEspBlock(secEnemies, "esp_cat_monsters", ESP_META.Monster)
@@ -7903,6 +8044,7 @@ rebuildWindUI = function(silent)
 		addEspBlock(secObjs, "esp_cat_generators", ESP_META.Generator)
 		addEspBlock(secObjs, "esp_cat_keys", ESP_META.Key)
 		addEspBlock(secObjs, "esp_cat_doors", ESP_META.Door)
+		addEspBlock(secObjs, "esp_cat_locked_doors", ESP_META.LockedDoor)
 		FnUI.bindToggle(secObjs, T("opt_esp_doors_side"), "espDoorsSideRooms", function() FnEsp.scanAndRefreshEsp() end)
 		addEspBlock(secObjs, "esp_cat_traps", ESP_META.Trap)
 		addEspBlock(secObjs, "esp_cat_lockers", ESP_META.Locker)
@@ -8362,6 +8504,12 @@ ENV.__CsPressureCleanup = function()
 		pcall(function() c:Disconnect() end)
 		searchlightAttrLocks[inst] = nil
 	end
+	for obj, conns in pairs(State.fogPropLocks) do
+		if type(conns) == "table" then
+			for _, c in ipairs(conns) do pcall(function() c:Disconnect() end) end
+		end
+		State.fogPropLocks[obj] = nil
+	end
 	for snd, vol in pairs(State.origSoundVol) do
 		if snd and snd.Parent then pcall(function() snd.Volume = vol end) end
 	end
@@ -8418,7 +8566,9 @@ ENV.__CsPressureCleanup = function()
 		end
 		if State.origHooks.eden and mc.LocalEdentree then mc.LocalEdentree.raycastEdentree = State.origHooks.eden end
 		if State.origHooks.fish and mc.LocalFish then mc.LocalFish.AttackFunction = State.origHooks.fish end
-		if State.origHooks.atmos and mc.AtmosphereManage then mc.AtmosphereManage.ChangeAtmosphere = State.origHooks.atmos end
+		if State.origHooks.atmosFns and type(mc.AtmosphereManage) == "table" then
+			for k, fn in pairs(State.origHooks.atmosFns) do mc.AtmosphereManage[k] = fn end
+		end
 		if State.origHooks.imagNew and type(mc.ImaginaryFriend) == "table" then mc.ImaginaryFriend.new = State.origHooks.imagNew end
 		if State.origHooks.localDmgFns and type(mc.LocalDamage) == "table" then
 			for k, fn in pairs(State.origHooks.localDmgFns) do mc.LocalDamage[k] = fn end
@@ -8481,4 +8631,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.4.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.5.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
