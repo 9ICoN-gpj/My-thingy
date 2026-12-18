@@ -414,7 +414,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.6.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.6.1 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -610,7 +610,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.6.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.6.1 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -806,7 +806,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.6.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.6.1 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1039,6 +1039,7 @@ local State = {
 	startShopSkipped = false,
 	solvingPipeBoard = false,
 	solvedPipeBoards = setmetatable({}, { __mode = "k" }),
+	pipeBoardCooldown = setmetatable({}, { __mode = "k" }),
 	mutedLocalSounds = setmetatable({}, { __mode = "k" }),
 	monOrigAudio = setmetatable({}, { __mode = "k" }),
 	endingCutsceneUntil = 0,
@@ -1349,7 +1350,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.6.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.6.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1378,7 +1379,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.6.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.6.1] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1530,7 +1531,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.6.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.6.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -4654,12 +4655,30 @@ function FnSafe.suppressRestlessObj(obj, forceCamLayer)
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
 		if obj.Enabled then obj.Enabled = false end
 	elseif (obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") or obj:IsA("SurfaceGui") or obj:IsA("BillboardGui")) and (forceCamLayer or isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or ""))) then
-		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
+		if State.origRestlessObjs[obj] == nil then
+			State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled, rate = obj:IsA("ParticleEmitter") and obj.Rate or nil }
+		end
 		if obj.Enabled then obj.Enabled = false end
-		if forceCamLayer and not State.fogPropLocks[obj] then
-			State.fogPropLocks[obj] = { obj:GetPropertyChangedSignal("Enabled"):Connect(function()
-				if not State.unloaded and isInRun() and Config.bypassRestlessDreams and obj.Enabled then obj.Enabled = false end
+		if obj:IsA("ParticleEmitter") then
+			if obj.Rate ~= 0 then obj.Rate = 0 end
+			pcall(function() obj:Clear() end)
+		end
+		if not State.fogPropLocks[obj] then
+			local conns = { obj:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if not State.unloaded and isInRun() and Config.bypassRestlessDreams and obj.Enabled then
+					obj.Enabled = false
+					if obj:IsA("ParticleEmitter") then pcall(function() obj:Clear() end) end
+				end
 			end) }
+			if obj:IsA("ParticleEmitter") then
+				conns[2] = obj:GetPropertyChangedSignal("Rate"):Connect(function()
+					if not State.unloaded and isInRun() and Config.bypassRestlessDreams and obj.Rate ~= 0 then
+						obj.Rate = 0
+						pcall(function() obj:Clear() end)
+					end
+				end)
+			end
+			State.fogPropLocks[obj] = conns
 		end
 	elseif (obj:IsA("BasePart") or obj:IsA("Decal") or obj:IsA("Texture")) and (forceCamLayer or isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or ""))) then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Transparency", val = obj.Transparency } end
@@ -4675,9 +4694,31 @@ function FnSafe.suppressRestlessObj(obj, forceCamLayer)
 	end
 end
 
+function FnSafe.isCharFogObj(d)
+	if not (d and d.Parent) then return false end
+	if d:IsA("ParticleEmitter") then
+		local pn = d.Parent.Name
+		if pn == "PlayerFog" or string.lower(pn):find("fog", 1, true) or d:FindFirstAncestor("PlayerFog") then return true end
+		if pn:match("^Part%d+$") and (d.Name == "Effect" or isFogEffectName(d.Name)) then return true end
+	end
+	return false
+end
+
+function FnSafe.sweepCharFogNow(charModel)
+	if State.unloaded or not isInRun() or not Config.bypassRestlessDreams then return end
+	local c = charModel or (localPlayer and localPlayer.Character)
+	if not (c and c.Parent) then return end
+	for _, d in ipairs(c:GetDescendants()) do
+		if FnSafe.isCharFogObj(d) then
+			FnSafe.suppressRestlessObj(d, true)
+		end
+	end
+end
+
 function FnSafe.sweepRestlessDreamsNow()
 	if State.unloaded or not isInRun() or not Config.bypassRestlessDreams then return end
 	FnSafe.clearAllLightingFogNow()
+	FnSafe.sweepCharFogNow(localPlayer and localPlayer.Character)
 	for _, ch in ipairs(Lighting:GetChildren()) do
 		FnSafe.suppressRestlessObj(ch, false)
 	end
@@ -4722,7 +4763,10 @@ function FnSafe.setBypassRestlessDreams(enabled)
 	else
 		for obj, rec in pairs(State.origRestlessObjs) do
 			if obj and obj.Parent then
-				pcall(function() obj[rec.prop] = rec.val end)
+				pcall(function()
+					obj[rec.prop] = rec.val
+					if rec.rate ~= nil and obj:IsA("ParticleEmitter") then obj.Rate = rec.rate end
+				end)
 			end
 		end
 		table.clear(State.origRestlessObjs)
@@ -6316,7 +6360,26 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 		if not firstKey or #endKeys == 0 then return false end
 		table.sort(endKeys)
 
-		-- Helper: rotate a single tile until its current port mask matches targetMask
+		-- Helper: true ONLY when server disables all tile ProximityPrompts (NEVER false-positives on glowing End!)
+		local function isBoardSolvedNow()
+			if not (puzzleFolder and puzzleFolder.Parent) then return true end
+			for _, t in ipairs(rawTiles) do
+				local pr = t.inst and t.inst.Parent and t.inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+				if pr and pr.Enabled then return false end
+			end
+			return true
+		end
+
+		local function waitForBoardSolved(maxWait)
+			local t0 = os.clock()
+			while (os.clock() - t0) < (maxWait or 0.55) do
+				if isBoardSolvedNow() then return true end
+				task.wait(0.05)
+			end
+			return isBoardSolvedNow()
+		end
+
+		-- Helper: rotate a single tile until its current port mask matches targetMask (stops immediately if solved!)
 		local function rotateTileToMask(t, targetMask)
 			local pr = t.inst:FindFirstChildWhichIsA("ProximityPrompt", true)
 			if not (pr and pr.Enabled) then return false end
@@ -6324,20 +6387,50 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 			pr.RequiresLineOfSight = false
 			if pr.MaxActivationDistance < 28 then pr.MaxActivationDistance = 28 end
 			for _ = 1, 4 do
-				if State.unloaded or not t.inst.Parent then return false end
+				if State.unloaded or not t.inst.Parent or not pr.Enabled then return true end
 				local curM = getPipeTileMask(t.inst, t.shape, bRight, bUp)
 				if curM == targetMask then return true end
 				pcall(fireproximityprompt, pr)
 				local t0 = os.clock()
-				while (os.clock() - t0) < 0.28 do
+				while (os.clock() - t0) < 0.38 do
 					task.wait(0.03)
-					if getPipeTileMask(t.inst, t.shape, bRight, bUp) ~= curM then break end
+					if not pr.Enabled then return true end
+					if getPipeTileMask(t.inst, t.shape, bRight, bUp) ~= curM then
+						task.wait(0.04)
+						break
+					end
 				end
 			end
 			return getPipeTileMask(t.inst, t.shape, bRight, bUp) == targetMask
 		end
 
-		-- Try candidate entry sides for First (prefer whichever lights up First.LightPart!)
+		-- Detect static red/wall exit pipes around boundary tiles to prefer real exit sides first!
+		local boardModel = puzzleFolder.Parent
+		local staticPipeParts = {}
+		if boardModel then
+			for _, d in ipairs(boardModel:GetDescendants()) do
+				if d:IsA("BasePart") and not d:IsDescendantOf(puzzleFolder) then
+					local sz = d.Size
+					if math.min(sz.X, sz.Y, sz.Z) <= 2.2 and math.max(sz.X, sz.Y, sz.Z) <= 12 then
+						staticPipeParts[#staticPipeParts + 1] = d
+					end
+				end
+			end
+		end
+		local function hasStaticPipeInDir(tileNode, dirBit)
+			local dv = (dirBit == 1 and bUp) or (dirBit == 4 and -bUp) or (dirBit == 2 and bRight) or -bRight
+			local probe = tileNode.pos + dv * (spacing * 0.85)
+			for _, sp in ipairs(staticPipeParts) do
+				local lp = sp.CFrame:PointToObjectSpace(probe)
+				local hs = sp.Size * 0.5 + Vector3.new(0.55, 0.55, 0.55)
+				if math.abs(lp.X) <= hs.X and math.abs(lp.Y) <= hs.Y and math.abs(lp.Z) <= hs.Z then
+					return true
+				end
+			end
+			return false
+		end
+
+		-- Try candidate entry sides for First (prefer static pipe / lit port first!)
 		local fNode = grid[firstKey]
 		local extCands = {}
 		for _, d in ipairs(PIPE_DIRS) do
@@ -6345,59 +6438,118 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 				extCands[#extCands + 1] = d.b
 			end
 		end
-		-- Check if First is currently lit; if so, prioritize its current off-grid port!
-		if isPipeLightLit(fNode.inst) then
-			local fCur = getPipeTileMask(fNode.inst, fNode.shape, bRight, bUp)
-			table.sort(extCands, function(a, b)
-				return (bit32.band(fCur, a) ~= 0) and (bit32.band(fCur, b) == 0)
-			end)
-		end
+		local fLit = isPipeLightLit(fNode.inst)
+		local fCur = getPipeTileMask(fNode.inst, fNode.shape, bRight, bUp)
+		table.sort(extCands, function(a, b)
+			local sa = (fLit and bit32.band(fCur, a) ~= 0 and 10 or 0) + (hasStaticPipeInDir(fNode, a) and 5 or 0)
+			local sb = (fLit and bit32.band(fCur, b) ~= 0 and 10 or 0) + (hasStaticPipeInDir(fNode, b) and 5 or 0)
+			return sa > sb
+		end)
 
 		for _, fExt in ipairs(extCands) do
 			local sol = computePipeSolution(grid, firstKey, endKeys, fExt)
 			if sol then
-				-- Rotate First first, then all active tiles
+				-- Prefer static-pipe exit orientation on ambiguous End tiles BEFORE rotating!
+				local boundaryKeys = { firstKey }
+				for _, ek in ipairs(endKeys) do boundaryKeys[#boundaryKeys + 1] = ek end
+				local ambigList = {}
+				for _, bk in ipairs(boundaryKeys) do
+					local bn = grid[bk]
+					local intReq = 0
+					for _, d in ipairs(PIPE_DIRS) do
+						local nk = (bn.r + d.dr) .. "," .. (bn.c + d.dc)
+						if sol[nk] and bit32.band(sol[nk], d.opp) ~= 0 then
+							intReq = bit32.bor(intReq, d.b)
+						end
+					end
+					local alts = {}
+					for _, m in ipairs(PIPE_SHAPES[bn.shape] or PIPE_SHAPES.Corner) do
+						if bit32.band(m, intReq) == intReq then
+							local extBits = bit32.band(m, bit32.bnot(intReq))
+							local score = 0
+							for _, d in ipairs(PIPE_DIRS) do
+								if bit32.band(extBits, d.b) ~= 0 and hasStaticPipeInDir(bn, d.b) then
+									score = score + 10
+								end
+							end
+							if m == sol[bk] then score = score + 1 end
+							alts[#alts + 1] = { m = m, score = score }
+						end
+					end
+					table.sort(alts, function(a, b) return a.score > b.score end)
+					if #alts >= 1 then sol[bk] = alts[1].m end
+					if #alts > 1 then
+						ambigList[#ambigList + 1] = { key = bk, alts = alts }
+					end
+				end
+
+				-- Rotate First, then all active tiles in sol
 				rotateTileToMask(fNode, sol[firstKey])
 				for k, targetM in pairs(sol) do
 					if k ~= firstKey then
 						rotateTileToMask(grid[k], targetM)
 					end
 				end
-				task.wait(0.20)
-				-- Check if puzzle prompts disabled (solved!) or all Ends lit!
-				local anyEnabled = false
-				local allEndsLit = true
-				for _, t in ipairs(rawTiles) do
-					local pr = t.inst:FindFirstChildWhichIsA("ProximityPrompt", true)
-					if pr and pr.Enabled then anyEnabled = true end
-				end
-				for _, ek in ipairs(endKeys) do
-					if not isPipeLightLit(grid[ek].inst) then allEndsLit = false break end
-				end
-				if (not anyEnabled) or allEndsLit then
+				if waitForBoardSolved(0.50) then
 					State.solvedPipeBoards[puzzleFolder] = true
 					if showToast then notifyUser("Pipe Solver", "Board solved!", "check", 2.5) end
 					return true
 				end
+
+				-- Server prompts still enabled -> flip ambiguous End/First off-grid ports (e.g. Up vs Down red pipe!)
+				if #ambigList > 0 then
+					local tried = 0
+					local function tryAmbig(idx)
+						if State.unloaded or tried >= 12 then return false end
+						if idx > #ambigList then
+							tried = tried + 1
+							return waitForBoardSolved(0.45)
+						end
+						local item = ambigList[idx]
+						for _, opt in ipairs(item.alts) do
+							rotateTileToMask(grid[item.key], opt.m)
+							if isBoardSolvedNow() then return true end
+							if tryAmbig(idx + 1) then return true end
+						end
+						return false
+					end
+					if tryAmbig(1) then
+						State.solvedPipeBoards[puzzleFolder] = true
+						if showToast then notifyUser("Pipe Solver", "Board solved!", "check", 2.5) end
+						return true
+					end
+				end
 			end
 		end
+		State.pipeBoardCooldown[puzzleFolder] = os.clock() + 3.0
 		return false
 	end)
 	State.solvingPipeBoard = false
 	return ok and solved == true
 end
 
-function FnLoot.findNearbyPipePuzzle(rootPos, maxDist)
+function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 	local checked = {}
+	local now = os.clock()
 	for inst in pairs(PuzzleSet) do
 		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
 			local pf = inst.Parent
 			if pf and not checked[pf] and not State.solvedPipeBoards[pf] then
 				checked[pf] = true
-				local pt = getInteractPart(inst)
-				if pt and (rootPos - pt.Position).Magnitude <= (maxDist or 24) then
-					local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
-					if pr and pr.Enabled then
+				local cd = State.pipeBoardCooldown[pf]
+				if ignoreCooldown or not cd or now >= cd then
+					local sumP, cntP, anyEn = Vector3.zero, 0, false
+					for _, ch in ipairs(pf:GetChildren()) do
+						if ch:GetAttribute("InteractionType") == "BoardPuzzle" then
+							local pt = getInteractPart(ch)
+							if pt then sumP = sumP + pt.Position cntP = cntP + 1 end
+							if not anyEn then
+								local pr = ch:FindFirstChildWhichIsA("ProximityPrompt", true)
+								if pr and pr.Enabled then anyEn = true end
+							end
+						end
+					end
+					if anyEn and cntP > 0 and (rootPos - (sumP / cntP)).Magnitude <= (maxDist or 14) then
 						return pf
 					end
 				end
@@ -6945,9 +7097,15 @@ end
 
 function FnAudio.hookCharacterSounds(charModel)
 	if not charModel then return end
+	if Config.bypassRestlessDreams and isInRun() then
+		task.defer(FnSafe.sweepCharFogNow, charModel)
+	end
 	addConn(charModel.DescendantAdded:Connect(function(d)
-		if not State.unloaded and FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then
+		if State.unloaded then return end
+		if FnAudio.anyAudioMuteEnabled() and d:IsA("Sound") then
 			FnAudio.applySilenceToSound(d)
+		elseif Config.bypassRestlessDreams and isInRun() and FnSafe.isCharFogObj(d) then
+			FnSafe.suppressRestlessObj(d, true)
 		end
 	end))
 	addConn(charModel.ChildAdded:Connect(function(ch)
@@ -8048,7 +8206,7 @@ do
 			lastSafeSyncTick = now
 			if Config.bypassHotPotato then pcall(FnSafe.enforceHotPotatoCrouch, false) end
 			if Config.autoPipePuzzle and hrp and not State.solvingPipeBoard then
-				local pf = FnLoot.findNearbyPipePuzzle(hrp.Position, 20)
+				local pf = FnLoot.findNearbyPipePuzzle(hrp.Position, 14, false)
 				if pf then task.spawn(FnLoot.solvePipeBoard, pf, true) end
 			end
 		end
@@ -8616,7 +8774,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.6.0 • LOBBY" or "v4.6.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.6.1 • LOBBY" or "v4.6.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -8815,7 +8973,7 @@ rebuildWindUI = function(silent)
 			Icon = "cpu",
 			Callback = function()
 				local _, hrpP = getRoot()
-				local pf = hrpP and FnLoot.findNearbyPipePuzzle(hrpP.Position, 60)
+				local pf = hrpP and FnLoot.findNearbyPipePuzzle(hrpP.Position, 35, true)
 				if pf then
 					task.spawn(FnLoot.solvePipeBoard, pf, true)
 				else
@@ -9290,4 +9448,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.6.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.6.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
