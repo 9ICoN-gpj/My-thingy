@@ -297,7 +297,13 @@ local LangData = {
 		opt_avoid_sky = "Небесная сейв-зона (от обычных рашеров)",
 		opt_trigger_dist = "Дистанция сейв-зоны (студы)",
 		opt_safe_height = "Высота сейв-зоны",
-		opt_speedfly_guard = "Защита при быстром флае (мгновенный взлёт на любой спавн нода)",
+		opt_speedfly_guard = "Защита при флае: взлёт только на фронт-спавн (≤220м)",
+		opt_front_spawn_dist = "Дистанция фронт-спавна при флае (студы)",
+		opt_auto_fix_cam = "Авто-восстановление камеры и ходьбы (Wall Dweller / баги)",
+		opt_fix_cam_btn = "Починить камеру и ходьбу сейчас (Fix Camera)",
+		cam_fixed = "Камера и управление восстановлены.",
+		opt_bypass_hotpotato = "Обход Hot Potato (скрытый присяд + обычная камера)",
+		opt_bypass_restless = "Обход Restless Dreams (убрать весь туман, частицы и блюр)",
 		opt_unstuck_btn = "Вернуться на пол комнаты (Unstuck)",
 
 		opt_inst_med_syr = "Мгновенные Медкиты и Шприцы",
@@ -323,6 +329,7 @@ local LangData = {
 		opt_fly = "Полёт (Fly — WASD + Space / Ctrl)",
 		opt_fly_key = "Клавиша быстрого полёта",
 		opt_fly_speed = "Скорость полёта",
+		opt_fly_flat = "Плоский WASD в полёте (высота только Space / Ctrl)",
 		opt_walkspeed = "Ускорение ходьбы",
 		opt_walk_val = "Скорость ходьбы",
 		opt_crouchspeed = "Ускорение в присяде",
@@ -381,7 +388,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.3.2 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.4.1 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -473,7 +480,13 @@ local LangData = {
 		opt_avoid_sky = "Sky Safe Zone (Standard Rushers)",
 		opt_trigger_dist = "Safe Zone Trigger Distance",
 		opt_safe_height = "Safe Zone Height",
-		opt_speedfly_guard = "Speed-Fly Guard (Instant Lift on Any Node Spawn)",
+		opt_speedfly_guard = "Fly Guard: Lift ONLY on Front-Spawn (≤220 studs)",
+		opt_front_spawn_dist = "Fly Front-Spawn Distance (studs)",
+		opt_auto_fix_cam = "Auto Camera & Movement Recovery (Wall Dweller / Grab Fix)",
+		opt_fix_cam_btn = "Fix Camera & Movement Now",
+		cam_fixed = "Camera & movement restored.",
+		opt_bypass_hotpotato = "Bypass Hot Potato (Virtual Crouch + Standing Camera)",
+		opt_bypass_restless = "Bypass Restless Dreams (Remove All Fog, Particles & Blur)",
 		opt_unstuck_btn = "Return to Room Floor (Unstuck)",
 
 		opt_inst_med_syr = "Instant Medkits & Syringes",
@@ -499,6 +512,7 @@ local LangData = {
 		opt_fly = "Fly (WASD + Space / Ctrl)",
 		opt_fly_key = "Quick Fly Toggle Key",
 		opt_fly_speed = "Fly Speed",
+		opt_fly_flat = "Horizontal-Only WASD Fly (Space / Ctrl for Height)",
 		opt_walkspeed = "WalkSpeed Boost",
 		opt_walk_val = "WalkSpeed",
 		opt_crouchspeed = "Crouch Speed Boost",
@@ -557,7 +571,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.3.2 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.4.1 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -649,7 +663,13 @@ local LangData = {
 		opt_avoid_sky = "Небесна сейв-зона (від звичайних рашерів)",
 		opt_trigger_dist = "Дистанція сейв-зони (студи)",
 		opt_safe_height = "Висота сейв-зони",
-		opt_speedfly_guard = "Захист при швидкому флаї (миттєвий зліт на будь-який спавн нода)",
+		opt_speedfly_guard = "Захист при флаї: зліт лише на фронт-спавн (≤220м)",
+		opt_front_spawn_dist = "Дистанція фронт-спавну при флаї (студи)",
+		opt_auto_fix_cam = "Авто-відновлення камери й ходьби (Wall Dweller / баги)",
+		opt_fix_cam_btn = "Полагодити камеру і ходьбу зараз (Fix Camera)",
+		cam_fixed = "Камеру та керування відновлено.",
+		opt_bypass_hotpotato = "Обхід Hot Potato (прихований присід + звичайна камера)",
+		opt_bypass_restless = "Обхід Restless Dreams (прибрати весь туман, частинки й блюр)",
 		opt_unstuck_btn = "Повернутися на підлогу кімнати (Unstuck)",
 
 		opt_inst_med_syr = "Миттєві Медкіти та Шприци",
@@ -675,6 +695,7 @@ local LangData = {
 		opt_fly = "Політ (Fly — WASD + Space / Ctrl)",
 		opt_fly_key = "Клавіша швидкого польоту",
 		opt_fly_speed = "Швидкість польоту",
+		opt_fly_flat = "Плоский WASD у польоті (висота лише Space / Ctrl)",
 		opt_walkspeed = "Прискорення ходьби",
 		opt_walk_val = "Швидкість ходьби",
 		opt_crouchspeed = "Прискорення в присяді",
@@ -733,7 +754,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.3.2 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.4.1 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -874,8 +895,12 @@ local Config = {
 	a200LockerDist = 65,
 	avoidSkyZone = false,
 	speedFlyGuard = false,
+	frontSpawnDist = 220,
 	triggerDist = 320,
 	safeHeight = 220,
+	autoFixCamera = true,
+	bypassHotPotato = false,
+	bypassRestlessDreams = false,
 
 	instantMedSyringe = false,
 	painlessSyringe = true,
@@ -898,6 +923,7 @@ local Config = {
 	flyEnabled = false,
 	flyKey = Enum.KeyCode.X,
 	flySpeed = 55,
+	flyFlatMove = false,
 	walkSpeedBoost = false,
 	walkSpeedVal = 24,
 	crouchSpeedBoost = false,
@@ -967,6 +993,12 @@ local State = {
 	knownMonsters = {},
 	activeRushers = {},
 	activeA200 = {},
+	rusherInfo = {},
+	standingCamRelY = 1.55,
+	hotPotatoLastPulse = 0,
+	origRestlessObjs = setmetatable({}, { __mode = "k" }),
+	origAtmosMap = setmetatable({}, { __mode = "k" }),
+	lastCamRecoveryAt = 0,
 	lastGroundedCF = nil,
 	avoidSavedCF = nil,
 	avoidWasFlying = false,
@@ -981,6 +1013,8 @@ local State = {
 	safeZeroVel = nil,
 	flyBV = nil,
 	flyBG = nil,
+	flyPos = nil,
+	flyYawCF = CFrame.new(),
 	savedCollide = {},
 	painlessUntil = 0,
 	errorLog = {},
@@ -1244,7 +1278,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.3.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.4.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1273,7 +1307,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.3.2] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.4.1] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1425,7 +1459,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.3.2 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.4.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2197,6 +2231,11 @@ local function restoreLandPhysics(hrp, hum, mc)
 		pcall(function()
 			hrp.AssemblyLinearVelocity = Vector3.zero
 			hrp.AssemblyAngularVelocity = Vector3.zero
+			if hrp.CFrame.UpVector.Y < 0.85 then
+				local lv = hrp.CFrame.LookVector
+				local flat = Vector3.new(lv.X, 0, lv.Z)
+				hrp.CFrame = flat.Magnitude > 0.01 and CFrame.lookAt(hrp.Position, hrp.Position + flat) or CFrame.new(hrp.Position)
+			end
 		end)
 	end
 	if hum and hum.Parent and not stillSwimming then
@@ -2211,6 +2250,7 @@ local function restoreLandPhysics(hrp, hum, mc)
 end
 
 local function stopFly()
+	State.flyPos = nil
 	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
 	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
 	State.flyBV, State.flyBG = nil, nil
@@ -2235,68 +2275,119 @@ local function setFlyEnabled(enabled)
 	Config.flyEnabled = enabled == true
 	if not Config.flyEnabled or not isInRun() then
 		stopFly()
+	else
+		local _, hrp = getRoot()
+		if hrp then
+			State.flyPos = hrp.Position
+			local lv = hrp.CFrame.LookVector
+			local flat = Vector3.new(lv.X, 0, lv.Z)
+			if flat.Magnitude > 0.05 then State.flyYawCF = CFrame.lookAt(Vector3.zero, flat) end
+		end
 	end
 end
 
-bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function()
-	if State.unloaded or not Config.flyEnabled then return end
-	if not isInRun() then
-		if State.flyBV or State.flyBG then stopFly() end
-		return
-	end
-	if State.isAvoiding or State.isReturning then
-		if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
-		return
-	end
-	local char, hrp, hum = getRoot()
-	local cam = Workspace.CurrentCamera
-	if not (hrp and cam) then return end
+do
+	local flyWallRay = RaycastParams.new()
+	flyWallRay.FilterType = Enum.RaycastFilterType.Exclude
+	flyWallRay.IgnoreWater = true
 
-	-- Override Pressure's Swimming LinearVelocity ONLY while Fly is active (and NEVER during HydroGlide/Abomination!)
-	local mc = resolveMainClient()
-	local hasGlider = (char and char:FindFirstChild("Glider") ~= nil) or (mc and type(mc.Swimming) == "table" and (mc.Swimming.Glider == true or mc.Swimming.GliderActive == true))
-	if not hasGlider and mc and type(mc.Swimming) == "table" then
-		local sv = mc.Swimming.BodyVel
-		if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
-			State.flyPausedSwimVel = sv
-			sv.Enabled = false
+	-- Kinematic Zero-Inertia CFrame Fly (runs RIGHT BEFORE CameraModule -> 0 slide, 0 drift, 0 camera-pitch launch!)
+	bindStep("CsPressureFlyLoop", Enum.RenderPriority.Camera.Value - 5, function(dt)
+		if State.unloaded or not Config.flyEnabled then return end
+		if not isInRun() then
+			if State.flyBV or State.flyBG or State.flyPos then stopFly() end
+			return
 		end
-	end
+		local char, hrp, hum = getRoot()
+		local cam = Workspace.CurrentCamera
+		if not (char and hrp and cam) then State.flyPos = nil return end
 
-	if not (State.flyBV and State.flyBV.Parent == hrp) then
-		if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
-		if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
-		local bv = Instance.new("BodyVelocity")
-		bv.Name = "CsPressureFlyVel"
-		bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
-		bv.Velocity = Vector3.zero
-		bv.Parent = hrp
-		State.flyBV = bv
-
-		local bg = Instance.new("BodyGyro")
-		bg.Name = "CsPressureFlyGyro"
-		bg.MaxTorque = Vector3.new(1e7, 1e7, 1e7)
-		bg.P = 1e5
-		bg.CFrame = cam.CFrame
-		bg.Parent = hrp
-		State.flyBG = bg
-	end
-
-	if hum then hum.PlatformStand = true end
-	local move = Vector3.zero
-	if not UIS:GetFocusedTextBox() then
-		if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + cam.CFrame.LookVector end
-		if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - cam.CFrame.LookVector end
-		if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + cam.CFrame.RightVector end
-		if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - cam.CFrame.RightVector end
-		if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
-		if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.C) then
-			move = move - Vector3.new(0, 1, 0)
+		local mc = resolveMainClient()
+		local hasGlider = (char:FindFirstChild("Glider") ~= nil) or (mc and type(mc.Swimming) == "table" and (mc.Swimming.Glider == true or mc.Swimming.GliderActive == true))
+		if State.isAvoiding or State.isReturning or hasGlider or (mc and (mc.LockerState or mc.IsTeleporting)) or FnSafe.isEffectivelyDead(mc) then
+			State.flyPos = nil
+			if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
+			return
 		end
-	end
-	State.flyBG.CFrame = cam.CFrame
-	State.flyBV.Velocity = (move.Magnitude > 0.01) and (move.Unit * Config.flySpeed) or Vector3.zero
-end)
+
+		-- Override Pressure's Swimming LinearVelocity while Fly is active
+		if mc and type(mc.Swimming) == "table" then
+			local sv = mc.Swimming.BodyVel
+			if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
+				State.flyPausedSwimVel = sv
+				sv.Enabled = false
+			end
+		end
+
+		-- Pure gravity-cancel lock ONLY (Velocity is ALWAYS Vector3.zero -> zero inertia, zero BodyGyro torque!)
+		if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) State.flyBG = nil end
+		if not (State.flyBV and State.flyBV.Parent == hrp) then
+			if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
+			local bv = Instance.new("BodyVelocity")
+			bv.Name = "CsPressureFlyHold"
+			bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+			bv.P = 1e6
+			bv.Velocity = Vector3.zero
+			bv.Parent = hrp
+			State.flyBV = bv
+		else
+			State.flyBV.Velocity = Vector3.zero
+		end
+
+		if hrp.Anchored and not Workspace:FindFirstChild("EntrySubmarine") then
+			hrp.Anchored = false
+		end
+		if hum then hum.PlatformStand = true end
+
+		-- Sync target position on first frame or after any external teleport (Safe Zone / Unstuck / Room warp)
+		if not State.flyPos or (hrp.Position - State.flyPos).Magnitude > 22 then
+			State.flyPos = hrp.Position
+		end
+
+		-- Compute stable upright yaw (ignores extreme up/down pitch so looking straight down at a card NEVER flips!)
+		local camLook = cam.CFrame.LookVector
+		local flatLook = Vector3.new(camLook.X, 0, camLook.Z)
+		if flatLook.Magnitude > 0.15 then
+			State.flyYawCF = CFrame.lookAt(Vector3.zero, flatLook)
+		end
+		local camRight = cam.CFrame.RightVector
+		local flatRight = Vector3.new(camRight.X, 0, camRight.Z)
+		local rightDir = flatRight.Magnitude > 0.05 and flatRight.Unit or State.flyYawCF.RightVector
+		local fwdDir = Config.flyFlatMove and State.flyYawCF.LookVector or camLook
+
+		local move = Vector3.zero
+		if not UIS:GetFocusedTextBox() then
+			if UIS:IsKeyDown(Enum.KeyCode.W) then move = move + fwdDir end
+			if UIS:IsKeyDown(Enum.KeyCode.S) then move = move - fwdDir end
+			if UIS:IsKeyDown(Enum.KeyCode.D) then move = move + rightDir end
+			if UIS:IsKeyDown(Enum.KeyCode.A) then move = move - rightDir end
+			if UIS:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
+			if UIS:IsKeyDown(Enum.KeyCode.LeftControl) or UIS:IsKeyDown(Enum.KeyCode.C) then
+				move = move - Vector3.new(0, 1, 0)
+			end
+		end
+
+		if move.Magnitude > 0.01 then
+			local step = move.Unit * (Config.flySpeed * math.min(dt or 0.016, 0.05))
+			if not Config.noClip then
+				local gf = Workspace:FindFirstChild("GameplayFolder")
+				local charsF = gf and gf:FindFirstChild("Characters")
+				flyWallRay.FilterDescendantsInstances = charsF and { char, charsF } or { char }
+				local hit = Workspace:Raycast(State.flyPos, step.Unit * (step.Magnitude + 1.35), flyWallRay)
+				if hit and hit.Instance and hit.Instance.CanCollide then
+					local into = step:Dot(hit.Normal)
+					if into < 0 then step = step - hit.Normal * into end
+				end
+			end
+			State.flyPos = State.flyPos + step
+		end
+
+		local targetCF = CFrame.new(State.flyPos) * State.flyYawCF
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		hrp.CFrame = targetCF
+	end)
+end
 
 addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if gp or State.unloaded or not isInRun() or UIS:GetFocusedTextBox() then return end
@@ -2442,6 +2533,35 @@ function MonAudio.refreshAll()
 	end
 end
 
+local function updateRusherTrack(inst, refPos, now)
+	local info = State.rusherInfo[inst]
+	if not info then
+		info = { spawnDist = nil, lastDist = nil, lastCheckAt = 0, receding = false, isFrontSpawn = false, spawnedAt = now }
+		State.rusherInfo[inst] = info
+	end
+	local mp = getEntityPos(inst)
+	if not (mp and refPos) or mp.Magnitude < 5 then return info, nil end
+	local d = (refPos - mp).Magnitude
+	if info.spawnDist == nil then
+		info.spawnDist = d
+		info.lastDist = d
+		info.lastCheckAt = now
+		-- Node spawned within frontSpawnDist (default 220m) => Front-Spawn right ahead of player!
+		local frontLim = Config.frontSpawnDist or 220
+		info.isFrontSpawn = (d <= frontLim)
+	elseif (now - info.lastCheckAt) >= 0.10 then
+		local delta = d - info.lastDist
+		if delta > 1.2 then
+			info.receding = true
+		elseif delta < -1.2 then
+			info.receding = false
+		end
+		info.lastDist = d
+		info.lastCheckAt = now
+	end
+	return info, d
+end
+
 local function registerMonster(inst, label)
 	if not inst or IGNORE_WS[inst.Name] then return end
 	local isRush = false
@@ -2453,9 +2573,14 @@ local function registerMonster(inst, label)
 		State.activeRushers[inst] = true
 		isRush = true
 	end
-	-- Only lift on spawn if user explicitly turned ON BOTH avoidSkyZone AND speedFlyGuard while flying!
-	if isRush and not isA200Monster(inst) and Config.avoidSkyZone and Config.flyEnabled and Config.speedFlyGuard and triggerInstantSkyAvoid then
-		triggerInstantSkyAvoid(inst)
+	if isRush then
+		local _, hrpR = getRoot()
+		local refP = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or (hrpR and hrpR.Position)
+		local info, d = updateRusherTrack(inst, refP, os.clock())
+		-- Instant lift ONLY if it spawned close (<= frontSpawnDist, e.g. 220m front-spawn!) — NEVER on 1000m Chainsmoker behind you!
+		if not isA200Monster(inst) and d ~= nil and info.isFrontSpawn and Config.flyEnabled and Config.speedFlyGuard and triggerInstantSkyAvoid then
+			triggerInstantSkyAvoid(inst)
+		end
 	end
 	if Config.monsterAudioBoost then
 		task.defer(MonAudio.boostEntity, inst)
@@ -2565,25 +2690,22 @@ end
 
 triggerInstantSkyAvoid = function(monInst)
 	if State.unloaded then return end
-	if not Config.avoidSkyZone then return end
+	if not (Config.avoidSkyZone or (Config.flyEnabled and Config.speedFlyGuard)) then return end
+	if not monInst then return end
 	local mc = resolveMainClient()
 	local char, hrp = getRoot()
 	if not (char and hrp and mc) or mc.LockerState or FnSafe.isEffectivelyDead(mc) then return end
 
-	local mPos = getEntityPos(monInst)
 	local curPos = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or hrp.Position
-	local dynTrigger = Config.flyEnabled
-		and math.max(Config.triggerDist, Config.triggerDist + (Config.flySpeed or 55) * 2.2)
-		or Config.triggerDist
-	-- STRICTLY respect triggerDist unless Speed-Fly Guard is explicitly enabled while flying!
-	local forceForSpeedFly = Config.flyEnabled and Config.speedFlyGuard
-	if not forceForSpeedFly then
-		if not mPos or (curPos - mPos).Magnitude > dynTrigger then
-			return
-		end
-	end
-
 	local now = os.clock()
+	local info, dist = updateRusherTrack(monInst, curPos, now)
+	if not dist then return end
+
+	local frontLim = Config.frontSpawnDist or 220
+	local isFrontLift = Config.flyEnabled and Config.speedFlyGuard and info.isFrontSpawn and (dist <= frontLim)
+	local isNormalLift = Config.avoidSkyZone and (dist <= Config.triggerDist) and not (Config.flyEnabled and info.receding and dist > 115)
+	if not isFrontLift and not isNormalLift then return end
+
 	if not State.isAvoiding then
 		State.avoidSession = State.avoidSession + 1
 		State.isReturning = false
@@ -2598,7 +2720,7 @@ triggerInstantSkyAvoid = function(monInst)
 			State.avoidSavedCF = hrp.CFrame
 		end
 	end
-	State.avoidMinUntil = math.max(State.avoidMinUntil or 0, now + 0.9)
+	State.avoidMinUntil = math.max(State.avoidMinUntil or 0, now + 0.75)
 	applySafeZoneHold(char, hrp)
 end
 
@@ -2609,6 +2731,7 @@ local function returnFromSafeZone(targetCF)
 	local mySess = State.avoidSession
 	State.isAvoiding = false
 	State.isReturning = true
+	State.flyPos = nil
 	State.avoidSavedCF = nil
 	State.avoidWasFlying = false
 	State.avoidMinUntil = 0
@@ -3556,7 +3679,9 @@ function FnSafe.isDamageRemoteName(nm)
 		or low:find("bleed", 1, true) or low:find("burn", 1, true)
 		or low:find("poison", 1, true) or low:find("acid", 1, true)
 		or low == "cement_death" or low == "skinless_ragdoll" or low == "rag" or low == "harpoon_landed"
-		or low == "squidattack" or low == "squiddleattack" or low == "dwellereat" then
+		or low == "squidattack" or low == "squiddleattack" or low == "dwellereat"
+		or low:find("dwellergrab", 1, true) or low:find("dwellerattack", 1, true) or low:find("dwellerbite", 1, true)
+		or low:find("hotpotato", 1, true) or low:find("potato", 1, true) or low:find("bombexplode", 1, true) then
 		return true
 	end
 	return false
@@ -3888,7 +4013,7 @@ onMainClientResolved = function(mc)
 		local orig = mc.AtmosphereManage.ChangeAtmosphere
 		State.origHooks.atmos = orig
 		mc.AtmosphereManage.ChangeAtmosphere = function(arg)
-			if not State.unloaded and Config.fullbright then return end
+			if not State.unloaded and (Config.fullbright or Config.bypassRestlessDreams) then return end
 			return orig(arg)
 		end
 	end
@@ -3945,17 +4070,22 @@ function FnSafe.syncAntiRagdollRemotes()
 	if wantBlock then
 		local evF = FnSafe.getEventsFolder()
 		if not evF then return end
-		for _, rn in ipairs({ "Rag", "Skinless_Ragdoll", "Skinless_Spawn", "Harpoon_Landed", "Cement_Death" }) do
-			local rem = evF:FindFirstChild(rn)
-			if rem and rem:IsA("RemoteEvent") then
-				pcall(function()
-					for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
-						if conn and conn.Enabled and conn.Disable then
-							pcall(function() conn:Disable() end)
-							disabledRagConns[#disabledRagConns + 1] = conn
+		local fixedNames = { Rag = true, Skinless_Ragdoll = true, Skinless_Spawn = true, Harpoon_Landed = true, Cement_Death = true }
+		for _, rem in ipairs(evF:GetChildren()) do
+			if rem:IsA("RemoteEvent") then
+				local rl = string.lower(rem.Name)
+				local isDwellerGrab = (rl:find("dweller", 1, true) ~= nil and not rl:find("chunk", 1, true) and not rl:find("pickup", 1, true))
+					or (rl:find("grab", 1, true) ~= nil and not rl:find("item", 1, true) and not rl:find("chase", 1, true))
+				if fixedNames[rem.Name] or isDwellerGrab then
+					pcall(function()
+						for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
+							if conn and conn.Enabled and conn.Disable then
+								pcall(function() conn:Disable() end)
+								disabledRagConns[#disabledRagConns + 1] = conn
+							end
 						end
-					end
-				end)
+					end)
+				end
 			end
 		end
 	else
@@ -4154,21 +4284,43 @@ if Events and Events:FindFirstChild("CheckOxygenLevel") then
 	end)
 end
 
+function FnSafe.clearAllLightingFogNow()
+	if Lighting.FogStart < 90000 then Lighting.FogStart = 100000 end
+	if Lighting.FogEnd < 90000 then Lighting.FogEnd = 100000 end
+	for _, ch in ipairs(Lighting:GetChildren()) do
+		if ch:IsA("Atmosphere") then
+			if not State.origAtmosMap[ch] then
+				State.origAtmosMap[ch] = { Density = ch.Density, Haze = ch.Haze, Glare = ch.Glare, Offset = ch.Offset }
+			end
+			if ch.Density ~= 0 then ch.Density = 0 end
+			if ch.Haze ~= 0 then ch.Haze = 0 end
+			if ch.Glare ~= 0 then ch.Glare = 0 end
+			if ch.Offset ~= 0 then ch.Offset = 0 end
+		end
+	end
+end
+
+function FnSafe.restoreAllLightingFog()
+	Lighting.FogStart = State.origLighting.FogStart
+	Lighting.FogEnd = State.origLighting.FogEnd
+	for atm, orig in pairs(State.origAtmosMap) do
+		if atm and atm.Parent then
+			pcall(function()
+				atm.Density = orig.Density
+				atm.Haze = orig.Haze
+				atm.Glare = orig.Glare
+				atm.Offset = orig.Offset
+			end)
+		end
+	end
+end
+
 function FnSafe.applyFullbrightNow()
 	Lighting.Brightness = 2
 	Lighting.Ambient = Color3.fromRGB(185, 185, 185)
 	Lighting.OutdoorAmbient = Color3.fromRGB(185, 185, 185)
 	Lighting.GlobalShadows = false
-	Lighting.FogStart = 100000
-	Lighting.FogEnd = 100000
-	local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-	if atm then
-		if not State.origAtmos then
-			State.origAtmos = { Density = atm.Density, Haze = atm.Haze, Glare = atm.Glare }
-		end
-		atm.Density = 0
-		atm.Haze = 0
-	end
+	FnSafe.clearAllLightingFogNow()
 end
 
 function FnSafe.setFullbright(enabled)
@@ -4180,14 +4332,277 @@ function FnSafe.setFullbright(enabled)
 		Lighting.Ambient = State.origLighting.Ambient
 		Lighting.OutdoorAmbient = State.origLighting.OutdoorAmbient
 		Lighting.GlobalShadows = State.origLighting.GlobalShadows
-		Lighting.FogStart = State.origLighting.FogStart
-		Lighting.FogEnd = State.origLighting.FogEnd
-		local atm = Lighting:FindFirstChildOfClass("Atmosphere")
-		if atm and State.origAtmos then
-			atm.Density = State.origAtmos.Density
-			atm.Haze = State.origAtmos.Haze
-			atm.Glare = State.origAtmos.Glare
+		if not Config.bypassRestlessDreams then
+			FnSafe.restoreAllLightingFog()
 		end
+	end
+end
+
+-- === RESTLESS DREAMS BYPASS (NUKES PERSISTENT FOG, ATMOSPHERES, BLUR/DOF, FOG PARTICLES & OVERLAYS!) ===
+local function isFogEffectName(nm)
+	local l = string.lower(tostring(nm or ""))
+	return l:find("fog", 1, true) ~= nil or l:find("mist", 1, true) ~= nil
+		or l:find("restless", 1, true) ~= nil or l:find("dream", 1, true) ~= nil
+		or l:find("haze", 1, true) ~= nil or l:find("silent", 1, true) ~= nil
+		or l:find("smoke", 1, true) ~= nil or l:find("blind", 1, true) ~= nil
+		or l:find("vignette", 1, true) ~= nil
+end
+
+function FnSafe.suppressRestlessObj(obj)
+	if not (obj and obj.Parent) then return end
+	if obj:IsA("DepthOfFieldEffect") or obj:IsA("BlurEffect") or obj:IsA("Clouds") then
+		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
+		if obj.Enabled then obj.Enabled = false end
+	elseif obj:IsA("ColorCorrectionEffect") and isFogEffectName(obj.Name) then
+		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
+		if obj.Enabled then obj.Enabled = false end
+	elseif (obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail")) and isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "")) then
+		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
+		if obj.Enabled then obj.Enabled = false end
+	elseif obj:IsA("BasePart") and isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "")) then
+		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Transparency", val = obj.Transparency } end
+		if obj.Transparency < 1 then obj.Transparency = 1 end
+	elseif obj:IsA("GuiObject") and isFogEffectName(obj.Name) then
+		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Visible", val = obj.Visible } end
+		if obj.Visible then obj.Visible = false end
+	end
+end
+
+function FnSafe.sweepRestlessDreamsNow()
+	if State.unloaded or not isInRun() or not Config.bypassRestlessDreams then return end
+	FnSafe.clearAllLightingFogNow()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local char = localPlayer and localPlayer.Character
+	local roots = { Lighting, Workspace.CurrentCamera, Workspace:FindFirstChild("AddTempStuffHere"), char }
+	for _, root in ipairs(roots) do
+		if root and root.Parent then
+			for _, d in ipairs(root:GetDescendants()) do
+				FnSafe.suppressRestlessObj(d)
+			end
+		end
+	end
+	for _, ch in ipairs(Workspace:GetChildren()) do
+		if not IGNORE_WS[ch.Name] and isFogEffectName(ch.Name) then
+			FnSafe.suppressRestlessObj(ch)
+			for _, d in ipairs(ch:GetDescendants()) do FnSafe.suppressRestlessObj(d) end
+		end
+	end
+	if pg then
+		for _, g in ipairs(pg:GetChildren()) do
+			if g:IsA("ScreenGui") and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "CsPressureCursorUnlocker" then
+				for _, d in ipairs(g:GetDescendants()) do
+					if d:IsA("GuiObject") and isFogEffectName(d.Name) then FnSafe.suppressRestlessObj(d) end
+				end
+			end
+		end
+	end
+end
+
+function FnSafe.setBypassRestlessDreams(enabled)
+	Config.bypassRestlessDreams = enabled == true
+	if Config.bypassRestlessDreams and isInRun() then
+		FnSafe.sweepRestlessDreamsNow()
+	else
+		for obj, rec in pairs(State.origRestlessObjs) do
+			if obj and obj.Parent then
+				pcall(function() obj[rec.prop] = rec.val end)
+			end
+		end
+		table.clear(State.origRestlessObjs)
+		if not Config.fullbright then
+			FnSafe.restoreAllLightingFog()
+		end
+	end
+end
+
+addConn(Lighting.ChildAdded:Connect(function(ch)
+	if State.unloaded or not isInRun() then return end
+	if Config.fullbright or Config.bypassRestlessDreams then
+		task.defer(FnSafe.clearAllLightingFogNow)
+	end
+	if Config.bypassRestlessDreams then
+		task.defer(FnSafe.suppressRestlessObj, ch)
+	end
+end))
+
+-- === HOT POTATO BYPASS (VIRTUAL CROUCH ON CLIENT+SERVER + NORMAL STANDING CAMERA HEIGHT!) ===
+function FnSafe.findCrouchRemotes()
+	local list = {}
+	local evF = FnSafe.getEventsFolder()
+	if not evF then return list end
+	for _, ch in ipairs(evF:GetChildren()) do
+		if ch:IsA("RemoteEvent") then
+			local l = string.lower(ch.Name)
+			if l:find("crouch", 1, true) and not l:find("dozer", 1, true) then
+				list[#list + 1] = ch
+			end
+		end
+	end
+	return list
+end
+
+function FnSafe.enforceHotPotatoCrouch(forceRemote)
+	if State.unloaded or not isInRun() or not Config.bypassHotPotato then return end
+	local mc = resolveMainClient()
+	if FnSafe.isEffectivelyDead(mc) or (mc and mc.LockerState) then return end
+	if FnSafe.isInAbominationChase(mc) or FnSafe.isInFirewallSequence(mc) then return end
+	local cObj = localPlayer and localPlayer:FindFirstChild("Crouching")
+	local wasStanding = (cObj and cObj:IsA("BoolValue") and cObj.Value ~= true)
+		or (localPlayer and localPlayer:GetAttribute("IsCrouching") ~= true)
+	if cObj and cObj:IsA("BoolValue") and cObj.Value ~= true then
+		pcall(function() cObj.Value = true end)
+	end
+	if localPlayer and localPlayer:GetAttribute("IsCrouching") ~= true then
+		pcall(function() localPlayer:SetAttribute("IsCrouching", true) end)
+	end
+	if mc and mc.Crouching then
+		if typeof(mc.Crouching) == "Instance" and mc.Crouching:IsA("BoolValue") and mc.Crouching.Value ~= true then
+			pcall(function() mc.Crouching.Value = true end)
+		elseif type(mc.Crouching) == "boolean" and mc.Crouching ~= true then
+			mc.Crouching = true
+		end
+	end
+	local now = os.clock()
+	if (wasStanding or forceRemote) and (now - (State.hotPotatoLastPulse or 0)) >= 0.35 then
+		State.hotPotatoLastPulse = now
+		for _, rem in ipairs(FnSafe.findCrouchRemotes()) do
+			pcall(function() rem:FireServer(true) end)
+		end
+	end
+end
+
+function FnSafe.setBypassHotPotato(enabled)
+	Config.bypassHotPotato = enabled == true
+	if not isInRun() then return end
+	if Config.bypassHotPotato then
+		FnSafe.enforceHotPotatoCrouch(true)
+	else
+		local cObj = localPlayer and localPlayer:FindFirstChild("Crouching")
+		if cObj and cObj:IsA("BoolValue") then pcall(function() cObj.Value = false end) end
+		if localPlayer then pcall(function() localPlayer:SetAttribute("IsCrouching", false) end) end
+		for _, rem in ipairs(FnSafe.findCrouchRemotes()) do
+			pcall(function() rem:FireServer(false) end)
+		end
+		local mc = resolveMainClient()
+		if mc and mc.CameraModule then
+			mc.CameraModule.CrouchWalkSpeed = Config.crouchSpeedBoost and Config.crouchSpeedVal or 10
+		end
+	end
+end
+
+do
+	local cWatch = localPlayer and localPlayer:FindFirstChild("Crouching")
+	if cWatch and cWatch:IsA("BoolValue") then
+		addConn(cWatch:GetPropertyChangedSignal("Value"):Connect(function()
+			if not State.unloaded and isInRun() and Config.bypassHotPotato and cWatch.Value == false then
+				task.defer(FnSafe.enforceHotPotatoCrouch, true)
+			end
+		end))
+	end
+end
+
+-- === WALL DWELLER NEUTRALIZER + CAMERA & MOVEMENT RECOVERY ===
+function FnSafe.scareAndDisarmDweller(dw)
+	if not (dw and dw.Parent) then return end
+	local ev = dw:FindFirstChild("Events") and dw.Events:FindFirstChild("RemoteEvent")
+	if ev and dw:GetAttribute("State") ~= "Scared" then
+		pcall(function() ev:FireServer(nil, true, false) end)
+	end
+	for _, d in ipairs(dw:GetDescendants()) do
+		if d:IsA("RemoteEvent") and string.lower(d.Name):find("scare", 1, true) then
+			pcall(function() d:FireServer(true) end)
+		end
+	end
+	if Config.godMode or Config.enemyImmunity then
+		FnSafe.disarmHazardInstance(dw)
+	end
+end
+
+function FnSafe.fixCameraAndMovement(showToast)
+	local mc = resolveMainClient()
+	local char, hrp, hum = getRoot()
+	if FnSafe.isEffectivelyDead(mc) then return end
+	-- 1. Break any foreign monster grab welds / constraints attached to character
+	if char then
+		for _, d in ipairs(char:GetDescendants()) do
+			if d:IsA("Weld") or d:IsA("WeldConstraint") or d:IsA("Motor6D") then
+				local p0, p1 = d.Part0, d.Part1
+				local foreign0 = p0 and p0.Parent and not p0:IsDescendantOf(char)
+				local foreign1 = p1 and p1.Parent and not p1:IsDescendantOf(char)
+				if foreign0 or foreign1 then
+					local other = foreign0 and p0 or p1
+					local anc = other and other:FindFirstAncestorOfClass("Model")
+					local nm = string.lower((anc and anc.Name or "") .. " " .. (other and other.Name or ""))
+					if nm:find("dweller", 1, true) or nm:find("monster", 1, true) or nm:find("skinless", 1, true)
+						or nm:find("grab", 1, true) or nm:find("hand", 1, true) or nm:find("feeder", 1, true) then
+						pcall(function() d:Destroy() end)
+					end
+				end
+			end
+		end
+	end
+	-- 2. Restore HRP physics & upright orientation
+	if hrp then
+		if not State.isAvoiding and not (mc and mc.LockerState) then
+			pcall(function() hrp.Anchored = false end)
+		end
+		if not Config.flyEnabled and not State.isAvoiding then
+			pcall(function()
+				hrp.AssemblyLinearVelocity = Vector3.zero
+				hrp.AssemblyAngularVelocity = Vector3.zero
+				if hrp.CFrame.UpVector.Y < 0.8 then
+					local lv = hrp.CFrame.LookVector
+					local flat = Vector3.new(lv.X, 0, lv.Z)
+					hrp.CFrame = flat.Magnitude > 0.01 and CFrame.lookAt(hrp.Position, hrp.Position + flat) or CFrame.new(hrp.Position)
+				end
+			end)
+		end
+	end
+	-- 3. Restore Humanoid states & walkspeed
+	if hum and hum.Health > 0 then
+		pcall(function()
+			if not Config.flyEnabled then
+				hum.PlatformStand = false
+				hum.AutoRotate = true
+				local st = hum:GetState()
+				if st == Enum.HumanoidStateType.Ragdoll or st == Enum.HumanoidStateType.FallingDown or st == Enum.HumanoidStateType.PlatformStanding or st == Enum.HumanoidStateType.Physics then
+					hum:ChangeState(Enum.HumanoidStateType.Running)
+				end
+			end
+			if hum.WalkSpeed <= 0 and not Config.flyEnabled then
+				hum.WalkSpeed = Config.walkSpeedBoost and Config.walkSpeedVal or 16
+			end
+		end)
+	end
+	-- 4. Restore Pressure CameraModule & Roblox Camera
+	if localPlayer and localPlayer:GetAttribute("IsInCutscene") then
+		pcall(function() localPlayer:SetAttribute("IsInCutscene", nil) end)
+	end
+	if mc then
+		pcall(function() mc.CantOverrideCFrame = false end)
+		if type(mc.CameraModule) == "table" then
+			pcall(function()
+				mc.CameraModule.CanControl = true
+				mc.CameraModule.LockTween = false
+				mc.CameraModule.ForceLookX = 0
+				mc.CameraModule.ForceLookY = 0
+				if State.normalCamType ~= nil and mc.CameraModule.CameraType ~= State.normalCamType then
+					mc.CameraModule.CameraType = State.normalCamType
+				end
+			end)
+		end
+	end
+	local cam = Workspace.CurrentCamera
+	if cam then
+		pcall(function()
+			if hum and cam.CameraSubject ~= hum then cam.CameraSubject = hum end
+			if isInRun() and cam.CameraType ~= Enum.CameraType.Scriptable then
+				cam.CameraType = Enum.CameraType.Scriptable
+			end
+		end)
+	end
+	if showToast then
+		notifyUser("Camera Fix", T("cam_fixed"), "check", 2.5)
 	end
 end
 
@@ -5327,7 +5742,7 @@ if Events then
 		elseif fx == "A60StaticIndicatorTrack" and typeof(a1) == "Instance" then
 			registerMonster(a1, "A60")
 		elseif fx == "A60StaticIndicator" then
-			if triggerInstantSkyAvoid then triggerInstantSkyAvoid(nil) end
+			-- A60StaticIndicatorTrack passes the real entity instance; never blind-lift without distance!
 			if Config.monsterAlert then
 				notifyUser(T("alert_mon"), "A-60 Incoming!", "alert-triangle", 4.5)
 			end
@@ -5360,6 +5775,9 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 		return
 	end
 	-- Instantly bypass NoGood (white punching guy) & SkinlessCorpse so you NEVER get punched or ragdolled!
+	if string.lower(ch.Name):find("dweller", 1, true) and not string.lower(ch.Name):find("chunk", 1, true) then
+		if FnSafe.isAutoResistOn() then task.defer(FnSafe.scareAndDisarmDweller, ch) end
+	end
 	if ch.Name == "NoGood" or string.lower(ch.Name):find("nogood", 1, true) then
 		if Config.godMode or Config.enemyImmunity or Config.autoResist then
 			task.defer(FnSafe.neutralizeNoGoodModel, ch)
@@ -5415,8 +5833,11 @@ do
 	local function watchMonsterContainer(cont)
 		if not cont then return end
 		addConn(cont.ChildAdded:Connect(function(ch)
-			if not State.unloaded and isRushingMonster(ch) then
+			if State.unloaded then return end
+			if isRushingMonster(ch) then
 				registerMonster(ch, "Rush")
+			elseif FnSafe.isAutoResistOn() and (string.lower(ch.Name):find("dweller", 1, true) or ch:FindFirstChild("DwellerModel")) then
+				task.defer(FnSafe.scareAndDisarmDweller, ch)
 			end
 		end))
 	end
@@ -5847,6 +6268,7 @@ function FnSafe.reapplyAfterRespawn(newChar)
 	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
 	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
 	State.flyBV, State.flyBG = nil, nil
+	State.flyPos = nil
 
 	if newChar then FnAudio.hookCharacterSounds(newChar) end
 
@@ -5867,6 +6289,8 @@ function FnSafe.reapplyAfterRespawn(newChar)
 		FnSafe.setInfOxygen(Config.infOxygen)
 		FnSafe.setInstantPrompts(Config.instantPrompts)
 		FnSafe.setFullbright(Config.fullbright)
+		FnSafe.setBypassHotPotato(Config.bypassHotPotato)
+		FnSafe.setBypassRestlessDreams(Config.bypassRestlessDreams)
 		FnSafe.setThirdPerson(Config.thirdPerson)
 		FnAudio.sweepAndMuteAllSounds()
 		FnLoot.enforceHardBlacklistOnWorkspace()
@@ -6096,6 +6520,31 @@ do
 	tpRay.FilterType = Enum.RaycastFilterType.Exclude
 	tpRay.IgnoreWater = true
 
+	-- Standing Eye-Height Camera for Hot Potato Virtual Crouch (runs right after Pressure CameraModule, before ThirdPerson!)
+	bindStep("CsPressureHotPotatoCam", Enum.RenderPriority.Camera.Value + 40, function()
+		if State.unloaded or not isInRun() then return end
+		local cam = Workspace.CurrentCamera
+		local _, hrp, hum = getRoot()
+		if not (cam and hrp and hum and hum.Health > 0) then return end
+		local mc = resolveMainClient()
+		if FnSafe.isEffectivelyDead(mc) or (mc and mc.LockerState) then return end
+		local curRelY = cam.CFrame.Position.Y - hrp.Position.Y
+		if not Config.bypassHotPotato then
+			if not Config.thirdPerson and not FnSafe.isPlayerCrouching(mc) and curRelY >= 1.1 and curRelY <= 2.3 then
+				State.standingCamRelY = curRelY
+			end
+			return
+		end
+		if Config.thirdPerson or FnSafe.isInAbominationChase(mc) or FnSafe.isInFirewallSequence(mc) then return end
+		if hum.CameraOffset.Y < -0.05 then
+			hum.CameraOffset = Vector3.new(hum.CameraOffset.X, 0, hum.CameraOffset.Z)
+		end
+		local targetRelY = State.standingCamRelY or 1.55
+		if curRelY < (targetRelY - 0.10) and (cam.CFrame.Position - hrp.Position).Magnitude < 4.5 then
+			cam.CFrame = cam.CFrame + Vector3.new(0, targetRelY - curRelY, 0)
+		end
+	end)
+
 	bindStep("CsPressureThirdPerson", Enum.RenderPriority.Camera.Value + 50, function()
 		if State.unloaded then return end
 		local mc = resolveMainClient()
@@ -6122,7 +6571,7 @@ do
 
 		-- Take the exact look direction Pressure's CameraModule just computed from mouse input!
 		local lookVec = cam.CFrame.LookVector
-		local crouchOff = FnSafe.isPlayerCrouching(mc) and 0.65 or 1.65
+		local crouchOff = (FnSafe.isPlayerCrouching(mc) and not Config.bypassHotPotato) and 0.65 or 1.65
 		local anchor = hrp.Position + Vector3.new(0, crouchOff, 0)
 		local dist = math.clamp(tonumber(Config.thirdPersonDist) or 10, 4, 24)
 		local desiredOffset = -lookVec * dist
@@ -6185,7 +6634,11 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	-- Native WalkSpeed / CrouchWalkSpeed / SwimSpeed — COMPLETELY PAUSED during Firewall AND Abomination Glider so chase physics never glitch!
 	if not inFirewall and not inAbom then
 		if mc and mc.CameraModule then
-			if Config.crouchSpeedBoost and mc.CameraModule.CrouchWalkSpeed ~= Config.crouchSpeedVal then
+			if Config.bypassHotPotato then
+				local targetHpSpd = Config.walkSpeedBoost and Config.walkSpeedVal or 16
+				if Config.crouchSpeedBoost and Config.crouchSpeedVal > targetHpSpd then targetHpSpd = Config.crouchSpeedVal end
+				if mc.CameraModule.CrouchWalkSpeed ~= targetHpSpd then mc.CameraModule.CrouchWalkSpeed = targetHpSpd end
+			elseif Config.crouchSpeedBoost and mc.CameraModule.CrouchWalkSpeed ~= Config.crouchSpeedVal then
 				mc.CameraModule.CrouchWalkSpeed = Config.crouchSpeedVal
 			end
 			if Config.walkSpeedBoost and mc.CameraModule.WalkSpeed ~= Config.walkSpeedVal then
@@ -6203,7 +6656,11 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 			end
 		end
 		if hum and hum.Health > 0 and not Config.flyEnabled then
-			if Config.crouchSpeedBoost and FnSafe.isPlayerCrouching(mc) and hum.WalkSpeed ~= Config.crouchSpeedVal then
+			if Config.bypassHotPotato then
+				local targetHpSpd = Config.walkSpeedBoost and Config.walkSpeedVal or 16
+				if Config.crouchSpeedBoost and Config.crouchSpeedVal > targetHpSpd then targetHpSpd = Config.crouchSpeedVal end
+				if hum.WalkSpeed > 0 and hum.WalkSpeed < targetHpSpd then hum.WalkSpeed = targetHpSpd end
+			elseif Config.crouchSpeedBoost and FnSafe.isPlayerCrouching(mc) and hum.WalkSpeed ~= Config.crouchSpeedVal then
 				hum.WalkSpeed = Config.crouchSpeedVal
 			elseif Config.walkSpeedBoost and not FnSafe.isPlayerCrouching(mc) and hum.WalkSpeed > 0 and hum.WalkSpeed < Config.walkSpeedVal then
 				hum.WalkSpeed = Config.walkSpeedVal
@@ -6289,8 +6746,35 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 	end
 
-	if Config.fullbright and Lighting.Brightness < 2 then
-		FnSafe.applyFullbrightNow()
+	-- Auto Camera & Movement Recovery (prevents Wall Dweller grab or random cutscene from turning camera into mush!)
+	if Config.autoFixCamera and mc and hum and hum.Health > 0 and not FnSafe.isEffectivelyDead(mc)
+		and not mc.LockerState and not mc.InMinigame and not State.isAvoiding and not State.isReturning
+		and not inAbom and not inFirewall and os.clock() >= State.endingCutsceneUntil
+		and not Workspace:FindFirstChild("EntrySubmarine") and mc.IsTeleporting ~= true then
+		local nowC = os.clock()
+		if (nowC - (State.lastCamRecoveryAt or 0)) >= 0.18 then
+			local _, hrpC = getRoot()
+			local camC = Workspace.CurrentCamera
+			local camStuck = (mc.CameraModule and (mc.CameraModule.CanControl == false or mc.CameraModule.LockTween == true or (State.normalCamType ~= nil and mc.CameraModule.CameraType ~= State.normalCamType)))
+				or (camC and camC.CameraSubject ~= nil and camC.CameraSubject ~= hum)
+			local bodyStuck = (hrpC and hrpC.Anchored == true)
+				or (not Config.flyEnabled and hum.WalkSpeed <= 0)
+				or (not Config.flyEnabled and hrpC and hrpC.CFrame.UpVector.Y < 0.7 and not (type(mc.Swimming) == "table" and mc.Swimming.State == true))
+			if camStuck or bodyStuck then
+				State.lastCamRecoveryAt = nowC
+				FnSafe.fixCameraAndMovement(false)
+			end
+		end
+	end
+
+	if Config.fullbright then
+		if Lighting.Brightness < 2 or Lighting.FogEnd < 90000 then
+			FnSafe.applyFullbrightNow()
+		else
+			FnSafe.clearAllLightingFogNow()
+		end
+	elseif Config.bypassRestlessDreams then
+		FnSafe.clearAllLightingFogNow()
 	end
 	if Config.noEyefestation and mc and mc.CameraModule and mc.ActiveEyefestation then
 		mc.CameraModule.ForceLookX = 0
@@ -6305,6 +6789,14 @@ addConn(RunService.Stepped:Connect(function()
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
+	if Config.flyEnabled and State.flyPos and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
+		local hrpS = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
+		if hrpS and not hrpS.Anchored then
+			hrpS.AssemblyLinearVelocity = Vector3.zero
+			hrpS.AssemblyAngularVelocity = Vector3.zero
+			hrpS.CFrame = CFrame.new(State.flyPos) * State.flyYawCF
+		end
+	end
 	local allowNoClip = isInRun() and Config.noClip and not FnSafe.isInAbominationChase(mc)
 	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
@@ -6675,19 +7167,15 @@ do
 						end
 					end
 				end
-				local function scareDweller(dw)
-					if not (dw and dw.Parent) then return end
-					local ev = dw:FindFirstChild("Events") and dw.Events:FindFirstChild("RemoteEvent")
-					if ev and dw:GetAttribute("State") ~= "Scared" then
-						pcall(function() ev:FireServer(nil, true, false) end)
-					end
+				for _, dw in ipairs(CollectionService:GetTagged("Dweller")) do FnSafe.scareAndDisarmDweller(dw) end
+				for _, inst in ipairs(getInteractList()) do
+					if inst:GetAttribute("InteractionType") == "Dweller" then FnSafe.scareAndDisarmDweller(inst) end
 				end
-				for _, dw in ipairs(CollectionService:GetTagged("Dweller")) do scareDweller(dw) end
 				local gfM = gfNow and gfNow:FindFirstChild("Monsters")
 				if gfM then
 					for _, m in ipairs(gfM:GetChildren()) do
 						if m:FindFirstChild("DwellerModel") or m:GetAttribute("InteractionType") == "Dweller" or string.lower(m.Name):find("dweller", 1, true) then
-							scareDweller(m)
+							FnSafe.scareAndDisarmDweller(m)
 						end
 					end
 				end
@@ -6779,14 +7267,25 @@ do
 			pcall(FnLoot.tryCollectNearbyLoot, hrp.Position, Config.autoLootRange or 13)
 		end
 
-		-- Monster Evasion (LIVE hrp.Position during Fly! Zero stale 30-rooms-back refOrigin, Speed-Fly Guard + Sight-Node Shield!)
-		if (Config.autoHideLocker or Config.avoidSkyZone or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
-			-- CRITICAL FIX: When NOT avoiding, ALWAYS measure from LIVE hrp.Position (never stale lastGroundedCF from 30 rooms ago!)
+		-- Hot Potato Virtual Crouch + Restless Dreams Fog Sweeper (lightweight periodic check)
+		if Config.bypassHotPotato and (now - lastSafeSyncTick) >= 0.25 then
+			lastSafeSyncTick = now
+			pcall(FnSafe.enforceHotPotatoCrouch, false)
+			if Config.bypassRestlessDreams then pcall(FnSafe.sweepRestlessDreamsNow) end
+		elseif Config.bypassRestlessDreams and (now - lastSafeSyncTick) >= 0.50 then
+			lastSafeSyncTick = now
+			pcall(FnSafe.sweepRestlessDreamsNow)
+		end
+
+		-- Monster Evasion (STRICT distance + Front-Spawn <=220m Guard + Receding/Passed Fast-Return!)
+		if (Config.autoHideLocker or Config.avoidSkyZone or (Config.flyEnabled and Config.speedFlyGuard) or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
 			local refOrigin = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or hrp.Position
 
 			local nearestDist = math.huge
 			local nearestA200Dist = math.huge
-			local hasActiveRusher = false
+			local hasNormalSkyThreat = false
+			local hasFrontSpawnThreat = false
+			local anyStillBlockingReturn = false
 
 			for _, ch in ipairs(Workspace:GetChildren()) do
 				if isA200Monster(ch) then State.activeA200[ch] = true State.activeRushers[ch] = true
@@ -6807,28 +7306,44 @@ do
 					State.activeA200[inst] = nil
 				end
 			end
+
+			local trigDist = Config.triggerDist
+			local frontLim = Config.frontSpawnDist or 220
+
 			for inst in pairs(State.activeRushers) do
 				if inst and inst.Parent then
-					hasActiveRusher = true
-					local mp = getEntityPos(inst)
-					if mp then
-						nearestDist = math.min(nearestDist, (refOrigin - mp).Magnitude)
+					local info, d = updateRusherTrack(inst, refOrigin, now)
+					if d ~= nil then
+						nearestDist = math.min(nearestDist, d)
+						local isPastSafe = info.receding and (d > 115)
+						if not isA200Monster(inst) then
+							-- 1) Front-Spawn Guard (only monsters that SPAWNED <= frontSpawnDist, e.g. 220m ahead!)
+							if Config.flyEnabled and Config.speedFlyGuard and info.isFrontSpawn and (d <= frontLim) and not isPastSafe then
+								hasFrontSpawnThreat = true
+							end
+							-- 2) Normal Sky Safe Zone: strictly uses Config.triggerDist (NO flySpeed inflation!), ignores monsters you are outrunning behind you!
+							if Config.avoidSkyZone and (d <= trigDist) and not (Config.flyEnabled and isPastSafe) then
+								hasNormalSkyThreat = true
+							end
+							-- 3) While in sky: keep holding ONLY while a monster is close (<=115m) OR still approaching inside triggerDist+35
+							if d <= 115 or (not info.receding and d <= (trigDist + 35) and (Config.avoidSkyZone or info.isFrontSpawn)) then
+								anyStillBlockingReturn = true
+							end
+						end
 					end
 				else
 					State.activeRushers[inst] = nil
+					State.rusherInfo[inst] = nil
 				end
 			end
 
-			local dynTrigger = Config.flyEnabled
-				and math.max(Config.triggerDist, Config.triggerDist + (Config.flySpeed or 55) * 2.2)
-				or Config.triggerDist
-			local speedFlyForceLift = Config.flyEnabled and Config.speedFlyGuard and hasActiveRusher
-
 			local lockerTargetDist = Config.avoidSkyZone and nearestA200Dist or nearestDist
 			local wantLockerNow = Config.autoHideLocker and (lockerTargetDist <= Config.a200LockerDist)
-			local wantSkyNow = Config.avoidSkyZone
-				and not wantLockerNow
-				and (nearestDist <= dynTrigger or speedFlyForceLift or (State.isAvoiding and now < (State.avoidMinUntil or 0)))
+			local wantSkyNow = (not wantLockerNow) and (
+				hasFrontSpawnThreat
+				or hasNormalSkyThreat
+				or (State.isAvoiding and (now < (State.avoidMinUntil or 0) or anyStillBlockingReturn))
+			)
 
 			if wantLockerNow then
 				if State.isAvoiding then
@@ -6852,7 +7367,7 @@ do
 					State.isAvoiding = true
 					State.avoidWasFlying = Config.flyEnabled == true
 					State.avoidLastSync = 0
-					State.avoidMinUntil = now + 0.9
+					State.avoidMinUntil = now + 0.75
 					if Config.flyEnabled then
 						State.avoidSavedCF = hrp.CFrame
 					elseif State.lastGroundedCF and (hrp.Position - State.lastGroundedCF.Position).Magnitude <= 25 then
@@ -6870,7 +7385,7 @@ do
 					State.autoHidLocker = nil
 					task.spawn(function() pcall(mc.Locker.Exit) end)
 				end
-				if State.isAvoiding and now >= (State.avoidMinUntil or 0) and (not speedFlyForceLift) and nearestDist > (dynTrigger + 90) then
+				if State.isAvoiding and now >= (State.avoidMinUntil or 0) then
 					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
 				end
 			end
@@ -7043,6 +7558,8 @@ local CfgSys = (function()
 			FnSafe.setInfOxygen(Config.infOxygen)
 			FnSafe.setInstantPrompts(Config.instantPrompts)
 			FnSafe.setFullbright(Config.fullbright)
+			FnSafe.setBypassHotPotato(Config.bypassHotPotato)
+			FnSafe.setBypassRestlessDreams(Config.bypassRestlessDreams)
 			FnAudio.sweepAndMuteAllSounds()
 			MonAudio.refreshAll()
 			setFlyEnabled(Config.flyEnabled)
@@ -7323,7 +7840,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.3.2 • LOBBY" or "v4.3.2 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.4.1 • LOBBY" or "v4.4.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7409,6 +7926,13 @@ rebuildWindUI = function(silent)
 			if v then FnAudio.sweepAndMuteAllSounds() FnLoot.enforceHardBlacklistOnWorkspace() end
 		end)
 		FnUI.bindToggle(secSurv, T("opt_infoxygen"), "infOxygen", FnSafe.setInfOxygen)
+		FnUI.bindToggle(secSurv, T("opt_bypass_hotpotato"), "bypassHotPotato", FnSafe.setBypassHotPotato)
+		FnUI.bindToggle(secSurv, T("opt_auto_fix_cam"), "autoFixCamera")
+		secSurv:Button({
+			Title = T("opt_fix_cam_btn"),
+			Icon = "camera",
+			Callback = function() FnSafe.fixCameraAndMovement(true) end,
+		})
 
 		local secEv = tabSafe:Section({ Title = T("sec_evasion"), Opened = true })
 		FnUI.bindToggle(secEv, T("opt_mon_alert"), "monsterAlert")
@@ -7418,6 +7942,7 @@ rebuildWindUI = function(silent)
 			if not v and State.isAvoiding then returnFromSafeZone(State.avoidSavedCF) end
 		end)
 		FnUI.bindToggle(secEv, T("opt_speedfly_guard"), "speedFlyGuard")
+		FnUI.bindSlider(secEv, T("opt_front_spawn_dist"), 10, 80, 400, "frontSpawnDist")
 		FnUI.bindSlider(secEv, T("opt_trigger_dist"), 10, 100, 700, "triggerDist")
 		FnUI.bindSlider(secEv, T("opt_safe_height"), 10, 80, 700, "safeHeight")
 		secEv:Button({
@@ -7523,6 +8048,7 @@ rebuildWindUI = function(silent)
 			if kbFly and type(kbFly.Set) == "function" and Config.flyKey then kbFly:Set(Config.flyKey.Name) end
 		end)
 		FnUI.bindSlider(secM, T("opt_fly_speed"), 5, 20, 160, "flySpeed")
+		FnUI.bindToggle(secM, T("opt_fly_flat"), "flyFlatMove")
 		FnUI.bindToggle(secM, T("opt_walkspeed"), "walkSpeedBoost", function(v)
 			if not v then
 				local mc = resolveMainClient()
@@ -7557,6 +8083,7 @@ rebuildWindUI = function(silent)
 
 		local secW = tabMove:Section({ Title = T("sec_world_audio"), Opened = true })
 		FnUI.bindToggle(secW, T("opt_fullbright"), "fullbright", FnSafe.setFullbright)
+		FnUI.bindToggle(secW, T("opt_bypass_restless"), "bypassRestlessDreams", FnSafe.setBypassRestlessDreams)
 		FnUI.bindToggle(secW, T("opt_mute_music"), "muteMusic", function() FnAudio.sweepAndMuteAllSounds() end)
 		FnUI.bindToggle(secW, T("opt_mute_loot_sfx"), "muteLootSfx", function() FnAudio.sweepAndMuteAllSounds() end)
 		FnUI.bindToggle(secW, T("opt_mute_imag_sfx"), "muteImagSfx", function() FnAudio.sweepAndMuteAllSounds() end)
@@ -7851,6 +8378,8 @@ ENV.__CsPressureCleanup = function()
 	FnSafe.setEnemyImmunity(false)
 	FnSafe.syncAntiRagdollRemotes()
 	FnSafe.setInfOxygen(false)
+	FnSafe.setBypassHotPotato(false)
+	FnSafe.setBypassRestlessDreams(false)
 	FnSafe.setFullbright(false)
 	FnSafe.setInstantPrompts(false)
 
@@ -7952,4 +8481,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.3.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.4.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
