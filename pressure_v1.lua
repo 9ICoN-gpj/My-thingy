@@ -254,6 +254,7 @@ local LangData = {
 		sec_evasion = "Уклонение от монстров и A-200",
 		sec_items_use = "Предметы, Медкиты и Шприцы",
 		sec_autoloot = "Мгновенный Авто-сбор и Анти-подбор",
+		sec_afk_bot = "АФК Бот (Полный Авто-фарм по кнопке)",
 		sec_doors_qte = "Двери, Вентиляция, Турели и QTE",
 		sec_movement = "Полёт (Fly), Скорость и Ноуклип",
 		sec_world_audio = "Освещение, Звуки и Радар",
@@ -348,6 +349,22 @@ local LangData = {
 		opt_auto_qte = "Авто-решение всех QTE и генераторов",
 		opt_auto_pipes = "Авто-решение головоломок с трубами (1→1 и 1→4 выхода)",
 		opt_solve_pipes_btn = "Решить трубы рядом сейчас",
+		opt_afk_bot = "Запустить АФК-фарм бота (ON / OFF)",
+		opt_bot_key = "Клавиша старта/стопа АФК-бота",
+		opt_bot_autosetup = "Авто-включать защиту при старте (Бог + Сейв-зона + Анти-монстры)",
+		opt_bot_autostart = "Авто-старт бота при входе в забег (для Auto-Execute цикла)",
+		opt_bot_loot_res = "Собирать материалы (Research $)",
+		opt_bot_min_res = "Мин. Research для сбора ($)",
+		opt_bot_loot_docs = "Собирать Документы (бесплатные)",
+		opt_bot_loot_cb = "Собирать CodeBreacher (до 3 шт.)",
+		opt_bot_delay = "Задержка сбора (мс — ниже = быстрее)",
+		opt_bot_stuck = "Таймаут застревания (сек -> суицид/рестарт)",
+		opt_bot_stop_door = "Лимит комнат (0 = ∞ / кэшаут на комнате #N)",
+		opt_bot_autosuicide = "Авто-суицид при застревании (забрать валюту)",
+		opt_bot_autorestart = "Авто-перезапуск после смерти (PlayAgain)",
+		opt_bot_cashout_btn = "Кэшаут сейчас (Суицид -> Выдача валюты -> PlayAgain)",
+		bot_started = "АФК Бот запущен! Нажми клавишу снова для остановки.",
+		bot_stopped = "АФК Бот остановлен.",
 		opt_auto_skip_start = "Авто-скип стартового магазина и двери (PreRoundShop + Подлодка)",
 		opt_skip_cutscenes = "Авто-скип катсцен боссов (Abomination / Searchlights / Подлодка)",
 		opt_skip_cutscene_btn = "Скипнуть катсцену / разлочить камеру сейчас",
@@ -414,7 +431,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.6.1 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.0 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -450,6 +467,7 @@ local LangData = {
 		sec_evasion = "Monster Evasion & A-200",
 		sec_items_use = "Items, Medkits & Syringes",
 		sec_autoloot = "Instant Auto-Loot & Hard Ignore",
+		sec_afk_bot = "AFK Bot (Full One-Key Auto-Farm)",
 		sec_doors_qte = "Doors, Vents, Turrets & QTEs",
 		sec_movement = "Fly, Speed & NoClip",
 		sec_world_audio = "Lighting, Audio & Radar",
@@ -544,6 +562,22 @@ local LangData = {
 		opt_auto_qte = "Auto-Solve All QTEs & Generators",
 		opt_auto_pipes = "Auto-Solve Pipe Puzzles (1→1 & Multi-Exit Boards)",
 		opt_solve_pipes_btn = "Solve Nearby Pipe Board Now",
+		opt_afk_bot = "Run AFK Auto-Farm Bot (ON / OFF)",
+		opt_bot_key = "AFK Bot Start/Stop Hotkey",
+		opt_bot_autosetup = "Auto-Enable Protections on Start (God + SkyZone + Anti-Monsters)",
+		opt_bot_autostart = "Auto-Start Bot on Run Join (For Infinite Auto-Execute Loop)",
+		opt_bot_loot_res = "Collect Research ($)",
+		opt_bot_min_res = "Min Research Value to Collect ($)",
+		opt_bot_loot_docs = "Collect Free Documents",
+		opt_bot_loot_cb = "Collect CodeBreachers (up to 3)",
+		opt_bot_delay = "Loot Pickup Delay (ms — lower = faster)",
+		opt_bot_stuck = "Stuck Watchdog Timeout (sec -> cashout/restart)",
+		opt_bot_stop_door = "Target Room Limit (0 = ∞ / cashout at Room #N)",
+		opt_bot_autosuicide = "Auto-Suicide When Stuck (Cash Out Kroner)",
+		opt_bot_autorestart = "Auto-Restart After Death (PlayAgain)",
+		opt_bot_cashout_btn = "Cash Out Now (Clean Suicide -> Payout -> PlayAgain)",
+		bot_started = "AFK Bot started! Press hotkey again to stop.",
+		bot_stopped = "AFK Bot stopped.",
 		opt_auto_skip_start = "Auto-Skip Pre-Round Shop & Start Gate (Instant Start)",
 		opt_skip_cutscenes = "Auto-Skip Boss Cutscenes (Abomination / Searchlights / Sub)",
 		opt_skip_cutscene_btn = "Skip Cutscene / Unlock Camera Now",
@@ -610,7 +644,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.6.1 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.0 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -646,6 +680,7 @@ local LangData = {
 		sec_evasion = "Ухилення від монстрів і A-200",
 		sec_items_use = "Предмети, Медкіти та Шприци",
 		sec_autoloot = "Миттєвий Авто-збір і Анти-підбір",
+		sec_afk_bot = "АФК Бот (Повний Авто-фарм по кнопці)",
 		sec_doors_qte = "Двері, Вентиляція, Турелі та QTE",
 		sec_movement = "Політ (Fly), Швидкість і Ноукліп",
 		sec_world_audio = "Освітлення, Звуки та Радар",
@@ -740,6 +775,22 @@ local LangData = {
 		opt_auto_qte = "Авто-рішення всіх QTE і генераторів",
 		opt_auto_pipes = "Авто-рішення головоломок із трубами (1→1 і 1→4 виходи)",
 		opt_solve_pipes_btn = "Вирішити труби поруч зараз",
+		opt_afk_bot = "Запустити АФК-фарм бота (ON / OFF)",
+		opt_bot_key = "Клавіша старту/стопу АФК-бота",
+		opt_bot_autosetup = "Авто-вмикати захист при старті (Бог + Сейв-зона + Анти-монстри)",
+		opt_bot_autostart = "Авто-старт бота при вході в забіг (для Auto-Execute циклу)",
+		opt_bot_loot_res = "Збирати матеріали (Research $)",
+		opt_bot_min_res = "Мін. Research для збору ($)",
+		opt_bot_loot_docs = "Збирати Документи (безкоштовні)",
+		opt_bot_loot_cb = "Збирати CodeBreacher (до 3 шт.)",
+		opt_bot_delay = "Затримка збору (мс — нижче = швидше)",
+		opt_bot_stuck = "Таймаут застрягання (сек -> суїцид/рестарт)",
+		opt_bot_stop_door = "Ліміт кімнат (0 = ∞ / кешаут на кімнаті #N)",
+		opt_bot_autosuicide = "Авто-суїцид при застряганні (забрати валюту)",
+		opt_bot_autorestart = "Авто-перезапуск після смерті (PlayAgain)",
+		opt_bot_cashout_btn = "Кешаут зараз (Суїцид -> Видача валюти -> PlayAgain)",
+		bot_started = "АФК Бот запущено! Натисни клавішу знову для зупинки.",
+		bot_stopped = "АФК Бот зупинено.",
 		opt_auto_skip_start = "Авто-скіп стартового магазину та дверей (PreRoundShop + Субмарина)",
 		opt_skip_cutscenes = "Авто-скіп катсцен босів (Abomination / Searchlights / Субмарина)",
 		opt_skip_cutscene_btn = "Скіпнути катсцену / розлочити камеру зараз",
@@ -806,7 +857,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.6.1 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.0 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -983,6 +1034,19 @@ local Config = {
 	autoPipePuzzle = false,
 	autoSkipStart = false,
 	skipBossCutscenes = false,
+	afkBotEnabled = false,
+	botKey = Enum.KeyCode.F6,
+	botAutoSetup = true,
+	botAutoStartOnRun = false,
+	botCollectResearch = true,
+	botMinResearch = 15,
+	botCollectDocuments = true,
+	botCollectCodeBreacher = true,
+	botLootDelay = 0.11,
+	botStuckTimeout = 50,
+	botStopDoor = 0,
+	botAutoSuicide = true,
+	botAutoRestart = true,
 
 	flyEnabled = false,
 	flyKey = Enum.KeyCode.X,
@@ -1040,6 +1104,19 @@ local State = {
 	solvingPipeBoard = false,
 	solvedPipeBoards = setmetatable({}, { __mode = "k" }),
 	pipeBoardCooldown = setmetatable({}, { __mode = "k" }),
+	botSession = 0,
+	botHoldPos = nil,
+	botBV = nil,
+	botStatus = "OFF",
+	botSuiciding = false,
+	botSuppressPassiveDoors = false,
+	botLastProgressAt = 0,
+	botLastDoors = 0,
+	botSoftUnstuckDone = false,
+	botDeathSeenAt = nil,
+	botLastPlayAgainAt = 0,
+	botFarmedRooms = setmetatable({}, { __mode = "k" }),
+	botSkippedItems = setmetatable({}, { __mode = "k" }),
 	mutedLocalSounds = setmetatable({}, { __mode = "k" }),
 	monOrigAudio = setmetatable({}, { __mode = "k" }),
 	endingCutsceneUntil = 0,
@@ -1113,7 +1190,7 @@ local State = {
 	hasSavedLayoutFile = false,
 }
 
-local FnAudio, FnLoot, FnEsp, FnSafe, FnUI = {}, {}, {}, {}, {}
+local FnAudio, FnLoot, FnEsp, FnSafe, FnUI, FnBot = {}, {}, {}, {}, {}, {}
 
 local function addConn(c)
 	if c then table.insert(State.connections, c) end
@@ -1294,6 +1371,17 @@ RadarUI.locker.TextColor3 = Color3.fromRGB(115, 200, 255)
 RadarUI.locker.LayoutOrder = 3
 RadarUI.locker.Parent = radarFrame
 
+RadarUI.bot = Instance.new("TextLabel")
+RadarUI.bot.Size = UDim2.new(1, 0, 0, 17)
+RadarUI.bot.BackgroundTransparency = 1
+RadarUI.bot.Font = Enum.Font.GothamBold
+RadarUI.bot.TextSize = 11
+RadarUI.bot.TextXAlignment = Enum.TextXAlignment.Left
+RadarUI.bot.TextColor3 = Color3.fromRGB(255, 220, 90)
+RadarUI.bot.LayoutOrder = 4
+RadarUI.bot.Visible = false
+RadarUI.bot.Parent = radarFrame
+
 -- Built-in LIVE Action Scanner Window (NEVER locks camera!)
 local scanWin = Instance.new("Frame")
 scanWin.Name = "PressureScanner"
@@ -1350,7 +1438,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.6.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1379,7 +1467,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.6.1] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.0] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1531,7 +1619,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.6.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2476,7 +2564,7 @@ do
 
 		local mc = resolveMainClient()
 		local hasGlider = (char:FindFirstChild("Glider") ~= nil) or (mc and type(mc.Swimming) == "table" and (mc.Swimming.Glider == true or mc.Swimming.GliderActive == true))
-		if State.isAvoiding or State.isReturning or hasGlider or (mc and (mc.LockerState or mc.IsTeleporting)) or FnSafe.isEffectivelyDead(mc) then
+		if (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) or State.isAvoiding or State.isReturning or hasGlider or (mc and (mc.LockerState or mc.IsTeleporting)) or FnSafe.isEffectivelyDead(mc) then
 			State.flyPos = nil
 			if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
 			return
@@ -2563,9 +2651,14 @@ end
 
 addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if gp or State.unloaded or not isInRun() or UIS:GetFocusedTextBox() then return end
-	if inp.UserInputType == Enum.UserInputType.Keyboard and Config.flyKey and inp.KeyCode == Config.flyKey then
-		setFlyEnabled(not Config.flyEnabled)
-		notifyUser("Fly", Config.flyEnabled and "ON" or "OFF", "wind", 2)
+	if inp.UserInputType == Enum.UserInputType.Keyboard then
+		if Config.flyKey and inp.KeyCode == Config.flyKey then
+			setFlyEnabled(not Config.flyEnabled)
+			notifyUser("Fly", Config.flyEnabled and "ON" or "OFF", "wind", 2)
+		elseif Config.botKey and inp.KeyCode == Config.botKey then
+			FnBot.setEnabled(not Config.afkBotEnabled)
+			syncWindUIFromConfig()
+		end
 	end
 end))
 
@@ -4066,6 +4159,7 @@ ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3, a4, a5)
 			return false
 		end
 	end
+	if State.botSuiciding then return true end
 	local godOn = Config.godMode
 	local painlessOn = Config.painlessSyringe and (os.clock() < State.painlessUntil)
 	if not godOn and not painlessOn then return true end
@@ -4402,7 +4496,7 @@ function FnSafe.setGodMode(enabled)
 end
 
 addConn(CollectionService:GetInstanceRemovedSignal("GodMode"):Connect(function(inst)
-	if State.unloaded or inst ~= localPlayer or not isInRun() then return end
+	if State.unloaded or State.botSuiciding or inst ~= localPlayer or not isInRun() then return end
 	if Config.godMode or Config.enemyImmunity then
 		pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
 	end
@@ -6173,7 +6267,7 @@ local function computePipeSolution(grid, firstKey, endKeys, forcedFirstExt)
 	end
 
 	local steps = 0
-	local MAX_STEPS = 45000
+	local MAX_STEPS = 7500
 
 	local function solveEnds(idx, treeSet)
 		if idx > #endKeys then
@@ -6195,6 +6289,7 @@ local function computePipeSolution(grid, firstKey, endKeys, forcedFirstExt)
 		local function dfsConnect(curKey, inBit, pathSet)
 			steps = steps + 1
 			if steps > MAX_STEPS then return nil end
+			if steps % 1500 == 0 then task.wait() end
 			if treeSet[curKey] then
 				local oldRb = req[curKey]
 				local newRb = bit32.bor(oldRb, inBit)
@@ -6279,12 +6374,15 @@ local function computePipeSolution(grid, firstKey, endKeys, forcedFirstExt)
 		return nil
 	end
 
-	for _, fExt in ipairs(firstExtList) do
-		steps = 0
-		for k in pairs(req) do req[k] = 0 end
-		req[firstKey] = fExt
-		local sol = solveEnds(1, { [firstKey] = true })
-		if sol then return sol, fExt end
+	for _, budget in ipairs({ 7500, 28000 }) do
+		MAX_STEPS = budget
+		for _, fExt in ipairs(firstExtList) do
+			steps = 0
+			for k in pairs(req) do req[k] = 0 end
+			req[firstKey] = fExt
+			local sol = solveEnds(1, { [firstKey] = true })
+			if sol then return sol, fExt end
+		end
 	end
 	return nil, nil
 end
@@ -6490,7 +6588,7 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 						rotateTileToMask(grid[k], targetM)
 					end
 				end
-				if waitForBoardSolved(0.50) then
+				if waitForBoardSolved(0.32) then
 					State.solvedPipeBoards[puzzleFolder] = true
 					if showToast then notifyUser("Pipe Solver", "Board solved!", "check", 2.5) end
 					return true
@@ -6503,7 +6601,7 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 						if State.unloaded or tried >= 12 then return false end
 						if idx > #ambigList then
 							tried = tried + 1
-							return waitForBoardSolved(0.45)
+							return waitForBoardSolved(0.28)
 						end
 						local item = ambigList[idx]
 						for _, opt in ipairs(item.alts) do
@@ -6557,6 +6655,724 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 		end
 	end
 	return nil
+end
+
+
+-- === FULL AFK AUTO-FARM BOT (ONE-KEY ROOM RUNNER + LOOT VACUUM + PUZZLES + WATCHDOG CASHOUT + PLAYAGAIN) ===
+function FnBot.getDoorsOpened()
+	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+	local dv = pf and pf:FindFirstChild("DoorsOpened")
+	return (dv and (dv:IsA("IntValue") or dv:IsA("NumberValue"))) and dv.Value or 0
+end
+
+function FnBot.setHoverHold(pos)
+	local char, hrp, hum = getRoot()
+	if not (char and hrp) then return end
+	if pos then
+		State.botHoldPos = pos
+		if not (State.botBV and State.botBV.Parent == hrp) then
+			if State.botBV and State.botBV.Parent then pcall(function() State.botBV:Destroy() end) end
+			local bv = Instance.new("BodyVelocity")
+			bv.Name = "CsPressureBotHold"
+			bv.MaxForce = Vector3.new(1e7, 1e7, 1e7)
+			bv.P = 1e6
+			bv.Velocity = Vector3.zero
+			bv.Parent = hrp
+			State.botBV = bv
+		else
+			State.botBV.Velocity = Vector3.zero
+		end
+		if hrp.Anchored and not Workspace:FindFirstChild("EntrySubmarine") then
+			pcall(function() hrp.Anchored = false end)
+		end
+		if hum then hum.PlatformStand = true end
+		local cf = CFrame.new(pos) * State.flyYawCF
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		char:PivotTo(cf)
+		hrp.CFrame = cf
+	else
+		State.botHoldPos = nil
+		if State.botBV and State.botBV.Parent then pcall(function() State.botBV:Destroy() end) end
+		State.botBV = nil
+		if not Config.flyEnabled then
+			restoreLandPhysics(hrp, hum, resolveMainClient())
+		elseif hrp then
+			State.flyPos = hrp.Position
+		end
+	end
+end
+
+function FnBot.applyAutoSetup()
+	if not Config.botAutoSetup then return end
+	Config.godMode = true
+	Config.antiVoid = true
+	Config.autoResist = true
+	Config.enemyImmunity = true
+	Config.noTurrets = true
+	Config.noEyefestation = true
+	Config.noSearchlights = true
+	Config.noImaginary = true
+	Config.infOxygen = true
+	Config.avoidSkyZone = true
+	Config.autoHideLocker = true
+	Config.bypassHotPotato = true
+	Config.bypassRestlessDreams = true
+	Config.fullbright = true
+	Config.instantPrompts = true
+	Config.autoDoors = true
+	Config.autoSwitches = true
+	Config.autoQTE = true
+	Config.autoPipePuzzle = true
+	Config.autoSkipStart = true
+	Config.skipBossCutscenes = true
+	Config.autoFixCamera = true
+	if isInRun() then
+		FnSafe.setGodMode(true)
+		FnSafe.setEnemyImmunity(true)
+		FnSafe.setNoEyefestation(true)
+		FnSafe.setNoSearchlights(true)
+		FnSafe.setInfOxygen(true)
+		FnSafe.setInstantPrompts(true)
+		FnSafe.setFullbright(true)
+		FnSafe.setBypassHotPotato(true)
+		FnSafe.setBypassRestlessDreams(true)
+		FnAudio.sweepAndMuteAllSounds()
+	end
+	syncWindUIFromConfig()
+end
+
+function FnBot.waitYield(sec)
+	local t0 = os.clock()
+	while (os.clock() - t0) < sec do
+		if State.unloaded or not Config.afkBotEnabled or State.botSuiciding then return false end
+		local mc = resolveMainClient()
+		if State.isAvoiding or State.isReturning or (mc and mc.LockerState) or FnSafe.isEffectivelyDead(mc) then
+			return false
+		end
+		task.wait(0.03)
+	end
+	return true
+end
+
+function FnBot.isItemStillCollectable(inst)
+	if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return false end
+	if State.botSkippedItems[inst] then return false end
+	if FnLoot.isShopItem(inst) then return false end
+	local anyPr, anyEn = false, false
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("ProximityPrompt") then
+			anyPr = true
+			if d.Enabled and not State.blockedPrompts[d] then anyEn = true break end
+		end
+	end
+	if anyPr and not anyEn then return false end
+	return true
+end
+
+function FnBot.tryOpenParentContainer(inst)
+	if not (inst and inst.Parent) then return false end
+	local cur = inst.Parent
+	for _ = 1, 6 do
+		if not cur or cur == Workspace then break end
+		local it = cur:GetAttribute("InteractionType")
+		if it == "DrawerBase" or it == "ItemLocker" or it == "SmallCrate" or it == "WoodenChest" then
+			return FnLoot.fireAllPromptsIn(cur, nil, 0)
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+function FnBot.collectSingleTarget(inst, labelTxt)
+	if not FnBot.isItemStillCollectable(inst) then return false end
+	local pt = getInteractPart(inst)
+	if not pt then return false end
+	State.botStatus = labelTxt or ("Loot: " .. inst.Name)
+
+	local targetPos = pt.Position + Vector3.new(0, 1.15, 0)
+	FnBot.setHoverHold(targetPos)
+	local waitD = math.clamp(tonumber(Config.botLootDelay) or 0.11, 0.05, 0.35)
+	if not FnBot.waitYield(waitD) then return false end
+
+	local _, hrp = getRoot()
+	if not hrp then return false end
+	State.pickupCooldown[inst] = nil
+	FnLoot.interactWithPickupInstant(inst, hrp)
+
+	-- Wait for server to remove/disable the item
+	local t0 = os.clock()
+	while (os.clock() - t0) < 0.36 do
+		if not FnBot.isItemStillCollectable(inst) then return true end
+		if not FnBot.waitYield(0.04) then return false end
+	end
+
+	-- Retry once: open parent Drawer/Crate/ItemLocker if item was trapped inside closed furniture
+	FnBot.tryOpenParentContainer(inst)
+	if not FnBot.waitYield(0.14) then return false end
+	State.pickupCooldown[inst] = nil
+	FnLoot.interactWithPickupInstant(inst, hrp)
+	local t1 = os.clock()
+	while (os.clock() - t1) < 0.34 do
+		if not FnBot.isItemStillCollectable(inst) then return true end
+		if not FnBot.waitYield(0.04) then return false end
+	end
+
+	-- Still uncollected -> skip so bot never loops forever on a glitched item
+	State.botSkippedItems[inst] = true
+	return false
+end
+
+function FnBot.getRoomsOrdered()
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local rooms = gf and gf:FindFirstChild("Rooms")
+	if not rooms then return {}, {} end
+	local list = rooms:GetChildren()
+	local idxMap = {}
+	for i, rm in ipairs(list) do idxMap[rm] = i end
+	return list, idxMap
+end
+
+function FnBot.findFrontierDoor(roomsList, idxMap)
+	local bestDoor, bestIdx = nil, -1
+	for inst in pairs(DoorSet) do
+		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
+			local it = inst:GetAttribute("InteractionType")
+			if it ~= "Trickster" and it ~= "ChaseDoor" and it ~= "ChaseEmptyDoor" and not inst:FindFirstAncestor("TricksterRoom") then
+				if FnLoot.isProgressionDoor(inst) then
+					local ov = inst:FindFirstChild("OpenValue")
+					local isOpen = (ov and ov:IsA("BoolValue") and ov.Value == true)
+						or (it == "InnerLock" and (inst:GetAttribute("Opened") == true or inst:GetAttribute("Unlocked") == true))
+					if not isOpen then
+						local rm = getRoomAncestor(inst)
+						local rIdx = (rm and idxMap[rm]) or 0
+						if rIdx > bestIdx then
+							bestIdx = rIdx
+							bestDoor = inst
+						end
+					end
+				end
+			end
+		else
+			DoorSet[inst] = nil
+		end
+	end
+	if not bestDoor then return nil, roomsList[#roomsList], nil end
+	local exitVal = bestDoor:FindFirstChild("Exit")
+	local farmRoom = (exitVal and exitVal:IsA("ObjectValue") and exitVal.Value and idxMap[exitVal.Value]) and exitVal.Value
+		or (bestIdx > 1 and roomsList[bestIdx - 1])
+		or roomsList[#roomsList]
+	local enterVal = bestDoor:FindFirstChild("Enter")
+	local nextRoom = (enterVal and enterVal:IsA("ObjectValue") and enterVal.Value and idxMap[enterVal.Value]) and enterVal.Value
+		or getRoomAncestor(bestDoor)
+	return bestDoor, farmRoom, nextRoom
+end
+
+function FnBot.gatherRoomTargets(targetRooms, keysOnly)
+	local allowedRooms = {}
+	for _, rm in ipairs(targetRooms) do
+		if rm and rm.Parent then allowedRooms[rm] = true end
+	end
+	local keyTargets, lootTargets = {}, {}
+	local minRes = tonumber(Config.botMinResearch) or 15
+	for inst in pairs(InteractSet) do
+		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
+			local rm = getRoomAncestor(inst)
+			if rm and allowedRooms[rm] and FnBot.isItemStillCollectable(inst) then
+				local it = inst:GetAttribute("InteractionType")
+				local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
+				local lowAll = string.lower(inst.Name .. " " .. dName .. " " .. tostring(it or ""))
+				local isKey = (it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper")
+					or lowAll:find("keycard", 1, true) ~= nil or lowAll:find("passwordpaper", 1, true) ~= nil
+				local isBreacher = lowAll:find("breacher", 1, true) ~= nil
+				if isKey then
+					if not FnLoot.isItemBlacklisted(inst) and FnLoot.shouldAutoCollectInstance(inst) then
+						keyTargets[#keyTargets + 1] = { inst = inst, label = "Key: " .. dName }
+					end
+				elseif not keysOnly then
+					if it == "CurrencyBase" and Config.botCollectResearch then
+						local amt = tonumber(inst:GetAttribute("Amount")) or 5
+						if amt >= minRes then
+							lootTargets[#lootTargets + 1] = { inst = inst, label = "Loot $" .. tostring(amt) }
+						end
+					elseif it == "Document" and Config.botCollectDocuments then
+						lootTargets[#lootTargets + 1] = { inst = inst, label = "Doc: " .. inst.Name }
+					elseif isBreacher and Config.botCollectCodeBreacher then
+						if not FnLoot.isItemBlacklisted(inst) and FnLoot.shouldAutoCollectInstance(inst) then
+							lootTargets[#lootTargets + 1] = { inst = inst, label = "CodeBreacher" }
+						end
+					end
+				end
+			end
+		end
+	end
+	return keyTargets, lootTargets
+end
+
+function FnBot.collectListNearestFirst(list)
+	local remaining = {}
+	for i, item in ipairs(list) do remaining[i] = item end
+	while #remaining > 0 do
+		if State.unloaded or not Config.afkBotEnabled or State.botSuiciding then return false end
+		local mc = resolveMainClient()
+		local _, hrp = getRoot()
+		if not hrp or State.isAvoiding or State.isReturning or (mc and mc.LockerState) or FnSafe.isEffectivelyDead(mc) then
+			return false
+		end
+		local bestIdx, bestDist = nil, math.huge
+		for i = #remaining, 1, -1 do
+			local it = remaining[i]
+			if not FnBot.isItemStillCollectable(it.inst) then
+				table.remove(remaining, i)
+			else
+				local pt = getInteractPart(it.inst)
+				if not pt then
+					table.remove(remaining, i)
+				else
+					local d = (hrp.Position - pt.Position).Magnitude
+					if d < bestDist then bestDist, bestIdx = d, i end
+				end
+			end
+		end
+		if not bestIdx then break end
+		local pick = table.remove(remaining, bestIdx)
+		FnBot.collectSingleTarget(pick.inst, pick.label)
+	end
+	return true
+end
+
+function FnBot.findUnsolvedPuzzleInRooms(roomList)
+	local allowed = {}
+	for _, rm in ipairs(roomList) do
+		if rm and rm.Parent then allowed[rm] = true end
+	end
+	local checked = {}
+	for inst in pairs(PuzzleSet) do
+		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
+			local pf = inst.Parent
+			if pf and not checked[pf] and not State.solvedPipeBoards[pf] then
+				checked[pf] = true
+				local rm = getRoomAncestor(pf)
+				if rm and allowed[rm] then
+					local sumP, cntP, anyEn, nVec = Vector3.zero, 0, false, nil
+					for _, ch in ipairs(pf:GetChildren()) do
+						if ch:GetAttribute("InteractionType") == "BoardPuzzle" then
+							local pt = getInteractPart(ch)
+							local cf = pt and pt.CFrame or (ch:IsA("Model") and ch:GetPivot())
+							if cf then
+								sumP = sumP + cf.Position
+								cntP = cntP + 1
+								if not nVec then nVec = cf.LookVector end
+							end
+							if not anyEn then
+								local pr = ch:FindFirstChildWhichIsA("ProximityPrompt", true)
+								if pr and pr.Enabled then anyEn = true end
+							end
+						end
+					end
+					if anyEn and cntP > 0 then
+						return pf, (sumP / cntP), (nVec or Vector3.new(0, 0, 1))
+					end
+				end
+			end
+		end
+	end
+	return nil, nil, nil
+end
+
+function FnBot.performCleanSuicide(reasonTxt)
+	if State.botSuiciding or State.unloaded then return end
+	State.botSuiciding = true
+	State.botStatus = "CASHOUT: " .. tostring(reasonTxt or "Restart")
+	FnBot.setHoverHold(nil)
+	if State.isAvoiding then
+		State.isAvoiding = false
+		State.avoidSavedCF = nil
+		if State.safePad and State.safePad.Parent then pcall(function() State.safePad:Destroy() end) end
+		State.safePad = nil
+		local _, h0 = getRoot()
+		setSafeStabilizer(h0, false)
+	end
+	if Config.flyEnabled then stopFly() end
+
+	-- Temporarily disable GodMode protections so server records a real death & awards ALL Kroner!
+	pcall(function() CollectionService:RemoveTag(localPlayer, "GodMode") end)
+	local mc = resolveMainClient()
+	if mc and type(mc.LocalDamage) == "table" then
+		mc.LocalDamage.DamageImunity = false
+	end
+	notifyUser("AFK Bot", "Cashout: " .. tostring(reasonTxt or "Restarting"), "refresh-cw", 4)
+
+	local function isDeadNow()
+		local mNow = resolveMainClient()
+		local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+		local hp = pf and pf:FindFirstChild("Health")
+		if hp and (hp:IsA("IntValue") or hp:IsA("NumberValue")) and hp.Value <= 0 then return true end
+		if localPlayer and localPlayer:GetAttribute("Dead") == true then return true end
+		return FnSafe.isEffectivelyDead(mNow)
+	end
+
+	-- Step 1: Fire Pressure's own LocalDamage / ChangeHealth remotes directly (instant, cleanest server death!)
+	local evF = FnSafe.getEventsFolder()
+	if evF then
+		local ld = evF:FindFirstChild("LocalDamage")
+		local ch = evF:FindFirstChild("ChangeHealth")
+		if ld and ld:IsA("RemoteEvent") then
+			pcall(function() ld:FireServer(9999, nil, nil, "Lopee") end)
+		end
+		if ch and ch:IsA("RemoteEvent") then
+			pcall(function() ch:FireServer(-9999) end)
+		end
+	end
+	for _ = 1, 20 do
+		if State.unloaded or isDeadNow() then break end
+		task.wait(0.1)
+	end
+
+	-- Step 2: Fallback WallDwellers LocalDamage + local Humanoid kill
+	if not State.unloaded and not isDeadNow() then
+		if evF and evF:FindFirstChild("LocalDamage") then
+			pcall(function() evF.LocalDamage:FireServer(999999999, "WallDwellers", 1, "Normal") end)
+		end
+		local _, _, hum = getRoot()
+		if hum and hum.Health > 0 then pcall(function() hum.Health = 0 end) end
+		for _ = 1, 18 do
+			if State.unloaded or isDeadNow() then break end
+			task.wait(0.1)
+		end
+	end
+
+	-- Step 3: Ultimate fallback — drop straight below FallenPartsDestroyHeight (-980)
+	if not State.unloaded and not isDeadNow() then
+		local char, hrp = getRoot()
+		if char and hrp then
+			local voidY = math.min((Workspace.FallenPartsDestroyHeight or -900) - 80, -980)
+			local voidCF = CFrame.new(hrp.Position.X, voidY, hrp.Position.Z)
+			pcall(function()
+				hrp.Anchored = false
+				char:PivotTo(voidCF)
+				hrp.CFrame = voidCF
+			end)
+			if evF and evF:FindFirstChild("SyncedPivot") then
+				task.spawn(function() pcall(function() evF.SyncedPivot:InvokeServer(voidCF) end) end)
+			end
+		end
+		for _ = 1, 25 do
+			if State.unloaded or isDeadNow() then break end
+			task.wait(0.15)
+		end
+	end
+
+	State.botSuiciding = false
+	State.botDeathSeenAt = os.clock()
+end
+
+function FnBot.hasEndOrDeathScreen()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return false end
+	local mainG = pg:FindFirstChild("Main")
+	if mainG then
+		for _, nm in ipairs({ "DeathScreen", "EndScreen", "VictoryScreen", "PlayAgain", "EscapeOutro" }) do
+			local obj = mainG:FindFirstChild(nm, true)
+			if obj and obj:IsA("GuiObject") and obj.Visible then return true end
+		end
+	end
+	return false
+end
+
+function FnBot.runLoop(mySession)
+	State.botLastProgressAt = os.clock()
+	State.botLastDoors = FnBot.getDoorsOpened()
+	State.botSoftUnstuckDone = false
+	State.botDeathSeenAt = nil
+	State.botLastPlayAgainAt = 0
+
+	while not State.unloaded and Config.afkBotEnabled and State.botSession == mySession do
+		if not isInRun() then
+			State.botStatus = "Waiting for Run..."
+			FnBot.setHoverHold(nil)
+			task.wait(0.5)
+		else
+			local now = os.clock()
+			local mc = resolveMainClient()
+			local char, hrp = getRoot()
+			local doorsNow = FnBot.getDoorsOpened()
+
+			-- Progress tracking
+			if doorsNow > (State.botLastDoors or 0) then
+				State.botLastDoors = doorsNow
+				State.botLastProgressAt = now
+				State.botSoftUnstuckDone = false
+			end
+
+			-- 1. Check Death / End Screen -> wait for payout & fire PlayAgain!
+			local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+			local hpVal = pf and pf:FindFirstChild("Health")
+			local isDead = FnSafe.isEffectivelyDead(mc)
+				or (localPlayer and localPlayer:GetAttribute("Dead") == true)
+				or (hpVal and (hpVal:IsA("IntValue") or hpVal:IsA("NumberValue")) and hpVal.Value <= 0)
+			local isVictory = (doorsNow >= 114 and FnBot.hasEndOrDeathScreen())
+
+			if isDead or isVictory then
+				FnBot.setHoverHold(nil)
+				if not State.botDeathSeenAt then State.botDeathSeenAt = now end
+				local elapsed = now - State.botDeathSeenAt
+				if Config.botAutoRestart then
+					if elapsed < 6.5 then
+						State.botStatus = string.format("Payout %.0fs...", math.max(0, 6.5 - elapsed))
+					else
+						State.botStatus = "Firing PlayAgain..."
+						if (now - (State.botLastPlayAgainAt or 0)) >= 4.0 then
+							State.botLastPlayAgainAt = now
+							local evF = FnSafe.getEventsFolder()
+							if evF and evF:FindFirstChild("PlayAgain") then
+								pcall(function() evF.PlayAgain:FireServer() end)
+							end
+						end
+					end
+				else
+					State.botStatus = isVictory and "Finished!" or "Dead (Auto-Restart OFF)"
+				end
+				task.wait(0.35)
+
+			-- 2. Pause cleanly during Monster Evasion / Locker / Suiciding
+			elseif State.isAvoiding or State.isReturning or State.botSuiciding or (mc and mc.LockerState) or not (char and hrp) then
+				State.botHoldPos = nil
+				State.botLastProgressAt = now
+				State.botStatus = State.isAvoiding and "Dodging Monster..." or ((mc and mc.LockerState) and "In Locker..." or "Waiting...")
+				task.wait(0.15)
+
+			-- 3. Optional Target Room Cashout Limit
+			elseif (Config.botStopDoor or 0) > 0 and doorsNow >= Config.botStopDoor then
+				if Config.botAutoSuicide then
+					FnBot.performCleanSuicide("Target #" .. tostring(Config.botStopDoor))
+				else
+					State.botStatus = "Reached #" .. tostring(doorsNow)
+					FnBot.setEnabled(false)
+					notifyUser("AFK Bot", "Target room #" .. tostring(doorsNow) .. " reached!", "check", 4)
+					break
+				end
+
+			else
+				-- 4. Watchdog Stuck Check
+				local stuckTimeout = math.clamp(tonumber(Config.botStuckTimeout) or 50, 25, 180)
+				local stuckFor = now - (State.botLastProgressAt or now)
+				if stuckFor >= (stuckTimeout - 12) and not State.botSoftUnstuckDone then
+					State.botSoftUnstuckDone = true
+					State.botStatus = "Soft Unstuck..."
+					table.clear(State.lockCooldown)
+					table.clear(State.botSkippedItems)
+					local roomsL, idxM = FnBot.getRoomsOrdered()
+					local _, farmR = FnBot.findFrontierDoor(roomsL, idxM)
+					if farmR then
+						-- Try any Valve / Button / Lever in the stuck room (e.g. SteamLavaPipes / BigFan)
+						for inst in pairs(InteractSet) do
+							if inst and inst.Parent and getRoomAncestor(inst) == farmR then
+								local it = tostring(inst:GetAttribute("InteractionType") or "")
+								if it == "Button" or it == "Valve" or it == "Lever" or it == "TurretControls" then
+									local vp = getInteractPart(inst)
+									if vp then
+										FnBot.setHoverHold(vp.Position + Vector3.new(0, 1.5, 0))
+										FnBot.waitYield(0.14)
+										FnLoot.fireAllPromptsIn(inst, nil, 0)
+									end
+								end
+							end
+						end
+					end
+				elseif stuckFor >= stuckTimeout then
+					if Config.botAutoSuicide then
+						FnBot.performCleanSuicide("Stuck " .. tostring(math.floor(stuckFor)) .. "s")
+					else
+						State.botLastProgressAt = now
+						State.botSoftUnstuckDone = false
+					end
+				else
+					-- 5. Start Room Skip (DoorsOpened == 0)
+					local roomsL, idxM = FnBot.getRoomsOrdered()
+					local nextDoor, farmRoom, enterRoom = FnBot.findFrontierDoor(roomsL, idxM)
+
+					if doorsNow == 0 then
+						local startRm = roomsL[1]
+						if startRm and startRm.Name == "Start" then
+							if not State.startShopSkipped then
+								State.startShopSkipped = true
+								local evF = FnSafe.getEventsFolder()
+								if evF and evF:FindFirstChild("PreRoundShop") then
+									pcall(function() evF.PreRoundShop:FireServer({ Items = {}, Batteries = 0 }) end)
+								end
+							end
+							local sub = startRm:FindFirstChild("EntrySubmarine")
+							local skipInt = sub and sub:FindFirstChild("SkipInteraction")
+							local skipPr = skipInt and skipInt:FindFirstChildWhichIsA("ProximityPrompt", true)
+							if skipInt and skipPr and skipPr.Enabled then
+								State.botStatus = "Skipping Start..."
+								local sp = getInteractPart(skipInt)
+								if sp then FnBot.setHoverHold(sp.Position + Vector3.new(0, 1.5, 0)) end
+								FnBot.waitYield(0.15)
+								FnLoot.fireAllPromptsIn(skipInt, nil, 0)
+								local sRem = sub:FindFirstChildWhichIsA("RemoteEvent", true)
+								if sRem then pcall(function() sRem:FireServer() end) end
+								FnBot.waitYield(0.35)
+							end
+						end
+					end
+
+					-- Build list of active unfarmed rooms (current room + previous unfarmed room if skipped)
+					local activeRooms = {}
+					if farmRoom and farmRoom.Parent then activeRooms[#activeRooms + 1] = farmRoom end
+					local fIdx = farmRoom and idxM[farmRoom]
+					if fIdx and fIdx > 1 then
+						local prevR = roomsL[fIdx - 1]
+						if prevR and not State.botFarmedRooms[prevR] then
+							activeRooms[#activeRooms + 1] = prevR
+						end
+					end
+
+					-- 6. Solve any PipeBoardPuzzle in active rooms!
+					local puzFolder, puzCenter, puzNorm = FnBot.findUnsolvedPuzzleInRooms(activeRooms)
+					if puzFolder and puzCenter then
+						State.botStatus = "Solving Pipes..."
+						State.botSuppressPassiveDoors = true
+						State.botLastProgressAt = os.clock()
+						-- Hover 3 studs in front of board center so all 26 tiles are within ~9 studs of HRP
+						FnBot.setHoverHold(puzCenter + puzNorm * 3.0)
+						if FnBot.waitYield(0.18) then
+							State.pipeBoardCooldown[puzFolder] = nil
+							local solvedOk = FnLoot.solvePipeBoard(puzFolder, false)
+							if not solvedOk then
+								-- Try opposite normal side in case board faces -LookVector
+								FnBot.setHoverHold(puzCenter - puzNorm * 3.0)
+								if FnBot.waitYield(0.15) then
+									State.pipeBoardCooldown[puzFolder] = nil
+									FnLoot.solvePipeBoard(puzFolder, false)
+								end
+							end
+							State.botLastProgressAt = os.clock()
+						end
+						State.botSuppressPassiveDoors = false
+					else
+						-- 7. Loot Phase (suppress passive autoDoors so we finish looting before advancing!)
+						State.botSuppressPassiveDoors = true
+						local keyList, lootList = FnBot.gatherRoomTargets(activeRooms, false)
+						if #keyList > 0 then
+							FnBot.collectListNearestFirst(keyList)
+						end
+						if #lootList > 0 then
+							FnBot.collectListNearestFirst(lootList)
+						end
+						State.botSuppressPassiveDoors = false
+
+						-- 8. Open Frontier Progression Door!
+						if nextDoor and nextDoor.Parent then
+							local lockObj = FnLoot.getDoorLockObject(nextDoor)
+							local locked = FnLoot.isDoorLocked(nextDoor, lockObj)
+							if locked then
+								-- Double-check last 3 rooms for any keycard/password if we still lack one
+								local scan3 = {}
+								for i = math.max(1, #roomsL - 3), #roomsL do
+									scan3[#scan3 + 1] = roomsL[i]
+								end
+								local extraKeys = FnBot.gatherRoomTargets(scan3, true)
+								if #extraKeys > 0 then
+									FnBot.collectListNearestFirst(extraKeys)
+								end
+								local lm = (lockObj and (lockObj:FindFirstChild("Main") or getInteractPart(lockObj))) or getInteractPart(nextDoor)
+								if lm then
+									State.botStatus = "Unlocking Door..."
+									FnBot.setHoverHold(lm.Position + Vector3.new(0, 0.8, 0))
+									if FnBot.waitYield(0.12) then
+										local tU = os.clock()
+										while (os.clock() - tU) < 1.8 do
+											if not FnLoot.isDoorLocked(nextDoor, lockObj) or FnBot.getDoorsOpened() > doorsNow then break end
+											local _, hNow = getRoot()
+											if hNow then FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 14) end
+											if not FnBot.waitYield(0.14) then break end
+										end
+									end
+								end
+							end
+
+							-- Open the unlocked door
+							if not FnLoot.isDoorLocked(nextDoor, lockObj) and FnBot.getDoorsOpened() == doorsNow then
+								local dRoot = nextDoor:FindFirstChild("Root") or getInteractPart(nextDoor)
+								if dRoot then
+									State.botStatus = "Door #" .. tostring(doorsNow + 1)
+									FnBot.setHoverHold(dRoot.Position + Vector3.new(0, 1.4, 0))
+									if FnBot.waitYield(0.09) then
+										local tO = os.clock()
+										while (os.clock() - tO) < 1.35 do
+											local ov = nextDoor:FindFirstChild("OpenValue")
+											if (ov and ov.Value) or FnBot.getDoorsOpened() > doorsNow then break end
+											local _, hNow = getRoot()
+											if hNow then
+												FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 14)
+												FnLoot.fireAllPromptsIn(nextDoor, nil, 0, true)
+											end
+											if not FnBot.waitYield(0.12) then break end
+										end
+									end
+								end
+							end
+
+							-- Advance into new room so loot spawns & ZoneChange registers
+							if FnBot.getDoorsOpened() > doorsNow then
+								if farmRoom then State.botFarmedRooms[farmRoom] = true end
+								State.botLastDoors = FnBot.getDoorsOpened()
+								State.botLastProgressAt = os.clock()
+								State.botSoftUnstuckDone = false
+								if enterRoom and enterRoom.Parent then
+									local nodes = enterRoom:FindFirstChild("EntityNodes")
+									local ent = nodes and nodes:FindFirstChild("Entrance")
+									local entPos = ent and (ent.Position + Vector3.new(0, 3.0, 0))
+										or (enterRoom:GetPivot().Position + Vector3.new(0, 3.0, 0))
+									FnBot.setHoverHold(entPos)
+									local evF = FnSafe.getEventsFolder()
+									if evF and evF:FindFirstChild("ZoneChange") then
+										pcall(function() evF.ZoneChange:FireServer(enterRoom) end)
+									end
+								end
+								-- Brief pause so newly spawned room's Currency & KeyCards replicate into InteractSet
+								FnBot.waitYield(0.18)
+							else
+								task.wait(0.15)
+							end
+						else
+							State.botStatus = "Scanning Room..."
+							task.wait(0.25)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	State.botSuppressPassiveDoors = false
+	FnBot.setHoverHold(nil)
+	State.botStatus = "OFF"
+end
+
+function FnBot.setEnabled(enabled)
+	local want = enabled == true
+	Config.afkBotEnabled = want
+	State.botSession = (State.botSession or 0) + 1
+	local mySess = State.botSession
+	if want then
+		State.botSuiciding = false
+		State.botSuppressPassiveDoors = false
+		table.clear(State.botFarmedRooms)
+		table.clear(State.botSkippedItems)
+		FnBot.applyAutoSetup()
+		State.botStatus = "Starting..."
+		task.spawn(FnBot.runLoop, mySess)
+		notifyUser("AFK Bot", T("bot_started"), "bot", 3)
+	else
+		State.botSuiciding = false
+		State.botSuppressPassiveDoors = false
+		FnBot.setHoverHold(nil)
+		State.botStatus = "OFF"
+		notifyUser("AFK Bot", T("bot_stopped"), "square", 2.5)
+	end
 end
 
 -- === EVENT LISTENERS ===
@@ -7658,15 +8474,16 @@ addConn(RunService.Stepped:Connect(function()
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
-	if Config.flyEnabled and State.flyPos and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
+	local holdTarget = (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) and State.botHoldPos or (Config.flyEnabled and State.flyPos or nil)
+	if holdTarget and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
 		local hrpS = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
 		if hrpS and not hrpS.Anchored then
 			hrpS.AssemblyLinearVelocity = Vector3.zero
 			hrpS.AssemblyAngularVelocity = Vector3.zero
-			hrpS.CFrame = CFrame.new(State.flyPos) * State.flyYawCF
+			hrpS.CFrame = CFrame.new(holdTarget) * State.flyYawCF
 		end
 	end
-	local allowNoClip = isInRun() and Config.noClip and (os.clock() >= (State.noClipPauseUntil or 0)) and not FnSafe.isInAbominationChase(mc)
+	local allowNoClip = isInRun() and (Config.noClip or (Config.afkBotEnabled and not State.botSuiciding)) and (os.clock() >= (State.noClipPauseUntil or 0)) and not FnSafe.isInAbominationChase(mc)
 	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
@@ -7764,8 +8581,8 @@ do
 			end
 		end
 
-		-- Smart Anti-Void / Fall Rescue (NEVER interrupts Abomination, Chase, Searchlights, or legit drop shafts!)
-		if Config.antiVoid and hrp and char and not Config.flyEnabled and not State.isAvoiding and isInRun() and not FnSafe.isInBossOrChaseSequence(mc) then
+		-- Smart Anti-Void / Fall Rescue (NEVER interrupts Abomination, Chase, Searchlights, bot hover/suicide, or legit drop shafts!)
+		if Config.antiVoid and hrp and char and not Config.flyEnabled and not Config.afkBotEnabled and not State.botSuiciding and not State.isAvoiding and isInRun() and not FnSafe.isInBossOrChaseSequence(mc) then
 			local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 75
 			local nearKillPlane = hrp.Position.Y < killPlane
 			local fallingHardInVoid = false
@@ -7808,22 +8625,22 @@ do
 		end
 
 		-- Keep GodMode CollectionService tag permanently locked (prevents SKYCRASH / Lopee modifier from resuming!)
-		if (Config.godMode or Config.enemyImmunity) and localPlayer and not CollectionService:HasTag(localPlayer, "GodMode") then
+		if not State.botSuiciding and (Config.godMode or Config.enemyImmunity) and localPlayer and not CollectionService:HasTag(localPlayer, "GodMode") then
 			pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
 		end
 		-- Strip any foreign pull forces (SKYCRASH / CementShoes) on HRP while GodMode is active
-		if Config.godMode and hrp and not State.isAvoiding and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
+		if Config.godMode and not State.botSuiciding and hrp and not State.isAvoiding and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
 			local swimBV = mc and type(mc.Swimming) == "table" and mc.Swimming.BodyVel
 			for _, ch in ipairs(hrp:GetChildren()) do
 				if (ch:IsA("BodyVelocity") or ch:IsA("LinearVelocity") or ch:IsA("VectorForce") or ch:IsA("AlignPosition") or ch:IsA("BodyForce"))
-					and ch ~= State.flyBV and ch ~= State.safeZeroVel and ch ~= swimBV then
+					and ch ~= State.flyBV and ch ~= State.botBV and ch ~= State.safeZeroVel and ch ~= swimBV then
 					pcall(function() ch:Destroy() end)
 				end
 			end
 		end
 		-- Native Painless Syringe & GodMode immunity sync
 		if mc and type(mc.LocalDamage) == "table" then
-			local wantImm = Config.godMode or (Config.painlessSyringe and (now < State.painlessUntil))
+			local wantImm = (not State.botSuiciding) and (Config.godMode or (Config.painlessSyringe and (now < State.painlessUntil)))
 			if mc.LocalDamage.DamageImunity ~= wantImm then
 				mc.LocalDamage.DamageImunity = wantImm
 			end
@@ -8181,7 +8998,7 @@ do
 					end
 				end)
 			end
-			if Config.autoDoors then
+			if Config.autoDoors and not (Config.afkBotEnabled and State.botSuppressPassiveDoors) then
 				pcall(function()
 					for inst in pairs(DoorSet) do
 						if inst and inst.Parent then
@@ -8212,7 +9029,7 @@ do
 		end
 
 		-- Monster Evasion (STRICT distance + Front-Spawn <=220m Guard + Receding/Passed Fast-Return!)
-		if (Config.autoHideLocker or Config.avoidSkyZone or (Config.flyEnabled and Config.speedFlyGuard) or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
+		if not State.botSuiciding and (Config.autoHideLocker or Config.avoidSkyZone or (Config.flyEnabled and Config.speedFlyGuard) or State.isAvoiding) and hrp and char and mc and not FnSafe.isEffectivelyDead(mc) then
 			local refOrigin = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or hrp.Position
 
 			local nearestDist = math.huge
@@ -8341,11 +9158,18 @@ task.spawn(function()
 			pcall(MonAudio.refreshAll)
 		end
 
-		if not Config.radarHud or not inRunNow then
+		if (not Config.radarHud and not Config.afkBotEnabled) or not inRunNow then
 			radarFrame.Visible = false
 			lastMonDist = nil
 		else
 			radarFrame.Visible = true
+			if Config.afkBotEnabled then
+				RadarUI.bot.Visible = true
+				local stSec = math.max(0, math.floor(os.clock() - (State.botLastProgressAt or os.clock())))
+				RadarUI.bot.Text = string.format("BOT: %s (%ds/%ds)", tostring(State.botStatus or "ON"), stSec, tonumber(Config.botStuckTimeout) or 50)
+			else
+				RadarUI.bot.Visible = false
+			end
 			if not isInRun() then
 				RadarUI.room.Text = T("hud_mode") .. ": " .. T("hud_lobby")
 				local kcCount, nearKcDist, nearKcName = 0, nil, nil
@@ -8468,6 +9292,7 @@ local CfgSys = (function()
 	local function serialize()
 		local payload = { __lang = CurrentLang, hud = captureHudLayout(), data = {} }
 		for k, v in pairs(Config) do
+			if k == "afkBotEnabled" then v = false end
 			if typeof(v) == "EnumItem" then
 				payload.data[k] = { __key = v.Name }
 			elseif type(v) == "table" then
@@ -8500,8 +9325,17 @@ local CfgSys = (function()
 			FnSafe.setThirdPerson(Config.thirdPerson)
 			radarFrame.Visible = Config.radarHud
 			FnLoot.enforceHardBlacklistOnWorkspace()
+			if Config.botAutoStartOnRun and not Config.afkBotEnabled then
+				task.delay(1.2, function()
+					if not State.unloaded and isInRun() and Config.botAutoStartOnRun and not Config.afkBotEnabled then
+						FnBot.setEnabled(true)
+						syncWindUIFromConfig()
+					end
+				end)
+			end
 		else
 			stopFly()
+			if Config.afkBotEnabled then FnBot.setEnabled(false) end
 			radarFrame.Visible = false
 			FnEsp.scanLobbyKeychains(true)
 		end
@@ -8774,7 +9608,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.6.1 • LOBBY" or "v4.6.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.0 • LOBBY" or "v4.7.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -8902,7 +9736,52 @@ rebuildWindUI = function(silent)
 	-- 3. AUTOMATION
 	local tabAuto = Window:Tab({ Title = T("tab_auto"), Icon = "zap" })
 	do
-		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = true })
+		local secBot = tabAuto:Section({ Title = T("sec_afk_bot"), Opened = true })
+		FnUI.bindToggle(secBot, T("opt_afk_bot"), "afkBotEnabled", FnBot.setEnabled)
+		local kbBot = secBot:Keybind({
+			Title = T("opt_bot_key"),
+			Value = Config.botKey and Config.botKey.Name or "F6",
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				Config.botKey = FnUI.parseKeybindArg(v)
+			end,
+		})
+		FnUI.regSync(function()
+			if kbBot and type(kbBot.Set) == "function" and Config.botKey then kbBot:Set(Config.botKey.Name) end
+		end)
+		FnUI.bindToggle(secBot, T("opt_bot_autosetup"), "botAutoSetup")
+		FnUI.bindToggle(secBot, T("opt_bot_autostart"), "botAutoStartOnRun")
+		FnUI.bindToggle(secBot, T("opt_bot_loot_res"), "botCollectResearch")
+		FnUI.bindSlider(secBot, T("opt_bot_min_res"), 5, 5, 100, "botMinResearch")
+		FnUI.bindToggle(secBot, T("opt_bot_loot_docs"), "botCollectDocuments")
+		FnUI.bindToggle(secBot, T("opt_bot_loot_cb"), "botCollectCodeBreacher")
+		local slDelay = secBot:Slider({
+			Title = T("opt_bot_delay"),
+			Step = 10,
+			Value = { Min = 60, Max = 300, Default = math.floor((Config.botLootDelay or 0.11) * 1000 + 0.5) },
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				local n = tonumber(v)
+				if n then Config.botLootDelay = n / 1000 end
+			end,
+		})
+		FnUI.regSync(function()
+			if slDelay and type(slDelay.Set) == "function" then slDelay:Set(math.floor((Config.botLootDelay or 0.11) * 1000 + 0.5)) end
+		end)
+		FnUI.bindSlider(secBot, T("opt_bot_stuck"), 5, 25, 180, "botStuckTimeout")
+		FnUI.bindSlider(secBot, T("opt_bot_stop_door"), 25, 0, 1000, "botStopDoor")
+		FnUI.bindToggle(secBot, T("opt_bot_autosuicide"), "botAutoSuicide")
+		FnUI.bindToggle(secBot, T("opt_bot_autorestart"), "botAutoRestart")
+		secBot:Button({
+			Title = T("opt_bot_cashout_btn"),
+			Icon = "skull",
+			Callback = function()
+				if not isInRun() then return end
+				task.spawn(FnBot.performCleanSuicide, "Manual Cashout")
+			end,
+		})
+
+		local secItems = tabAuto:Section({ Title = T("sec_items_use"), Opened = false })
 		FnUI.bindToggle(secItems, T("opt_inst_med_syr"), "instantMedSyringe")
 		FnUI.bindToggle(secItems, T("opt_painless_syr"), "painlessSyringe")
 		FnUI.bindDropdown(secItems, {
@@ -9292,6 +10171,10 @@ ENV.__CsPressureCleanup = function()
 	Config.avoidSkyZone = false
 	Config.autoHideLocker = false
 	Config.flyEnabled = false
+	Config.afkBotEnabled = false
+	State.botSuiciding = false
+	State.botSession = (State.botSession or 0) + 1
+	FnBot.setHoverHold(nil)
 
 	for name in pairs(State.renderSteps) do
 		pcall(function() RunService:UnbindFromRenderStep(name) end)
@@ -9448,4 +10331,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.6.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
