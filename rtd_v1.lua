@@ -85,7 +85,7 @@ local LangData = {
 		sec_abilities = "Умные авто-абилки юнитов и босса",
 		sec_tower_hp = "Точное HP башен и Anti-AFK",
 		sec_notes = "Секретные ноты (Лобби)",
-		sec_crates = "Безопасное открытие ящиков (строго ≤ 25)",
+		sec_crates = "Анимация ящиков",
 		sec_upgrades = "Авто-улучшение юнитов и рун",
 		sec_merchant = "Торговец (Авто-покупка по выбору)",
 		sec_skilltree = "Древо навыков (Авто-вложение SP)",
@@ -104,24 +104,17 @@ local LangData = {
 		opt_wave_custom = "Своё правило по именам (пусто = по слотам выше)",
 		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Показать текущие слоты, цены и план волны",
-		opt_skip_victory = "Мгновенный пропуск победы + Авто-Retry (работает в фоне)",
+		opt_skip_victory = "Мгновенный пропуск конца матча + Авто-Retry (обычный + Endless)",
 		opt_auto_abilities = "Включить авто-абилки",
 		opt_smart_heal = "Умный хил (ждать раненых союзников в радиусе)",
 		opt_heal_pct = "Порог HP для умного хила (%)",
-		opt_auto_offense = "Умные атакующие и бафф-абилки (авто-дальность по башням/союзникам)",
+		opt_status_stacks = "Мин. стаков статуса для абилок (Cursed Gaze и др.)",
+		opt_auto_offense = "Умные атакующие и бафф-абилки (авто-дальность + стаки)",
 		opt_exact_tower_hp = "Точное числовое HP над башнями (цифрами)",
 		opt_anti_afk = "Anti-AFK (защита от кика за 20 мин)",
 
 		opt_collect_notes = "Собрать все 10 музыкальных нот (1 клик)",
-		opt_crate_type = "Тип ящика",
-		opt_crate_batch = "Открывать за раз (строгий лимит ≤ 25)",
-		opt_crate_delay = "Пауза между пачками по ≤25 (сек)",
-		opt_crate_skip_anim = "Мгновенное открытие (пропуск анимации ящиков)",
-		opt_crate_fast = "Макс. скорость анимации игры (CrateSpeedBig)",
-		opt_crate_open_once = "Открыть 1 пачку сейчас (≤ 25)",
-		opt_crate_key = "Клавиша открытия пачки ящиков",
-		opt_crate_auto = "Авто-открытие всех ящиков выбранного типа",
-		opt_crate_auto_key = "Клавиша вкл/выкл авто-открытия",
+		opt_crate_skip_anim = "Скрывать анимацию открытия ящиков (показ дропа в уведомлении)",
 		opt_upg_skip_cutscene = "Пропуск катсцены улучшения (без UpgradeScene)",
 		opt_upg_equipped_only = "Улучшать только экипированных юнитов и босса",
 		opt_upg_now = "Улучшить всех готовых юнитов сейчас",
@@ -181,13 +174,11 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v2.2 загружен! Меню: ",
+		wind_loaded = "Reverse TD v2.4 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
 		notes_done = "Сбор нот завершён! Обработано: ",
-		crates_opened = "Отправлен запрос на открытие ящиков: ",
-		crates_none = "Нет ящиков выбранного типа в инвентаре.",
 		achiev_done = "Проверены достижения. Забрано: ",
 		upg_done = "Улучшение завершено. Прокачано: ",
 		upg_none = "Нет юнитов, готовых к улучшению (или не хватает золота).",
@@ -203,7 +194,7 @@ local LangData = {
 
 		cred_by = "Разработчик",
 		cred_l1 = "Скрипт и TD-сканер для Reverse Tower Defense от 9icon.",
-		cred_l2 = "Умные авто-абилки, точное HP башен, сбор нот, безопасное открытие ящиков (≤25) и Remote Spy.",
+		cred_l2 = "Сетапы спавна по волнам, умные авто-абилки, точное HP башен, авто-улучшения, Торговец и Remote Spy.",
 		cred_copy_tg = "Скопировать Telegram (@mi_sonik)",
 		cred_copied = "Скопировано: ",
 	},
@@ -218,7 +209,7 @@ local LangData = {
 		sec_abilities = "Smart Unit & Boss Auto-Abilities",
 		sec_tower_hp = "Exact Tower HP & Anti-AFK",
 		sec_notes = "Secret Music Notes (Lobby)",
-		sec_crates = "Safe Crate Opener (Strictly ≤ 25)",
+		sec_crates = "Crate Animation",
 		sec_upgrades = "Auto-Upgrade Units & Runes",
 		sec_merchant = "Merchant Auto-Buy (Exact Filter)",
 		sec_skilltree = "Skill Tree Auto-Upgrade (SP)",
@@ -237,24 +228,17 @@ local LangData = {
 		opt_wave_custom = "Custom Name Rules (Blank = Use Slot Sliders)",
 		opt_wave_custom_ph = "Ex: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Show Current Slots, Costs & Wave Plan",
-		opt_skip_victory = "Instant Skip Victory Screen + Auto-Retry (Works in Background)",
+		opt_skip_victory = "Instant Skip End Screen + Auto-Retry (Normal + Endless)",
 		opt_auto_abilities = "Enable Auto-Abilities",
 		opt_smart_heal = "Smart Heal (Wait for Wounded Allies in Radius)",
 		opt_heal_pct = "HP Threshold for Smart Heal (%)",
-		opt_auto_offense = "Smart Offense & Buff Abilities (Auto-Range to Towers/Allies)",
+		opt_status_stacks = "Min Status Stacks for Abilities (Cursed Gaze, etc.)",
+		opt_auto_offense = "Smart Offense & Buff Abilities (Auto-Range + Stacks)",
 		opt_exact_tower_hp = "Exact Numeric HP Above Towers",
 		opt_anti_afk = "Anti-AFK (Prevent 20m Idle Kick)",
 
 		opt_collect_notes = "Collect All 10 Music Notes (1 Click)",
-		opt_crate_type = "Crate Type",
-		opt_crate_batch = "Batch Size (Hard Cap ≤ 25)",
-		opt_crate_delay = "Delay Between ≤25 Batches (sec)",
-		opt_crate_skip_anim = "Instant Open (Skip Crate Opening Animation)",
-		opt_crate_fast = "Max Native Crate Animation Speed (CrateSpeedBig)",
-		opt_crate_open_once = "Open 1 Batch Now (≤ 25)",
-		opt_crate_key = "Hotkey: Open 1 Crate Batch",
-		opt_crate_auto = "Auto-Open All Crates of Selected Type",
-		opt_crate_auto_key = "Hotkey: Toggle Auto-Open Crates",
+		opt_crate_skip_anim = "Hide Crate Opening Animation (Show Drop Notification)",
 		opt_upg_skip_cutscene = "Skip Upgrade Cutscene (No UpgradeScene)",
 		opt_upg_equipped_only = "Only Upgrade Equipped Units & Boss",
 		opt_upg_now = "Upgrade All Ready Units Now",
@@ -314,13 +298,11 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v2.2 loaded! Menu: ",
+		wind_loaded = "Reverse TD v2.4 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
 		notes_done = "Music notes sweep finished! Touched: ",
-		crates_opened = "Sent crate open batch: ",
-		crates_none = "No crates of this type left in inventory.",
 		achiev_done = "Checked achievements. Claimed: ",
 		upg_done = "Unit upgrade sweep finished. Upgraded: ",
 		upg_none = "No units ready to upgrade (or not enough gold).",
@@ -336,7 +318,7 @@ local LangData = {
 
 		cred_by = "Developer",
 		cred_l1 = "Script & TD Remote Spy for Reverse Tower Defense by 9icon.",
-		cred_l2 = "Smart auto-abilities, exact tower HP, 10 music notes, safe ≤25 crate opener & Remote Spy.",
+		cred_l2 = "Wave spawn presets, smart auto-abilities, exact tower HP, auto-upgrades, Merchant & Remote Spy.",
 		cred_copy_tg = "Copy Telegram (@mi_sonik)",
 		cred_copied = "Copied: ",
 	},
@@ -351,7 +333,7 @@ local LangData = {
 		sec_abilities = "Розумні авто-здібності юнітів і боса",
 		sec_tower_hp = "Точне HP веж і Anti-AFK",
 		sec_notes = "Секретні ноти (Лобі)",
-		sec_crates = "Безпечне відкриття ящиків (строго ≤ 25)",
+		sec_crates = "Анімація ящиків",
 		sec_upgrades = "Авто-покращення юнітів і рун",
 		sec_merchant = "Торговець (Авто-покупка за вибором)",
 		sec_skilltree = "Дерево навичок (Авто-вкладення SP)",
@@ -370,24 +352,17 @@ local LangData = {
 		opt_wave_custom = "Своє правило за іменами (пусто = за слотами вище)",
 		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Показати поточні слоти, ціни та план хвилі",
-		opt_skip_victory = "Миттєвий пропуск перемоги + Авто-Retry (працює у фоні)",
+		opt_skip_victory = "Миттєвий пропуск кінця матчу + Авто-Retry (звичайний + Endless)",
 		opt_auto_abilities = "Увімкнути авто-здібності",
 		opt_smart_heal = "Розумний хіл (чекати поранених союзників у радіусі)",
 		opt_heal_pct = "Поріг HP для розумного хілу (%)",
-		opt_auto_offense = "Розумні атакувальні та баф-здібності (авто-дальність)",
+		opt_status_stacks = "Мін. стаків статусу для здібностей (Cursed Gaze тощо)",
+		opt_auto_offense = "Розумні атакувальні та баф-здібності (авто-дальність + стаки)",
 		opt_exact_tower_hp = "Точне числове HP над вежами (цифрами)",
 		opt_anti_afk = "Anti-AFK (захист від кіку за 20 хв)",
 
 		opt_collect_notes = "Зібрати всі 10 музичних нот (1 клік)",
-		opt_crate_type = "Тип ящика",
-		opt_crate_batch = "Відкривати за раз (строгий ліміт ≤ 25)",
-		opt_crate_delay = "Пауза між пачками по ≤25 (сек)",
-		opt_crate_skip_anim = "Миттєве відкриття (пропуск анімації ящиків)",
-		opt_crate_fast = "Макс. швидкість анімації гри (CrateSpeedBig)",
-		opt_crate_open_once = "Відкрити 1 пачку зараз (≤ 25)",
-		opt_crate_key = "Клавіша відкриття пачки ящиків",
-		opt_crate_auto = "Авто-відкриття всіх ящиків обраного типу",
-		opt_crate_auto_key = "Клавіша увімк/вимк авто-відкриття",
+		opt_crate_skip_anim = "Ховати анімацію відкриття ящиків (показ дропу в сповіщенні)",
 		opt_upg_skip_cutscene = "Пропуск катсцени покращення (без UpgradeScene)",
 		opt_upg_equipped_only = "Покращувати лише екіпірованих юнітів і боса",
 		opt_upg_now = "Покращити всіх готових юнітів зараз",
@@ -447,13 +422,11 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v2.2 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v2.4 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
 		notes_done = "Збір нот завершено! Оброблено: ",
-		crates_opened = "Надіслано запит на відкриття ящиків: ",
-		crates_none = "Немає ящиків обраного типу в інвентарі.",
 		achiev_done = "Перевірено досягнення. Забрано: ",
 		upg_done = "Покращення завершено. Прокачано: ",
 		upg_none = "Немає юнітів, готових до покращення (або замало золота).",
@@ -469,7 +442,7 @@ local LangData = {
 
 		cred_by = "Розробник",
 		cred_l1 = "Скрипт та TD-сканер для Reverse Tower Defense від 9icon.",
-		cred_l2 = "Розумні авто-здібності, точне HP веж, 10 нот, безпечні ящики (≤25) і Remote Spy.",
+		cred_l2 = "Сетапи спавну по хвилях, розумні авто-здібності, точне HP веж, авто-покращення, Торговець і Remote Spy.",
 		cred_copy_tg = "Скопіювати Telegram (@mi_sonik)",
 		cred_copied = "Скопійовано: ",
 	},
@@ -497,18 +470,12 @@ local Config = {
 	autoAbilities = false,
 	smartHealMode = true,
 	healHpPct = 35,
+	minStatusStacks = 15,
 	autoOffenseAbilities = true,
 	exactTowerHp = false,
 	antiAfk = true,
 
-	selectedCrate = "Grass Crate",
-	crateBatchSize = 25,
-	crateBatchDelay = 0.6,
 	skipCrateAnim = true,
-	fastCrateSpeed = true,
-	crateOpenKey = Enum.KeyCode.K,
-	crateAutoKey = nil,
-	autoOpenCrates = false,
 
 	autoUpgradeUnits = false,
 	upgradeEquippedOnly = false,
@@ -570,6 +537,9 @@ local State = {
 	unitChargeMap = {},
 	disabledCrateConns = {},
 	disabledUpgradeConns = {},
+	ourProtectedFns = {},
+	ourCrateToastFn = nil,
+	ourUpgradeToastFn = nil,
 	upgradeAckCount = 0,
 	upgradeRunning = false,
 	runeUpgradeRunning = false,
@@ -586,9 +556,11 @@ local State = {
 	retryTriggeredMatchId = 0,
 	retryPulseActive = false,
 	retryDecided = false,
+	pendingEndMatchReason = nil,
+	rewardsInfoRemote = nil,
+	endStatsRemote = nil,
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
-	origCrateSpeedBig = nil,
 	activeConfigName = nil,
 	hasSavedLayoutFile = false,
 }
@@ -884,7 +856,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v2.2] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v2.4] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -913,7 +885,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v2.2] Ready."
+ScanUI.box.Text = "[Reverse TD v2.4] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1044,6 +1016,9 @@ local function enqueueSpyCall(method, selfObj, ...)
 		if type(a1) == "string" and a1 ~= "" then
 			State.pendingRememberedSkill = a1
 		end
+	end
+	if Config.skipVictoryAutoRetry and method == "InvokeServer" and (selfObj == State.rewardsInfoRemote or selfObj == State.endStatsRemote) then
+		State.pendingEndMatchReason = "EndStatsScreen"
 	end
 	if not State.liveActive or not Config.spyOutgoing then return end
 	if #State.pendingNcQueue >= 140 then return end
@@ -1593,14 +1568,35 @@ local function discoverEquippedAbilities()
 	return list
 end
 
-local function getAliveTowerPositions()
+local function readTowerEffectStacks(tw, effectName)
+	if not (tw and tw.Parent) then return 0 end
+	local tv = (tw.Parent and tw.Parent:FindFirstChild("TowerValues")) or tw:FindFirstChild("TowerValues")
+	local eff = tv and tv:FindFirstChild("Effects")
+	if eff then
+		local v = eff:FindFirstChild(effectName)
+		if v and (v:IsA("NumberValue") or v:IsA("IntValue")) then
+			return tonumber(v.Value) or 0
+		end
+	end
+	return 0
+end
+
+local function getAliveTowersInfo()
 	local list = {}
 	for _, tw in ipairs(CollectionService:GetTagged("Tower")) do
 		if tw and tw.Parent and tw:IsDescendantOf(Workspace) then
 			local hp = readTowerHp(tw)
 			if hp == nil or hp > 0 then
 				local p = (tw.Parent and tw.Parent:IsA("BasePart") and tw.Parent.Position) or getModelPos(tw)
-				if p then list[#list + 1] = p end
+				if p then
+					list[#list + 1] = {
+						pos = p,
+						cursed = readTowerEffectStacks(tw, "Cursed"),
+						chilled = readTowerEffectStacks(tw, "Chilled"),
+						frostbite = readTowerEffectStacks(tw, "FrostBite"),
+						marked = readTowerEffectStacks(tw, "Marked"),
+					}
+				end
 			end
 		end
 	end
@@ -1643,23 +1639,44 @@ local function shouldCastHealSmart(casters, maxPct, radius)
 	return false
 end
 
-local function shouldCastOffenseSmart(casters, abName, radius, towerPositions)
-	if #casters == 0 or #towerPositions == 0 then return false end
-	local isDetonate = string.lower(tostring(abName or "")):find("detonate", 1, true) ~= nil
+local function shouldCastOffenseSmart(casters, abName, radius, towersInfo)
+	if #casters == 0 or #towersInfo == 0 then return false end
+	local lowAb = string.lower(tostring(abName or ""))
+	local isDetonate = lowAb:find("detonate", 1, true) ~= nil
+	local isCursedGaze = lowAb:find("cursed", 1, true) ~= nil or lowAb:find("gaze", 1, true) ~= nil
 	-- Add 2.5 studs for tower footprint radius so edge-contact triggers cleanly
 	local effR = radius + 2.5
+	local minStacks = math.max(1, tonumber(Config.minStatusStacks) or 15)
+
 	for _, c in ipairs(casters) do
-		for _, tPos in ipairs(towerPositions) do
-			local d = flatDist(c.pos, tPos)
-			if isDetonate then
-				-- Snowy Squad Detonate: wait until close to a tower & either high charge or low HP!
-				local stg = State.unitChargeMap[c.name] or 0
-				if (d <= 14 and stg >= 3) or (d <= 22 and c.hp and c.hp.pct <= 35) or (d <= 10) then
-					return true
+		if isCursedGaze then
+			-- Eye Of The Dune (Cursed Gaze): sum Cursed stacks across all towers in range; NEVER waste on 1 stack!
+			local totalCursed = 0
+			for _, tInfo in ipairs(towersInfo) do
+				if flatDist(c.pos, tInfo.pos) <= effR then
+					totalCursed = totalCursed + (tInfo.cursed or 0)
 				end
-			else
-				if d <= effR then
-					return true
+			end
+			if totalCursed >= minStacks then
+				return true
+			end
+			-- Emergency last-stand cast right before dying so accumulated stacks aren't lost
+			if c.hp and c.hp.pct <= 20 and totalCursed >= math.min(3, minStacks) then
+				return true
+			end
+		else
+			for _, tInfo in ipairs(towersInfo) do
+				local d = flatDist(c.pos, tInfo.pos)
+				if isDetonate then
+					-- Snowy Squad Detonate: wait until close to a tower & either high charge or low HP!
+					local stg = State.unitChargeMap[c.name] or 0
+					if (d <= 14 and stg >= 3) or (d <= 22 and c.hp and c.hp.pct <= 35) or (d <= 10) then
+						return true
+					end
+				else
+					if d <= effR then
+						return true
+					end
 				end
 			end
 		end
@@ -1667,15 +1684,15 @@ local function shouldCastOffenseSmart(casters, abName, radius, towerPositions)
 	return false
 end
 
-local function shouldCastBuffSmart(casters, radius, towerPositions)
+local function shouldCastBuffSmart(casters, radius, towersInfo)
 	if #casters == 0 then return false end
 	local unitsFolder = Workspace:FindFirstChild("Units")
 	if not unitsFolder then return false end
 	for _, c in ipairs(casters) do
 		-- Verify at least 1 other ally is inside aura radius AND an alive tower is in combat proximity!
-		local nearTower = (#towerPositions == 0)
-		for _, tPos in ipairs(towerPositions) do
-			if flatDist(c.pos, tPos) <= (radius + 22) then
+		local nearTower = (#towersInfo == 0)
+		for _, tInfo in ipairs(towersInfo) do
+			if flatDist(c.pos, tInfo.pos) <= (radius + 22) then
 				nearTower = true
 				break
 			end
@@ -1721,7 +1738,7 @@ local function runAutoAbilitiesTick()
 						shouldFire = true
 					end
 				elseif Config.autoOffenseAbilities then
-					if towerPositions == nil then towerPositions = getAliveTowerPositions() end
+					if towerPositions == nil then towerPositions = getAliveTowersInfo() end
 					if ab.kind == "buff" then
 						shouldFire = shouldCastBuffSmart(casters, effRange, towerPositions)
 					else
@@ -1835,32 +1852,21 @@ local function collectAllMusicNotes()
 	return true, T("notes_done") .. tostring(touched)
 end
 
--- === FEATURE 4: SAFE & FAST CRATE OPENER (HARD-CAPPED <= 25 + CrateSpeedBig + HOTKEY!) ===
-local CRATE_TYPES = { "Grass Crate", "Sand Crate", "Ice Crate", "Potion Crate", "Rune Crate" }
+-- === FEATURE 4: HIDE CRATE OPENING ANIMATION (COMPATIBLE WITH GAME'S NATIVE AUTO-OPEN & 2X SPEED) ===
+local function isProtectedCallback(conn)
+	if not conn then return false end
+	local okF, fn = pcall(function() return conn.Function end)
+	if okF and fn and State.ourProtectedFns[fn] then return true end
+	return false
+end
 
-local function getMaxCrateSpeedOption()
-	local bestVal = 10
-	pcall(function()
-		local mods = ReplicatedStorage:FindFirstChild("Modules")
-		local siMod = mods and mods:FindFirstChild("SettingsInfo")
-		if not (siMod and siMod:IsA("ModuleScript")) then return end
-		local si = require(siMod)
-		local csb = type(si) == "table" and type(si.ByName) == "table" and si.ByName.CrateSpeedBig
-		if type(csb) == "table" and type(csb.Options) == "table" then
-			local maxNum, lastVal = nil, nil
-			for _, opt in ipairs(csb.Options) do
-				local v = (type(opt) == "table") and (opt.Value or opt.Speed or opt[1]) or opt
-				if type(v) == "number" then
-					if not maxNum or v > maxNum then maxNum = v end
-				elseif v ~= nil then
-					lastVal = v
-				end
-			end
-			if maxNum ~= nil then bestVal = maxNum
-			elseif lastVal ~= nil then bestVal = lastVal end
-		end
-	end)
-	return bestVal
+local function ensureOurCrateToastConnected(crateEv)
+	if State.unloaded or not (crateEv and crateEv:IsA("RemoteEvent") and State.ourCrateToastFn) then return end
+	if State.ourCrateToastConn then
+		pcall(function() State.ourCrateToastConn:Disconnect() end)
+		State.ourCrateToastConn = nil
+	end
+	State.ourCrateToastConn = crateEv.OnClientEvent:Connect(State.ourCrateToastFn)
 end
 
 local function syncSkipCrateAnim(enable)
@@ -1869,23 +1875,22 @@ local function syncSkipCrateAnim(enable)
 	local crateEv = ev and ev:FindFirstChild("CrateOpened")
 	if not (crateEv and crateEv:IsA("RemoteEvent")) then return end
 	if Config.skipCrateAnim then
+		-- Temporarily disconnect our own toast listener so getconnections proxy mismatches can NEVER disable it!
+		if State.ourCrateToastConn then
+			pcall(function() State.ourCrateToastConn:Disconnect() end)
+			State.ourCrateToastConn = nil
+		end
 		if getconnections then
 			pcall(function()
 				for _, conn in ipairs(getconnections(crateEv.OnClientEvent)) do
-					if conn and conn.Enabled and conn.Disable and conn ~= State.ourCrateToastConn then
-						-- Never disable our own SPY or toast listener!
-						local isLiveConn = false
-						for _, lc in ipairs(State.liveConns) do
-							if lc == conn then isLiveConn = true break end
-						end
-						if not isLiveConn then
-							pcall(function() conn:Disable() end)
-							State.disabledCrateConns[#State.disabledCrateConns + 1] = conn
-						end
+					if conn and conn.Enabled and conn.Disable and not isProtectedCallback(conn) then
+						pcall(function() conn:Disable() end)
+						State.disabledCrateConns[#State.disabledCrateConns + 1] = conn
 					end
 				end
 			end)
 		end
+		ensureOurCrateToastConnected(crateEv)
 		if localPlayer then
 			pcall(function()
 				localPlayer:SetAttribute("CrateOpeningBusy", false)
@@ -1897,81 +1902,8 @@ local function syncSkipCrateAnim(enable)
 			pcall(function() if conn and conn.Enable then conn:Enable() end end)
 		end
 		table.clear(State.disabledCrateConns)
+		ensureOurCrateToastConnected(crateEv)
 	end
-end
-
-local function applyFastCrateSpeed(enable)
-	if not localPlayer then return end
-	local ev = getEvents()
-	local chSet = ev and ev:FindFirstChild("ChangeSetting")
-	if enable then
-		if State.origCrateSpeedBig == nil then
-			State.origCrateSpeedBig = localPlayer:GetAttribute("Setting_CrateSpeedBig")
-		end
-		local maxOpt = getMaxCrateSpeedOption()
-		pcall(function() localPlayer:SetAttribute("Setting_CrateSpeedBig", maxOpt) end)
-		if chSet and chSet:IsA("RemoteEvent") then
-			pcall(function() chSet:FireServer("CrateSpeedBig", maxOpt) end)
-		end
-	elseif State.origCrateSpeedBig ~= nil then
-		pcall(function() localPlayer:SetAttribute("Setting_CrateSpeedBig", State.origCrateSpeedBig) end)
-		if chSet and chSet:IsA("RemoteEvent") then
-			pcall(function() chSet:FireServer("CrateSpeedBig", State.origCrateSpeedBig) end)
-		end
-	end
-end
-
-local function getOwnedCrateCount(crateName)
-	local ev = getEvents()
-	local getInv = ev and ev:FindFirstChild("GetInventoryInfo")
-	if getInv and getInv:IsA("RemoteFunction") then
-		local ok, inv = pcall(function() return getInv:InvokeServer() end)
-		if ok and type(inv) == "table" then
-			local entry = inv[crateName]
-			if type(entry) == "number" then return entry end
-			if type(entry) == "table" then
-				return tonumber(entry.Amount or entry.Count or entry.Quantity or entry[1]) or 0
-			end
-			for k, v in pairs(inv) do
-				if tostring(k) == crateName then
-					if type(v) == "number" then return v end
-					if type(v) == "table" then return tonumber(v.Amount or v.Count or v.Quantity) or 0 end
-				elseif type(v) == "table" and (v.Name == crateName or v.Item == crateName) then
-					return tonumber(v.Amount or v.Count or v.Quantity) or 0
-				end
-			end
-		end
-	end
-	return nil
-end
-
-local function openOneSafeCrateBatch(crateName, reqBatch)
-	local ev = getEvents()
-	local openRem = ev and ev:FindFirstChild("OpenCrate")
-	if not (openRem and openRem:IsA("RemoteEvent")) then return false, "OpenCrate remote missing" end
-	if Config.fastCrateSpeed then
-		applyFastCrateSpeed(true)
-	elseif localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") == true then
-		return false, "Crate busy"
-	end
-	-- HARD SERVER SAFETY CAP: NEVER EXCEED 25 CRATES PER CALL!
-	local safeBatch = math.clamp(math.floor(tonumber(reqBatch) or 25), 1, 25)
-	local owned = getOwnedCrateCount(crateName)
-	if owned ~= nil then
-		if owned <= 0 then return false, T("crates_none") end
-		safeBatch = math.min(safeBatch, owned, 25)
-	end
-	if Config.skipCrateAnim then
-		syncSkipCrateAnim(true)
-	end
-	if (Config.fastCrateSpeed or Config.skipCrateAnim) and localPlayer then
-		pcall(function()
-			if localPlayer:GetAttribute("CrateOpeningBusy") == true then localPlayer:SetAttribute("CrateOpeningBusy", false) end
-			if (tonumber(localPlayer:GetAttribute("OwnCratesOpening")) or 0) > 0 then localPlayer:SetAttribute("OwnCratesOpening", 0) end
-		end)
-	end
-	pcall(function() openRem:FireServer(crateName, safeBatch, nil) end)
-	return true, T("crates_opened") .. string.format("%s x%d", tostring(crateName), safeBatch)
 end
 
 -- === FEATURE 5: AUTO-CLAIM ACHIEVEMENTS (USES AchievementsInfo.List + MULTI-TIER LOOP!) ===
@@ -2082,33 +2014,42 @@ local function claimAllReadyAchievements()
 end
 
 -- === FEATURE 6: AUTO-UPGRADE UNITS (+ SKIP UPGRADE CUTSCENE!) ===
+local function ensureOurUpgradeToastConnected(cutEv)
+	if State.unloaded or not (cutEv and cutEv:IsA("RemoteEvent") and State.ourUpgradeToastFn) then return end
+	if State.ourUpgradeToastConn then
+		pcall(function() State.ourUpgradeToastConn:Disconnect() end)
+		State.ourUpgradeToastConn = nil
+	end
+	State.ourUpgradeToastConn = cutEv.OnClientEvent:Connect(State.ourUpgradeToastFn)
+end
+
 local function syncSkipUpgradeCutscene(enable)
 	Config.skipUpgradeCutscene = enable == true
 	local ev = getEvents()
 	local cutEv = ev and ev:FindFirstChild("UpgradeCutscene")
 	if not (cutEv and cutEv:IsA("RemoteEvent")) then return end
 	if Config.skipUpgradeCutscene then
+		if State.ourUpgradeToastConn then
+			pcall(function() State.ourUpgradeToastConn:Disconnect() end)
+			State.ourUpgradeToastConn = nil
+		end
 		if getconnections then
 			pcall(function()
 				for _, conn in ipairs(getconnections(cutEv.OnClientEvent)) do
-					if conn and conn.Enabled and conn.Disable and conn ~= State.ourUpgradeToastConn then
-						local isLiveConn = false
-						for _, lc in ipairs(State.liveConns) do
-							if lc == conn then isLiveConn = true break end
-						end
-						if not isLiveConn then
-							pcall(function() conn:Disable() end)
-							State.disabledUpgradeConns[#State.disabledUpgradeConns + 1] = conn
-						end
+					if conn and conn.Enabled and conn.Disable and not isProtectedCallback(conn) then
+						pcall(function() conn:Disable() end)
+						State.disabledUpgradeConns[#State.disabledUpgradeConns + 1] = conn
 					end
 				end
 			end)
 		end
+		ensureOurUpgradeToastConnected(cutEv)
 	else
 		for _, conn in ipairs(State.disabledUpgradeConns) do
 			pcall(function() if conn and conn.Enable then conn:Enable() end end)
 		end
 		table.clear(State.disabledUpgradeConns)
+		ensureOurUpgradeToastConnected(cutEv)
 	end
 end
 
@@ -2300,9 +2241,13 @@ local WaveBot = {
 	waveNum = 1,
 	waveSpawned = {},
 	pendingSpawnUntil = {},
+	preSpawnEnergy = {},
+	lastFiredUnit = nil,
+	lastFiredAt = 0,
 	unitCdUntil = {},
 	unitMaxCd = {},
-	unitCostCache = { Mummy = 0 },
+	unitCostCache = {},
+	statsLoaded = false,
 	equippedSlots = {},
 	bossSlotUnit = nil,
 	lastSlotsFetch = 0,
@@ -2313,7 +2258,40 @@ function WaveBot.normKey(s)
 	return string.lower(tostring(s or "")):gsub("[%s_%-]", "")
 end
 
+function WaveBot.extractCostFromTable(tbl)
+	if type(tbl) ~= "table" then return nil end
+	for _, k in ipairs({ "Cost", "EnergyCost", "Energy", "SpawnCost", "UnitCost", "Price" }) do
+		local v = tonumber(tbl[k])
+		if v ~= nil and v >= 0 and v <= 100 then
+			return v
+		end
+	end
+	for k, v in pairs(tbl) do
+		if type(v) == "number" and v >= 0 and v <= 100 then
+			local kl = string.lower(tostring(k))
+			if kl == "cost" or kl:find("energy", 1, true) or kl:find("spawncost", 1, true) then
+				if not kl:find("upgrade", 1, true) and not kl:find("gold", 1, true) then
+					return v
+				end
+			end
+		end
+	end
+	return nil
+end
+
+function WaveBot.extractCdFromTable(tbl)
+	if type(tbl) ~= "table" then return nil end
+	for _, k in ipairs({ "Cooldown", "SpawnCooldown", "Cd", "CD", "SpawnCD" }) do
+		local v = tonumber(tbl[k])
+		if v ~= nil and v > 0 and v <= 300 then
+			return v
+		end
+	end
+	return nil
+end
+
 function WaveBot.loadUnitCostsFromStats()
+	WaveBot.statsLoaded = true
 	pcall(function()
 		local mods = ReplicatedStorage:FindFirstChild("Modules")
 		local usMod = mods and mods:FindFirstChild("UnitStats")
@@ -2324,13 +2302,14 @@ function WaveBot.loadUnitCostsFromStats()
 		if type(all) ~= "table" then return end
 		for unitName, uData in pairs(all) do
 			if type(uData) == "table" then
-				local cost = tonumber(uData.Cost or uData.EnergyCost or uData.Energy or uData.SpawnCost or uData.Price)
-				if cost ~= nil and cost >= 0 then
-					WaveBot.unitCostCache[tostring(unitName)] = cost
+				local uKey = tostring(unitName)
+				local cost = WaveBot.extractCostFromTable(uData)
+				if cost ~= nil then
+					WaveBot.unitCostCache[uKey] = cost
 				end
-				local cd = tonumber(uData.Cooldown or uData.SpawnCooldown or uData.Cd or uData.CD)
-				if cd and cd > 0 then
-					WaveBot.unitMaxCd[tostring(unitName)] = cd
+				local cd = WaveBot.extractCdFromTable(uData)
+				if cd ~= nil then
+					WaveBot.unitMaxCd[uKey] = cd
 				end
 			end
 		end
@@ -2361,11 +2340,16 @@ function WaveBot.readCostsAndSlotsFromGui()
 				WaveBot.equippedSlots[i] = unitName
 			end
 			local targetName = WaveBot.equippedSlots[i] or unitName
-			if targetName and not WaveBot.unitCostCache[targetName] then
+			if targetName and WaveBot.unitCostCache[targetName] == nil then
 				for _, d in ipairs(slot:GetDescendants()) do
 					if d:IsA("TextLabel") and (string.lower(d.Name):find("cost", 1, true) or string.lower(d.Name):find("energy", 1, true)) then
-						local num = tonumber(d.Text:match("%d+"))
-						if num then WaveBot.unitCostCache[targetName] = num break end
+						local txtL = string.lower(tostring(d.Text or ""))
+						if txtL:find("free", 1, true) then
+							WaveBot.unitCostCache[targetName] = 0
+							break
+						end
+						local num = tonumber(txtL:match("%d+"))
+						if num ~= nil then WaveBot.unitCostCache[targetName] = num break end
 					end
 				end
 			end
@@ -2380,11 +2364,16 @@ function WaveBot.readCostsAndSlotsFromGui()
 				break
 			end
 		end
-		if WaveBot.bossSlotUnit and not WaveBot.unitCostCache[WaveBot.bossSlotUnit] then
+		if WaveBot.bossSlotUnit and WaveBot.unitCostCache[WaveBot.bossSlotUnit] == nil then
 			for _, d in ipairs(bSlot:GetDescendants()) do
 				if d:IsA("TextLabel") and (string.lower(d.Name):find("cost", 1, true) or string.lower(d.Name):find("energy", 1, true)) then
-					local num = tonumber(d.Text:match("%d+"))
-					if num then WaveBot.unitCostCache[WaveBot.bossSlotUnit] = num break end
+					local txtL = string.lower(tostring(d.Text or ""))
+					if txtL:find("free", 1, true) then
+						WaveBot.unitCostCache[WaveBot.bossSlotUnit] = 0
+						break
+					end
+					local num = tonumber(txtL:match("%d+"))
+					if num ~= nil then WaveBot.unitCostCache[WaveBot.bossSlotUnit] = num break end
 				end
 			end
 		end
@@ -2397,7 +2386,7 @@ function WaveBot.refreshEquippedSlots(force)
 		return
 	end
 	WaveBot.lastSlotsFetch = now
-	if next(WaveBot.unitCostCache) == nil then
+	if not WaveBot.statsLoaded then
 		WaveBot.loadUnitCostsFromStats()
 	end
 	local ev = getEvents()
@@ -2456,17 +2445,24 @@ function WaveBot.refreshEquippedSlots(force)
 		if gSlot and gSlot:IsA("RemoteFunction") then
 			local okS, sData = pcall(function() return gSlot:InvokeServer() end)
 			if okS and type(sData) == "table" then
-				for k, v in pairs(sData) do
-					if type(v) == "table" then
-						local uNm = (type(k) == "string" and k) or v.Name or v.UnitName or v.Unit or (type(k) == "number" and WaveBot.equippedSlots[k])
-						if type(uNm) == "string" and uNm ~= "" and uNm ~= "None" then
-							local c = tonumber(v.Cost or v.EnergyCost or v.Energy or v.SpawnCost)
-							if c ~= nil and c >= 0 then WaveBot.unitCostCache[uNm] = c end
-							local cd = tonumber(v.Cooldown or v.SpawnCooldown or v.Cd or v.CD)
-							if cd ~= nil and cd > 0 then WaveBot.unitMaxCd[uNm] = cd end
+				local function ingestSlotTable(tbl)
+					for k, v in pairs(tbl) do
+						if type(v) == "table" then
+							local uNm = (type(k) == "string" and k ~= "Units" and k ~= "Bosses" and k ~= "Slots" and k)
+								or v.Name or v.UnitName or v.Unit
+								or (type(k) == "number" and WaveBot.equippedSlots[k])
+							local c = WaveBot.extractCostFromTable(v)
+							local cd = WaveBot.extractCdFromTable(v)
+							if type(uNm) == "string" and uNm ~= "" and uNm ~= "None" and (c ~= nil or cd ~= nil) then
+								if c ~= nil then WaveBot.unitCostCache[uNm] = c end
+								if cd ~= nil then WaveBot.unitMaxCd[uNm] = cd end
+							elseif k == "Units" or k == "Bosses" or k == "Slots" then
+								ingestSlotTable(v)
+							end
 						end
 					end
 				end
+				ingestSlotTable(sData)
 			end
 		end
 	end
@@ -2528,11 +2524,13 @@ function WaveBot.buildActiveWavePlan()
 		seen[uName] = true
 		orderIdx = orderIdx + 1
 		local q = (quotaNum >= 16) and 999 or math.floor(quotaNum)
+		local knownCost = WaveBot.unitCostCache[uName]
 		plan[#plan + 1] = {
 			unit = uName,
 			quota = q,
 			order = orderIdx,
-			cost = (WaveBot.unitCostCache[uName] ~= nil) and WaveBot.unitCostCache[uName] or 1,
+			cost = (knownCost ~= nil) and knownCost or 1,
+			costKnown = (knownCost ~= nil),
 			maxCd = WaveBot.unitMaxCd[uName] or 0,
 		}
 	end
@@ -2661,11 +2659,21 @@ function WaveBot.tick()
 	local fillerList = {}
 	local reservedEnergy = 0
 
+	local unknownProbeList = {}
+
+	local function fireSpawnTracked(uName)
+		WaveBot.pendingSpawnUntil[uName] = now + 0.40
+		WaveBot.preSpawnEnergy[uName] = { e = curEnergy, t = now }
+		WaveBot.lastFiredUnit = uName
+		WaveBot.lastFiredAt = now
+		pcall(function() spawnRem:FireServer(uName) end)
+	end
+
 	for _, entry in ipairs(plan) do
 		local spawned = WaveBot.waveSpawned[entry.unit] or 0
 		local isPending = (WaveBot.pendingSpawnUntil[entry.unit] or 0) > now
 		local effectiveSpawned = spawned + (isPending and 1 or 0)
-		local isFree = (entry.cost <= 0)
+		local isFree = entry.costKnown and (entry.cost <= 0)
 		if entry.quota < 999 then
 			local rem = entry.quota - effectiveSpawned
 			if rem > 0 then
@@ -2675,6 +2683,7 @@ function WaveBot.tick()
 						freeReadyList[#freeReadyList + 1] = entry
 					else
 						quotaList[#quotaList + 1] = entry
+						if not entry.costKnown then unknownProbeList[#unknownProbeList + 1] = entry end
 					end
 				end
 			end
@@ -2684,21 +2693,31 @@ function WaveBot.tick()
 					freeReadyList[#freeReadyList + 1] = entry
 				else
 					fillerList[#fillerList + 1] = entry
+					if not entry.costKnown then unknownProbeList[#unknownProbeList + 1] = entry end
 				end
 			end
 		end
 	end
 
-	-- 0. ALWAYS spawn 0-cost units (e.g. Mummy) whenever off cooldown — even at 0 Energy & without touching energy reserve!
+	-- 0. ALWAYS spawn ANY 0-cost unit whenever off cooldown — even at 0 Energy & without touching energy reserve!
 	for _, entry in ipairs(freeReadyList) do
 		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
 		if now >= cdEnd then
-			WaveBot.pendingSpawnUntil[entry.unit] = now + 0.35
-			pcall(function() spawnRem:FireServer(entry.unit) end)
+			fireSpawnTracked(entry.unit)
 		end
 	end
 
-	if curEnergy <= 0 then return end
+	-- If Energy is 0 and a planned unit still has unknown cost, probe it once when off CD to auto-learn if it's 0-cost!
+	if curEnergy <= 0 then
+		for _, entry in ipairs(unknownProbeList) do
+			local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
+			if now >= cdEnd then
+				fireSpawnTracked(entry.unit)
+				return
+			end
+		end
+		return
+	end
 
 	-- Prioritize long-cooldown / high-cost quota units first (e.g. RockGolem starts its 15s CD immediately!)
 	table.sort(quotaList, function(a, b)
@@ -2711,8 +2730,7 @@ function WaveBot.tick()
 	for _, entry in ipairs(quotaList) do
 		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
 		if now >= cdEnd and curEnergy >= entry.cost then
-			WaveBot.pendingSpawnUntil[entry.unit] = now + 0.35
-			pcall(function() spawnRem:FireServer(entry.unit) end)
+			fireSpawnTracked(entry.unit)
 			return
 		end
 	end
@@ -2722,8 +2740,7 @@ function WaveBot.tick()
 	for _, entry in ipairs(fillerList) do
 		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
 		if now >= cdEnd and curEnergy >= entry.cost and (curEnergy - entry.cost) >= effReserve then
-			WaveBot.pendingSpawnUntil[entry.unit] = now + 0.35
-			pcall(function() spawnRem:FireServer(entry.unit) end)
+			fireSpawnTracked(entry.unit)
 			return
 		end
 	end
@@ -2754,6 +2771,33 @@ do
 				if State.unloaded or type(unitName) ~= "string" then return end
 				WaveBot.waveSpawned[unitName] = (WaveBot.waveSpawned[unitName] or 0) + 1
 				WaveBot.pendingSpawnUntil[unitName] = nil
+				local pre = WaveBot.preSpawnEnergy[unitName]
+				if pre and (os.clock() - pre.t) <= 1.5 then
+					WaveBot.preSpawnEnergy[unitName] = nil
+					task.delay(0.06, function()
+						if State.unloaded then return end
+						local curE, maxE = WaveBot.getEnergyValues()
+						local delta = pre.e - curE
+						if delta >= 0 and delta <= maxE then
+							WaveBot.unitCostCache[unitName] = delta
+						end
+					end)
+				end
+			end))
+		end
+		local annEnergyEv = ev:FindFirstChild("RemoteAnnouncement")
+		if annEnergyEv and annEnergyEv:IsA("RemoteEvent") then
+			addConn(annEnergyEv.OnClientEvent:Connect(function(msg)
+				if State.unloaded or type(msg) ~= "string" then return end
+				if string.lower(msg):find("not enough energy", 1, true) then
+					local u = WaveBot.lastFiredUnit
+					if u and (os.clock() - (WaveBot.lastFiredAt or 0)) <= 0.6 then
+						local curE = WaveBot.getEnergyValues()
+						if WaveBot.unitCostCache[u] == nil or WaveBot.unitCostCache[u] <= curE then
+							WaveBot.unitCostCache[u] = curE + 1
+						end
+					end
+				end
 			end))
 		end
 		local cdEv = ev:FindFirstChild("UpdateUnitCooldownGui")
@@ -2803,6 +2847,32 @@ do
 			return false
 		end
 
+		State.rewardsInfoRemote = ev:FindFirstChild("GetRewardsInfo")
+		State.endStatsRemote = ev:FindFirstChild("GetPlayerEndStatsInfo")
+
+		function WaveBot.hasVisibleEndScreenGui()
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			if not pg then return false end
+			for _, g in ipairs(pg:GetChildren()) do
+				if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "SpawnUnits" and g.Name ~= "MainGui" then
+					local gl = string.lower(g.Name)
+					if gl:find("end", 1, true) or gl:find("win", 1, true) or gl:find("vict", 1, true)
+						or gl:find("reward", 1, true) or gl:find("result", 1, true) or gl:find("stat", 1, true)
+						or gl:find("defeat", 1, true) or gl:find("lose", 1, true) or gl:find("over", 1, true) then
+						for _, d in ipairs(g:GetDescendants()) do
+							if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible then
+								local bl = string.lower(d.Name .. " " .. (d:IsA("TextButton") and d.Text or ""))
+								if bl:find("retry", 1, true) or bl:find("skip", 1, true) or bl:find("continue", 1, true) then
+									return true
+								end
+							end
+						end
+					end
+				end
+			end
+			return false
+		end
+
 		local function tryClickVictorySkipButtons()
 			if not firesignal then return end
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
@@ -2816,8 +2886,9 @@ do
 						for _, d in ipairs(g:GetDescendants()) do
 							if (d:IsA("TextButton") or d:IsA("ImageButton")) and d.Visible then
 								local bl = string.lower(d.Name .. " " .. (d:IsA("TextButton") and d.Text or ""))
-								if bl:find("skip", 1, true) or bl:find("continue", 1, true) or bl:find("click", 1, true)
-									or bl:find("next", 1, true) or bl:find("close", 1, true) or d.Size.X.Scale >= 0.8 then
+								if bl:find("skip", 1, true) or bl:find("continue", 1, true) or bl:find("retry", 1, true)
+									or bl:find("click", 1, true) or bl:find("next", 1, true) or bl:find("close", 1, true)
+									or d.Size.X.Scale >= 0.8 then
 									pcall(firesignal, d.MouseButton1Click)
 									pcall(firesignal, d.Activated)
 								end
@@ -2833,9 +2904,10 @@ do
 			if State.retryPulseActive or State.retryDecided then return end
 			local myMatchId = State.matchId
 			if State.retryTriggeredMatchId == myMatchId then return end
-			-- Hard safety guard: NEVER fire Retry within first 5 seconds of a match OR while Main Base is alive!
-			if (os.clock() - (State.matchStartedAt or 0)) < 5.0 then return end
-			if WaveBot.isMainBaseAlive() then return end
+			-- Hard safety guard: NEVER fire Retry within first 6 seconds of a match (prevents Wave-1 loop!)
+			-- NOTE: Works for BOTH Victory (MainBase dead) AND Endless / Defeat (MainBase still alive)!
+			if (os.clock() - (State.matchStartedAt or 0)) < 6.0 then return end
+			if reason == "MainBaseDead" and WaveBot.isMainBaseAlive() then return end
 
 			local retryEv = ev:FindFirstChild("Retry")
 			if not (retryEv and retryEv:IsA("RemoteEvent")) then return end
@@ -2845,12 +2917,12 @@ do
 			task.spawn(function()
 				-- Brief pause so server finishes crediting Gold/SP/Crates before Retry fires
 				task.wait(0.35)
-				for attempt = 1, 6 do
+				for attempt = 1, 8 do
 					if State.unloaded or not Config.skipVictoryAutoRetry or not isInMatch() then break end
-					if State.matchId ~= myMatchId or State.retryDecided or WaveBot.isMainBaseAlive() then break end
+					if State.matchId ~= myMatchId or State.retryDecided then break end
 					pcall(tryClickVictorySkipButtons)
 					pcall(function() retryEv:FireServer() end)
-					task.wait(attempt == 1 and 0.65 or 0.90)
+					task.wait(attempt <= 2 and 0.65 or 0.90)
 				end
 				State.retryPulseActive = false
 			end)
@@ -3315,7 +3387,6 @@ end
 
 -- Periodic gameplay, wave-spawner, auto-crate, auto-upgrade, merchant & skill-tree loop
 task.spawn(function()
-	local lastCrateAt = 0
 	local lastUpgradeAt = 0
 	local lastRuneAt = 0
 	local lastMerchantAt = 0
@@ -3336,29 +3407,26 @@ task.spawn(function()
 				clearTowerHpLabels()
 			end
 
-			if Config.skipVictoryAutoRetry and isInMatch() and WaveBot.isMainBaseAlive then
-				local baseAlive = WaveBot.isMainBaseAlive()
-				if baseAlive then
-					State.sawMainBaseAlive = true
-				elseif State.sawMainBaseAlive and not State.retryDecided and not State.retryPulseActive then
-					WaveBot.triggerInstantVictoryRetry("MainBaseDead")
+			if Config.skipVictoryAutoRetry and isInMatch() then
+				if State.pendingEndMatchReason then
+					local rsn = State.pendingEndMatchReason
+					State.pendingEndMatchReason = nil
+					WaveBot.triggerInstantVictoryRetry(rsn)
+				elseif WaveBot.isMainBaseAlive then
+					local baseAlive = WaveBot.isMainBaseAlive()
+					if baseAlive then
+						State.sawMainBaseAlive = true
+					elseif State.sawMainBaseAlive and not State.retryDecided and not State.retryPulseActive then
+						WaveBot.triggerInstantVictoryRetry("MainBaseDead")
+					end
+				end
+				if not State.retryDecided and not State.retryPulseActive and (now - (State.matchStartedAt or 0)) >= 8.0 and WaveBot.hasVisibleEndScreenGui and WaveBot.hasVisibleEndScreenGui() then
+					WaveBot.triggerInstantVictoryRetry("EndScreenGui")
 				end
 			end
 
 			if Config.autoAbilities and isInMatch() then
 				pcall(runAutoAbilitiesTick)
-			end
-
-			if Config.autoOpenCrates and isInLobby() then
-				local delaySec = math.max(0.2, tonumber(Config.crateBatchDelay) or 0.6)
-				local notBusy = Config.skipCrateAnim or Config.fastCrateSpeed or (localPlayer and localPlayer:GetAttribute("CrateOpeningBusy") ~= true)
-				if (now - lastCrateAt) >= delaySec and notBusy then
-					lastCrateAt = now
-					local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
-					if not ok and msg == T("crates_none") then
-						Config.autoOpenCrates = false
-					end
-				end
 			end
 
 			if Config.autoUpgradeUnits and isInLobby() and not State.upgradeRunning then
@@ -3480,7 +3548,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v2.2 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v2.4 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -3648,7 +3716,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.2] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.4] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -3732,20 +3800,11 @@ notifyUser = function(title, content, icon, duration)
 	end
 end
 
--- Hotkeys for Crates (works directly in-game without opening the menu!)
+-- Hotkeys for Quick Upgrades (works directly in-game without opening the menu!)
 addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if gp or State.unloaded or UIS:GetFocusedTextBox() then return end
 	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
-	if Config.crateOpenKey and inp.KeyCode == Config.crateOpenKey then
-		task.spawn(function()
-			local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
-			notifyUser("Crates", msg, ok and "check" or "alert-triangle", 2.5)
-		end)
-	elseif Config.crateAutoKey and inp.KeyCode == Config.crateAutoKey then
-		Config.autoOpenCrates = not Config.autoOpenCrates
-		if Config.autoOpenCrates and Config.fastCrateSpeed then applyFastCrateSpeed(true) end
-		notifyUser("Crates", "Auto-Open: " .. (Config.autoOpenCrates and "ON" or "OFF"), "box", 2)
-	elseif Config.upgradeUnitsKey and inp.KeyCode == Config.upgradeUnitsKey then
+	if Config.upgradeUnitsKey and inp.KeyCode == Config.upgradeUnitsKey then
 		task.spawn(function()
 			local cnt = upgradeAllReadyUnits()
 			notifyUser("Upgrade", cnt > 0 and (T("upg_done") .. tostring(cnt)) or T("upg_none"), cnt > 0 and "arrow-up-circle" or "info", 3)
@@ -3802,42 +3861,105 @@ end
 
 -- Instant Crate Loot Toast (shows rolled drops cleanly when crate animation is skipped!)
 do
+	local function extractDropName(item)
+		if type(item) == "string" then return item end
+		if type(item) == "table" then
+			return tostring(item.Name or item.Unit or item.UnitName or item.Item or item.ItemName or item.Reward or item[1] or "?")
+		end
+		return tostring(item)
+	end
+
+	State.ourCrateToastFn = function(...)
+		if State.unloaded or not Config.skipCrateAnim then return end
+		local args = { ... }
+		local plr, drops, crateName, count = nil, nil, nil, nil
+		for _, a in ipairs(args) do
+			if typeof(a) == "Instance" and a:IsA("Player") then
+				if plr == nil then plr = a end
+			elseif type(a) == "table" and drops == nil then
+				drops = a
+			elseif type(a) == "string" and crateName == nil then
+				crateName = a
+			elseif type(a) == "number" and count == nil then
+				count = a
+			end
+		end
+		if plr ~= nil and plr ~= localPlayer then return end
+
+		pcall(function()
+			if localPlayer then
+				localPlayer:SetAttribute("CrateOpeningBusy", false)
+				localPlayer:SetAttribute("OwnCratesOpening", 0)
+			end
+		end)
+
+		local summary = ""
+		local totalDrops = 0
+		if type(drops) == "table" then
+			local counts = {}
+			local order = {}
+			if #drops > 0 then
+				for _, item in ipairs(drops) do
+					local nm = extractDropName(item)
+					local qty = (type(item) == "table" and tonumber(item.Amount or item.Count or item.Quantity)) or 1
+					if not counts[nm] then
+						counts[nm] = qty
+						order[#order + 1] = nm
+					else
+						counts[nm] = counts[nm] + qty
+					end
+					totalDrops = totalDrops + qty
+				end
+			else
+				for k, v in pairs(drops) do
+					local nm = type(k) == "string" and k or extractDropName(v)
+					local qty = type(v) == "number" and v or ((type(v) == "table" and tonumber(v.Amount or v.Count or v.Quantity)) or 1)
+					if not counts[nm] then
+						counts[nm] = qty
+						order[#order + 1] = nm
+					else
+						counts[nm] = counts[nm] + qty
+					end
+					totalDrops = totalDrops + qty
+				end
+			end
+			local parts = {}
+			for _, nm in ipairs(order) do
+				parts[#parts + 1] = string.format("%dx %s", counts[nm], nm)
+			end
+			summary = table.concat(parts, ", ")
+		end
+
+		if summary == "" and crateName ~= nil then
+			summary = tostring(crateName)
+		end
+		if summary ~= "" then
+			local showCount = count or (totalDrops > 0 and totalDrops or 1)
+			local title = string.format("%s x%s", tostring(crateName or "Crate"), tostring(showCount))
+			notifyUser(title, summary, "box", 6.5)
+			print("[Reverse TD Crate Drop] " .. title .. ": " .. summary)
+		end
+		if Config.autoUpgradeUnits or Config.autoUpgradeRunes then
+			State.pendingUpgradeAfterCrateAt = os.clock() + 0.65
+		end
+	end
+	State.ourProtectedFns[State.ourCrateToastFn] = true
+
+	State.ourUpgradeToastFn = function(kind, targetName)
+		if State.unloaded then return end
+		State.upgradeAckCount = State.upgradeAckCount + 1
+		if Config.skipUpgradeCutscene then
+			local label = tostring(targetName or kind or "Unit")
+			notifyUser("Upgrade", T("upg_upgraded") .. label, "arrow-up-circle", 3.5)
+			print("[Reverse TD Upgrade] " .. tostring(kind) .. ": " .. label)
+		end
+	end
+	State.ourProtectedFns[State.ourUpgradeToastFn] = true
+
 	local ev = getEvents()
 	local crateEv = ev and ev:FindFirstChild("CrateOpened")
 	if crateEv and crateEv:IsA("RemoteEvent") then
-		State.ourCrateToastConn = addConn(crateEv.OnClientEvent:Connect(function(plr, drops, crateName, count)
-			if State.unloaded or not Config.skipCrateAnim or plr ~= localPlayer then return end
-			pcall(function()
-				if localPlayer then
-					localPlayer:SetAttribute("CrateOpeningBusy", false)
-					localPlayer:SetAttribute("OwnCratesOpening", 0)
-				end
-			end)
-			if type(drops) == "table" then
-				local counts = {}
-				local order = {}
-				for _, item in ipairs(drops) do
-					local nm = tostring(item)
-					if not counts[nm] then
-						counts[nm] = 1
-						order[#order + 1] = nm
-					else
-						counts[nm] = counts[nm] + 1
-					end
-				end
-				local parts = {}
-				for _, nm in ipairs(order) do
-					parts[#parts + 1] = string.format("%dx %s", counts[nm], nm)
-				end
-				local summary = table.concat(parts, ", ")
-				local title = string.format("%s x%s", tostring(crateName or "Crate"), tostring(count or #drops))
-				notifyUser(title, summary, "box", 6.5)
-				print("[Reverse TD Crate Drop] " .. title .. ": " .. summary)
-			end
-			if Config.autoUpgradeUnits or Config.autoUpgradeRunes then
-				State.pendingUpgradeAfterCrateAt = os.clock() + 0.65
-			end
-		end))
+		ensureOurCrateToastConnected(crateEv)
 	end
 
 	-- Upgrade confirmation tracker + Instant Upgrade Toast (when cutscene is skipped!)
@@ -3850,15 +3972,7 @@ do
 	end
 	local upgCutEv = ev and ev:FindFirstChild("UpgradeCutscene")
 	if upgCutEv and upgCutEv:IsA("RemoteEvent") then
-		State.ourUpgradeToastConn = addConn(upgCutEv.OnClientEvent:Connect(function(kind, targetName)
-			if State.unloaded then return end
-			State.upgradeAckCount = State.upgradeAckCount + 1
-			if Config.skipUpgradeCutscene then
-				local label = tostring(targetName or kind or "Unit")
-				notifyUser("Upgrade", T("upg_upgraded") .. label, "arrow-up-circle", 3.5)
-				print("[Reverse TD Upgrade] " .. tostring(kind) .. ": " .. label)
-			end
-		end))
+		ensureOurUpgradeToastConnected(upgCutEv)
 	end
 end
 
@@ -3878,7 +3992,7 @@ local function startLiveScanner()
 	local function hookIncomingRemote(inst)
 		if not (inst and inst:IsA("RemoteEvent")) or hookedRemotes[inst] then return end
 		hookedRemotes[inst] = true
-		table.insert(State.liveConns, inst.OnClientEvent:Connect(function(...)
+		local spyCb = function(...)
 			if not (State.liveActive and Config.spyIncoming) then return end
 			if checkRemoteSpam(inst, "IN") then return end
 			local argc = select("#", ...)
@@ -3887,7 +4001,9 @@ local function startLiveScanner()
 			local rName = ok and fn or inst.Name
 			local sig = "IN_RE|" .. rName .. "|" .. argStr:gsub("%d+%.?%d*", "N")
 			liveLog(string.format("[IN_RE] %s(%s)", rName, argStr), sig)
-		end))
+		end
+		State.ourProtectedFns[spyCb] = true
+		table.insert(State.liveConns, inst.OnClientEvent:Connect(spyCb))
 	end
 	if Config.spyIncoming then
 		for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
@@ -4110,10 +4226,8 @@ local CfgSys = (function()
 	end
 
 	local function applyAll()
-		if Config.crateBatchSize > 25 then Config.crateBatchSize = 25 end
 		syncSkipCrateAnim(Config.skipCrateAnim)
 		syncSkipUpgradeCutscene(Config.skipUpgradeCutscene)
-		applyFastCrateSpeed(Config.fastCrateSpeed)
 		syncShiftLockGuard()
 		if Config.exactTowerHp then refreshTowerHpLabels() else clearTowerHpLabels() end
 		if WindUI and type(WindUI.SetTheme) == "function" then
@@ -4168,7 +4282,6 @@ local CfgSys = (function()
 				end
 			end
 		end
-		if Config.crateBatchSize > 25 then Config.crateBatchSize = 25 end
 		if type(dec.__lang) == "string" and LangData[dec.__lang] then
 			CurrentLang = dec.__lang
 			if ensureDirs() then pcall(writefile, LANG_FILE, CurrentLang) end
@@ -4346,7 +4459,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.2 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.4 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -4394,6 +4507,7 @@ rebuildWindUI = function(silent)
 		FnUI.bindToggle(secAb, T("opt_auto_abilities"), "autoAbilities")
 		FnUI.bindToggle(secAb, T("opt_smart_heal"), "smartHealMode")
 		FnUI.bindSlider(secAb, T("opt_heal_pct"), 1, 5, 90, "healHpPct")
+		FnUI.bindSlider(secAb, T("opt_status_stacks"), 1, 1, 80, "minStatusStacks")
 		FnUI.bindToggle(secAb, T("opt_auto_offense"), "autoOffenseAbilities")
 
 		local secHp = tabCombat:Section({ Title = T("sec_tower_hp"), Opened = true })
@@ -4419,52 +4533,7 @@ rebuildWindUI = function(silent)
 		})
 
 		local secCrates = tabLobby:Section({ Title = T("sec_crates"), Opened = true })
-		FnUI.bindDropdown(secCrates, { Title = T("opt_crate_type"), Values = CRATE_TYPES },
-			function() return Config.selectedCrate or "Grass Crate" end,
-			function(val) Config.selectedCrate = tostring(val) end)
 		FnUI.bindToggle(secCrates, T("opt_crate_skip_anim"), "skipCrateAnim", syncSkipCrateAnim)
-		FnUI.bindToggle(secCrates, T("opt_crate_fast"), "fastCrateSpeed", applyFastCrateSpeed)
-		FnUI.bindSlider(secCrates, T("opt_crate_batch"), 1, 1, 25, "crateBatchSize")
-		FnUI.bindSlider(secCrates, T("opt_crate_delay"), 0.1, 0.2, 5.0, "crateBatchDelay")
-		secCrates:Button({
-			Title = T("opt_crate_open_once"),
-			Icon = "box",
-			Callback = function()
-				task.spawn(function()
-					local ok, msg = openOneSafeCrateBatch(Config.selectedCrate, Config.crateBatchSize)
-					notifyUser("Crates", msg, ok and "check" or "alert-triangle", 3)
-				end)
-			end,
-		})
-		local kbCrate = secCrates:Keybind({
-			Title = T("opt_crate_key"),
-			Value = Config.crateOpenKey and Config.crateOpenKey.Name or "K",
-			Callback = function(v)
-				if isUiSyncGuarded() then return end
-				Config.crateOpenKey = FnUI.parseKeybindArg(v)
-			end,
-		})
-		FnUI.regSync(function()
-			if kbCrate and type(kbCrate.Set) == "function" then
-				kbCrate:Set(Config.crateOpenKey and Config.crateOpenKey.Name or "None")
-			end
-		end)
-		FnUI.bindToggle(secCrates, T("opt_crate_auto"), "autoOpenCrates", function(v)
-			if v and Config.fastCrateSpeed then applyFastCrateSpeed(true) end
-		end)
-		local kbAutoCrate = secCrates:Keybind({
-			Title = T("opt_crate_auto_key"),
-			Value = Config.crateAutoKey and Config.crateAutoKey.Name or "None",
-			Callback = function(v)
-				if isUiSyncGuarded() then return end
-				Config.crateAutoKey = FnUI.parseKeybindArg(v)
-			end,
-		})
-		FnUI.regSync(function()
-			if kbAutoCrate and type(kbAutoCrate.Set) == "function" then
-				kbAutoCrate:Set(Config.crateAutoKey and Config.crateAutoKey.Name or "None")
-			end
-		end)
 
 		local secUpg = tabLobby:Section({ Title = T("sec_upgrades"), Opened = true })
 		FnUI.bindToggle(secUpg, T("opt_upg_skip_cutscene"), "skipUpgradeCutscene", syncSkipUpgradeCutscene)
@@ -4865,11 +4934,11 @@ ENV.__CsRtdCleanup = function()
 	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
 		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
 	end
+	if State.ourCrateToastConn then pcall(function() State.ourCrateToastConn:Disconnect() end) State.ourCrateToastConn = nil end
+	if State.ourUpgradeToastConn then pcall(function() State.ourUpgradeToastConn:Disconnect() end) State.ourUpgradeToastConn = nil end
 	syncSkipCrateAnim(false)
 	syncSkipUpgradeCutscene(false)
-	if State.origCrateSpeedBig ~= nil then
-		applyFastCrateSpeed(false)
-	end
+
 
 	for name in pairs(State.renderSteps) do
 		pcall(function() RunService:UnbindFromRenderStep(name) end)
@@ -4916,4 +4985,4 @@ do
 	end)
 end
 
-print("[Reverse TD v2.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v2.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
