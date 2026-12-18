@@ -257,6 +257,8 @@ local LangData = {
 		opt_esp_keys_dot = "Размер точек: Ключи, Коды и CodeBreacher (px)",
 		opt_esp_doors_text = "Размер шрифта: Двери (Открытые и Закрытые)",
 		opt_esp_doors_dot = "Размер точек: Двери (px)",
+		opt_esp_res_text = "Размер шрифта: Материалы (Research $)",
+		opt_esp_res_dot = "Размер точек: Материалы (Research $, px)",
 		opt_esp_maxdist = "Макс. дальность (1000 = ∞)",
 		sub_dot = "Точка",
 		sub_name = "Название",
@@ -396,7 +398,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.5.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.5.1 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -448,6 +450,8 @@ local LangData = {
 		opt_esp_keys_dot = "Keys / Codes / CodeBreacher Dot Size (px)",
 		opt_esp_doors_text = "Doors (Open & Locked) Font Size",
 		opt_esp_doors_dot = "Doors Dot Size (px)",
+		opt_esp_res_text = "Research ($) Font Size",
+		opt_esp_res_dot = "Research ($) Dot Size (px)",
 		opt_esp_maxdist = "Max Distance (1000 = ∞)",
 		sub_dot = "Dot",
 		sub_name = "Name",
@@ -587,7 +591,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.5.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.5.1 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -639,6 +643,8 @@ local LangData = {
 		opt_esp_keys_dot = "Розмір крапок: Ключі, Коди та CodeBreacher (px)",
 		opt_esp_doors_text = "Розмір шрифту: Двері (Відкриті й Закриті)",
 		opt_esp_doors_dot = "Розмір крапок: Двері (px)",
+		opt_esp_res_text = "Розмір шрифту: Матеріали (Research $)",
+		opt_esp_res_dot = "Розмір крапок: Матеріали (Research $, px)",
 		opt_esp_maxdist = "Макс. дальність (1000 = ∞)",
 		sub_dot = "Крапка",
 		sub_name = "Назва",
@@ -778,7 +784,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.5.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.5.1 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -895,6 +901,8 @@ local Config = {
 	espKeysDotSize = 14,
 	espDoorsTextSize = 15,
 	espDoorsDotSize = 11,
+	espResearchTextSize = 13,
+	espResearchDotSize = 9,
 	espMaxDist = 500,
 
 	espMonstersEnabled = true, espMonstersDot = true, espMonstersName = true, espMonstersDist = true, espMonstersChams = true, espMonstersColor = 1,
@@ -1049,6 +1057,7 @@ local State = {
 	flyPos = nil,
 	flyYawCF = CFrame.new(),
 	savedCollide = {},
+	noClipPauseUntil = 0,
 	painlessUntil = 0,
 	errorLog = {},
 	errorCounts = {},
@@ -1311,7 +1320,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.5.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.5.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1340,7 +1349,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.5.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.5.1] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1492,7 +1501,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.5.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.5.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1633,13 +1642,46 @@ local function buildSnapshotLines()
 			table.insert(lInfo, string.format("Clouds:%s(en=%s cov=%.2f dens=%.2f)", ch.Name, tostring(ch.Enabled), ch.Cover, ch.Density))
 		end
 	end
+	local terr = Workspace:FindFirstChildOfClass("Terrain")
+	if terr then
+		for _, tc in ipairs(terr:GetChildren()) do
+			if tc:IsA("Clouds") then
+				table.insert(lInfo, string.format("TerrClouds:%s(en=%s cov=%.2f dens=%.2f)", tc.Name, tostring(tc.Enabled), tc.Cover, tc.Density))
+			end
+		end
+	end
 	local camSnap = Workspace.CurrentCamera
 	if camSnap then
 		for _, cc in ipairs(camSnap:GetChildren()) do
 			table.insert(lInfo, "CamChild:" .. cc.Name .. "[" .. cc.ClassName .. "]")
+			if cc:IsA("Folder") or cc:IsA("Model") then
+				local subs = {}
+				for _, d in ipairs(cc:GetDescendants()) do
+					if #subs >= 25 then table.insert(subs, "...") break end
+					local extra = d:IsA("BasePart") and string.format("(tr=%.2f sz=%.0fx%.0f)", d.Transparency, d.Size.X, d.Size.Y)
+						or ((d:IsA("ParticleEmitter") or d:IsA("Beam") or d:IsA("BillboardGui") or d:IsA("SurfaceGui")) and string.format("(en=%s)", tostring(d.Enabled)) or "")
+					table.insert(subs, d.Name .. "[" .. d.ClassName .. "]" .. extra)
+				end
+				table.insert(lInfo, "CamFolder[" .. cc.Name .. "]={" .. table.concat(subs, ", ") .. "}")
+			end
 		end
 	end
 	table.insert(out, "[Lighting & PostFX] " .. table.concat(lInfo, " | "))
+	-- BoardPuzzle tile geometry dump (if inside a PipeBoardPuzzle room)
+	local bpLines = {}
+	for _, inst in ipairs(getInteractList()) do
+		if inst:GetAttribute("InteractionType") == "BoardPuzzle" and inst:IsDescendantOf(Workspace) and #bpLines < 32 then
+			local pt = getInteractPart(inst)
+			local cf = pt and pt.CFrame or (inst:IsA("Model") and inst:GetPivot())
+			local ps = cf and string.format("p=(%.1f,%.1f,%.1f) lv=(%.2f,%.2f,%.2f) rv=(%.2f,%.2f,%.2f)", cf.Position.X, cf.Position.Y, cf.Position.Z, cf.LookVector.X, cf.LookVector.Y, cf.LookVector.Z, cf.RightVector.X, cf.RightVector.Y, cf.RightVector.Z) or "?"
+			local chNames = {}
+			for _, c in ipairs(inst:GetChildren()) do chNames[#chNames + 1] = c.Name .. "[" .. c.ClassName .. "]" end
+			table.insert(bpLines, string.format("  %s -> %s | %s%s | ch=[%s]", inst.Name, inst.Parent and inst.Parent:GetFullName() or "?", ps, fmtInstAttrs(inst), table.concat(chNames, ",")))
+		end
+	end
+	if #bpLines > 0 then
+		table.insert(out, string.format("[BoardPuzzle Tiles (%d)]\n%s", #bpLines, table.concat(bpLines, "\n")))
+	end
 
 	-- SoundService Groups & Sounds
 	local sgList = {}
@@ -2651,16 +2693,26 @@ local function registerMonster(inst, label)
 end
 
 local function getSafeRoomCFrame()
-	if State.avoidSavedCF then return State.avoidSavedCF end
-	if State.lastGroundedCF then return State.lastGroundedCF end
 	local mc = resolveMainClient()
-	if mc and mc.Zones and mc.Zones.CurrentRoom then
-		local r = mc.Zones.CurrentRoom
-		local nodes = r:FindFirstChild("EntityNodes")
+	local curRoom = mc and mc.Zones and mc.Zones.CurrentRoom
+	local curRoomY = nil
+	if typeof(curRoom) == "Instance" and curRoom.Parent then
+		local okP, cfP = pcall(function() return curRoom:GetPivot() end)
+		if okP and typeof(cfP) == "CFrame" then curRoomY = cfP.Position.Y end
+	end
+	if State.avoidSavedCF and (not curRoomY or math.abs(State.avoidSavedCF.Position.Y - curRoomY) <= 95) then
+		return State.avoidSavedCF
+	end
+	if State.lastGroundedCF and (not curRoomY or math.abs(State.lastGroundedCF.Position.Y - curRoomY) <= 95) then
+		return State.lastGroundedCF
+	end
+	State.lastGroundedCF = nil
+	if typeof(curRoom) == "Instance" and curRoom.Parent then
+		local nodes = curRoom:FindFirstChild("EntityNodes")
 		if nodes and nodes:FindFirstChild("Entrance") then
 			return nodes.Entrance.CFrame + Vector3.new(0, 3.5, 0)
 		end
-		return r:GetPivot() + Vector3.new(0, 4, 0)
+		return curRoom:GetPivot() + Vector3.new(0, 4, 0)
 	end
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local rooms = gf and gf:FindFirstChild("Rooms")
@@ -3233,6 +3285,8 @@ function FnEsp.getCatSizes(cat)
 		return math.clamp(tonumber(Config.espKeysTextSize) or 17, 8, 34), math.clamp(tonumber(Config.espKeysDotSize) or 14, 4, 30)
 	elseif cat == "Door" or cat == "LockedDoor" then
 		return math.clamp(tonumber(Config.espDoorsTextSize) or 15, 8, 32), math.clamp(tonumber(Config.espDoorsDotSize) or 11, 4, 28)
+	elseif cat == "Research" then
+		return math.clamp(tonumber(Config.espResearchTextSize) or 13, 8, 30), math.clamp(tonumber(Config.espResearchDotSize) or 9, 4, 26)
 	end
 	return math.clamp(tonumber(Config.espTextSize) or 13, 8, 30), math.clamp(tonumber(Config.espDotSize) or 9, 4, 26)
 end
@@ -4467,7 +4521,7 @@ local function isFogEffectName(nm)
 		or l:find("vignette", 1, true) ~= nil
 end
 
-function FnSafe.suppressRestlessObj(obj)
+function FnSafe.suppressRestlessObj(obj, forceCamLayer)
 	if not (obj and obj.Parent) then return end
 	if obj:IsA("DepthOfFieldEffect") or obj:IsA("BlurEffect") or obj:IsA("Clouds") then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
@@ -4479,15 +4533,25 @@ function FnSafe.suppressRestlessObj(obj)
 				end
 			end) }
 		end
-	elseif obj:IsA("ColorCorrectionEffect") and isFogEffectName(obj.Name) then
+	elseif obj:IsA("ColorCorrectionEffect") and (isFogEffectName(obj.Name) or (Config.godMode and obj.Name == "CementShoesDeath")) then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
 		if obj.Enabled then obj.Enabled = false end
-	elseif (obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail")) and isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "")) then
+	elseif (obj:IsA("ParticleEmitter") or obj:IsA("Beam") or obj:IsA("Trail") or obj:IsA("SurfaceGui") or obj:IsA("BillboardGui")) and (forceCamLayer or isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or ""))) then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Enabled", val = obj.Enabled } end
 		if obj.Enabled then obj.Enabled = false end
-	elseif obj:IsA("BasePart") and isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or "")) then
+		if forceCamLayer and not State.fogPropLocks[obj] then
+			State.fogPropLocks[obj] = { obj:GetPropertyChangedSignal("Enabled"):Connect(function()
+				if not State.unloaded and isInRun() and Config.bypassRestlessDreams and obj.Enabled then obj.Enabled = false end
+			end) }
+		end
+	elseif (obj:IsA("BasePart") or obj:IsA("Decal") or obj:IsA("Texture")) and (forceCamLayer or isFogEffectName(obj.Name .. " " .. (obj.Parent and obj.Parent.Name or ""))) then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Transparency", val = obj.Transparency } end
 		if obj.Transparency < 1 then obj.Transparency = 1 end
+		if forceCamLayer and not State.fogPropLocks[obj] then
+			State.fogPropLocks[obj] = { obj:GetPropertyChangedSignal("Transparency"):Connect(function()
+				if not State.unloaded and isInRun() and Config.bypassRestlessDreams and obj.Transparency < 1 then obj.Transparency = 1 end
+			end) }
+		end
 	elseif obj:IsA("GuiObject") and isFogEffectName(obj.Name) then
 		if State.origRestlessObjs[obj] == nil then State.origRestlessObjs[obj] = { prop = "Visible", val = obj.Visible } end
 		if obj.Visible then obj.Visible = false end
@@ -4497,13 +4561,33 @@ end
 function FnSafe.sweepRestlessDreamsNow()
 	if State.unloaded or not isInRun() or not Config.bypassRestlessDreams then return end
 	FnSafe.clearAllLightingFogNow()
+	local terr = Workspace:FindFirstChildOfClass("Terrain")
+	if terr then
+		for _, tc in ipairs(terr:GetChildren()) do
+			if tc:IsA("Clouds") then FnSafe.suppressRestlessObj(tc, false) end
+		end
+	end
+	-- CRITICAL: Restless Dreams (Silent Hill) volumetric fog renders as camera-attached layers inside CurrentCamera.Folder!
+	local camNow = Workspace.CurrentCamera
+	if camNow then
+		for _, ch in ipairs(camNow:GetChildren()) do
+			local cn = string.lower(ch.Name)
+			if ch:IsA("Folder") or (ch:IsA("Model") and not cn:find("coagulate", 1, true) and not cn:find("hand", 1, true) and not cn:find("arm", 1, true)) then
+				for _, d in ipairs(ch:GetDescendants()) do
+					FnSafe.suppressRestlessObj(d, true)
+				end
+			elseif ch:IsA("BasePart") or ch:IsA("ParticleEmitter") or ch:IsA("Beam") then
+				FnSafe.suppressRestlessObj(ch, true)
+			end
+		end
+	end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local char = localPlayer and localPlayer.Character
-	local roots = { Lighting, Workspace.CurrentCamera, Workspace:FindFirstChild("AddTempStuffHere"), char }
+	local roots = { Lighting, Workspace:FindFirstChild("AddTempStuffHere"), char }
 	for _, root in ipairs(roots) do
 		if root and root.Parent then
 			for _, d in ipairs(root:GetDescendants()) do
-				FnSafe.suppressRestlessObj(d)
+				FnSafe.suppressRestlessObj(d, false)
 			end
 		end
 	end
@@ -6560,10 +6644,19 @@ function FnSafe.skipBossCutsceneNow(silent)
 	if FnSafe.isEffectivelyDead(mc) or (mc and mc.LockerState) then return end
 	if os.clock() < State.endingCutsceneUntil then return end
 
-	-- Skip Entry Submarine if present
-	if Events and Workspace:FindFirstChild("EntrySubmarine") then
-		if Events:FindFirstChild("SkipSubmarine") then pcall(function() Events.SkipSubmarine:FireServer() end) end
-		if Events:FindFirstChild("SkipSubReq") then pcall(function() Events.SkipSubReq:FireServer() end) end
+	-- Skip Entry Submarine / Start Gate countdown (works for BOTH Workspace.EntrySubmarine and Rooms.Start.EntrySubmarine!)
+	local gfS = Workspace:FindFirstChild("GameplayFolder")
+	local startRm = gfS and gfS:FindFirstChild("Rooms") and gfS.Rooms:FindFirstChild("Start")
+	local sub = (startRm and startRm:FindFirstChild("EntrySubmarine")) or Workspace:FindFirstChild("EntrySubmarine")
+	if sub then
+		local skipInt = sub:FindFirstChild("SkipInteraction")
+		if skipInt then FnLoot.fireAllPromptsIn(skipInt, skipInt, 1.5) end
+		local subRem = sub:FindFirstChildWhichIsA("RemoteEvent", true)
+		if subRem then pcall(function() subRem:FireServer() end) end
+		if Events then
+			if Events:FindFirstChild("SkipSubmarine") then pcall(function() Events.SkipSubmarine:FireServer() end) end
+			if Events:FindFirstChild("SkipSubReq") then pcall(function() Events.SkipSubReq:FireServer() end) end
+		end
 	end
 
 	-- Clear cutscene lock WITHOUT ever changing Workspace.CurrentCamera.CameraType away from Scriptable!
@@ -6931,7 +7024,7 @@ addConn(RunService.Stepped:Connect(function()
 			hrpS.CFrame = CFrame.new(State.flyPos) * State.flyYawCF
 		end
 	end
-	local allowNoClip = isInRun() and Config.noClip and not FnSafe.isInAbominationChase(mc)
+	local allowNoClip = isInRun() and Config.noClip and (os.clock() >= (State.noClipPauseUntil or 0)) and not FnSafe.isInAbominationChase(mc)
 	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
@@ -7047,6 +7140,14 @@ do
 				local safeCF = getSafeRoomCFrame()
 				if safeCF then
 					lastVoidRescue = now
+					-- Pause NoClip briefly on floor rescue so character lands solidly instead of falling infinitely!
+					if Config.noClip and not Config.flyEnabled then
+						State.noClipPauseUntil = now + 1.8
+						for p, orig in pairs(State.savedCollide) do
+							if p and p.Parent then p.CanCollide = orig end
+						end
+						table.clear(State.savedCollide)
+					end
 					hrp.AssemblyLinearVelocity = Vector3.zero
 					hrp.AssemblyAngularVelocity = Vector3.zero
 					char:PivotTo(safeCF)
@@ -7064,6 +7165,20 @@ do
 			FnSafe.watchGeneratorForGodMode(mc.FixMiniGame.SavedModel)
 		end
 
+		-- Keep GodMode CollectionService tag permanently locked (prevents SKYCRASH / Lopee modifier from resuming!)
+		if (Config.godMode or Config.enemyImmunity) and localPlayer and not CollectionService:HasTag(localPlayer, "GodMode") then
+			pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
+		end
+		-- Strip any foreign pull forces (SKYCRASH / CementShoes) on HRP while GodMode is active
+		if Config.godMode and hrp and not State.isAvoiding and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
+			local swimBV = mc and type(mc.Swimming) == "table" and mc.Swimming.BodyVel
+			for _, ch in ipairs(hrp:GetChildren()) do
+				if (ch:IsA("BodyVelocity") or ch:IsA("LinearVelocity") or ch:IsA("VectorForce") or ch:IsA("AlignPosition") or ch:IsA("BodyForce"))
+					and ch ~= State.flyBV and ch ~= State.safeZeroVel and ch ~= swimBV then
+					pcall(function() ch:Destroy() end)
+				end
+			end
+		end
 		-- Native Painless Syringe & GodMode immunity sync
 		if mc and type(mc.LocalDamage) == "table" then
 			local wantImm = Config.godMode or (Config.painlessSyringe and (now < State.painlessUntil))
@@ -7387,6 +7502,16 @@ do
 			lastDoorTick = now
 			if Config.autoDoors then
 				pcall(function()
+					-- Auto-open Start Gate (40-60s countdown skip at spawn)
+					local startRm = roomsNow and roomsNow:FindFirstChild("Start")
+					local sub = startRm and startRm:FindFirstChild("EntrySubmarine")
+					local skipInt = sub and sub:FindFirstChild("SkipInteraction")
+					if skipInt then
+						local sp = getInteractPart(skipInt)
+						if sp and (hrp.Position - sp.Position).Magnitude <= 14 then
+							FnLoot.fireAllPromptsIn(skipInt, skipInt, 1.5)
+						end
+					end
 					for _, inst in ipairs(getInteractList()) do
 						FnLoot.tryOpenDoorInstance(inst, hrp.Position, 11.5)
 					end
@@ -7974,7 +8099,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.5.0 • LOBBY" or "v4.5.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.5.1 • LOBBY" or "v4.5.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -8034,6 +8159,8 @@ rebuildWindUI = function(silent)
 		FnUI.bindSlider(secMain, T("opt_esp_keys_dot"), 1, 4, 28, "espKeysDotSize", function() FnEsp.scanAndRefreshEsp() end)
 		FnUI.bindSlider(secMain, T("opt_esp_doors_text"), 1, 10, 28, "espDoorsTextSize", function() FnEsp.scanAndRefreshEsp() end)
 		FnUI.bindSlider(secMain, T("opt_esp_doors_dot"), 1, 4, 24, "espDoorsDotSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_res_text"), 1, 8, 30, "espResearchTextSize", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_res_dot"), 1, 4, 26, "espResearchDotSize", function() FnEsp.scanAndRefreshEsp() end)
 
 		local secEnemies = tabEsp:Section({ Title = T("sec_esp_enemies"), Opened = false })
 		addEspBlock(secEnemies, "esp_cat_monsters", ESP_META.Monster)
@@ -8631,4 +8758,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.5.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.5.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
