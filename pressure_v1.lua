@@ -333,6 +333,7 @@ local LangData = {
 		opt_auto_doors = "Мгновенное открытие дверей, замков и карт",
 		opt_auto_switches = "Авто-нажатие рубильников турелей, вентиляции и кранов",
 		opt_auto_qte = "Авто-решение всех QTE и генераторов",
+		opt_auto_skip_start = "Авто-скип стартового магазина и двери (PreRoundShop + Подлодка)",
 		opt_skip_cutscenes = "Авто-скип катсцен боссов (Abomination / Searchlights / Подлодка)",
 		opt_skip_cutscene_btn = "Скипнуть катсцену / разлочить камеру сейчас",
 
@@ -398,7 +399,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.5.1 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.5.2 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -526,6 +527,7 @@ local LangData = {
 		opt_auto_doors = "Instant Open Doors, Locks & Keycards",
 		opt_auto_switches = "Auto Flip Turret Controls, Vents & Valves",
 		opt_auto_qte = "Auto-Solve All QTEs & Generators",
+		opt_auto_skip_start = "Auto-Skip Pre-Round Shop & Start Gate (Instant Start)",
 		opt_skip_cutscenes = "Auto-Skip Boss Cutscenes (Abomination / Searchlights / Sub)",
 		opt_skip_cutscene_btn = "Skip Cutscene / Unlock Camera Now",
 
@@ -591,7 +593,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.5.1 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.5.2 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -719,6 +721,7 @@ local LangData = {
 		opt_auto_doors = "Миттєве відкриття дверей, замків і карт",
 		opt_auto_switches = "Авто-натискання рубильників турелей, вентиляції та кранів",
 		opt_auto_qte = "Авто-рішення всіх QTE і генераторів",
+		opt_auto_skip_start = "Авто-скіп стартового магазину та дверей (PreRoundShop + Субмарина)",
 		opt_skip_cutscenes = "Авто-скіп катсцен босів (Abomination / Searchlights / Субмарина)",
 		opt_skip_cutscene_btn = "Скіпнути катсцену / розлочити камеру зараз",
 
@@ -784,7 +787,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.5.1 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.5.2 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -958,6 +961,7 @@ local Config = {
 	autoDoors = false,
 	autoSwitches = false,
 	autoQTE = false,
+	autoSkipStart = false,
 	skipBossCutscenes = false,
 
 	flyEnabled = false,
@@ -1010,6 +1014,9 @@ local State = {
 	damageRemotes = {},
 	genFailRemotes = {},
 	changeHealthRemotes = {},
+	dwellerRemotes = setmetatable({}, { __mode = "k" }),
+	crouchRemotes = setmetatable({}, { __mode = "k" }),
+	startShopSkipped = false,
 	mutedLocalSounds = setmetatable({}, { __mode = "k" }),
 	monOrigAudio = setmetatable({}, { __mode = "k" }),
 	endingCutsceneUntil = 0,
@@ -1320,7 +1327,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.5.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.5.2] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1349,7 +1356,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.5.1] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.5.2] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1501,7 +1508,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.5.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.5.2 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -3881,13 +3888,20 @@ function FnSafe.getEventsFolder()
 	return Events
 end
 
--- Pre-cache all damage / generator remotes OUTSIDE the hook (zero runtime method calls inside __namecall!)
+-- Pre-cache all damage / generator / crouch / dweller remotes OUTSIDE the hook (zero runtime method calls inside __namecall!)
 do
 	local evFolder = FnSafe.getEventsFolder()
 	if evFolder then
 		FnSafe.scanRemotesForGodMode(evFolder)
 		addConn(evFolder.DescendantAdded:Connect(FnSafe.registerRemoteForGodMode))
 	end
+	local rsCrouch = ReplicatedStorage:FindFirstChild("CrouchEvent")
+	if rsCrouch and rsCrouch:IsA("RemoteEvent") then State.crouchRemotes[rsCrouch] = true end
+	addConn(ReplicatedStorage.ChildAdded:Connect(function(ch)
+		if not State.unloaded and ch.Name == "CrouchEvent" and ch:IsA("RemoteEvent") then
+			State.crouchRemotes[ch] = true
+		end
+	end))
 	for _, inst in ipairs(getInteractList()) do
 		local it = inst:GetAttribute("InteractionType")
 		if it == "RepairSystem" or it == "Generator" then
@@ -3946,6 +3960,8 @@ ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3, a4, a5)
 	local isGen = State.genFailRemotes[self]
 	local isDmg = State.damageRemotes[self]
 	local isHp = State.changeHealthRemotes[self]
+	local isDw = State.dwellerRemotes[self]
+	local isCr = State.crouchRemotes[self]
 	if State.spyAllRemotes then
 		if #State.pendingNcLogs < 256 then
 			State.pendingNcLogs[#State.pendingNcLogs + 1] = { "SPY_" .. method, self, a1, a2, a3, a4, a5 }
@@ -3955,6 +3971,16 @@ ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3, a4, a5)
 	end
 
 	if not State.isRunActive then return true end
+	-- Block Hot Potato uncrouch packets on server!
+	if isCr and Config.bypassHotPotato and a1 == false then
+		return false
+	end
+	-- Block Wall Dweller (DiVineRoot) non-looking / attack packets (nil, false, false) & (nil, true, false)!
+	if isDw and (Config.godMode or Config.enemyImmunity or Config.autoResist) then
+		if a1 == nil and a3 ~= true then
+			return false
+		end
+	end
 	local godOn = Config.godMode
 	local painlessOn = Config.painlessSyringe and (os.clock() < State.painlessUntil)
 	if not godOn and not painlessOn then return true end
@@ -4289,6 +4315,13 @@ function FnSafe.setGodMode(enabled)
 	end)
 	FnSafe.syncAntiRagdollRemotes()
 end
+
+addConn(CollectionService:GetInstanceRemovedSignal("GodMode"):Connect(function(inst)
+	if State.unloaded or inst ~= localPlayer or not isInRun() then return end
+	if Config.godMode or Config.enemyImmunity then
+		pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
+	end
+end))
 
 function FnSafe.setEnemyImmunity(enabled)
 	Config.enemyImmunity = enabled == true
@@ -4638,13 +4671,20 @@ end))
 -- === HOT POTATO BYPASS (VIRTUAL CROUCH ON CLIENT+SERVER + NORMAL STANDING CAMERA HEIGHT!) ===
 function FnSafe.findCrouchRemotes()
 	local list = {}
+	local rsCr = ReplicatedStorage:FindFirstChild("CrouchEvent")
+	if rsCr and rsCr:IsA("RemoteEvent") then
+		State.crouchRemotes[rsCr] = true
+		list[#list + 1] = rsCr
+	end
 	local evF = FnSafe.getEventsFolder()
-	if not evF then return list end
-	for _, ch in ipairs(evF:GetChildren()) do
-		if ch:IsA("RemoteEvent") then
-			local l = string.lower(ch.Name)
-			if l:find("crouch", 1, true) and not l:find("dozer", 1, true) then
-				list[#list + 1] = ch
+	if evF then
+		for _, ch in ipairs(evF:GetChildren()) do
+			if ch:IsA("RemoteEvent") then
+				local l = string.lower(ch.Name)
+				if l:find("crouch", 1, true) and not l:find("dozer", 1, true) then
+					State.crouchRemotes[ch] = true
+					list[#list + 1] = ch
+				end
 			end
 		end
 	end
@@ -4715,12 +4755,21 @@ end
 function FnSafe.scareAndDisarmDweller(dw)
 	if not (dw and dw.Parent) then return end
 	local ev = dw:FindFirstChild("Events") and dw.Events:FindFirstChild("RemoteEvent")
-	if ev and dw:GetAttribute("State") ~= "Scared" then
-		pcall(function() ev:FireServer(nil, true, false) end)
+	if ev and ev:IsA("RemoteEvent") then
+		State.dwellerRemotes[ev] = true
+		if dw:GetAttribute("State") ~= "Scared" then
+			-- (nil, true, true) = player looking directly at Dweller -> scares it away instead of triggering DwellerAttack!
+			pcall(function() ev:FireServer(nil, true, true) end)
+		end
 	end
 	for _, d in ipairs(dw:GetDescendants()) do
-		if d:IsA("RemoteEvent") and string.lower(d.Name):find("scare", 1, true) then
-			pcall(function() d:FireServer(true) end)
+		if d:IsA("RemoteEvent") then
+			State.dwellerRemotes[d] = true
+			if string.lower(d.Name):find("scare", 1, true) then
+				pcall(function() d:FireServer(true) end)
+			end
+		elseif (Config.godMode or Config.enemyImmunity) and d:IsA("LocalScript") and not d.Disabled then
+			pcall(function() d.Disabled = true end)
 		end
 	end
 	if Config.godMode or Config.enemyImmunity then
@@ -7498,20 +7547,54 @@ do
 		end
 
 		-- Instant Doors & Keypads/Keycards (every 0.04s — zero delay!) + Switches + Auto-Loot
-		if isInRun() and hrp and (Config.autoDoors or Config.autoSwitches) and (now - lastDoorTick) >= 0.04 then
+		if isInRun() and hrp and (Config.autoDoors or Config.autoSwitches or Config.autoSkipStart) and (now - lastDoorTick) >= 0.04 then
 			lastDoorTick = now
-			if Config.autoDoors then
+			if Config.autoSkipStart or Config.autoDoors then
 				pcall(function()
-					-- Auto-open Start Gate (40-60s countdown skip at spawn)
 					local startRm = roomsNow and roomsNow:FindFirstChild("Start")
-					local sub = startRm and startRm:FindFirstChild("EntrySubmarine")
-					local skipInt = sub and sub:FindFirstChild("SkipInteraction")
-					if skipInt then
-						local sp = getInteractPart(skipInt)
-						if sp and (hrp.Position - sp.Position).Magnitude <= 14 then
-							FnLoot.fireAllPromptsIn(skipInt, skipInt, 1.5)
+					if startRm then
+						if Config.autoSkipStart and not State.startShopSkipped then
+							local pfS = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
+							local dOpen = pfS and pfS:FindFirstChild("DoorsOpened")
+							if not dOpen or dOpen.Value == 0 then
+								State.startShopSkipped = true
+								if Events and Events:FindFirstChild("PreRoundShop") then
+									pcall(function() Events.PreRoundShop:FireServer({ Items = {}, Batteries = 0 }) end)
+								end
+								local pgS = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+								local mGui = pgS and pgS:FindFirstChild("Main")
+								if mGui then
+									for _, ch in ipairs(mGui:GetChildren()) do
+										local cl = string.lower(ch.Name)
+										if ch:IsA("GuiObject") and (cl:find("pregame", 1, true) or cl:find("preround", 1, true) or cl:find("deadshop", 1, true)) then
+											ch.Visible = false
+										end
+									end
+								end
+							end
+						end
+						-- Auto-open Start Gate (40-60s countdown skip at spawn)
+						local sub = startRm:FindFirstChild("EntrySubmarine")
+						local skipInt = sub and sub:FindFirstChild("SkipInteraction")
+						if skipInt then
+							local sp = getInteractPart(skipInt)
+							if Config.autoSkipStart or (sp and (hrp.Position - sp.Position).Magnitude <= 45) then
+								FnLoot.fireAllPromptsIn(skipInt, skipInt, 1.5)
+								local sRem = sub:FindFirstChildWhichIsA("RemoteEvent", true)
+								if sRem then
+									local lsr = State.lockCooldown[sRem]
+									if not lsr or (now - lsr) >= 2.0 then
+										State.lockCooldown[sRem] = now
+										pcall(function() sRem:FireServer() end)
+									end
+								end
+							end
 						end
 					end
+				end)
+			end
+			if Config.autoDoors then
+				pcall(function()
 					for _, inst in ipairs(getInteractList()) do
 						FnLoot.tryOpenDoorInstance(inst, hrp.Position, 11.5)
 					end
@@ -8099,7 +8182,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.5.1 • LOBBY" or "v4.5.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.5.2 • LOBBY" or "v4.5.2 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -8292,6 +8375,7 @@ rebuildWindUI = function(silent)
 		FnUI.bindToggle(secDQ, T("opt_auto_doors"), "autoDoors")
 		FnUI.bindToggle(secDQ, T("opt_auto_switches"), "autoSwitches")
 		FnUI.bindToggle(secDQ, T("opt_auto_qte"), "autoQTE")
+		FnUI.bindToggle(secDQ, T("opt_auto_skip_start"), "autoSkipStart")
 		FnUI.bindToggle(secDQ, T("opt_skip_cutscenes"), "skipBossCutscenes")
 		secDQ:Button({
 			Title = T("opt_skip_cutscene_btn"),
@@ -8758,4 +8842,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.5.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.5.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
