@@ -381,7 +381,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.3.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.3.1 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -557,7 +557,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.3.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.3.1 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -733,7 +733,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.3.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.3.1 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -933,6 +933,7 @@ local State = {
 	espEntries = {},
 	lobbyKeychains = {},
 	lastLobbyScanAt = 0,
+	isRunActive = isInRun(),
 	modifiedPrompts = {},
 	blockedPrompts = {},
 	suppressPickupSfxUntil = 0,
@@ -1240,7 +1241,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.3.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.3.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1269,7 +1270,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.3.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.3.1] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1421,7 +1422,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.3.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.3.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2155,13 +2156,17 @@ end
 
 local function setFlyEnabled(enabled)
 	Config.flyEnabled = enabled == true
-	if not Config.flyEnabled then
+	if not Config.flyEnabled or not isInRun() then
 		stopFly()
 	end
 end
 
 bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function()
 	if State.unloaded or not Config.flyEnabled then return end
+	if not isInRun() then
+		if State.flyBV or State.flyBG then stopFly() end
+		return
+	end
 	if State.isAvoiding or State.isReturning then
 		if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
 		return
@@ -2217,7 +2222,7 @@ bindStep("CsPressureFlyLoop", Enum.RenderPriority.Character.Value + 10, function
 end)
 
 addConn(UIS.InputBegan:Connect(function(inp, gp)
-	if gp or State.unloaded or UIS:GetFocusedTextBox() then return end
+	if gp or State.unloaded or not isInRun() or UIS:GetFocusedTextBox() then return end
 	if inp.UserInputType == Enum.UserInputType.Keyboard and Config.flyKey and inp.KeyCode == Config.flyKey then
 		setFlyEnabled(not Config.flyEnabled)
 		notifyUser("Fly", Config.flyEnabled and "ON" or "OFF", "wind", 2)
@@ -2699,7 +2704,7 @@ function FnLoot.restoreBlockedPrompts()
 end
 
 function FnLoot.enforceHardBlacklistOnWorkspace()
-	if not next(Config.itemBlacklist) then
+	if not isInRun() or not next(Config.itemBlacklist) then
 		if next(State.blockedPrompts) then FnLoot.restoreBlockedPrompts() end
 		return
 	end
@@ -3581,17 +3586,19 @@ end
 -- Swappable zero-recursion handler (ONLY Lua table lookups — NEVER calls IsA/GetAttribute/GetFullName/FindFirstChild!)
 ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3, a4, a5)
 	if State.unloaded then return true end
-	-- Intercept SoundService:PlayLocalSound(sound) for instant card/NeoStyk/item pickup sound muting!
+	-- Intercept SoundService:PlayLocalSound(sound) for instant card/NeoStyk/item pickup sound muting (In-Run only!)
 	if method == "PlayLocalSound" then
 		local blocked = false
-		if State.mutedLocalSounds[a1] then
-			blocked = true
-		elseif Config.muteAllNoMonsters then
-			if a1 ~= nil and State.monOrigAudio[a1] == nil then
+		if State.isRunActive then
+			if State.mutedLocalSounds[a1] then
+				blocked = true
+			elseif Config.muteAllNoMonsters then
+				if a1 ~= nil and State.monOrigAudio[a1] == nil then
+					blocked = true
+				end
+			elseif Config.muteLootSfx and os.clock() < State.suppressPickupSfxUntil then
 				blocked = true
 			end
-		elseif Config.muteLootSfx and os.clock() < State.suppressPickupSfxUntil then
-			blocked = true
 		end
 		if State.liveActive and #State.pendingNcLogs < 64 then
 			State.pendingNcLogs[#State.pendingNcLogs + 1] = { "PLS", a1, blocked }
@@ -3610,6 +3617,7 @@ ENV.__CsPressureNcHandler = function(self, method, a1, a2, a3, a4, a5)
 		State.pendingNcLogs[#State.pendingNcLogs + 1] = { method, self, a1, a2, a3 }
 	end
 
+	if not State.isRunActive then return true end
 	local godOn = Config.godMode
 	local painlessOn = Config.painlessSyringe and (os.clock() < State.painlessUntil)
 	if not godOn and not painlessOn then return true end
@@ -3923,6 +3931,7 @@ end
 
 function FnSafe.setGodMode(enabled)
 	Config.godMode = enabled == true
+	if not isInRun() then return end
 	local mc = resolveMainClient()
 	if mc and mc.LocalDamage then mc.LocalDamage.DamageImunity = Config.godMode end
 	pcall(function()
@@ -3934,6 +3943,7 @@ end
 
 function FnSafe.setEnemyImmunity(enabled)
 	Config.enemyImmunity = enabled == true
+	if not isInRun() then return end
 	pcall(function()
 		if Config.enemyImmunity then
 			CollectionService:AddTag(localPlayer, "GodMode")
@@ -3950,7 +3960,7 @@ end
 
 function FnSafe.setNoEyefestation(enabled)
 	Config.noEyefestation = enabled == true
-	if not Config.noEyefestation then return end
+	if not Config.noEyefestation or not isInRun() then return end
 	local mc = resolveMainClient()
 	if mc then
 		if mc.Eyefestations then
@@ -4020,6 +4030,7 @@ end
 
 function FnSafe.setNoSearchlights(enabled)
 	Config.noSearchlights = enabled == true
+	if not isInRun() then return end
 	for _, inst in ipairs(getInteractList()) do
 		FnSafe.applyNoSearchlightsToInst(inst)
 	end
@@ -4042,6 +4053,7 @@ end
 
 function FnSafe.setInfOxygen(enabled)
 	Config.infOxygen = enabled == true
+	if not isInRun() then return end
 	local mc = resolveMainClient()
 	if mc and mc.OxygenTank then
 		if Config.infOxygen then
@@ -4084,7 +4096,7 @@ end
 
 function FnSafe.setFullbright(enabled)
 	Config.fullbright = enabled == true
-	if Config.fullbright then
+	if Config.fullbright and isInRun() then
 		FnSafe.applyFullbrightNow()
 	else
 		Lighting.Brightness = State.origLighting.Brightness
@@ -4124,7 +4136,7 @@ end
 
 function FnSafe.setInstantPrompts(enabled)
 	Config.instantPrompts = enabled == true
-	if Config.instantPrompts then
+	if Config.instantPrompts and isInRun() then
 		for _, inst in ipairs(getInteractList()) do
 			FnSafe.applyInstantPromptOnInteract(inst)
 		end
@@ -4140,7 +4152,7 @@ function FnSafe.setInstantPrompts(enabled)
 end
 
 addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(inst)
-	if State.unloaded then return end
+	if State.unloaded or not isInRun() then return end
 	if Config.instantPrompts then
 		task.defer(FnSafe.applyInstantPromptOnInteract, inst)
 	end
@@ -4150,7 +4162,7 @@ addConn(CollectionService:GetInstanceAddedSignal("Interact"):Connect(function(in
 end))
 
 function FnSafe.enforceZeroHoldOnPrompt(pr)
-	if State.unloaded or not Config.instantPrompts or State.blockedPrompts[pr] then return end
+	if State.unloaded or not isInRun() or not Config.instantPrompts or State.blockedPrompts[pr] then return end
 	if FnLoot.isPromptOnCodeBreacherLock and FnLoot.isPromptOnCodeBreacherLock(pr) then return end
 	if pr:GetAttribute("OrigHoldDuration") == nil then
 		pr:SetAttribute("OrigHoldDuration", pr.HoldDuration)
@@ -4274,7 +4286,7 @@ function FnSafe.hookConsumableTool(tool)
 end
 
 addConn(UIS.InputBegan:Connect(function(inp, gp)
-	if gp or State.unloaded then return end
+	if gp or State.unloaded or not isInRun() then return end
 	local char = localPlayer and localPlayer.Character
 	local held, isMed, isSyr = FnSafe.getActiveConsumableModelInChar(char)
 	if inp.UserInputType == Enum.UserInputType.MouseButton1 then
@@ -5260,7 +5272,7 @@ if Events then
 end
 
 addConn(Workspace.ChildAdded:Connect(function(ch)
-	if State.unloaded or not ch then return end
+	if State.unloaded or not isInRun() or not ch then return end
 	-- God Mode: instantly neutralize any Explosion knockback (mines, tripwires, etc.)!
 	if Config.godMode and ch:IsA("Explosion") then
 		pcall(function()
@@ -5409,7 +5421,7 @@ function FnAudio.isMusicOrAmbienceSound(snd)
 end
 
 function FnAudio.shouldSilenceSound(d)
-	if State.unloaded or not (d and d:IsA("Sound")) then return false end
+	if State.unloaded or not isInRun() or not (d and d:IsA("Sound")) then return false end
 	if d.Name == "CsPressureAlertSnd" then return false end
 	if FnAudio.isMonsterSoundInstance(d) then return false end
 
@@ -5462,7 +5474,7 @@ function FnAudio.syncSoundGroup(sg)
 	local isMon = low:find("monster", 1, true) or low:find("entity", 1, true) or low:find("threat", 1, true)
 	local isMus = low:find("music", 1, true) or low:find("ambien", 1, true) or low == "ost" or low:find("bgm", 1, true)
 	local isDeath = low:find("death", 1, true) ~= nil
-	local wantMute = ((Config.muteMusic or Config.muteAllNoMonsters) and isMus or (Config.muteAllNoMonsters and isDeath)) and not isMon
+	local wantMute = isInRun() and (((Config.muteMusic or Config.muteAllNoMonsters) and isMus or (Config.muteAllNoMonsters and isDeath)) and not isMon)
 	FnAudio.setSoundSilenced(sg, wantMute)
 end
 
@@ -5538,6 +5550,7 @@ function FnAudio.applySoundGroupVolumes()
 end
 
 function FnAudio.anyAudioMuteEnabled()
+	if not isInRun() then return false end
 	return Config.muteMusic or Config.muteLootSfx or Config.muteImagSfx or Config.muteAllNoMonsters or Config.noImaginary
 end
 
@@ -5763,6 +5776,12 @@ function FnSafe.reapplyAfterRespawn(newChar)
 	-- Re-resolve MainClient (catches recreated PlayerGui.Main after revive/respawn/Chainsmoker!) & re-apply active toggles
 	local function applyNow()
 		if State.unloaded then return end
+		State.isRunActive = isInRun()
+		if not State.isRunActive then
+			FnEsp.scanLobbyKeychains(true)
+			FnEsp.scanAndRefreshEsp()
+			return
+		end
 		resolveMainClient(true)
 		FnSafe.setGodMode(Config.godMode)
 		FnSafe.setEnemyImmunity(Config.enemyImmunity)
@@ -6060,7 +6079,7 @@ do
 local lastConsumableBoostTick = 0
 local lastCutsceneSkipTick = 0
 bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
-	if State.unloaded then return end
+	if State.unloaded or not isInRun() then return end
 	local mc = resolveMainClient()
 	local char, _, hum = getRoot()
 	local inFirewall = FnSafe.isInFirewallSequence(mc)
@@ -6209,7 +6228,7 @@ addConn(RunService.Stepped:Connect(function()
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
-	local allowNoClip = Config.noClip and not FnSafe.isInAbominationChase(mc)
+	local allowNoClip = isInRun() and Config.noClip and not FnSafe.isInAbominationChase(mc)
 	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
@@ -6281,6 +6300,9 @@ do
 				end
 			end
 		end
+		local inRunNow = isInRun()
+		State.isRunActive = inRunNow
+		if not inRunNow then return end
 		if not (Events and Events.Parent) then Events = ReplicatedStorage:FindFirstChild("Events") end
 		local mc = resolveMainClient()
 		local char, hrp = getRoot()
@@ -6783,13 +6805,17 @@ end
 task.spawn(function()
 	local lastMonDist = nil
 	while not State.unloaded do
-		pcall(FnLoot.enforceHardBlacklistOnWorkspace)
+		local inRunNow = isInRun()
+		State.isRunActive = inRunNow
+		if inRunNow then
+			pcall(FnLoot.enforceHardBlacklistOnWorkspace)
+		end
 		pcall(FnEsp.scanAndRefreshEsp)
-		if Config.monsterAudioBoost and next(State.activeRushers) ~= nil then
+		if inRunNow and Config.monsterAudioBoost and next(State.activeRushers) ~= nil then
 			pcall(MonAudio.refreshAll)
 		end
 
-		if not Config.radarHud then
+		if not Config.radarHud or not inRunNow then
 			radarFrame.Visible = false
 			lastMonDist = nil
 		else
@@ -6930,19 +6956,27 @@ local CfgSys = (function()
 	end
 
 	local function applyAll()
-		FnSafe.setGodMode(Config.godMode)
-		FnSafe.setEnemyImmunity(Config.enemyImmunity)
-		FnSafe.setNoEyefestation(Config.noEyefestation)
-		FnSafe.setNoSearchlights(Config.noSearchlights)
-		FnSafe.setInfOxygen(Config.infOxygen)
-		FnSafe.setInstantPrompts(Config.instantPrompts)
-		FnSafe.setFullbright(Config.fullbright)
-		FnAudio.sweepAndMuteAllSounds()
-		MonAudio.refreshAll()
-		setFlyEnabled(Config.flyEnabled)
-		FnSafe.setThirdPerson(Config.thirdPerson)
-		radarFrame.Visible = Config.radarHud
-		FnLoot.enforceHardBlacklistOnWorkspace()
+		local inRunNow = isInRun()
+		State.isRunActive = inRunNow
+		if inRunNow then
+			FnSafe.setGodMode(Config.godMode)
+			FnSafe.setEnemyImmunity(Config.enemyImmunity)
+			FnSafe.setNoEyefestation(Config.noEyefestation)
+			FnSafe.setNoSearchlights(Config.noSearchlights)
+			FnSafe.setInfOxygen(Config.infOxygen)
+			FnSafe.setInstantPrompts(Config.instantPrompts)
+			FnSafe.setFullbright(Config.fullbright)
+			FnAudio.sweepAndMuteAllSounds()
+			MonAudio.refreshAll()
+			setFlyEnabled(Config.flyEnabled)
+			FnSafe.setThirdPerson(Config.thirdPerson)
+			radarFrame.Visible = Config.radarHud
+			FnLoot.enforceHardBlacklistOnWorkspace()
+		else
+			stopFly()
+			radarFrame.Visible = false
+			FnEsp.scanLobbyKeychains(true)
+		end
 		FnEsp.clearAllEsp()
 		FnEsp.scanAndRefreshEsp()
 		if WindUI and type(WindUI.SetTheme) == "function" then
@@ -7211,7 +7245,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.3.0 • LOBBY" or "v4.3.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.3.1 • LOBBY" or "v4.3.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -7457,7 +7491,7 @@ rebuildWindUI = function(silent)
 			function() return Config.monsterAlertSound or "Beep" end,
 			function(val) Config.monsterAlertSound = tostring(val) if Config.monsterAlertBeep then MonAudio.playBeep() end end)
 		FnUI.bindSlider(secW, T("opt_mon_alert_vol"), 10, 10, 200, "monsterAlertVol")
-		FnUI.bindToggle(secW, T("opt_radar_hud"), "radarHud", function(v) radarFrame.Visible = v end)
+		FnUI.bindToggle(secW, T("opt_radar_hud"), "radarHud", function(v) radarFrame.Visible = v and isInRun() end)
 	end
 
 	-- 5. GUIDE
@@ -7836,4 +7870,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.3.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.3.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
