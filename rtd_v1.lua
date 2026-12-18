@@ -174,7 +174,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v2.5 загружен! Меню: ",
+		wind_loaded = "Reverse TD v2.6 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -298,7 +298,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v2.5 loaded! Menu: ",
+		wind_loaded = "Reverse TD v2.6 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -422,7 +422,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v2.5 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v2.6 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -856,7 +856,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v2.5] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v2.6] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -885,7 +885,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v2.5] Ready."
+ScanUI.box.Text = "[Reverse TD v2.6] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -2236,21 +2236,24 @@ local function upgradeAllReadyUnits()
 	return totalUpgraded, true
 end
 
--- === FEATURE 7: SMART WAVE SPAWN PRESETS (QUOTA + ENERGY RESERVATION + CUSTOM MULTI-WAVE RULES!) ===
+-- === FEATURE 7: SMART WAVE SPAWN PRESETS (INDEPENDENT COOLDOWNS + FULL ENERGY + 0-COST SAFE!) ===
 local WaveBot = {
 	waveNum = 1,
 	waveSpawned = {},
 	pendingSpawnUntil = {},
 	preSpawnEnergy = {},
-	probeCdUntil = {},
+	tryCheck = {},
+	failedAtEnergy = {},
+	lastObservedEnergy = -1,
+	lastAnyFireAt = 0,
 	lastFiredUnit = nil,
-	lastFiredAt = 0,
-	prevFiredAt = 0,
 	unitCdUntil = {},
+	unitCdLastPing = {},
 	unitMaxCd = {},
-	authoritativeCost = {},
-	learnedCost = {},
+	liveCost = {},   -- Authoritative live match cost (GetSlotUnitsStats / GUI / confirmed spawn)
+	baseCost = {},   -- Base cost from UnitStats (may be discounted by runes/skill tree)
 	statsLoaded = false,
+	fetchingSlots = false,
 	equippedSlots = {},
 	bossSlotUnit = nil,
 	lastSlotsFetch = 0,
@@ -2261,20 +2264,21 @@ function WaveBot.normKey(s)
 	return string.lower(tostring(s or "")):gsub("[%s_%-]", "")
 end
 
+-- Returns: cost (number or nil), tier ("live" | "base" | "unknown")
 function WaveBot.getUnitCost(uName)
-	if not uName then return nil, false end
-	if WaveBot.authoritativeCost[uName] ~= nil then
-		return WaveBot.authoritativeCost[uName], true
+	if not uName then return nil, "unknown" end
+	if WaveBot.liveCost[uName] ~= nil then
+		return WaveBot.liveCost[uName], "live"
 	end
-	if WaveBot.learnedCost[uName] ~= nil then
-		return WaveBot.learnedCost[uName], true
+	if WaveBot.baseCost[uName] ~= nil then
+		return WaveBot.baseCost[uName], "base"
 	end
-	return nil, false
+	return nil, "unknown"
 end
 
 function WaveBot.extractCostFromTable(tbl)
 	if type(tbl) ~= "table" then return nil end
-	for _, k in ipairs({ "Cost", "EnergyCost", "Energy", "SpawnCost", "UnitCost", "SummonCost", "DeployCost" }) do
+	for _, k in ipairs({ "Cost", "EnergyCost", "Energy", "SpawnCost", "UnitCost", "SummonCost", "DeployCost", "EnergyRequired" }) do
 		local v = tonumber(tbl[k])
 		if v ~= nil and v >= 0 and v <= 100 then
 			return v
@@ -2319,7 +2323,7 @@ function WaveBot.loadUnitCostsFromStats()
 					local uKey = tostring(unitName)
 					local cost = WaveBot.extractCostFromTable(uData)
 					if cost ~= nil then
-						WaveBot.authoritativeCost[uKey] = cost
+						WaveBot.baseCost[uKey] = cost
 					end
 					local cd = WaveBot.extractCdFromTable(uData)
 					if cd ~= nil then
@@ -2333,10 +2337,12 @@ end
 
 local function readCostLabelInSlot(slotContainer)
 	if not slotContainer then return nil end
+	-- Pass 1: named Cost / Energy labels (skip Ability / Level / Keybind / Cooldown)
 	for _, d in ipairs(slotContainer:GetDescendants()) do
 		if d:IsA("TextLabel") then
 			local nl = string.lower(d.Name .. " " .. (d.Parent and d.Parent.Name or ""))
-			if (nl:find("cost", 1, true) or nl:find("energy", 1, true)) and not nl:find("ability", 1, true) then
+			if (nl:find("cost", 1, true) or nl:find("energy", 1, true) or nl:find("price", 1, true))
+				and not nl:find("ability", 1, true) and not nl:find("lvl", 1, true) and not nl:find("level", 1, true) then
 				local txtL = string.lower(tostring(d.Text or ""))
 				if txtL:find("free", 1, true) then
 					return 0
@@ -2344,6 +2350,18 @@ local function readCostLabelInSlot(slotContainer)
 				local num = tonumber(txtL:match("^%s*(%d+)%s*$") or txtL:match("(%d+)"))
 				if num ~= nil and num >= 0 and num <= 100 then
 					return num
+				end
+			end
+		end
+	end
+	-- Pass 2: explicit "Free" text anywhere in slot (excluding ability frames)
+	for _, d in ipairs(slotContainer:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Visible then
+			local nl = string.lower(d.Name .. " " .. (d.Parent and d.Parent.Name or ""))
+			if not nl:find("ability", 1, true) then
+				local txtL = string.lower(tostring(d.Text or "")):gsub("^%s+", ""):gsub("%s+$", "")
+				if txtL == "free" then
+					return 0
 				end
 			end
 		end
@@ -2375,9 +2393,9 @@ function WaveBot.readCostsAndSlotsFromGui()
 				WaveBot.equippedSlots[i] = unitName
 			end
 			local targetName = WaveBot.equippedSlots[i] or unitName
-			if targetName and WaveBot.authoritativeCost[targetName] == nil then
+			if targetName then
 				local gc = readCostLabelInSlot(slot)
-				if gc ~= nil then WaveBot.authoritativeCost[targetName] = gc end
+				if gc ~= nil then WaveBot.liveCost[targetName] = gc end
 			end
 		end
 	end
@@ -2390,22 +2408,14 @@ function WaveBot.readCostsAndSlotsFromGui()
 				break
 			end
 		end
-		if WaveBot.bossSlotUnit and WaveBot.authoritativeCost[WaveBot.bossSlotUnit] == nil then
+		if WaveBot.bossSlotUnit then
 			local gc = readCostLabelInSlot(bSlot)
-			if gc ~= nil then WaveBot.authoritativeCost[WaveBot.bossSlotUnit] = gc end
+			if gc ~= nil then WaveBot.liveCost[WaveBot.bossSlotUnit] = gc end
 		end
 	end
 end
 
-function WaveBot.refreshEquippedSlots(force)
-	local now = os.clock()
-	if not force and (now - WaveBot.lastSlotsFetch) < 5.0 and next(WaveBot.equippedSlots) ~= nil then
-		return
-	end
-	WaveBot.lastSlotsFetch = now
-	if not WaveBot.statsLoaded then
-		WaveBot.loadUnitCostsFromStats()
-	end
+function WaveBot.doFetchSlotsRemote()
 	local ev = getEvents()
 	if ev then
 		local gEqU = ev:FindFirstChild("GetUnitsEquippedInfo")
@@ -2441,7 +2451,6 @@ function WaveBot.refreshEquippedSlots(force)
 			end
 		end
 	end
-	-- Fallback to FollowerUnits attribute ("RockGolem,Boulder,None,None,None|EssenceCultist")
 	if next(WaveBot.equippedSlots) == nil and localPlayer then
 		local fu = localPlayer:GetAttribute("FollowerUnits")
 		if type(fu) == "string" and fu ~= "" then
@@ -2456,7 +2465,6 @@ function WaveBot.refreshEquippedSlots(force)
 			end
 		end
 	end
-	-- Read exact live slot stats (Cost / Cooldown) in match via GetSlotUnitsStats()
 	if ev and isInMatch() then
 		local gSlot = ev:FindFirstChild("GetSlotUnitsStats")
 		if gSlot and gSlot:IsA("RemoteFunction") then
@@ -2471,7 +2479,7 @@ function WaveBot.refreshEquippedSlots(force)
 							local c = WaveBot.extractCostFromTable(v)
 							local cd = WaveBot.extractCdFromTable(v)
 							if type(uNm) == "string" and uNm ~= "" and uNm ~= "None" and (c ~= nil or cd ~= nil) then
-								if c ~= nil then WaveBot.authoritativeCost[uNm] = c end
+								if c ~= nil then WaveBot.liveCost[uNm] = c end
 								if cd ~= nil then WaveBot.unitMaxCd[uNm] = cd end
 							elseif k == "Units" or k == "Bosses" or k == "Slots" then
 								ingestSlotTable(v)
@@ -2486,10 +2494,34 @@ function WaveBot.refreshEquippedSlots(force)
 	WaveBot.readCostsAndSlotsFromGui()
 end
 
+function WaveBot.refreshEquippedSlots(syncNow)
+	if not WaveBot.statsLoaded then
+		WaveBot.loadUnitCostsFromStats()
+	end
+	local now = os.clock()
+	if syncNow then
+		WaveBot.lastSlotsFetch = now
+		WaveBot.doFetchSlotsRemote()
+		return
+	end
+	-- Always update GUI slot labels cheaply (non-yielding!)
+	WaveBot.readCostsAndSlotsFromGui()
+	-- Only invoke remote slot fetch asynchronously in background, NEVER blocking WaveBot.tick()!
+	if WaveBot.fetchingSlots then return end
+	if next(WaveBot.equippedSlots) ~= nil and (now - WaveBot.lastSlotsFetch) < 25.0 then
+		return
+	end
+	WaveBot.fetchingSlots = true
+	WaveBot.lastSlotsFetch = now
+	task.spawn(function()
+		pcall(WaveBot.doFetchSlotsRemote)
+		WaveBot.fetchingSlots = false
+	end)
+end
+
 function WaveBot.resolveEquippedName(query)
 	local qn = WaveBot.normKey(query)
 	if qn == "" then return nil end
-	-- Support slot aliases: s1..s5, slot1..slot5, boss
 	local slotIdx = tonumber(qn:match("^slot(%d)$") or qn:match("^s(%d)$"))
 	if slotIdx and WaveBot.equippedSlots[slotIdx] then
 		return WaveBot.equippedSlots[slotIdx]
@@ -2504,7 +2536,6 @@ function WaveBot.resolveEquippedName(query)
 	if WaveBot.bossSlotUnit and WaveBot.normKey(WaveBot.bossSlotUnit) == qn then
 		return WaveBot.bossSlotUnit
 	end
-	-- Prefix / substring match against equipped units (e.g. "Golem" -> "RockGolem", "Cultist" -> "EssenceCultist")
 	for i = 1, 5 do
 		local u = WaveBot.equippedSlots[i]
 		if u and WaveBot.normKey(u):find(qn, 1, true) then return u end
@@ -2530,7 +2561,7 @@ function WaveBot.waveCondMatches(condStr, curWave)
 end
 
 function WaveBot.buildActiveWavePlan()
-	local plan = {} -- list of { unit = str, quota = num (999 = infinite fill), order = num, cost = num, maxCd = num }
+	local plan = {}
 	local seen = {}
 	local orderIdx = 0
 
@@ -2541,20 +2572,19 @@ function WaveBot.buildActiveWavePlan()
 		seen[uName] = true
 		orderIdx = orderIdx + 1
 		local q = (quotaNum >= 16) and 999 or math.floor(quotaNum)
-		local knownCost, isKnown = WaveBot.getUnitCost(uName)
+		local knownCost, tier = WaveBot.getUnitCost(uName)
 		plan[#plan + 1] = {
 			unit = uName,
 			quota = q,
 			order = orderIdx,
-			cost = isKnown and knownCost or 1,
-			costKnown = isKnown,
+			cost = (knownCost ~= nil) and knownCost or 1,
+			costTier = tier, -- "live" | "base" | "unknown"
 			maxCd = WaveBot.unitMaxCd[uName] or 0,
 		}
 	end
 
 	local rawRules = tostring(Config.waveCustomRules or ""):gsub("^%s+", ""):gsub("%s+$", "")
 	if rawRules ~= "" then
-		-- Format: "RockGolem=2, Archer=2, Mummy=*" OR multi-wave "1: RockGolem=1, Mummy=*; 2+: RockGolem=2, Archer=2, Mummy=*"
 		local matchedRuleStr = nil
 		if rawRules:find(";", 1, true) or rawRules:find(":", 1, true) then
 			for seg in string.gmatch(rawRules, "[^;]+") do
@@ -2631,34 +2661,50 @@ end
 
 function WaveBot.describeStatus()
 	WaveBot.refreshEquippedSlots(true)
-	local parts = {}
+	local curE, maxE = WaveBot.getEnergyValues()
+	local parts = { string.format("E:%d/%d W%d", curE, maxE, WaveBot.waveNum or 1) }
 	for i = 1, 5 do
 		local u = WaveBot.equippedSlots[i]
 		if u then
-			local cVal, cOk = WaveBot.getUnitCost(u)
-			local cost = cOk and tostring(cVal) or "?"
+			local cVal, tier = WaveBot.getUnitCost(u)
+			local cost = (cVal ~= nil) and tostring(cVal) or "?"
 			local q = tonumber(Config["waveSlot" .. i]) or 0
 			local qs = q == 0 and "Off" or (q >= 16 and "∞" or tostring(q))
-			parts[#parts + 1] = string.format("S%d:%s(E=%s,Q=%s)", i, u, tostring(cost), qs)
+			local sp = WaveBot.waveSpawned[u] or 0
+			parts[#parts + 1] = string.format("S%d:%s(E=%s[%s],%d/%s)", i, u, cost, tier:sub(1, 1), sp, qs)
 		end
 	end
 	if WaveBot.bossSlotUnit then
-		local cVal, cOk = WaveBot.getUnitCost(WaveBot.bossSlotUnit)
-		local cost = cOk and tostring(cVal) or "?"
+		local u = WaveBot.bossSlotUnit
+		local cVal, tier = WaveBot.getUnitCost(u)
+		local cost = (cVal ~= nil) and tostring(cVal) or "?"
 		local q = tonumber(Config.waveBossSlot) or 0
 		local qs = q == 0 and "Off" or (q >= 16 and "∞" or tostring(q))
-		parts[#parts + 1] = string.format("Boss:%s(E=%s,Q=%s)", WaveBot.bossSlotUnit, tostring(cost), qs)
+		local sp = WaveBot.waveSpawned[u] or 0
+		parts[#parts + 1] = string.format("Boss:%s(E=%s[%s],%d/%s)", u, cost, tier:sub(1, 1), sp, qs)
 	end
 	if tostring(Config.waveCustomRules or ""):gsub("%s+", "") ~= "" then
 		parts[#parts + 1] = "Custom=[" .. tostring(Config.waveCustomRules) .. "]"
 	end
-	return #parts > 0 and table.concat(parts, " | ") or "No equipped units detected yet"
+	return table.concat(parts, " | ")
+end
+
+function WaveBot.isUnitOffCooldown(uName, now)
+	local cdEnd = WaveBot.unitCdUntil[uName] or 0
+	if now >= cdEnd then return true end
+	-- Fail-safe: if UpdateUnitCooldownGui stopped ticking near 0 (e.g. missed 0 packet at 2x speed), unlock cleanly
+	local lastPing = WaveBot.unitCdLastPing[uName] or 0
+	if lastPing > 0 and (cdEnd - lastPing) <= 0.35 and (now - lastPing) >= 0.45 then
+		WaveBot.unitCdUntil[uName] = 0
+		return true
+	end
+	return false
 end
 
 function WaveBot.tick()
 	if not (Config.waveSpawnerEnabled and isInMatch()) then return end
 	local now = os.clock()
-	if (now - WaveBot.lastTick) < 0.14 then return end
+	if (now - WaveBot.lastTick) < 0.10 then return end
 	WaveBot.lastTick = now
 
 	local ev = getEvents()
@@ -2672,28 +2718,30 @@ function WaveBot.tick()
 	if #plan == 0 then return end
 
 	local curEnergy, maxEnergy = WaveBot.getEnergyValues()
+	if curEnergy ~= WaveBot.lastObservedEnergy then
+		WaveBot.lastObservedEnergy = curEnergy
+		table.clear(WaveBot.failedAtEnergy)
+	end
+
+	-- Resolve timed-out unconfirmed probes (if server didn't confirm within 0.50s -> not enough energy at that level)
+	for uName, info in pairs(WaveBot.tryCheck) do
+		if (now - info.t) >= 0.50 then
+			WaveBot.failedAtEnergy[uName] = info.e
+			WaveBot.tryCheck[uName] = nil
+		end
+	end
 
 	local freeReadyList = {}
 	local quotaList = {}
 	local fillerList = {}
+	local unknownZeroProbeList = {}
 	local reservedEnergy = 0
-
-	local unknownProbeList = {}
-
-	local function fireSpawnTracked(uName)
-		WaveBot.pendingSpawnUntil[uName] = now + 0.40
-		WaveBot.preSpawnEnergy[uName] = { e = curEnergy, t = now, prevT = WaveBot.lastFiredAt or 0 }
-		WaveBot.prevFiredAt = WaveBot.lastFiredAt or 0
-		WaveBot.lastFiredUnit = uName
-		WaveBot.lastFiredAt = now
-		pcall(function() spawnRem:FireServer(uName) end)
-	end
 
 	for _, entry in ipairs(plan) do
 		local spawned = WaveBot.waveSpawned[entry.unit] or 0
 		local isPending = (WaveBot.pendingSpawnUntil[entry.unit] or 0) > now
 		local effectiveSpawned = spawned + (isPending and 1 or 0)
-		local isFree = entry.costKnown and (entry.cost <= 0)
+		local isFree = (entry.costTier ~= "unknown") and (entry.cost <= 0)
 		if entry.quota < 999 then
 			local rem = entry.quota - effectiveSpawned
 			if rem > 0 then
@@ -2703,7 +2751,9 @@ function WaveBot.tick()
 						freeReadyList[#freeReadyList + 1] = entry
 					else
 						quotaList[#quotaList + 1] = entry
-						if not entry.costKnown then unknownProbeList[#unknownProbeList + 1] = entry end
+						if entry.costTier == "unknown" then
+							unknownZeroProbeList[#unknownZeroProbeList + 1] = entry
+						end
 					end
 				end
 			end
@@ -2713,59 +2763,76 @@ function WaveBot.tick()
 					freeReadyList[#freeReadyList + 1] = entry
 				else
 					fillerList[#fillerList + 1] = entry
-					if not entry.costKnown then unknownProbeList[#unknownProbeList + 1] = entry end
+					if entry.costTier == "unknown" then
+						unknownZeroProbeList[#unknownZeroProbeList + 1] = entry
+					end
 				end
 			end
 		end
 	end
 
-	-- 0. ALWAYS spawn ANY 0-cost unit whenever off cooldown — even at 0 Energy & without touching energy reserve!
-	-- One spawn per tick prevents cross-unit energy delta collisions.
+	local firedThisTick = 0
+	local simEnergy = curEnergy
+
+	local function fireSpawn(entry, isProbe)
+		local uName = entry.unit
+		firedThisTick = firedThisTick + 1
+		local isolated = (firedThisTick == 1) and ((now - (WaveBot.lastAnyFireAt or 0)) >= 0.45)
+		WaveBot.pendingSpawnUntil[uName] = now + 0.42
+		WaveBot.preSpawnEnergy[uName] = { e = curEnergy, t = now, isolated = isolated }
+		if isProbe then
+			WaveBot.tryCheck[uName] = { e = curEnergy, t = now }
+		end
+		WaveBot.lastAnyFireAt = now
+		WaveBot.lastFiredUnit = uName
+		pcall(function() spawnRem:FireServer(uName) end)
+	end
+
+	-- 0. INDEPENDENTLY spawn EVERY ready 0-cost unit immediately (NO return — a fast 0-cost unit NEVER waits for a slow one!)
 	for _, entry in ipairs(freeReadyList) do
-		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
-		if now >= cdEnd then
-			fireSpawnTracked(entry.unit)
-			return
+		if WaveBot.isUnitOffCooldown(entry.unit, now) then
+			fireSpawn(entry, false)
 		end
 	end
 
-	-- If Energy is 0 and a planned unit still has unknown cost, probe it once (3s cooldown) to auto-learn if it's 0-cost!
-	if curEnergy <= 0 then
-		for _, entry in ipairs(unknownProbeList) do
-			local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
-			local probeEnd = WaveBot.probeCdUntil[entry.unit] or 0
-			if now >= cdEnd and now >= probeEnd then
-				WaveBot.probeCdUntil[entry.unit] = now + 3.0
-				fireSpawnTracked(entry.unit)
-				return
-			end
-		end
-		return
-	end
-
-	-- Prioritize long-cooldown / high-cost quota units first (e.g. RockGolem starts its 15s CD immediately!)
+	-- 1. INDEPENDENTLY spawn EVERY ready paid Quota unit that fits in remaining energy (NO waiting for another unit's CD!)
+	-- Sort only determines priority when two quota units are BOTH ready on the exact same frame.
 	table.sort(quotaList, function(a, b)
 		if a.maxCd ~= b.maxCd then return a.maxCd > b.maxCd end
 		if a.cost ~= b.cost then return a.cost > b.cost end
 		return a.order < b.order
 	end)
 
-	-- 1. Spawn first ready paid Quota unit
 	for _, entry in ipairs(quotaList) do
-		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
-		if now >= cdEnd and curEnergy >= entry.cost then
-			fireSpawnTracked(entry.unit)
-			return
+		if WaveBot.isUnitOffCooldown(entry.unit, now) then
+			if simEnergy >= entry.cost then
+				fireSpawn(entry, false)
+				simEnergy = math.max(0, simEnergy - entry.cost)
+			elseif simEnergy > 0 and entry.costTier ~= "live" and WaveBot.failedAtEnergy[entry.unit] ~= curEnergy then
+				-- Base cost from UnitStats may be discounted by runes/skill tree: try once at this energy level!
+				fireSpawn(entry, true)
+				simEnergy = 0
+			end
 		end
 	end
 
-	-- 2. Spawn paid Filler (∞) units using surplus energy (or freely when all quotas are met / reserve is OFF)
+	-- 2. Spawn paid Filler (∞) units using surplus energy above reservedEnergy
 	local effReserve = Config.waveReserveEnergy and math.min(reservedEnergy, maxEnergy) or 0
 	for _, entry in ipairs(fillerList) do
-		local cdEnd = WaveBot.unitCdUntil[entry.unit] or 0
-		if now >= cdEnd and curEnergy >= entry.cost and (curEnergy - entry.cost) >= effReserve then
-			fireSpawnTracked(entry.unit)
-			return
+		if WaveBot.isUnitOffCooldown(entry.unit, now) then
+			if simEnergy >= entry.cost and (simEnergy - entry.cost) >= effReserve then
+				fireSpawn(entry, false)
+				simEnergy = math.max(0, simEnergy - entry.cost)
+			end
+		end
+	end
+
+	-- 3. If a planned unit STILL has completely unknown cost (e.g. GUI/Stats didn't report it), probe it ONCE at 0 energy to auto-detect 0-cost units!
+	if curEnergy <= 0 and #unknownZeroProbeList > 0 then
+		for _, entry in ipairs(unknownZeroProbeList) do
+			if WaveBot.isUnitOffCooldown(entry.unit, now) and WaveBot.failedAtEnergy[entry.unit] ~= 0 then
+				fireSpawn(entry, true)
+			end
 		end
 	end
 end
@@ -2782,10 +2849,13 @@ do
 				WaveBot.waveNum = wn or (WaveBot.waveNum + 1)
 				table.clear(WaveBot.waveSpawned)
 				table.clear(WaveBot.pendingSpawnUntil)
+				table.clear(WaveBot.tryCheck)
+				table.clear(WaveBot.failedAtEnergy)
 				if wn == 1 then
 					State.matchStartedAt = os.clock()
 					State.retryPulseActive = false
 					State.retryDecided = false
+					WaveBot.refreshEquippedSlots(false)
 				end
 			end))
 		end
@@ -2795,41 +2865,35 @@ do
 				if State.unloaded or type(unitName) ~= "string" then return end
 				WaveBot.waveSpawned[unitName] = (WaveBot.waveSpawned[unitName] or 0) + 1
 				WaveBot.pendingSpawnUntil[unitName] = nil
+				WaveBot.tryCheck[unitName] = nil
+				WaveBot.failedAtEnergy[unitName] = nil
+
 				local pre = WaveBot.preSpawnEnergy[unitName]
 				if pre and (os.clock() - pre.t) <= 1.5 then
 					WaveBot.preSpawnEnergy[unitName] = nil
 					-- Spawned at 0 Energy -> 100% mathematically proven 0-cost unit!
 					if pre.e <= 0 then
-						WaveBot.authoritativeCost[unitName] = 0
-					elseif WaveBot.authoritativeCost[unitName] == nil then
+						WaveBot.liveCost[unitName] = 0
+					else
 						local firedAt = pre.t
-						local isolatedBefore = (firedAt - (pre.prevT or 0)) >= 0.45
 						task.delay(0.08, function()
-							if State.unloaded or WaveBot.authoritativeCost[unitName] ~= nil then return end
-							-- Only learn delta if NO other unit was fired right before or after this spawn!
-							if isolatedBefore and WaveBot.lastFiredUnit == unitName and WaveBot.lastFiredAt == firedAt then
-								local curE, maxE = WaveBot.getEnergyValues()
-								local delta = pre.e - curE
-								if delta >= 0 and delta <= maxE then
-									WaveBot.learnedCost[unitName] = delta
-								end
+							if State.unloaded then return end
+							local curE, maxE = WaveBot.getEnergyValues()
+							local delta = pre.e - curE
+							if delta < 0 or delta > maxE then return end
+							-- Safe learning:
+							-- 1) If delta == 0 (even with concurrent spawns!), unit is GUARANTEED 0-cost!
+							-- 2) If isolated (no other spawn right before/after), exact real cost = delta!
+							-- 3) Downward correction is always safe (unit can never cost MORE than delta)!
+							local prevKnown = WaveBot.liveCost[unitName]
+							if delta == 0 then
+								WaveBot.liveCost[unitName] = 0
+							elseif pre.isolated and WaveBot.lastFiredUnit == unitName and WaveBot.lastAnyFireAt == firedAt then
+								WaveBot.liveCost[unitName] = delta
+							elseif prevKnown ~= nil and delta < prevKnown then
+								WaveBot.liveCost[unitName] = delta
 							end
 						end)
-					end
-				end
-			end))
-		end
-		local annEnergyEv = ev:FindFirstChild("RemoteAnnouncement")
-		if annEnergyEv and annEnergyEv:IsA("RemoteEvent") then
-			addConn(annEnergyEv.OnClientEvent:Connect(function(msg)
-				if State.unloaded or type(msg) ~= "string" then return end
-				if string.lower(msg):find("not enough energy", 1, true) then
-					local u = WaveBot.lastFiredUnit
-					if u and WaveBot.authoritativeCost[u] == nil and (os.clock() - (WaveBot.lastFiredAt or 0)) <= 0.45 then
-						local curE = WaveBot.getEnergyValues()
-						if WaveBot.learnedCost[u] == nil or WaveBot.learnedCost[u] <= curE then
-							WaveBot.learnedCost[u] = curE + 1
-						end
 					end
 				end
 			end))
@@ -2841,7 +2905,14 @@ do
 				local kl = string.lower(tostring(kind or ""))
 				if kl == "unit" or kl == "boss" or kl == "" then
 					local sec = tonumber(remCd) or 0
-					WaveBot.unitCdUntil[unitName] = sec > 0 and (os.clock() + sec) or 0
+					local now = os.clock()
+					if sec > 0 then
+						WaveBot.unitCdUntil[unitName] = now + sec
+						WaveBot.unitCdLastPing[unitName] = now
+					else
+						WaveBot.unitCdUntil[unitName] = 0
+						WaveBot.unitCdLastPing[unitName] = 0
+					end
 					local mc = tonumber(maxCd)
 					if mc and mc > 0 then WaveBot.unitMaxCd[unitName] = mc end
 				end
@@ -2853,12 +2924,16 @@ do
 				WaveBot.waveNum = 1
 				table.clear(WaveBot.waveSpawned)
 				table.clear(WaveBot.pendingSpawnUntil)
+				table.clear(WaveBot.tryCheck)
+				table.clear(WaveBot.failedAtEnergy)
 				table.clear(WaveBot.unitCdUntil)
+				table.clear(WaveBot.unitCdLastPing)
 				State.matchId = State.matchId + 1
 				State.matchStartedAt = os.clock()
 				State.sawMainBaseAlive = false
 				State.retryPulseActive = false
 				State.retryDecided = false
+				WaveBot.lastSlotsFetch = 0
 			end))
 		end
 
@@ -3510,7 +3585,7 @@ task.spawn(function()
 			end
 		end
 
-		task.wait(0.12)
+		task.wait(0.08)
 	end
 end)
 
@@ -3582,7 +3657,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v2.5 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v2.6 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -3751,7 +3826,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.5] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.6] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -4494,7 +4569,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.5 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v2.6 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. COMBAT & ABILITIES
@@ -5020,4 +5095,4 @@ do
 	end)
 end
 
-print("[Reverse TD v2.5 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v2.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
