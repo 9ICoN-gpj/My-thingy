@@ -36,7 +36,18 @@ local LANG_FILE = PUBLIC_DIR .. "/_lang.txt"
 local CONTACT_PLATFORM = "Telegram"
 local CONTACT_URL = "https://t.me/mi_sonik"
 
+if not game:IsLoaded() then
+	pcall(function() game.Loaded:Wait() end)
+end
+
 local localPlayer = Players.LocalPlayer
+while not localPlayer do
+	pcall(function() Players:GetPropertyChangedSignal("LocalPlayer"):Wait() end)
+	localPlayer = Players.LocalPlayer
+	if not localPlayer then task.wait(0.1) end
+end
+pcall(function() localPlayer:WaitForChild("PlayerGui", 15) end)
+
 local Events = ReplicatedStorage:FindFirstChild("Events")
 
 local IGNORE_WS = {
@@ -104,8 +115,23 @@ local function getInteractList()
 	return out
 end
 
+local LOBBY_PLACE_ID = 12411473842
 local function isInRun()
-	return Workspace:FindFirstChild("GameplayFolder") ~= nil or game.PlaceId == 12552538292
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	if gf and gf:FindFirstChild("Rooms") then
+		return true
+	end
+	if game.PlaceId == 12552538292 then
+		return true
+	end
+	if gf and game.PlaceId ~= LOBBY_PLACE_ID then
+		return true
+	end
+	return false
+end
+
+local function isInLobby()
+	return not isInRun()
 end
 
 -- === COLOR PALETTE FOR ESP ===
@@ -207,7 +233,8 @@ local LangData = {
 		tab_settings = "Настройки",
 		tab_credits = "Авторы",
 
-		sec_esp_main = "Общие настройки ESP",
+		sec_esp_lobby = "Лобби: Keychains / Keycharms (Ежедневные)",
+		sec_esp_main = "Общие настройки ESP (Забег)",
 		sec_esp_enemies = "Монстры, Кролики и Выход Босса",
 		sec_esp_objects = "Двери, Генераторы, Ключи и Лут",
 		sec_survival = "Неуязвимость и Иммунитет",
@@ -242,6 +269,17 @@ local LangData = {
 		esp_cat_research = "Валюта (Research $)",
 		esp_cat_documents = "Документы (Себастьяна / Лор)",
 		esp_cat_items = "Предметы и Батарейки",
+		esp_cat_keychains = "Keychains / Keycharms (Лобби ESP — работает сразу)",
+		opt_lobby_all_pickups = "Также подсвечивать неизвестные находки (Prompt/Click) в лобби",
+		opt_lobby_tp_keychain = "Телепорт к ближайшему Keychain / находке",
+		opt_lobby_rescan = "Обновить скан лобби сейчас",
+		lobby_not_in = "Эта кнопка работает только в Лобби.",
+		lobby_kc_none = "Keychain / находки пока не найдены. Нажми SCAN NOW в Настройках и скинь лог!",
+		lobby_kc_tp = "Телепорт выполнен к: ",
+		lobby_kc_found = "Найдено в лобби: ",
+		hud_mode = "РЕЖИМ",
+		hud_keychains = "KEYCHAINS",
+		hud_nearest = "БЛИЖАЙШИЙ",
 
 		opt_godmode = "Режим Бога (God Mode)",
 		opt_antivoid = "Анти-смерть при падении в бездну",
@@ -343,7 +381,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.2.6 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.3.0 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -371,7 +409,8 @@ local LangData = {
 		tab_settings = "Settings",
 		tab_credits = "Credits",
 
-		sec_esp_main = "Master ESP Controls",
+		sec_esp_lobby = "Lobby: Keychains / Keycharms (Daily)",
+		sec_esp_main = "Master ESP Controls (In-Run)",
 		sec_esp_enemies = "Monsters, Bunnies & Boss Exit",
 		sec_esp_objects = "Doors, Generators, Keys & Loot",
 		sec_survival = "Survival & Immunities",
@@ -406,6 +445,17 @@ local LangData = {
 		esp_cat_research = "Currency (Research $)",
 		esp_cat_documents = "Documents (Lore / Unique)",
 		esp_cat_items = "Items & Batteries",
+		esp_cat_keychains = "Keychains / Keycharms (Lobby ESP — Active Immediately)",
+		opt_lobby_all_pickups = "Also Highlight Unknown Collectible Prompts/Clicks in Lobby",
+		opt_lobby_tp_keychain = "Teleport to Nearest Keychain / Collectible",
+		opt_lobby_rescan = "Force Rescan Lobby Now",
+		lobby_not_in = "This button only works in the Lobby.",
+		lobby_kc_none = "No Keychains / collectibles found yet. Run SCAN NOW in Settings to inspect!",
+		lobby_kc_tp = "Teleported to: ",
+		lobby_kc_found = "Found in Lobby: ",
+		hud_mode = "MODE",
+		hud_keychains = "KEYCHAINS",
+		hud_nearest = "NEAREST",
 
 		opt_godmode = "God Mode",
 		opt_antivoid = "Anti-Void / Fall Rescue",
@@ -507,7 +557,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.2.6 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.3.0 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -535,7 +585,8 @@ local LangData = {
 		tab_settings = "Налаштування",
 		tab_credits = "Автори",
 
-		sec_esp_main = "Загальні налаштування ESP",
+		sec_esp_lobby = "Лобі: Keychains / Keycharms (Щоденні)",
+		sec_esp_main = "Загальні налаштування ESP (Забіг)",
 		sec_esp_enemies = "Монстри, Кролики та Вихід Боса",
 		sec_esp_objects = "Двері, Генератори, Ключі та Лут",
 		sec_survival = "Невразливість та Імунітет",
@@ -570,6 +621,17 @@ local LangData = {
 		esp_cat_research = "Валюта (Research $)",
 		esp_cat_documents = "Документи (Лор / Унікальні)",
 		esp_cat_items = "Предмети та Батарейки",
+		esp_cat_keychains = "Keychains / Keycharms (Лобі ESP — працює одразу)",
+		opt_lobby_all_pickups = "Також підсвічувати невідомі знахідки (Prompt/Click) у лобі",
+		opt_lobby_tp_keychain = "Телепорт до найближчого Keychain / знахідки",
+		opt_lobby_rescan = "Оновити скан лобі зараз",
+		lobby_not_in = "Ця кнопка працює лише в Лобі.",
+		lobby_kc_none = "Keychain / знахідки поки не знайдені. Натисни SCAN NOW в Налаштуваннях!",
+		lobby_kc_tp = "Телепорт виконано до: ",
+		lobby_kc_found = "Знайдено в лобі: ",
+		hud_mode = "РЕЖИМ",
+		hud_keychains = "KEYCHAINS",
+		hud_nearest = "НАЙБЛИЖЧИЙ",
 
 		opt_godmode = "Режим Бога (God Mode)",
 		opt_antivoid = "Анти-смерть при падінні в безодню",
@@ -671,7 +733,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.2.6 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.3.0 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -794,6 +856,8 @@ local Config = {
 	espResearchEnabled = false, espResearchDot = true, espResearchName = false, espResearchDist = true, espResearchChams = false, espResearchColor = 4,
 	espDocumentsEnabled = true, espDocumentsDot = true, espDocumentsName = true, espDocumentsDist = true, espDocumentsChams = true, espDocumentsColor = 3,
 	espItemsEnabled = false, espItemsDot = true, espItemsName = true, espItemsDist = true, espItemsChams = false, espItemsColor = 7,
+	espKeychainsEnabled = true, espKeychainsDot = true, espKeychainsName = true, espKeychainsDist = true, espKeychainsChams = true, espKeychainsColor = 4,
+	espLobbyAllPickups = true,
 
 	godMode = false,
 	antiVoid = true,
@@ -867,6 +931,8 @@ local State = {
 	connections = {},
 	renderSteps = {},
 	espEntries = {},
+	lobbyKeychains = {},
+	lastLobbyScanAt = 0,
 	modifiedPrompts = {},
 	blockedPrompts = {},
 	suppressPickupSfxUntil = 0,
@@ -1174,7 +1240,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.2.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.3.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1203,7 +1269,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.2.6] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.3.0] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1355,9 +1421,9 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.2.6 DIAGNOSTIC (FULL AUDIO + INV + BOSS SCANNER) ===",
-		string.format("InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
-			tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
+		"=== HADAL PRESSURE v4.3.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
+			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
 	if mc then
 		table.insert(out, string.format("Dead=%s | Ghost=%s | Locker=%s | Minigame=%s | Teleport=%s | Room=%s",
@@ -1448,6 +1514,42 @@ local function buildSnapshotLines()
 	local eq = char and char:FindFirstChildOfClass("Tool")
 	if eq then table.insert(bpItems, "EQUIPPED:" .. eq.Name .. fmtInstAttrs(eq)) end
 	table.insert(out, string.format("[Backpack+Held (%d)] %s", #bpItems, table.concat(bpItems, ", ")))
+
+	-- Lobby Mode Keychain / Collectible Audit
+	if isInLobby() then
+		local okT, allTags = pcall(function() return CollectionService:GetAllTags() end)
+		if okT and type(allTags) == "table" then
+			table.sort(allTags)
+			table.insert(out, string.format("\n[Lobby CollectionService Tags (%d)] %s", #allTags, table.concat(allTags, ", ")))
+		end
+		local kcLines = {}
+		for inst, info in pairs(State.lobbyKeychains) do
+			if inst and inst.Parent then
+				local p = info.part
+				local ps = p and string.format("(%.0f,%.0f,%.0f)", p.Position.X, p.Position.Y, p.Position.Z) or "?"
+				table.insert(kcLines, string.format("  KC: %s [%s] @ %s -> %s%s", info.label, inst.ClassName, ps, inst:GetFullName(), fmtInstAttrs(inst)))
+			end
+		end
+		table.insert(out, string.format("[Detected Lobby Keychains/Pickups (%d)]", #kcLines))
+		for i = 1, math.min(#kcLines, 35) do table.insert(out, kcLines[i]) end
+
+		local pLines = {}
+		for _, d in ipairs(Workspace:GetDescendants()) do
+			if #pLines >= 45 then break end
+			if d:IsA("ProximityPrompt") or d:IsA("ClickDetector") then
+				local ancP = d.Parent
+				if ancP and not Players:GetPlayerFromCharacter(ancP:FindFirstAncestorOfClass("Model")) then
+					if d:IsA("ProximityPrompt") then
+						table.insert(pLines, string.format("  PROMPT[en=%s] act='%s' obj='%s' @ %s", tostring(d.Enabled), tostring(d.ActionText), tostring(d.ObjectText), ancP:GetFullName()))
+					else
+						table.insert(pLines, string.format("  CLICK @ %s", ancP:GetFullName()))
+					end
+				end
+			end
+		end
+		table.insert(out, string.format("[Lobby Prompts & ClickDetectors Sample (%d)]", #pLines))
+		for _, pl in ipairs(pLines) do table.insert(out, pl) end
+	end
 
 	-- SoundService Groups & Sounds
 	local sgList = {}
@@ -2647,7 +2749,207 @@ local ESP_META = {
 	Research   = { en = "espResearchEnabled", dot = "espResearchDot", name = "espResearchName", dist = "espResearchDist", chams = "espResearchChams", col = "espResearchColor" },
 	Document   = { en = "espDocumentsEnabled", dot = "espDocumentsDot", name = "espDocumentsName", dist = "espDocumentsDist", chams = "espDocumentsChams", col = "espDocumentsColor" },
 	Item       = { en = "espItemsEnabled",    dot = "espItemsDot",    name = "espItemsName",    dist = "espItemsDist",    chams = "espItemsChams",    col = "espItemsColor" },
+	Keychain   = { en = "espKeychainsEnabled", dot = "espKeychainsDot", name = "espKeychainsName", dist = "espKeychainsDist", chams = "espKeychainsChams", col = "espKeychainsColor" },
 }
+
+-- === LOBBY KEYCHAINS / KEYCHARMS SMART MULTI-LAYER DETECTOR ===
+local LOBBY_KC_DIRECT_KW = {
+	"keychain", "keycharm", "key_chain", "key_charm", "charm", "daily",
+	"trinket", "collectible", "collectable", "advent", "eventitem", "secretitem",
+	"badgeitem", "findable", "hiddenitem", "limiteditem", "limitedcharm",
+}
+
+local LOBBY_KC_PICKUP_KW = {
+	"collect", "pick up", "pickup", "grab", "claim", "take", "find",
+	"unlock", "charm", "chain", "key", "gift", "present", "secret",
+}
+
+local LOBBY_KC_EXCLUDE_KW = {
+	"submarine", "subdock", "dock", "queue", "pregame", "shop", "store",
+	"clothing", "outfit", "jumpsuit", "customize", "wardrobe", "locker",
+	"leaderboard", "donate", "donation", "chair", "bench", "couch", "seat",
+	"sit", "bed", "door", "radio", "television", "tv", "teleport", "portal",
+	"elevator", "leave", "join", "ready", "start", "server", "trophy",
+	"setting", "board", "sign", "npc", "sebastian", "hq", "pet", "bunny",
+	"friend", "gamepass", "product", "robux", "vip", "party", "lobbytp",
+	"gamemode", "endless", "raveyard", "hunted", "expedition", "van",
+}
+
+local function matchesAnyKw(low, list)
+	for _, kw in ipairs(list) do
+		if low:find(kw, 1, true) then return true end
+	end
+	return false
+end
+
+local function isPlayerCharacterDescendant(inst)
+	for _, plr in ipairs(Players:GetPlayers()) do
+		local c = plr.Character
+		if c and (inst == c or inst:IsDescendantOf(c)) then
+			return true
+		end
+	end
+	return false
+end
+
+local function resolveLobbyTargetRoot(inst)
+	if not (inst and inst.Parent) then return nil, nil end
+	local target = inst
+	if inst:IsA("ProximityPrompt") or inst:IsA("ClickDetector") or inst:IsA("TouchTransmitter") then
+		target = inst.Parent
+	end
+	if target and target:IsA("BasePart") and target.Parent and target.Parent:IsA("Model") and target.Parent ~= Workspace then
+		local pm = target.Parent
+		local okSz, _, sz = pcall(function() return pm:GetBoundingBox() end)
+		-- Only promote to parent Model if it's an item-sized model (not a whole building/room!)
+		if okSz and typeof(sz) == "Vector3" and math.max(sz.X, sz.Y, sz.Z) <= 18 then
+			target = pm
+		end
+	end
+	local part = target:IsA("BasePart") and target or getInteractPart(target)
+	return target, part
+end
+
+function FnEsp.scanLobbyKeychains(force)
+	if not isInLobby() then
+		table.clear(State.lobbyKeychains)
+		return
+	end
+	local now = os.clock()
+	if not force and (now - (State.lastLobbyScanAt or 0)) < 1.8 then
+		-- Prune destroyed entries between full sweeps
+		for t in pairs(State.lobbyKeychains) do
+			if not (t and t.Parent and t:IsDescendantOf(Workspace)) then
+				State.lobbyKeychains[t] = nil
+			end
+		end
+		return
+	end
+	State.lastLobbyScanAt = now
+	local found = {}
+
+	local function registerCandidate(rawInst, customLabel, isDirectMatch)
+		if not (rawInst and rawInst.Parent and rawInst:IsDescendantOf(Workspace)) then return end
+		if isPlayerCharacterDescendant(rawInst) then return end
+		local target, part = resolveLobbyTargetRoot(rawInst)
+		if not (target and part and part:IsDescendantOf(Workspace)) then return end
+		if part.Transparency >= 0.99 and not target:FindFirstChildWhichIsA("BasePart", true) then
+			-- Allow invisible hitbox part if it has an enabled prompt/click/touch
+			local hasInt = target:FindFirstChildWhichIsA("ProximityPrompt", true) or target:FindFirstChildWhichIsA("ClickDetector", true) or target:FindFirstChildWhichIsA("TouchTransmitter", true)
+			if not hasInt then return end
+		end
+		-- Skip disabled prompts if target has a ProximityPrompt and ALL of its prompts are disabled (already collected!)
+		local anyPrompt, anyEnabled = false, false
+		for _, d in ipairs(target:GetDescendants()) do
+			if d:IsA("ProximityPrompt") then
+				anyPrompt = true
+				if d.Enabled then anyEnabled = true break end
+			end
+		end
+		if anyPrompt and not anyEnabled then return end
+
+		local existing = found[target]
+		if existing and existing.direct and not isDirectMatch then return end
+		local dName = target:GetAttribute("DisplayName") or target:GetAttribute("ItemName") or target:GetAttribute("KeychainName") or customLabel or target.Name
+		local label = tostring(dName)
+		if isDirectMatch and not string.lower(label):find("key", 1, true) and not string.lower(label):find("charm", 1, true) then
+			label = "Keychain: " .. label
+		elseif not isDirectMatch then
+			label = "Lobby: " .. label
+		end
+		found[target] = { part = part, label = label, direct = isDirectMatch == true }
+	end
+
+	-- Layer 1: CollectionService tags matching keychain/charm/daily/collectible
+	pcall(function()
+		local allTags = CollectionService:GetAllTags()
+		for _, tag in ipairs(allTags) do
+			local tl = string.lower(tostring(tag))
+			if matchesAnyKw(tl, LOBBY_KC_DIRECT_KW) then
+				for _, inst in ipairs(CollectionService:GetTagged(tag)) do
+					registerCandidate(inst, inst.Name, true)
+				end
+			end
+		end
+	end)
+
+	-- Layer 2: Interact-tagged instances in Lobby
+	for _, inst in ipairs(getInteractList()) do
+		if inst:IsDescendantOf(Workspace) and not isPlayerCharacterDescendant(inst) then
+			local it = tostring(inst:GetAttribute("InteractionType") or "")
+			local dn = tostring(inst:GetAttribute("DisplayName") or inst.Name)
+			local low = string.lower(inst.Name .. " " .. dn .. " " .. it)
+			if matchesAnyKw(low, LOBBY_KC_DIRECT_KW) then
+				registerCandidate(inst, dn, true)
+			elseif Config.espLobbyAllPickups and not matchesAnyKw(low, LOBBY_KC_EXCLUDE_KW) then
+				if it == "ItemBase" or it == "Document" or matchesAnyKw(low, LOBBY_KC_PICKUP_KW) then
+					registerCandidate(inst, dn, false)
+				end
+			end
+		end
+	end
+
+	-- Layer 3: Smart Workspace sweep in Lobby (catches non-tagged Keychains, Prompts & ClickDetectors)
+	for _, d in ipairs(Workspace:GetDescendants()) do
+		local cls = d.ClassName
+		if cls == "Model" or cls == "BasePart" or cls == "MeshPart" or cls == "Part" or cls == "UnionOperation" then
+			local low = string.lower(d.Name)
+			if matchesAnyKw(low, LOBBY_KC_DIRECT_KW) and not matchesAnyKw(low, LOBBY_KC_EXCLUDE_KW) then
+				registerCandidate(d, d.Name, true)
+			end
+		elseif cls == "ProximityPrompt" or cls == "ClickDetector" then
+			local anc = d.Parent
+			if anc and not isPlayerCharacterDescendant(anc) then
+				local pName = anc.Name
+				local gpName = anc.Parent and anc.Parent.Name or ""
+				local act = (cls == "ProximityPrompt") and tostring(d.ActionText or "") or ""
+				local obj = (cls == "ProximityPrompt") and tostring(d.ObjectText or "") or ""
+				local combined = string.lower(pName .. " " .. gpName .. " " .. act .. " " .. obj)
+				if matchesAnyKw(combined, LOBBY_KC_DIRECT_KW) then
+					local lbl = (obj ~= "" and obj) or pName
+					registerCandidate(d, lbl, true)
+				elseif Config.espLobbyAllPickups and (cls == "ClickDetector" or d.Enabled) then
+					if not matchesAnyKw(combined, LOBBY_KC_EXCLUDE_KW) then
+						local isPickupText = (act ~= "" and matchesAnyKw(string.lower(act .. " " .. obj), LOBBY_KC_PICKUP_KW))
+							or (cls == "ClickDetector" and matchesAnyKw(combined, LOBBY_KC_PICKUP_KW))
+						if isPickupText then
+							local lbl = (obj ~= "" and obj) or (act ~= "" and (pName .. " (" .. act .. ")") or pName)
+							registerCandidate(d, lbl, false)
+						end
+					end
+				end
+			end
+		end
+	end
+
+	State.lobbyKeychains = found
+end
+
+function FnEsp.teleportToNearestLobbyKeychain()
+	if not isInLobby() then
+		return false, T("lobby_not_in")
+	end
+	FnEsp.scanLobbyKeychains(true)
+	local char, hrp = getRoot()
+	if not (char and hrp) then return false, "No character" end
+	local bestTarget, bestInfo, bestScore = nil, nil, math.huge
+	for t, info in pairs(State.lobbyKeychains) do
+		if t and t.Parent and info.part and info.part.Parent then
+			local d = (hrp.Position - info.part.Position).Magnitude
+			-- Strongly prefer direct Keychain/Charm matches over generic Lobby pickups!
+			local score = info.direct and d or (d + 50000)
+			if score < bestScore then
+				bestScore, bestTarget, bestInfo = score, t, info
+			end
+		end
+	end
+	if not (bestTarget and bestInfo and bestInfo.part) then
+		return false, T("lobby_kc_none")
+	end
+	hrp.AssemblyLinearVelocity = Vector3.zero
+	char:PivotTo(CFrame.new(bestInfo.part.Position + Vector3.new(0, 3.2, 0)))
+	return true, T("lobby_kc_tp") .. tostring(bestInfo.label)
+end
 
 function FnEsp.getCatColor(cat)
 	local meta = ESP_META[cat]
@@ -2790,7 +3092,17 @@ function FnEsp.findGreenExitInContainer(container)
 end
 
 function FnEsp.scanAndRefreshEsp()
-	if not Config.espEnabled or State.unloaded then
+	if State.unloaded then
+		FnEsp.clearAllEsp()
+		return
+	end
+	local inLob = isInLobby()
+	if inLob then
+		if not Config.espKeychainsEnabled then
+			FnEsp.clearAllEsp()
+			return
+		end
+	elseif not Config.espEnabled then
 		FnEsp.clearAllEsp()
 		return
 	end
@@ -2801,6 +3113,17 @@ function FnEsp.scanAndRefreshEsp()
 			FnEsp.upsertEsp(t, cat, txt, part, colOverride)
 		end
 	end
+
+	if inLob then
+		FnEsp.scanLobbyKeychains(false)
+		for target, info in pairs(State.lobbyKeychains) do
+			if target and target.Parent and info.part and info.part.Parent then
+				mark(target, "Keychain", info.label, info.part)
+			end
+		end
+	end
+
+	if not inLob then
 
 	for _, inst in ipairs(getInteractList()) do
 		if inst:IsDescendantOf(Workspace) then
@@ -2967,6 +3290,8 @@ function FnEsp.scanAndRefreshEsp()
 		end
 	end
 
+	end -- if not inLob
+
 	local _, hrp = getRoot()
 	local refPos = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or (hrp and hrp.Position)
 	local unlimited = Config.espMaxDist >= 1000
@@ -2977,7 +3302,8 @@ function FnEsp.scanAndRefreshEsp()
 			FnEsp.removeEspEntry(target)
 		else
 			local dist = refPos and (refPos - e.part.Position).Magnitude or 0
-			if not unlimited and dist > Config.espMaxDist then
+			local catUnlimited = unlimited or (e.cat == "Keychain")
+			if not catUnlimited and dist > Config.espMaxDist then
 				e.bb.Enabled = false
 				if e.hl then e.hl.Enabled = false end
 			else
@@ -6336,7 +6662,7 @@ do
 		end
 
 		-- Instant Doors & Keypads/Keycards (every 0.04s — zero delay!) + Switches + Auto-Loot
-		if hrp and (Config.autoDoors or Config.autoSwitches) and (now - lastDoorTick) >= 0.04 then
+		if isInRun() and hrp and (Config.autoDoors or Config.autoSwitches) and (now - lastDoorTick) >= 0.04 then
 			lastDoorTick = now
 			if Config.autoDoors then
 				pcall(function()
@@ -6349,7 +6675,7 @@ do
 				pcall(FnLoot.tryActivateSwitchesAndValves, hrp.Position, 9.5)
 			end
 		end
-		if hrp and Config.autoLoot and (now - lastDoorLootTick) >= 0.12 then
+		if isInRun() and hrp and Config.autoLoot and (now - lastDoorLootTick) >= 0.12 then
 			lastDoorLootTick = now
 			pcall(FnLoot.tryCollectNearbyLoot, hrp.Position, Config.autoLootRange or 13)
 		end
@@ -6469,11 +6795,31 @@ task.spawn(function()
 		else
 			radarFrame.Visible = true
 			if not isInRun() then
-				RadarUI.room.Text = T("hud_room") .. ": " .. T("hud_lobby")
-				RadarUI.threat.Text = T("hud_monster") .. ": " .. T("hud_safe")
-				RadarUI.threat.TextColor3 = Color3.fromRGB(115, 225, 145)
-				RadarUI.locker.Text = T("hud_locker") .. ": —"
-				RadarUI.stroke.Color = Color3.fromRGB(52, 56, 68)
+				RadarUI.room.Text = T("hud_mode") .. ": " .. T("hud_lobby")
+				local kcCount, nearKcDist, nearKcName = 0, nil, nil
+				local _, hrpL = getRoot()
+				for t, info in pairs(State.lobbyKeychains) do
+					if t and t.Parent and info.part and info.part.Parent then
+						kcCount = kcCount + 1
+						if hrpL then
+							local d = (hrpL.Position - info.part.Position).Magnitude
+							if not nearKcDist or d < nearKcDist then
+								nearKcDist, nearKcName = d, info.label
+							end
+						end
+					end
+				end
+				if kcCount > 0 then
+					RadarUI.threat.Text = string.format("%s: %d", T("hud_keychains"), kcCount)
+					RadarUI.threat.TextColor3 = Color3.fromRGB(255, 220, 65)
+					RadarUI.locker.Text = nearKcDist and string.format("%s: %dm (%s)", T("hud_nearest"), math.floor(nearKcDist + 0.5), string.sub(tostring(nearKcName or ""), 1, 14)) or (T("hud_nearest") .. ": —")
+					RadarUI.stroke.Color = Color3.fromRGB(255, 220, 65)
+				else
+					RadarUI.threat.Text = T("hud_keychains") .. ": 0"
+					RadarUI.threat.TextColor3 = Color3.fromRGB(150, 160, 175)
+					RadarUI.locker.Text = T("hud_nearest") .. ": —"
+					RadarUI.stroke.Color = Color3.fromRGB(52, 56, 68)
+				end
 			else
 				local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 				local doors = pf and pf:FindFirstChild("DoorsOpened")
@@ -6865,17 +7211,12 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v4.2.6 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.3.0 • LOBBY" or "v4.3.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
 	local tabEsp = Window:Tab({ Title = T("tab_visuals"), Icon = "eye" })
 	do
-		local secMain = tabEsp:Section({ Title = T("sec_esp_main"), Opened = true })
-		FnUI.bindToggle(secMain, T("opt_esp_master"), "espEnabled", function() FnEsp.scanAndRefreshEsp() end)
-		FnUI.bindToggle(secMain, T("opt_esp_fade"), "espFade", function() FnEsp.scanAndRefreshEsp() end)
-		FnUI.bindSlider(secMain, T("opt_esp_maxdist"), 25, 50, 1000, "espMaxDist", function() FnEsp.scanAndRefreshEsp() end)
-
 		local palLabels = FnUI.getPaletteLabels()
 		local function addEspBlock(parentSec, langTitleKey, meta)
 			local title = T(langTitleKey)
@@ -6888,6 +7229,41 @@ rebuildWindUI = function(silent)
 				function() return palLabels[Config[meta.col]] or palLabels[1] end,
 				function(val) Config[meta.col] = FnUI.findPaletteIdx(val) FnEsp.scanAndRefreshEsp() end)
 		end
+
+		local secLobby = tabEsp:Section({ Title = T("sec_esp_lobby"), Opened = isInLobby() })
+		addEspBlock(secLobby, "esp_cat_keychains", ESP_META.Keychain)
+		FnUI.bindToggle(secLobby, T("opt_lobby_all_pickups"), "espLobbyAllPickups", function()
+			FnEsp.scanLobbyKeychains(true)
+			FnEsp.scanAndRefreshEsp()
+		end)
+		secLobby:Button({
+			Title = T("opt_lobby_tp_keychain"),
+			Icon = "navigation",
+			Callback = function()
+				local ok, msg = FnEsp.teleportToNearestLobbyKeychain()
+				notifyUser("Lobby Keychains", msg, ok and "check" or "alert-triangle", 3.5)
+			end,
+		})
+		secLobby:Button({
+			Title = T("opt_lobby_rescan"),
+			Icon = "refresh-cw",
+			Callback = function()
+				if not isInLobby() then
+					notifyUser("Lobby Keychains", T("lobby_not_in"), "alert-triangle", 2.5)
+					return
+				end
+				FnEsp.scanLobbyKeychains(true)
+				FnEsp.scanAndRefreshEsp()
+				local cnt = 0
+				for _ in pairs(State.lobbyKeychains) do cnt = cnt + 1 end
+				notifyUser("Lobby Keychains", T("lobby_kc_found") .. tostring(cnt), cnt > 0 and "check" or "info", 3)
+			end,
+		})
+
+		local secMain = tabEsp:Section({ Title = T("sec_esp_main"), Opened = not isInLobby() })
+		FnUI.bindToggle(secMain, T("opt_esp_master"), "espEnabled", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindToggle(secMain, T("opt_esp_fade"), "espFade", function() FnEsp.scanAndRefreshEsp() end)
+		FnUI.bindSlider(secMain, T("opt_esp_maxdist"), 25, 50, 1000, "espMaxDist", function() FnEsp.scanAndRefreshEsp() end)
 
 		local secEnemies = tabEsp:Section({ Title = T("sec_esp_enemies"), Opened = false })
 		addEspBlock(secEnemies, "esp_cat_monsters", ESP_META.Monster)
@@ -7460,4 +7836,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.2.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.3.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
