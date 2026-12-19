@@ -67,7 +67,7 @@ local function resolveMainClient(forceRefresh)
 			MainClient = nil
 			MainClientMod = nil
 		else
-			if onMainClientResolved then onMainClientResolved(MainClient) end
+			if onMainClientResolved then onMainClientResolved(MainClient, false) end
 			return MainClient
 		end
 	end
@@ -92,7 +92,7 @@ local function resolveMainClient(forceRefresh)
 		end)
 	end
 	if MainClient and onMainClientResolved then
-		onMainClientResolved(MainClient)
+		onMainClientResolved(MainClient, true)
 	end
 	return MainClient
 end
@@ -432,7 +432,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.1 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.3 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -646,7 +646,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.1 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.3 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -860,7 +860,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.1 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.3 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1135,6 +1135,9 @@ local State = {
 	thirdPersonWasOn = false,
 	ncHookActive = false,
 	hookedMainClients = {},
+	activeLocalEntObjs = setmetatable({}, { __mode = "k" }),
+	avoidStartedAt = 0,
+	botDodgeStartedAt = 0,
 	liveConfirmUntil = 0,
 	pendingNcLogs = {},
 	genWatched = {},
@@ -1449,7 +1452,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1478,7 +1481,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.1] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.3] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1630,7 +1633,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.3 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1877,6 +1880,43 @@ local function buildSnapshotLines()
 		end
 	end
 	table.insert(out, string.format("[PlayAgain Audit] Remote=%s | VisibleBtns={%s}", paRem and (paRem.Name .. "[" .. paRem.ClassName .. "]") or "nil", table.concat(dBtns, ", ")))
+	local eyeModels = {}
+	for _, ch in ipairs(Workspace:GetChildren()) do
+		if string.lower(ch.Name):find("eyefest", 1, true) then eyeModels[#eyeModels + 1] = "WS." .. ch.Name end
+	end
+	local hmEye = mc and State.hookedMainClients[mc] and State.hookedMainClients[mc].eyeEnts
+	local hookedEyeList = {}
+	if type(hmEye) == "table" then for k in pairs(hmEye) do hookedEyeList[#hookedEyeList + 1] = tostring(k) end end
+	table.insert(out, string.format("[Eyefestation Audit] Active=%s | Count=%d | Hooked={%s} | ForceLook=(%.2f,%.2f) | WS={%s}",
+		tostring(mc and mc.ActiveEyefestation), (mc and type(mc.Eyefestations) == "table") and #mc.Eyefestations or -1,
+		table.concat(hookedEyeList, ","),
+		(mc and mc.CameraModule and tonumber(mc.CameraModule.ForceLookX)) or 0,
+		(mc and mc.CameraModule and tonumber(mc.CameraModule.ForceLookY)) or 0,
+		table.concat(eyeModels, ",")))
+	local hookedLe = {}
+	if State.origHooks.localEntFns then
+		for en, fns in pairs(State.origHooks.localEntFns) do
+			local fl = {}
+			for fn in pairs(fns) do fl[#fl + 1] = tostring(fn) end
+			table.sort(fl)
+			hookedLe[#hookedLe + 1] = tostring(en) .. "{" .. table.concat(fl, ",") .. "}"
+		end
+		table.sort(hookedLe)
+	end
+	local dmgHooks = {}
+	if State.origHooks.localDmgFns then for k in pairs(State.origHooks.localDmgFns) do dmgHooks[#dmgHooks + 1] = tostring(k) end table.sort(dmgHooks) end
+	local activeMons = {}
+	for m in pairs(State.activeRushers) do
+		if m and m.Parent then
+			local rInfo = State.rusherInfo[m]
+			activeMons[#activeMons + 1] = m.Name .. fmtInstAttrs(m) .. (rInfo and string.format("[stale=%s,rec=%s]", tostring(rInfo.stale), tostring(rInfo.receding)) or "")
+		end
+	end
+	table.insert(out, string.format("[GodMode & Phase2 Audit] GodTag=%s | DmgImm=%s | PandeAttr=%s | DmgHooks={%s} | LocalEntHooks={%s} | ActiveRushers={%s}",
+		tostring(localPlayer and CollectionService:HasTag(localPlayer, "GodMode")),
+		tostring(mc and type(mc.LocalDamage) == "table" and mc.LocalDamage.DamageImunity),
+		tostring(localPlayer and localPlayer:GetAttribute("PandeMinigame")),
+		table.concat(dmgHooks, ","), table.concat(hookedLe, " | "), table.concat(activeMons, " ; ")))
 
 	-- SoundService Groups & Sounds
 	local sgList = {}
@@ -2835,7 +2875,7 @@ end
 local function updateRusherTrack(inst, refPos, now)
 	local info = State.rusherInfo[inst]
 	if not info then
-		info = { spawnDist = nil, lastDist = nil, lastCheckAt = 0, receding = false, isFrontSpawn = false, spawnedAt = now }
+		info = { spawnDist = nil, lastDist = nil, lastPos = nil, lastMovedAt = now, lastCheckAt = 0, receding = false, stale = false, isFrontSpawn = false, spawnedAt = now }
 		State.rusherInfo[inst] = info
 	end
 	local mp = getEntityPos(inst)
@@ -2844,16 +2884,27 @@ local function updateRusherTrack(inst, refPos, now)
 	if info.spawnDist == nil then
 		info.spawnDist = d
 		info.lastDist = d
+		info.lastPos = mp
+		info.lastMovedAt = now
 		info.lastCheckAt = now
 		-- Node spawned within frontSpawnDist (default 220m) => Front-Spawn right ahead of player!
 		local frontLim = Config.frontSpawnDist or 220
 		info.isFrontSpawn = (d <= frontLim)
 	elseif (now - info.lastCheckAt) >= 0.10 then
+		if info.lastPos and (mp - info.lastPos).Magnitude > 1.5 then
+			info.lastPos = mp
+			info.lastMovedAt = now
+			info.stale = false
+		end
 		local delta = d - info.lastDist
 		if delta > 1.2 then
 			info.receding = true
 		elseif delta < -1.2 then
 			info.receding = false
+		end
+		-- Stationary/stuck monster (>4.5s without moving) or ancient non-approaching monster (>30s) -> mark stale so Sky Safe Zone never locks forever!
+		if (now - (info.lastMovedAt or now)) >= 4.5 or ((now - (info.spawnedAt or now)) >= 30 and (delta >= -0.5 or d > 45)) then
+			info.stale = true
 		end
 		info.lastDist = d
 		info.lastCheckAt = now
@@ -2873,11 +2924,26 @@ local function registerMonster(inst, label)
 		isRush = true
 	end
 	if isRush then
+		-- Pre-register any attack/kill RemoteEvents inside spawned monster model for GodMode __namecall!
+		if inst:IsA("Instance") then
+			task.defer(function()
+				if not (inst and inst.Parent) then return end
+				for _, dRem in ipairs(inst:GetDescendants()) do
+					if dRem:IsA("RemoteEvent") or dRem:IsA("RemoteFunction") then
+						local rl = string.lower(dRem.Name)
+						if rl ~= "detectlight" then
+							State.damageRemotes[dRem] = true
+						end
+					end
+				end
+			end)
+		end
 		local _, hrpR = getRoot()
 		local refP = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or (hrpR and hrpR.Position)
 		local info, d = updateRusherTrack(inst, refP, os.clock())
-		-- Instant lift ONLY if it spawned close (<= frontSpawnDist, e.g. 220m front-spawn!) — NEVER on 1000m Chainsmoker behind you!
-		if not isA200Monster(inst) and d ~= nil and info.isFrontSpawn and Config.flyEnabled and Config.speedFlyGuard and triggerInstantSkyAvoid then
+		-- Instant lift ONLY if it spawned close (<= frontSpawnDist, e.g. 220m front-spawn!) — NEVER lift into open sky for neutralized sight monsters!
+		local skipSightSky = (Config.godMode and Config.enemyImmunity and isSightBasedNodeMonster(inst))
+		if not skipSightSky and not isA200Monster(inst) and d ~= nil and info.isFrontSpawn and Config.flyEnabled and Config.speedFlyGuard and triggerInstantSkyAvoid then
 			triggerInstantSkyAvoid(inst)
 		end
 	end
@@ -3019,6 +3085,7 @@ triggerInstantSkyAvoid = function(monInst)
 		State.avoidSession = State.avoidSession + 1
 		State.isReturning = false
 		State.isAvoiding = true
+		State.avoidStartedAt = now
 		State.avoidWasFlying = Config.flyEnabled == true
 		State.avoidLastSync = 0
 		if Config.flyEnabled then
@@ -4025,16 +4092,28 @@ end
 function FnSafe.isDamageRemoteName(nm)
 	local low = string.lower(tostring(nm or ""))
 	if low == "" then return false end
-	-- CRITICAL: NEVER block Chase / ChaseFunction / ChaseBiteSection (otherwise Abomination freezes in "[Chase] bite reaction never finished"!)
-	if low:find("chase", 1, true) then return false end
+	-- CRITICAL WHITELIST: NEVER block Abomination Chase, Dozer win remote, PlayAgain, Revive, ZoneChange, SyncedPivot, Shop, Equip, Crouch, or Interactions!
+	if low:find("chase", 1, true) or low == "dozerattack" or low == "dozercrouchingcheck"
+		or low == "playagain" or low == "revive" or low == "respawn" or low == "zonechange"
+		or low == "syncedpivot" or low == "preroundshop" or low == "equip" or low == "resetstatus"
+		or low == "crouchevent" or low == "squiddle" or low == "parasiteshakeoff" or low == "coagulate"
+		or low == "detectlight" or low:find("skip", 1, true) or low:find("deathscreen", 1, true)
+		or low:find("deathresult", 1, true) then
+		return false
+	end
 	if low == "localdamage" or low:find("damage", 1, true) or low:find("hurt", 1, true)
+		or low:find("kill", 1, true) or low:find("jumpscare", 1, true)
+		or low == "death" or low:find("_death", 1, true) or low:find("playerdeath", 1, true) or low:find("forcedeath", 1, true)
 		or low:find("shock", 1, true) or low:find("electrocute", 1, true)
 		or low:find("explode", 1, true) or low:find("detonate", 1, true)
 		or low:find("bleed", 1, true) or low:find("burn", 1, true)
 		or low:find("poison", 1, true) or low:find("acid", 1, true)
-		or low == "cement_death" or low == "skinless_ragdoll" or low == "rag" or low == "harpoon_landed"
-		or low == "squidattack" or low == "squiddleattack" or low == "dwellereat"
-		or low:find("dwellergrab", 1, true) or low:find("dwellerattack", 1, true) or low:find("dwellerbite", 1, true)
+		or low:find("drown", 1, true) or low:find("suffocat", 1, true)
+		or low:find("crush", 1, true) or low:find("stomp", 1, true)
+		or low == "skinless_ragdoll" or low == "rag" or low == "harpoon_landed"
+		or low:find("squidattack", 1, true) or low:find("squiddleattack", 1, true)
+		or low:find("dweller", 1, true) or low:find("attack", 1, true) or low:find("bite", 1, true) or low:find("grab", 1, true)
+		or low:find("pipsqueak", 1, true) or low:find("harbinger", 1, true) or low:find("pandemonium", 1, true) or low:find("monium", 1, true)
 		or low:find("hotpotato", 1, true) or low:find("potato", 1, true) or low:find("bombexplode", 1, true) then
 		return true
 	end
@@ -4102,11 +4181,8 @@ end
 
 -- Pre-cache all damage / generator / crouch / dweller remotes OUTSIDE the hook (zero runtime method calls inside __namecall!)
 do
-	local evFolder = FnSafe.getEventsFolder()
-	if evFolder then
-		FnSafe.scanRemotesForGodMode(evFolder)
-		addConn(evFolder.DescendantAdded:Connect(FnSafe.registerRemoteForGodMode))
-	end
+	FnSafe.scanRemotesForGodMode(ReplicatedStorage)
+	addConn(ReplicatedStorage.DescendantAdded:Connect(FnSafe.registerRemoteForGodMode))
 	local rsCrouch = ReplicatedStorage:FindFirstChild("CrouchEvent")
 	if rsCrouch and rsCrouch:IsA("RemoteEvent") then State.crouchRemotes[rsCrouch] = true end
 	addConn(ReplicatedStorage.ChildAdded:Connect(function(ch)
@@ -4288,10 +4364,127 @@ function FnSafe.isEffectivelyDead(mc)
 	return false
 end
 
-onMainClientResolved = function(mc)
-	if not mc or State.hookedMainClients[mc] then return end
-	State.hookedMainClients[mc] = true
-	if type(mc.GenerateSound) == "function" then
+local SAFE_LOCAL_DMG_KEYS = {
+	init = true, setup = true, heal = true, reset = true, clear = true, stop = true,
+	restore = true, get = true, is = true, check = true, remove = true, enable = true,
+	disable = true, connect = true, disconnect = true, update = true,
+}
+
+local function isSightMethodName(kl)
+	return kl:find("raycast", 1, true) ~= nil or kl:find("sight", 1, true) ~= nil
+		or kl:find("cansee", 1, true) ~= nil or kl:find("seeplayer", 1, true) ~= nil
+		or kl:find("los", 1, true) ~= nil or kl:find("detect", 1, true) ~= nil
+		or kl:find("spot", 1, true) ~= nil or kl:find("checkplayer", 1, true) ~= nil
+		or kl:find("inview", 1, true) ~= nil or kl:find("findplayer", 1, true) ~= nil
+		or kl:find("checktarget", 1, true) ~= nil or kl:find("gettarget", 1, true) ~= nil
+end
+
+local function isPhase2OrAttackMethodName(kl)
+	if kl == "new" or kl == "moveonpath" or kl == "despawn" or kl == "destroy" or kl == "clean"
+		or kl == "cleanup" or kl == "remove" or kl == "stop" or kl == "init" or kl == "setup"
+		or kl == "updatesound" or kl == "breaklights" then
+		return false
+	end
+	return kl:find("pathfind", 1, true) ~= nil or kl:find("chase", 1, true) ~= nil
+		or kl:find("phase2", 1, true) ~= nil or kl:find("enrage", 1, true) ~= nil
+		or kl:find("aggro", 1, true) ~= nil or kl:find("attack", 1, true) ~= nil
+		or kl:find("kill", 1, true) ~= nil or kl:find("jumpscare", 1, true) ~= nil
+		or kl:find("minigame", 1, true) ~= nil or kl:find("grab", 1, true) ~= nil
+		or kl:find("bite", 1, true) ~= nil or kl:find("eat", 1, true) ~= nil
+		or kl:find("catch", 1, true) ~= nil or kl:find("bash", 1, true) ~= nil
+		or kl:find("ram", 1, true) ~= nil or kl:find("hitplayer", 1, true) ~= nil
+end
+
+local function neutralizeLocalEntInstance(entInst)
+	if type(entInst) ~= "table" then return end
+	if not (Config.godMode or Config.enemyImmunity) or State.botSuiciding then return end
+	for _, flag in ipairs({ "Chasing", "Chase", "Phase2", "Enraged", "Aggro", "Spotted", "FoundPlayer", "CanSee", "OnLineOfSight", "Attacking", "InChase", "ActiveChase", "Minigame" }) do
+		if entInst[flag] == true then entInst[flag] = false end
+	end
+	for _, fld in ipairs({ "Target", "TargetPlayer", "ChasedPlayer", "LockedTarget" }) do
+		if entInst[fld] ~= nil then entInst[fld] = nil end
+	end
+	if type(entInst.Phase) == "number" and entInst.Phase > 1 then
+		entInst.Phase = 1
+	end
+end
+
+local function hookPhase2EntityTable(entName, entObj, hm, isInstanceTable)
+	if type(entObj) ~= "table" then return end
+	if not isInstanceTable then
+		if hm.localEnts[entName] then return end
+		hm.localEnts[entName] = true
+		State.origHooks.localEntFns[entName] = State.origHooks.localEntFns[entName] or {}
+	end
+	local origMap = (not isInstanceTable) and State.origHooks.localEntFns[entName] or nil
+
+	for fnName, fnVal in pairs(entObj) do
+		if type(fnVal) == "function" then
+			local kl = string.lower(tostring(fnName))
+			if isSightMethodName(kl) then
+				if origMap then origMap[fnName] = fnVal end
+				entObj[fnName] = function(selfArg, ...)
+					if not State.unloaded and not State.botSuiciding and (Config.godMode or Config.enemyImmunity) then
+						neutralizeLocalEntInstance(selfArg)
+						return false
+					end
+					return fnVal(selfArg, ...)
+				end
+			elseif isPhase2OrAttackMethodName(kl) then
+				if origMap then origMap[fnName] = fnVal end
+				entObj[fnName] = function(selfArg, ...)
+					if not State.unloaded and not State.botSuiciding and (Config.godMode or Config.enemyImmunity) then
+						neutralizeLocalEntInstance(selfArg)
+						-- If a Phase-2 chase function was invoked anyway, cleanly despawn/reset instead of freezing in Phase 2 forever!
+						if type(selfArg) == "table" and (kl:find("pathfind", 1, true) or kl:find("chase", 1, true) or kl:find("phase2", 1, true)) then
+							task.defer(function()
+								if State.unloaded or not (Config.godMode or Config.enemyImmunity) then return end
+								neutralizeLocalEntInstance(selfArg)
+								if type(selfArg.Despawn) == "function" then
+									pcall(selfArg.Despawn, selfArg)
+								elseif typeof(selfArg.Model) == "Instance" and selfArg.Model.Parent then
+									pcall(function() selfArg.Model:SetAttribute("StartDespawn", true) end)
+								end
+							end)
+						end
+						return false
+					end
+					return fnVal(selfArg, ...)
+				end
+			end
+		end
+	end
+
+	-- Wrap .new (NEVER returning nil so LocalEntities:42 table.insert NEVER errors!) to also track & neutralize returned instances!
+	if not isInstanceTable and type(entObj.new) == "function" then
+		local origNew = entObj.new
+		if origMap then origMap.new = origNew end
+		entObj.new = function(...)
+			local res = origNew(...)
+			if not State.unloaded and type(res) == "table" then
+				State.activeLocalEntObjs[res] = tostring(entName)
+				hookPhase2EntityTable(entName, res, hm, true)
+				local mt = getmetatable(res)
+				if type(mt) == "table" and type(mt.__index) == "table" and mt.__index ~= entObj and not hm.localEntMTs[mt.__index] then
+					hm.localEntMTs[mt.__index] = true
+					hookPhase2EntityTable(entName .. "_MT", mt.__index, hm, true)
+				end
+				neutralizeLocalEntInstance(res)
+			end
+			return res
+		end
+	end
+end
+
+onMainClientResolved = function(mc, forceScanEnts)
+	if not mc then return end
+	local hm = State.hookedMainClients[mc]
+	if not hm then
+		hm = { localEnts = {}, localEntMTs = {}, eyeEnts = {}, lastEntScanAt = 0 }
+		State.hookedMainClients[mc] = hm
+	end
+	if not hm.genSound and type(mc.GenerateSound) == "function" then
+		hm.genSound = true
 		local origGen = mc.GenerateSound
 		State.origHooks.genSound = origGen
 		mc.GenerateSound = function(sndArg, ...)
@@ -4312,57 +4505,68 @@ onMainClientResolved = function(mc)
 			return res
 		end
 	end
-	if mc.LocalEntities and mc.LocalEntities.List then
-		if mc.LocalEntities.List.Eyefestation then
-			local orig = mc.LocalEntities.List.Eyefestation.new
-			State.origHooks.eyefest = orig
-			mc.LocalEntities.List.Eyefestation.new = function(selfMc, spawnPart, ...)
-				if not State.unloaded and Config.noEyefestation then
-					if typeof(spawnPart) == "Instance" then
-						pcall(function() spawnPart:SetAttribute("StartDespawn", true) end)
-					end
-					return
-				end
-				return orig(selfMc, spawnPart, ...)
-			end
-		end
-		-- Neutralize ONLY Phase-2 chase (PathFindToPlayer) on Pipsqueak, Harbinger, and Pandemonium!
-		-- Leaves .new & MoveOnPath intact so LocalEntities:42 NEVER throws table.insert errors and they pass straight down the path without chasing!
-		State.origHooks.localEntFns = {}
-		State.origHooks.localEntDirect = {}
+	local nowScan = os.clock()
+	if mc.LocalEntities and mc.LocalEntities.List and (forceScanEnts or (nowScan - (hm.lastEntScanAt or 0)) >= 1.5) then
+		hm.lastEntScanAt = nowScan
+		State.origHooks.localEntFns = State.origHooks.localEntFns or {}
+		State.origHooks.localEntDirect = State.origHooks.localEntDirect or {}
+		State.origHooks.eyeHooks = State.origHooks.eyeHooks or {}
 		for entName, entObj in pairs(mc.LocalEntities.List) do
 			local el = string.lower(tostring(entName))
-			if type(entObj) == "table" and (el == "pipsqueak" or el == "harbinger" or el == "pandemonium" or el:find("pipsqueak", 1, true) or el:find("harbinger", 1, true) or el:find("pandemonium", 1, true)) then
-				if type(entObj.PathFindToPlayer) == "function" then
-					local origPf = entObj.PathFindToPlayer
-					State.origHooks.localEntFns[entName] = { PathFindToPlayer = origPf }
-					entObj.PathFindToPlayer = function(...)
-						if not State.unloaded and (Config.godMode or Config.enemyImmunity) then
-							return nil
+			if type(entObj) == "table" then
+				-- Hook ALL Eyefestation / Shark variants (normal, Enraged, Outraged, Gauntlet!) lazily whenever they register!
+				if (el:find("eyefest", 1, true) or el:find("shark", 1, true)) and not hm.eyeEnts[entName] then
+					hm.eyeEnts[entName] = true
+					State.origHooks.eyeHooks[entName] = {}
+					for _, fnName in ipairs({ "new", "Spawn", "Start" }) do
+						if type(entObj[fnName]) == "function" then
+							local origFn = entObj[fnName]
+							State.origHooks.eyeHooks[entName][fnName] = origFn
+							if entName == "Eyefestation" and fnName == "new" then
+								State.origHooks.eyefest = origFn
+							end
+							entObj[fnName] = function(selfMc, spawnPart, ...)
+								if not State.unloaded and Config.noEyefestation then
+									if typeof(spawnPart) == "Instance" then
+										pcall(function() spawnPart:SetAttribute("StartDespawn", true) end)
+									elseif typeof(selfMc) == "Instance" then
+										pcall(function() selfMc:SetAttribute("StartDespawn", true) end)
+									end
+									return
+								end
+								return origFn(selfMc, spawnPart, ...)
+							end
 						end
-						return origPf(...)
 					end
+				elseif not (el:find("eyefest", 1, true) or el:find("shark", 1, true) or el:find("abom", 1, true) or el:find("chase", 1, true)) then
+					-- Neutralize sight/raycast + Phase-2 chase + kill methods on ALL LocalEntities (Pipsqueak, Pandemonium, Harbinger, *monium, Pandesmoker, DeathAngel, Rebarb, etc.)!
+					hookPhase2EntityTable(entName, entObj, hm, false)
 				end
 			end
 		end
 	end
 	-- Block ONLY .Fire on AttackedByGoodPeople Signal (never break Connect/Once/Wait!)
-	if type(mc.AttackedByGoodPeople) == "table" and type(mc.AttackedByGoodPeople.Fire) == "function" then
-		local origFire = mc.AttackedByGoodPeople.Fire
-		State.origHooks.goodPeopleFire = origFire
-		mc.AttackedByGoodPeople.Fire = function(...)
-			if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
-			return origFire(...)
-		end
-	elseif type(mc.AttackedByGoodPeople) == "function" then
-		local origGP = mc.AttackedByGoodPeople
-		State.origHooks.goodPeopleFn = origGP
-		mc.AttackedByGoodPeople = function(...)
-			if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
-			return origGP(...)
+	if not hm.goodPeople then
+		if type(mc.AttackedByGoodPeople) == "table" and type(mc.AttackedByGoodPeople.Fire) == "function" then
+			hm.goodPeople = true
+			local origFire = mc.AttackedByGoodPeople.Fire
+			State.origHooks.goodPeopleFire = origFire
+			mc.AttackedByGoodPeople.Fire = function(...)
+				if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
+				return origFire(...)
+			end
+		elseif type(mc.AttackedByGoodPeople) == "function" then
+			hm.goodPeople = true
+			local origGP = mc.AttackedByGoodPeople
+			State.origHooks.goodPeopleFn = origGP
+			mc.AttackedByGoodPeople = function(...)
+				if not State.unloaded and (Config.godMode or Config.enemyImmunity) then return nil end
+				return origGP(...)
+			end
 		end
 	end
-	if mc.LocalEdentree and mc.LocalEdentree.raycastEdentree then
+	if not hm.eden and mc.LocalEdentree and mc.LocalEdentree.raycastEdentree then
+		hm.eden = true
 		local orig = mc.LocalEdentree.raycastEdentree
 		State.origHooks.eden = orig
 		mc.LocalEdentree.raycastEdentree = function(tree, st)
@@ -4370,7 +4574,8 @@ onMainClientResolved = function(mc)
 			return orig(tree, st)
 		end
 	end
-	if mc.LocalFish and mc.LocalFish.AttackFunction then
+	if not hm.fish and mc.LocalFish and mc.LocalFish.AttackFunction then
+		hm.fish = true
 		local orig = mc.LocalFish.AttackFunction
 		State.origHooks.fish = orig
 		mc.LocalFish.AttackFunction = function(...)
@@ -4383,7 +4588,8 @@ onMainClientResolved = function(mc)
 			return orig(...)
 		end
 	end
-	if type(mc.AtmosphereManage) == "table" then
+	if not hm.atmos and type(mc.AtmosphereManage) == "table" then
+		hm.atmos = true
 		State.origHooks.atmosFns = {}
 		for k, fn in pairs(mc.AtmosphereManage) do
 			if type(fn) == "function" and k ~= "init" then
@@ -4398,7 +4604,8 @@ onMainClientResolved = function(mc)
 			end
 		end
 	end
-	if type(mc.ImaginaryFriend) == "table" and type(mc.ImaginaryFriend.new) == "function" then
+	if not hm.imagNew and type(mc.ImaginaryFriend) == "table" and type(mc.ImaginaryFriend.new) == "function" then
+		hm.imagNew = true
 		local origImNew = mc.ImaginaryFriend.new
 		State.origHooks.imagNew = origImNew
 		mc.ImaginaryFriend.new = function(...)
@@ -4406,15 +4613,16 @@ onMainClientResolved = function(mc)
 			return origImNew(...)
 		end
 	end
-	if type(mc.LocalDamage) == "table" then
+	if not hm.localDmg and type(mc.LocalDamage) == "table" then
+		hm.localDmg = true
 		State.origHooks.localDmgFns = {}
 		for k, fn in pairs(mc.LocalDamage) do
 			if type(fn) == "function" then
 				local kl = string.lower(tostring(k))
-				if kl:find("damage", 1, true) or kl:find("hurt", 1, true) or kl:find("kill", 1, true) or kl:find("hit", 1, true) or kl:find("shock", 1, true) then
+				if not SAFE_LOCAL_DMG_KEYS[kl] and not kl:find("heal", 1, true) and not kl:find("reset", 1, true) and not kl:find("init", 1, true) then
 					State.origHooks.localDmgFns[k] = fn
 					mc.LocalDamage[k] = function(...)
-						if not State.unloaded and (Config.godMode or (Config.painlessSyringe and os.clock() < State.painlessUntil)) then
+						if not State.unloaded and not State.botSuiciding and (Config.godMode or (Config.painlessSyringe and os.clock() < State.painlessUntil)) then
 							return nil
 						end
 						return fn(...)
@@ -4423,7 +4631,8 @@ onMainClientResolved = function(mc)
 			end
 		end
 	end
-	if type(mc.FixMiniGame) == "table" then
+	if not hm.fixMg and type(mc.FixMiniGame) == "table" then
+		hm.fixMg = true
 		State.origHooks.fixMgFns = {}
 		for k, fn in pairs(mc.FixMiniGame) do
 			if type(fn) == "function" then
@@ -4521,7 +4730,10 @@ function FnSafe.setGodMode(enabled)
 	Config.godMode = enabled == true
 	if not isInRun() then return end
 	local mc = resolveMainClient()
-	if mc and mc.LocalDamage then mc.LocalDamage.DamageImunity = Config.godMode end
+	if mc and type(mc.LocalDamage) == "table" then
+		mc.LocalDamage.DamageImunity = Config.godMode
+		if mc.LocalDamage.DamageImmunity ~= nil then mc.LocalDamage.DamageImmunity = Config.godMode end
+	end
 	pcall(function()
 		if Config.godMode then CollectionService:AddTag(localPlayer, "GodMode")
 		elseif not Config.enemyImmunity then CollectionService:RemoveTag(localPlayer, "GodMode") end
@@ -4542,7 +4754,7 @@ function FnSafe.setEnemyImmunity(enabled)
 	pcall(function()
 		if Config.enemyImmunity then
 			CollectionService:AddTag(localPlayer, "GodMode")
-			localPlayer:SetAttribute("PandeMinigame", true)
+			localPlayer:SetAttribute("PandeMinigame", nil)
 			localPlayer:SetAttribute("ParasiteImmunity", true)
 		else
 			if not Config.godMode then CollectionService:RemoveTag(localPlayer, "GodMode") end
@@ -4553,31 +4765,76 @@ function FnSafe.setEnemyImmunity(enabled)
 	FnSafe.syncAntiRagdollRemotes()
 end
 
-function FnSafe.setNoEyefestation(enabled)
-	Config.noEyefestation = enabled == true
-	if not Config.noEyefestation or not isInRun() then return end
-	local mc = resolveMainClient()
+function FnSafe.purgeEyefestationsNow(mc, sweepWorld)
+	if State.unloaded or not Config.noEyefestation or not isInRun() then return end
+	mc = mc or resolveMainClient()
 	if mc then
-		if mc.Eyefestations then
-			for _, ef in ipairs(mc.Eyefestations) do
-				if ef.Model and ef.Model.Parent then
+		if type(mc.Eyefestations) == "table" and (#mc.Eyefestations > 0 or next(mc.Eyefestations) ~= nil) then
+			for _, ef in pairs(mc.Eyefestations) do
+				if type(ef) == "table" then
 					pcall(function()
-						ef.Model.Parent:SetAttribute("StartDespawn", true)
-						ef.Model:Destroy()
+						ef.Active = false
+						ef.Despawning = true
+						for _, ck in ipairs({ "Connection", "Conn", "Loop", "Heartbeat", "RenderConn" }) do
+							if typeof(ef[ck]) == "RBXScriptConnection" then ef[ck]:Disconnect() end
+						end
+						for _, pk in ipairs({ "SpawnPart", "Part", "Origin", "Window" }) do
+							if typeof(ef[pk]) == "Instance" then ef[pk]:SetAttribute("StartDespawn", true) end
+						end
+						if typeof(ef.Model) == "Instance" and ef.Model.Parent then
+							ef.Model.Parent:SetAttribute("StartDespawn", true)
+							ef.Model:SetAttribute("StartDespawn", true)
+							ef.Model:Destroy()
+						end
+					end)
+				elseif typeof(ef) == "Instance" and ef.Parent then
+					pcall(function()
+						ef.Parent:SetAttribute("StartDespawn", true)
+						ef:Destroy()
 					end)
 				end
 			end
 			table.clear(mc.Eyefestations)
-			mc.ActiveEyefestation = false
 		end
-		if mc.CameraModule then
-			mc.CameraModule.ForceLookX = 0
-			mc.CameraModule.ForceLookY = 0
+		if mc.ActiveEyefestation then mc.ActiveEyefestation = false end
+		if type(mc.CameraModule) == "table" then
+			if mc.CameraModule.ForceLookX ~= 0 then mc.CameraModule.ForceLookX = 0 end
+			if mc.CameraModule.ForceLookY ~= 0 then mc.CameraModule.ForceLookY = 0 end
 		end
-		if mc.UI and mc.UI:FindFirstChild("EyefestationsGaze") then
-			mc.UI.EyefestationsGaze.ImageTransparency = 1
+		if mc.UI then
+			local gaze = mc.UI:FindFirstChild("EyefestationsGaze")
+			if gaze and gaze:IsA("ImageLabel") and gaze.ImageTransparency < 1 then
+				gaze.ImageTransparency = 1
+			end
 		end
 	end
+	if sweepWorld then
+		for _, ch in ipairs(Workspace:GetChildren()) do
+			if not IGNORE_WS[ch.Name] and string.lower(ch.Name):find("eyefest", 1, true) then
+				pcall(function() ch:SetAttribute("StartDespawn", true) ch:Destroy() end)
+			end
+		end
+		local gf = Workspace:FindFirstChild("GameplayFolder")
+		local rooms = gf and gf:FindFirstChild("Rooms")
+		if rooms then
+			for _, rm in ipairs(rooms:GetChildren()) do
+				for _, sub in ipairs(rm:GetChildren()) do
+					if string.lower(sub.Name):find("eyefest", 1, true) then
+						pcall(function()
+							sub:SetAttribute("StartDespawn", true)
+							if sub:IsA("Model") then sub:Destroy() end
+						end)
+					end
+				end
+			end
+		end
+	end
+end
+
+function FnSafe.setNoEyefestation(enabled)
+	Config.noEyefestation = enabled == true
+	if not Config.noEyefestation or not isInRun() then return end
+	FnSafe.purgeEyefestationsNow(resolveMainClient(), true)
 end
 
 local searchlightAttrLocks = {}
@@ -5051,7 +5308,7 @@ function FnSafe.fixCameraAndMovement(showToast)
 		if not State.isAvoiding and not (mc and mc.LockerState) then
 			pcall(function() hrp.Anchored = false end)
 		end
-		if not Config.flyEnabled and not State.isAvoiding then
+		if not Config.flyEnabled and not Config.afkBotEnabled and not State.isAvoiding then
 			pcall(function()
 				hrp.AssemblyLinearVelocity = Vector3.zero
 				hrp.AssemblyAngularVelocity = Vector3.zero
@@ -5066,7 +5323,7 @@ function FnSafe.fixCameraAndMovement(showToast)
 	-- 3. Restore Humanoid states & walkspeed
 	if hum and hum.Health > 0 then
 		pcall(function()
-			if not Config.flyEnabled then
+			if not Config.flyEnabled and not Config.afkBotEnabled then
 				hum.PlatformStand = false
 				hum.AutoRotate = true
 				local st = hum:GetState()
@@ -6697,7 +6954,7 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (v4.7.1: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+-- === FULL AFK AUTO-FARM BOT (v4.7.3: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
 function FnBot.registerRoom(rm)
 	if not (rm and rm.Parent) then return end
 	if not State.roomSpawnSeq[rm] then
@@ -6804,7 +7061,7 @@ function FnBot.applyAutoSetupAsync()
 	if isInRun() then
 		if needGod then FnSafe.setGodMode(true) task.wait() end
 		if needImm then FnSafe.setEnemyImmunity(true) task.wait() end
-		if needEye then FnSafe.setNoEyefestation(true) end
+		FnSafe.setNoEyefestation(true)
 		if needSL then FnSafe.setNoSearchlights(true) task.wait() end
 		if needOxy then FnSafe.setInfOxygen(true) end
 		if needFB then FnSafe.setFullbright(true) end
@@ -7033,17 +7290,16 @@ function FnBot.findFrontierDoor()
 		local isTail = (hasOutgoing[rec.enterRm] == nil)
 		local alreadyPassed = isOpenVal or (State.botOpenedDoors[d] == true) or (not isTail)
 		if not alreadyPassed then
-			-- Also verify unlocked door's prompt isn't already disabled (opened earlier)
+			-- Never discard the tail frontier door even if its prompt is temporarily disabled (Gauntlet / Pipe Puzzle / Airlock!)
 			local lockedNow = FnLoot.isDoorLocked(d)
 			local rPr = (not lockedNow) and d:FindFirstChild("Root") and d.Root:FindFirstChildWhichIsA("ProximityPrompt")
-			if not (rPr and rPr.Enabled == false) then
-				local dep = depthMemo[rec.enterRm] or 0
-				local seq = State.roomSpawnSeq[rec.enterRm] or 0
-				local score = dep * 100000 + seq
-				if score > bestScore then
-					bestScore = score
-					bestRec = rec
-				end
+			local prBonus = (rPr and rPr.Enabled == false) and 0 or 50
+			local dep = depthMemo[rec.enterRm] or 0
+			local seq = State.roomSpawnSeq[rec.enterRm] or 0
+			local score = dep * 100000 + seq * 100 + prBonus
+			if score > bestScore then
+				bestScore = score
+				bestRec = rec
 			end
 		end
 	end
@@ -7490,6 +7746,7 @@ function FnBot.runLoop(mySession)
 	State.botPlayAgainTries = 0
 
 	while not State.unloaded and Config.afkBotEnabled and State.botSession == mySession do
+		local okTick, errTick = pcall(function()
 		if not isInRun() then
 			State.botStatus = "Waiting for Run..."
 			FnBot.setHoverHold(nil)
@@ -7519,10 +7776,16 @@ function FnBot.runLoop(mySession)
 				FnBot.handleDeathAndPlayAgain(now, isVictory)
 				task.wait(0.35)
 
-			-- 2. Pause cleanly during Monster Evasion / Locker / Suiciding
+			-- 2. Pause cleanly during Monster Evasion / Locker / Suiciding (capped at 18s so watchdog still rescues if stuck!)
 			elseif State.isAvoiding or State.isReturning or State.botSuiciding or (mc and mc.LockerState) or not (char and hrp) then
 				State.botHoldPos = nil
-				State.botLastProgressAt = now
+				if (State.botDodgeStartedAt or 0) == 0 then State.botDodgeStartedAt = now end
+				if (now - State.botDodgeStartedAt) < 18.0 then
+					State.botLastProgressAt = now
+				elseif State.isAvoiding then
+					-- Force return from sky if stuck dodging > 18s
+					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
+				end
 				State.botStatus = State.isAvoiding and "Dodging Monster..." or ((mc and mc.LockerState) and "In Locker..." or "Waiting...")
 				task.wait(0.15)
 
@@ -7534,10 +7797,11 @@ function FnBot.runLoop(mySession)
 					State.botStatus = "Reached #" .. tostring(doorsNow)
 					FnBot.setEnabled(false)
 					notifyUser("AFK Bot", "Target room #" .. tostring(doorsNow) .. " reached!", "check", 4)
-					break
+					return
 				end
 
 			else
+				State.botDodgeStartedAt = 0
 				-- 4. Watchdog Stuck Check
 				local stuckTimeout = math.clamp(tonumber(Config.botStuckTimeout) or 50, 25, 180)
 				local stuckFor = now - (State.botLastProgressAt or now)
@@ -7737,6 +8001,13 @@ function FnBot.runLoop(mySession)
 				end
 			end
 		end
+		end)
+		if not okTick then
+			State.botSuppressPassiveDoors = false
+			State.botStatus = "Bot Recovering..."
+			if liveLog then liveLog("BOT_ERR: " .. tostring(errTick), "BOTERR|" .. tostring(errTick)) end
+			task.wait(0.25)
+		end
 	end
 
 	State.botSuppressPassiveDoors = false
@@ -7822,7 +8093,15 @@ if Events then
 	if Events:FindFirstChild("URSpecialEffects") then addConn(Events.URSpecialEffects.OnClientEvent:Connect(onSpecialFx)) end
 	if Events:FindFirstChild("LocalEntityReplicate") then
 		addConn(Events.LocalEntityReplicate.OnClientEvent:Connect(function(eType, eArg)
-			if typeof(eArg) == "Instance" and eType ~= "Eyefestation" then
+			local isEye = string.lower(tostring(eType or "")):find("eyefest", 1, true) ~= nil
+			if isEye then
+				if Config.noEyefestation then
+					if typeof(eArg) == "Instance" then pcall(function() eArg:SetAttribute("StartDespawn", true) end) end
+					task.defer(FnSafe.purgeEyefestationsNow, resolveMainClient(), true)
+				end
+				return
+			end
+			if typeof(eArg) == "Instance" then
 				registerMonster(eArg, tostring(eType))
 			elseif Config.monsterAlert then
 				notifyUser(T("alert_mon"), tostring(eType), "alert-triangle", 4)
@@ -7845,6 +8124,13 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 	-- Instantly bypass NoGood (white punching guy) & SkinlessCorpse so you NEVER get punched or ragdolled!
 	if string.lower(ch.Name):find("dweller", 1, true) and not string.lower(ch.Name):find("chunk", 1, true) then
 		if FnSafe.isAutoResistOn() then task.defer(FnSafe.scareAndDisarmDweller, ch) end
+	end
+	if Config.noEyefestation and string.lower(ch.Name):find("eyefest", 1, true) then
+		task.defer(function()
+			pcall(function() if ch and ch.Parent then ch:SetAttribute("StartDespawn", true) ch:Destroy() end end)
+			FnSafe.purgeEyefestationsNow(resolveMainClient(), false)
+		end)
+		return
 	end
 	if ch.Name == "NoGood" or string.lower(ch.Name):find("nogood", 1, true) then
 		if Config.godMode or Config.enemyImmunity or Config.autoResist then
@@ -8262,6 +8548,16 @@ do
 			if d:IsA("Sound") then
 				if FnAudio.anyAudioMuteEnabled() then FnAudio.applySilenceToSound(d) end
 
+			elseif Config.noEyefestation and string.lower(d.Name):find("eyefest", 1, true) then
+				task.defer(function()
+					pcall(function()
+						if d and d.Parent then
+							d:SetAttribute("StartDespawn", true)
+							if d:IsA("Model") then d:Destroy() end
+						end
+					end)
+					FnSafe.purgeEyefestationsNow(resolveMainClient(), false)
+				end)
 			elseif (Config.godMode or Config.enemyImmunity) then
 				local nm = d.Name
 				if nm == "WaterPuddle" or nm == "puddle" or nm == "Landmine" or nm == "LandmineSpawn" or nm == "DamagePart" or nm == "DamageParts" or nm == "DiVine" then
@@ -8603,6 +8899,18 @@ do
 	tpRay.FilterType = Enum.RaycastFilterType.Exclude
 	tpRay.IgnoreWater = true
 
+	-- Pre-Camera Eyefestation Gaze-Pull Killer (runs BEFORE Pressure CameraModule so camera NEVER twitches or pulls!)
+	bindStep("CsPressurePreCamGuard", Enum.RenderPriority.Camera.Value - 10, function()
+		if State.unloaded or not isInRun() or not Config.noEyefestation then return end
+		local mc = MainClient
+		if not mc then return end
+		if mc.ActiveEyefestation then mc.ActiveEyefestation = false end
+		if type(mc.CameraModule) == "table" then
+			if mc.CameraModule.ForceLookX ~= 0 then mc.CameraModule.ForceLookX = 0 end
+			if mc.CameraModule.ForceLookY ~= 0 then mc.CameraModule.ForceLookY = 0 end
+		end
+	end)
+
 	-- Standing Eye-Height Camera for Hot Potato Virtual Crouch (runs right after Pressure CameraModule, before ThirdPerson!)
 	bindStep("CsPressureHotPotatoCam", Enum.RenderPriority.Camera.Value + 40, function()
 		if State.unloaded or not isInRun() then return end
@@ -8800,13 +9108,20 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 	end
 
-	-- Anti-Fling, Anti-Ragdoll & Instant Skinless/NoGood suppression (keeps you upright & inside map on 500% modifiers!)
-	if (Config.godMode or Config.enemyImmunity) and hum and hum.Health > 0 and not Config.flyEnabled and not State.isAvoiding and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
+	-- Unconditional Skinless & Active LocalEntity Phase-2 Suppression (works even during Fly / AFK Bot!)
+	if (Config.godMode or Config.enemyImmunity) and not State.botSuiciding then
 		if mc and mc.SkinlessClient and mc.SkinlessClient.Spawned then
 			mc.SkinlessClient.OnLineOfSight = false
 			mc.SkinlessClient.Chase = false
 			mc.SkinlessClient.JumpscareTime = -1
 		end
+		for entObj in pairs(State.activeLocalEntObjs) do
+			neutralizeLocalEntInstance(entObj)
+		end
+	end
+
+	-- Anti-Fling & Anti-Ragdoll (keeps you upright & inside map on 500% modifiers!)
+	if (Config.godMode or Config.enemyImmunity) and hum and hum.Health > 0 and not Config.flyEnabled and not Config.afkBotEnabled and not State.isAvoiding and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
 		local _, hrpF = getRoot()
 		if hrpF then
 			local st = hum:GetState()
@@ -8841,8 +9156,8 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 			local camStuck = (mc.CameraModule and (mc.CameraModule.CanControl == false or mc.CameraModule.LockTween == true or (State.normalCamType ~= nil and mc.CameraModule.CameraType ~= State.normalCamType)))
 				or (camC and camC.CameraSubject ~= nil and camC.CameraSubject ~= hum)
 			local bodyStuck = (hrpC and hrpC.Anchored == true)
-				or (not Config.flyEnabled and hum.WalkSpeed <= 0)
-				or (not Config.flyEnabled and hrpC and hrpC.CFrame.UpVector.Y < 0.7 and not (type(mc.Swimming) == "table" and mc.Swimming.State == true))
+				or (not Config.flyEnabled and not Config.afkBotEnabled and hum.WalkSpeed <= 0)
+				or (not Config.flyEnabled and not Config.afkBotEnabled and hrpC and hrpC.CFrame.UpVector.Y < 0.7 and not (type(mc.Swimming) == "table" and mc.Swimming.State == true))
 			if camStuck or bodyStuck then
 				State.lastCamRecoveryAt = nowC
 				FnSafe.fixCameraAndMovement(false)
@@ -8853,9 +9168,12 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 	if Config.fullbright and (Lighting.Brightness < 2 or Lighting.FogEnd < 900000) then
 		FnSafe.applyFullbrightNow()
 	end
-	if Config.noEyefestation and mc and mc.CameraModule and mc.ActiveEyefestation then
-		mc.CameraModule.ForceLookX = 0
-		mc.CameraModule.ForceLookY = 0
+	if Config.noEyefestation and mc then
+		if mc.ActiveEyefestation then mc.ActiveEyefestation = false end
+		if mc.CameraModule then
+			if mc.CameraModule.ForceLookX ~= 0 then mc.CameraModule.ForceLookX = 0 end
+			if mc.CameraModule.ForceLookY ~= 0 then mc.CameraModule.ForceLookY = 0 end
+		end
 	end
 end)
 end
@@ -9030,11 +9348,20 @@ do
 				end
 			end
 		end
-		-- Native Painless Syringe & GodMode immunity sync
+		-- Native Painless Syringe & GodMode immunity sync + clear stuck PandeMinigame attr
 		if mc and type(mc.LocalDamage) == "table" then
 			local wantImm = (not State.botSuiciding) and (Config.godMode or (Config.painlessSyringe and (now < State.painlessUntil)))
 			if mc.LocalDamage.DamageImunity ~= wantImm then
 				mc.LocalDamage.DamageImunity = wantImm
+			end
+			if mc.LocalDamage.DamageImmunity ~= nil and mc.LocalDamage.DamageImmunity ~= wantImm then
+				mc.LocalDamage.DamageImmunity = wantImm
+			end
+		end
+		if (Config.godMode or Config.enemyImmunity) and localPlayer and localPlayer:GetAttribute("PandeMinigame") == true then
+			local pandeUi = mc and mc.UI and mc.UI:FindFirstChild("PandemoniumMiniGame")
+			if not (pandeUi and pandeUi.Visible) then
+				pcall(function() localPlayer:SetAttribute("PandeMinigame", nil) end)
 			end
 		end
 
@@ -9115,9 +9442,12 @@ do
 			end
 		end
 
-		-- Continuously enforce NoTurrets, NoSearchlights, AND Cached O(N) God Mode Mine/Tripwire/DamagePart/Abomination Immunity!
-		if (Config.noTurrets or Config.noSearchlights or Config.godMode or Config.enemyImmunity or Config.autoResist) and (now - lastTurretTick) >= 0.22 then
+		-- Continuously enforce NoEyefestation, NoTurrets, NoSearchlights, AND Cached O(N) God Mode Immunity!
+		if (Config.noEyefestation or Config.noTurrets or Config.noSearchlights or Config.godMode or Config.enemyImmunity or Config.autoResist) and (now - lastTurretTick) >= 0.22 then
 			lastTurretTick = now
+			if Config.noEyefestation then
+				FnSafe.purgeEyefestationsNow(mc, true)
+			end
 			local function disableTouchOnce(obj)
 				if not obj then return end
 				-- Once disarmed, rooms.DescendantAdded handles any late-replicated TouchTransmitters (zero periodic GetDescendants!)
@@ -9453,23 +9783,26 @@ do
 			local trigDist = Config.triggerDist
 			local frontLim = Config.frontSpawnDist or 220
 
+			local skyTimedOut = State.isAvoiding and ((now - (State.avoidStartedAt or now)) >= 16.0)
 			for inst in pairs(State.activeRushers) do
 				if inst and inst.Parent then
 					local info, d = updateRusherTrack(inst, refOrigin, now)
-					if d ~= nil then
+					if d ~= nil and not info.stale then
+						-- Never lift into open sky above ceilings for Pipsqueak/Pandemonium/Harbinger when GodMode+EnemyImmunity already neutralize them (prevents Frame-1 open-sky Phase 2 LOS!)
+						local skipSightSky = (Config.godMode and Config.enemyImmunity and isSightBasedNodeMonster(inst))
 						nearestDist = math.min(nearestDist, d)
 						local isPastSafe = info.receding and (d > 115)
-						if not isA200Monster(inst) then
+						if not isA200Monster(inst) and not skipSightSky then
 							-- 1) Front-Spawn Guard (only monsters that SPAWNED <= frontSpawnDist, e.g. 220m ahead!)
 							if Config.flyEnabled and Config.speedFlyGuard and info.isFrontSpawn and (d <= frontLim) and not isPastSafe then
 								hasFrontSpawnThreat = true
 							end
-							-- 2) Normal Sky Safe Zone: strictly uses Config.triggerDist (NO flySpeed inflation!), ignores monsters you are outrunning behind you!
-							if Config.avoidSkyZone and (d <= trigDist) and not (Config.flyEnabled and isPastSafe) then
+							-- 2) Normal Sky Safe Zone: strictly uses Config.triggerDist, ignores receding or stale/stuck monsters!
+							if Config.avoidSkyZone and (d <= trigDist) and not isPastSafe and not skyTimedOut then
 								hasNormalSkyThreat = true
 							end
-							-- 3) While in sky: keep holding ONLY while a monster is close (<=115m) OR still approaching inside triggerDist+35
-							if d <= 115 or (not info.receding and d <= (trigDist + 35) and (Config.avoidSkyZone or info.isFrontSpawn)) then
+							-- 3) While in sky: keep holding ONLY while an active monster is close (<=115m) OR actively approaching (and under 16s cap)
+							if (not skyTimedOut and (d <= 115 or (not info.receding and d <= (trigDist + 35) and (Config.avoidSkyZone or info.isFrontSpawn)))) or (d <= 95 and not info.receding) then
 								anyStillBlockingReturn = true
 							end
 						end
@@ -9508,6 +9841,7 @@ do
 					State.avoidSession = State.avoidSession + 1
 					State.isReturning = false
 					State.isAvoiding = true
+					State.avoidStartedAt = now
 					State.avoidWasFlying = Config.flyEnabled == true
 					State.avoidLastSync = 0
 					State.avoidMinUntil = now + 0.75
@@ -10000,7 +10334,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.1 • LOBBY" or "v4.7.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.3 • LOBBY" or "v4.7.3 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -10666,7 +11000,13 @@ ENV.__CsPressureCleanup = function()
 		if type(mc.Swimming) == "table" then mc.Swimming.SwimmingSpeed = 18 mc.Swimming.CurrentSwimSpeed = 18 end
 
 		if State.origHooks.genSound then mc.GenerateSound = State.origHooks.genSound end
-		if State.origHooks.eyefest and mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
+		if State.origHooks.eyeHooks and mc.LocalEntities and mc.LocalEntities.List then
+			for entName, fnMap in pairs(State.origHooks.eyeHooks) do
+				if type(mc.LocalEntities.List[entName]) == "table" then
+					for fnName, origFn in pairs(fnMap) do mc.LocalEntities.List[entName][fnName] = origFn end
+				end
+			end
+		elseif State.origHooks.eyefest and mc.LocalEntities and mc.LocalEntities.List and mc.LocalEntities.List.Eyefestation then
 			mc.LocalEntities.List.Eyefestation.new = State.origHooks.eyefest
 		end
 		if State.origHooks.eden and mc.LocalEdentree then mc.LocalEdentree.raycastEdentree = State.origHooks.eden end
@@ -10736,4 +11076,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
