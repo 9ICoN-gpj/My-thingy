@@ -358,6 +358,7 @@ local LangData = {
 		opt_bot_loot_docs = "Собирать Документы (бесплатные)",
 		opt_bot_loot_cb = "Собирать CodeBreacher (до 3 шт.)",
 		opt_bot_delay = "Задержка сбора (мс — ниже = быстрее)",
+		opt_bot_room_delay = "Пауза спавна новой комнаты (мс — от пропажи ключей)",
 		opt_bot_stuck = "Таймаут застревания (сек -> суицид/рестарт)",
 		opt_bot_stop_door = "Лимит комнат (0 = ∞ / кэшаут на комнате #N)",
 		opt_bot_autosuicide = "Авто-суицид при застревании (забрать валюту)",
@@ -431,7 +432,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.0 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.1 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -571,6 +572,7 @@ local LangData = {
 		opt_bot_loot_docs = "Collect Free Documents",
 		opt_bot_loot_cb = "Collect CodeBreachers (up to 3)",
 		opt_bot_delay = "Loot Pickup Delay (ms — lower = faster)",
+		opt_bot_room_delay = "New Room Spawn Wait (ms — prevents missing keycards)",
 		opt_bot_stuck = "Stuck Watchdog Timeout (sec -> cashout/restart)",
 		opt_bot_stop_door = "Target Room Limit (0 = ∞ / cashout at Room #N)",
 		opt_bot_autosuicide = "Auto-Suicide When Stuck (Cash Out Kroner)",
@@ -644,7 +646,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.0 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.1 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -784,6 +786,7 @@ local LangData = {
 		opt_bot_loot_docs = "Збирати Документи (безкоштовні)",
 		opt_bot_loot_cb = "Збирати CodeBreacher (до 3 шт.)",
 		opt_bot_delay = "Затримка збору (мс — нижче = швидше)",
+		opt_bot_room_delay = "Пауза спавну нової кімнати (мс — від зникнення ключів)",
 		opt_bot_stuck = "Таймаут застрягання (сек -> суїцид/рестарт)",
 		opt_bot_stop_door = "Ліміт кімнат (0 = ∞ / кешаут на кімнаті #N)",
 		opt_bot_autosuicide = "Авто-суїцид при застряганні (забрати валюту)",
@@ -857,7 +860,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.0 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.1 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1042,7 +1045,8 @@ local Config = {
 	botMinResearch = 15,
 	botCollectDocuments = true,
 	botCollectCodeBreacher = true,
-	botLootDelay = 0.11,
+	botLootDelay = 0.13,
+	botRoomDelay = 0.45,
 	botStuckTimeout = 50,
 	botStopDoor = 0,
 	botAutoSuicide = true,
@@ -1115,6 +1119,13 @@ local State = {
 	botSoftUnstuckDone = false,
 	botDeathSeenAt = nil,
 	botLastPlayAgainAt = 0,
+	botLastSkipBtnAt = 0,
+	botPlayAgainTries = 0,
+	botWatchedRooms = nil,
+	roomSeqCounter = 0,
+	roomSpawnSeq = setmetatable({}, { __mode = "k" }),
+	roomSpawnedAt = setmetatable({}, { __mode = "k" }),
+	botOpenedDoors = setmetatable({}, { __mode = "k" }),
 	botFarmedRooms = setmetatable({}, { __mode = "k" }),
 	botSkippedItems = setmetatable({}, { __mode = "k" }),
 	mutedLocalSounds = setmetatable({}, { __mode = "k" }),
@@ -1438,7 +1449,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.0] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.1] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1467,7 +1478,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.0] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.1] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1619,7 +1630,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.0 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.1 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1848,6 +1859,24 @@ local function buildSnapshotLines()
 	if #bpLines > 0 then
 		table.insert(out, string.format("[BoardPuzzle Tiles (%d)]\n%s", #bpLines, table.concat(bpLines, "\n")))
 	end
+	local paRem = Events and Events:FindFirstChild("PlayAgain")
+	local dBtns = {}
+	if pgF then
+		for _, g in ipairs(pgF:GetChildren()) do
+			if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "CsPressureCursorUnlocker" then
+				for _, b in ipairs(g:GetDescendants()) do
+					if b:IsA("GuiButton") and b.Visible and b.AbsoluteSize.X > 20 and #dBtns < 12 then
+						local bt = b:IsA("TextButton") and b.Text or ""
+						local bl = string.lower(b.Name .. " " .. bt)
+						if bl:find("play", 1, true) or bl:find("again", 1, true) or bl:find("lobby", 1, true) or bl:find("revive", 1, true) or bl:find("skip", 1, true) or bl:find("retry", 1, true) then
+							dBtns[#dBtns + 1] = b:GetFullName() .. "('" .. bt .. "')"
+						end
+					end
+				end
+			end
+		end
+	end
+	table.insert(out, string.format("[PlayAgain Audit] Remote=%s | VisibleBtns={%s}", paRem and (paRem.Name .. "[" .. paRem.ClassName .. "]") or "nil", table.concat(dBtns, ", ")))
 
 	-- SoundService Groups & Sounds
 	local sgList = {}
@@ -2019,11 +2048,16 @@ end
 local function syncWindUIFromConfig()
 	if isSyncingUI or State.unloaded then return end
 	isSyncingUI = true
-	State.syncGuardUntil = os.clock() + 0.45
-	for _, fn in ipairs(uiSyncers) do
-		pcall(fn)
-	end
-	isSyncingUI = false
+	State.syncGuardUntil = os.clock() + 0.65
+	task.spawn(function()
+		for idx, fn in ipairs(uiSyncers) do
+			if State.unloaded then break end
+			State.syncGuardUntil = os.clock() + 0.35
+			pcall(fn)
+			if idx % 14 == 0 then task.wait() end
+		end
+		isSyncingUI = false
+	end)
 end
 
 local function notifyUser(title, content, icon, duration)
@@ -5100,9 +5134,14 @@ end
 function FnSafe.setInstantPrompts(enabled)
 	Config.instantPrompts = enabled == true
 	if Config.instantPrompts and isInRun() then
-		for _, inst in ipairs(getInteractList()) do
-			FnSafe.applyInstantPromptOnInteract(inst)
-		end
+		task.spawn(function()
+			local list = getInteractList()
+			for idx, inst in ipairs(list) do
+				if State.unloaded or not Config.instantPrompts then break end
+				FnSafe.applyInstantPromptOnInteract(inst)
+				if idx % 35 == 0 then task.wait() end
+			end
+		end)
 	else
 		for pr in pairs(State.modifiedPrompts) do
 			if pr and pr.Parent then
@@ -6658,7 +6697,30 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (ONE-KEY ROOM RUNNER + LOOT VACUUM + PUZZLES + WATCHDOG CASHOUT + PLAYAGAIN) ===
+-- === FULL AFK AUTO-FARM BOT (v4.7.1: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+function FnBot.registerRoom(rm)
+	if not (rm and rm.Parent) then return end
+	if not State.roomSpawnSeq[rm] then
+		State.roomSeqCounter = (State.roomSeqCounter or 0) + 1
+		State.roomSpawnSeq[rm] = State.roomSeqCounter
+		State.roomSpawnedAt[rm] = os.clock()
+	end
+end
+
+function FnBot.ensureRoomWatcher()
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local rooms = gf and gf:FindFirstChild("Rooms")
+	if not rooms or State.botWatchedRooms == rooms then return end
+	State.botWatchedRooms = rooms
+	for _, rm in ipairs(rooms:GetChildren()) do
+		FnBot.registerRoom(rm)
+	end
+	addConn(rooms.ChildAdded:Connect(function(rm)
+		if not State.unloaded then FnBot.registerRoom(rm) end
+	end))
+end
+FnBot.ensureRoomWatcher()
+
 function FnBot.getDoorsOpened()
 	local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 	local dv = pf and pf:FindFirstChild("DoorsOpened")
@@ -6703,8 +6765,19 @@ function FnBot.setHoverHold(pos)
 	end
 end
 
-function FnBot.applyAutoSetup()
-	if not Config.botAutoSetup then return end
+-- Asynchronous, zero-freeze auto-setup (ONLY applies settings that were not already active, yielding between steps!)
+function FnBot.applyAutoSetupAsync()
+	if not Config.botAutoSetup or State.unloaded then return end
+	local needGod = not Config.godMode
+	local needImm = not Config.enemyImmunity
+	local needEye = not Config.noEyefestation
+	local needSL = not Config.noSearchlights
+	local needOxy = not Config.infOxygen
+	local needPr = not Config.instantPrompts
+	local needFB = not Config.fullbright
+	local needHP = not Config.bypassHotPotato
+	local needRD = not Config.bypassRestlessDreams
+
 	Config.godMode = true
 	Config.antiVoid = true
 	Config.autoResist = true
@@ -6727,16 +6800,17 @@ function FnBot.applyAutoSetup()
 	Config.autoSkipStart = true
 	Config.skipBossCutscenes = true
 	Config.autoFixCamera = true
+
 	if isInRun() then
-		FnSafe.setGodMode(true)
-		FnSafe.setEnemyImmunity(true)
-		FnSafe.setNoEyefestation(true)
-		FnSafe.setNoSearchlights(true)
-		FnSafe.setInfOxygen(true)
-		FnSafe.setInstantPrompts(true)
-		FnSafe.setFullbright(true)
-		FnSafe.setBypassHotPotato(true)
-		FnSafe.setBypassRestlessDreams(true)
+		if needGod then FnSafe.setGodMode(true) task.wait() end
+		if needImm then FnSafe.setEnemyImmunity(true) task.wait() end
+		if needEye then FnSafe.setNoEyefestation(true) end
+		if needSL then FnSafe.setNoSearchlights(true) task.wait() end
+		if needOxy then FnSafe.setInfOxygen(true) end
+		if needFB then FnSafe.setFullbright(true) end
+		if needHP then FnSafe.setBypassHotPotato(true) end
+		if needRD then FnSafe.setBypassRestlessDreams(true) task.wait() end
+		if needPr then FnSafe.setInstantPrompts(true) task.wait() end
 		FnAudio.sweepAndMuteAllSounds()
 	end
 	syncWindUIFromConfig()
@@ -6755,9 +6829,19 @@ function FnBot.waitYield(sec)
 	return true
 end
 
-function FnBot.isItemStillCollectable(inst)
+function FnBot.isKeyObject(inst)
+	if not inst then return false end
+	local it = inst:GetAttribute("InteractionType")
+	if it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper" then
+		return true
+	end
+	local low = string.lower(tostring(inst.Name) .. " " .. tostring(inst:GetAttribute("DisplayName") or "") .. " " .. tostring(it or ""))
+	return low:find("keycard", 1, true) ~= nil or low:find("passwordpaper", 1, true) ~= nil
+end
+
+function FnBot.isItemStillCollectable(inst, allowDisabledPromptIfKey)
 	if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return false end
-	if State.botSkippedItems[inst] then return false end
+	if not allowDisabledPromptIfKey and State.botSkippedItems[inst] then return false end
 	if FnLoot.isShopItem(inst) then return false end
 	local anyPr, anyEn = false, false
 	for _, d in ipairs(inst:GetDescendants()) do
@@ -6766,7 +6850,11 @@ function FnBot.isItemStillCollectable(inst)
 			if d.Enabled and not State.blockedPrompts[d] then anyEn = true break end
 		end
 	end
-	if anyPr and not anyEn then return false end
+	if anyPr and not anyEn then
+		-- KeyCard/PasswordPaper inside a closed drawer may start with Enabled=false until drawer opens!
+		if allowDisabledPromptIfKey then return true end
+		return false
+	end
 	return true
 end
 
@@ -6785,15 +6873,22 @@ function FnBot.tryOpenParentContainer(inst)
 end
 
 function FnBot.collectSingleTarget(inst, labelTxt)
-	if not FnBot.isItemStillCollectable(inst) then return false end
+	local isKey = FnBot.isKeyObject(inst)
+	if not FnBot.isItemStillCollectable(inst, isKey) then return false end
 	local pt = getInteractPart(inst)
 	if not pt then return false end
 	State.botStatus = labelTxt or ("Loot: " .. inst.Name)
 
 	local targetPos = pt.Position + Vector3.new(0, 1.15, 0)
 	FnBot.setHoverHold(targetPos)
-	local waitD = math.clamp(tonumber(Config.botLootDelay) or 0.11, 0.05, 0.35)
+	local waitD = math.clamp(tonumber(Config.botLootDelay) or 0.13, 0.05, 0.40)
 	if not FnBot.waitYield(waitD) then return false end
+
+	-- If a keycard/password sits inside a closed drawer with disabled prompt, open its drawer FIRST!
+	if isKey and not FnBot.isItemStillCollectable(inst, false) then
+		FnBot.tryOpenParentContainer(inst)
+		if not FnBot.waitYield(0.18) then return false end
+	end
 
 	local _, hrp = getRoot()
 	if not hrp then return false end
@@ -6803,110 +6898,267 @@ function FnBot.collectSingleTarget(inst, labelTxt)
 	-- Wait for server to remove/disable the item
 	local t0 = os.clock()
 	while (os.clock() - t0) < 0.36 do
-		if not FnBot.isItemStillCollectable(inst) then return true end
+		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return true end
+		if not isKey and not FnBot.isItemStillCollectable(inst, false) then return true end
 		if not FnBot.waitYield(0.04) then return false end
 	end
 
 	-- Retry once: open parent Drawer/Crate/ItemLocker if item was trapped inside closed furniture
 	FnBot.tryOpenParentContainer(inst)
-	if not FnBot.waitYield(0.14) then return false end
+	if not FnBot.waitYield(0.16) then return false end
 	State.pickupCooldown[inst] = nil
 	FnLoot.interactWithPickupInstant(inst, hrp)
 	local t1 = os.clock()
-	while (os.clock() - t1) < 0.34 do
-		if not FnBot.isItemStillCollectable(inst) then return true end
+	while (os.clock() - t1) < 0.36 do
+		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return true end
+		if not isKey and not FnBot.isItemStillCollectable(inst, false) then return true end
 		if not FnBot.waitYield(0.04) then return false end
 	end
 
-	-- Still uncollected -> skip so bot never loops forever on a glitched item
-	State.botSkippedItems[inst] = true
+	-- Never permanently blacklist keys/passwords (only skip regular loot if glitched!)
+	if not isKey then
+		State.botSkippedItems[inst] = true
+	end
 	return false
 end
 
-function FnBot.getRoomsOrdered()
-	local gf = Workspace:FindFirstChild("GameplayFolder")
-	local rooms = gf and gf:FindFirstChild("Rooms")
-	if not rooms then return {}, {} end
-	local list = rooms:GetChildren()
-	local idxMap = {}
-	for i, rm in ipairs(list) do idxMap[rm] = i end
-	return list, idxMap
+function FnBot.resolveRoomValue(valObj, roomsList, nearPos, excludeRoom)
+	if not valObj then return nil end
+	if valObj:IsA("ObjectValue") then
+		local v = valObj.Value
+		if typeof(v) == "Instance" and v.Parent then return v end
+		return nil
+	elseif valObj:IsA("StringValue") then
+		local targetName = valObj.Value
+		if not targetName or targetName == "" then return nil end
+		local bestRm, bestD = nil, math.huge
+		for _, rm in ipairs(roomsList) do
+			if rm ~= excludeRoom and rm.Name == targetName then
+				if nearPos then
+					local okP, cfP = pcall(function() return rm:GetPivot() end)
+					local d = (okP and typeof(cfP) == "CFrame") and (cfP.Position - nearPos).Magnitude or 0
+					if d < bestD then bestD, bestRm = d, rm end
+				else
+					bestRm = rm
+				end
+			end
+		end
+		return bestRm
+	end
+	return nil
 end
 
-function FnBot.findFrontierDoor(roomsList, idxMap)
-	local bestDoor, bestIdx = nil, -1
+function FnBot.isStrictMainProgressDoor(inst)
+	if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return false end
+	local it = inst:GetAttribute("InteractionType")
+	if it == "Trickster" or it == "ChaseDoor" or it == "ChaseEmptyDoor" or it == "InnerLock" then return false end
+	if inst:FindFirstAncestor("TricksterRoom") then return false end
+	local pName = inst.Parent.Name
+	if pName == "Interactables" or pName == "Prefabs" then return false end
+	return (inst:GetAttribute("ProgressDoor") == true)
+		or (pName == "Entrances")
+		or (inst:FindFirstChild("Enter") ~= nil and inst:FindFirstChild("Exit") ~= nil)
+end
+
+-- Reconstructs the EXACT forward Exit->Enter room chain so StreamingEnabled / GetChildren() reordering can NEVER send the bot backwards!
+function FnBot.findFrontierDoor()
+	FnBot.ensureRoomWatcher()
+	local gf = Workspace:FindFirstChild("GameplayFolder")
+	local rooms = gf and gf:FindFirstChild("Rooms")
+	if not rooms then return nil, nil, nil, {} end
+	local roomsList = rooms:GetChildren()
+	for _, rm in ipairs(roomsList) do FnBot.registerRoom(rm) end
+
+	local doorRecs = {}
+	local hasOutgoing = {}
+	local incomingDoor = {}
+
 	for inst in pairs(DoorSet) do
 		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
-			local it = inst:GetAttribute("InteractionType")
-			if it ~= "Trickster" and it ~= "ChaseDoor" and it ~= "ChaseEmptyDoor" and not inst:FindFirstAncestor("TricksterRoom") then
-				if FnLoot.isProgressionDoor(inst) then
-					local ov = inst:FindFirstChild("OpenValue")
-					local isOpen = (ov and ov:IsA("BoolValue") and ov.Value == true)
-						or (it == "InnerLock" and (inst:GetAttribute("Opened") == true or inst:GetAttribute("Unlocked") == true))
-					if not isOpen then
-						local rm = getRoomAncestor(inst)
-						local rIdx = (rm and idxMap[rm]) or 0
-						if rIdx > bestIdx then
-							bestIdx = rIdx
-							bestDoor = inst
-						end
+			if FnBot.isStrictMainProgressDoor(inst) then
+				local enterRm = getRoomAncestor(inst)
+				local dPos = getEntityPos(inst)
+				local exitRm = FnBot.resolveRoomValue(inst:FindFirstChild("Exit"), roomsList, dPos, enterRm)
+				if not enterRm then
+					enterRm = FnBot.resolveRoomValue(inst:FindFirstChild("Enter"), roomsList, dPos, exitRm)
+				end
+				if enterRm then
+					incomingDoor[enterRm] = inst
+					if exitRm and exitRm ~= enterRm then
+						hasOutgoing[exitRm] = inst
 					end
+					doorRecs[#doorRecs + 1] = { door = inst, enterRm = enterRm, exitRm = exitRm }
 				end
 			end
 		else
 			DoorSet[inst] = nil
 		end
 	end
-	if not bestDoor then return nil, roomsList[#roomsList], nil end
-	local exitVal = bestDoor:FindFirstChild("Exit")
-	local farmRoom = (exitVal and exitVal:IsA("ObjectValue") and exitVal.Value and idxMap[exitVal.Value]) and exitVal.Value
-		or (bestIdx > 1 and roomsList[bestIdx - 1])
-		or roomsList[#roomsList]
-	local enterVal = bestDoor:FindFirstChild("Enter")
-	local nextRoom = (enterVal and enterVal:IsA("ObjectValue") and enterVal.Value and idxMap[enterVal.Value]) and enterVal.Value
-		or getRoomAncestor(bestDoor)
-	return bestDoor, farmRoom, nextRoom
+
+	-- Compute true topological depth in the Exit -> Enter linked list (Start = 0, Room1 = 1, ..., Frontier = N!)
+	local depthMemo = {}
+	local function getDepth(rm, guard)
+		if not rm then return 0 end
+		if depthMemo[rm] then return depthMemo[rm] end
+		if guard > 60 then return 0 end
+		local inc = incomingDoor[rm]
+		if not inc then
+			depthMemo[rm] = 0
+			return 0
+		end
+		local dPos = getEntityPos(inc)
+		local prevRm = FnBot.resolveRoomValue(inc:FindFirstChild("Exit"), roomsList, dPos, rm)
+		local dep = prevRm and (getDepth(prevRm, guard + 1) + 1) or 1
+		depthMemo[rm] = dep
+		return dep
+	end
+	for _, rm in ipairs(roomsList) do getDepth(rm, 0) end
+
+	-- Sort rooms chronologically by (topological depth, spawnSeq)
+	table.sort(roomsList, function(a, b)
+		local da, db = depthMemo[a] or 0, depthMemo[b] or 0
+		if da ~= db then return da < db end
+		return (State.roomSpawnSeq[a] or 0) < (State.roomSpawnSeq[b] or 0)
+	end)
+
+	-- Pick the TRUE frontier door:
+	-- 1) Its enterRm has NO outgoing room after it (because Pressure ONLY spawns room N+1 AFTER room N's door is opened!)
+	-- 2) Not already opened (OpenValue ~= true, not in State.botOpenedDoors)
+	-- 3) Highest topological depth, then highest roomSpawnSeq!
+	local bestRec, bestScore = nil, -1
+	for _, rec in ipairs(doorRecs) do
+		local d = rec.door
+		local ov = d:FindFirstChild("OpenValue")
+		local isOpenVal = (ov and ov:IsA("BoolValue") and ov.Value == true)
+		local isTail = (hasOutgoing[rec.enterRm] == nil)
+		local alreadyPassed = isOpenVal or (State.botOpenedDoors[d] == true) or (not isTail)
+		if not alreadyPassed then
+			-- Also verify unlocked door's prompt isn't already disabled (opened earlier)
+			local lockedNow = FnLoot.isDoorLocked(d)
+			local rPr = (not lockedNow) and d:FindFirstChild("Root") and d.Root:FindFirstChildWhichIsA("ProximityPrompt")
+			if not (rPr and rPr.Enabled == false) then
+				local dep = depthMemo[rec.enterRm] or 0
+				local seq = State.roomSpawnSeq[rec.enterRm] or 0
+				local score = dep * 100000 + seq
+				if score > bestScore then
+					bestScore = score
+					bestRec = rec
+				end
+			end
+		end
+	end
+
+	if not bestRec then
+		local tailRm = roomsList[#roomsList]
+		local curRm = (#roomsList >= 2) and roomsList[#roomsList - 1] or tailRm
+		return nil, curRm, tailRm, roomsList
+	end
+
+	local farmRoom = bestRec.exitRm
+	if not (farmRoom and farmRoom.Parent) then
+		for i, rm in ipairs(roomsList) do
+			if rm == bestRec.enterRm and i > 1 then
+				farmRoom = roomsList[i - 1]
+				break
+			end
+		end
+	end
+	if not farmRoom then farmRoom = roomsList[#roomsList] end
+	return bestRec.door, farmRoom, bestRec.enterRm, roomsList
 end
 
-function FnBot.gatherRoomTargets(targetRooms, keysOnly)
+function FnBot.gatherRoomTargets(targetRooms, keysOnly, includeDirectScan)
 	local allowedRooms = {}
 	for _, rm in ipairs(targetRooms) do
 		if rm and rm.Parent then allowedRooms[rm] = true end
 	end
 	local keyTargets, lootTargets = {}, {}
+	local seen = {}
 	local minRes = tonumber(Config.botMinResearch) or 15
-	for inst in pairs(InteractSet) do
-		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
-			local rm = getRoomAncestor(inst)
-			if rm and allowedRooms[rm] and FnBot.isItemStillCollectable(inst) then
-				local it = inst:GetAttribute("InteractionType")
-				local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
-				local lowAll = string.lower(inst.Name .. " " .. dName .. " " .. tostring(it or ""))
-				local isKey = (it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper")
-					or lowAll:find("keycard", 1, true) ~= nil or lowAll:find("passwordpaper", 1, true) ~= nil
-				local isBreacher = lowAll:find("breacher", 1, true) ~= nil
-				if isKey then
-					if not FnLoot.isItemBlacklisted(inst) and FnLoot.shouldAutoCollectInstance(inst) then
-						keyTargets[#keyTargets + 1] = { inst = inst, label = "Key: " .. dName }
-					end
-				elseif not keysOnly then
-					if it == "CurrencyBase" and Config.botCollectResearch then
-						local amt = tonumber(inst:GetAttribute("Amount")) or 5
-						if amt >= minRes then
-							lootTargets[#lootTargets + 1] = { inst = inst, label = "Loot $" .. tostring(amt) }
-						end
-					elseif it == "Document" and Config.botCollectDocuments then
-						lootTargets[#lootTargets + 1] = { inst = inst, label = "Doc: " .. inst.Name }
-					elseif isBreacher and Config.botCollectCodeBreacher then
-						if not FnLoot.isItemBlacklisted(inst) and FnLoot.shouldAutoCollectInstance(inst) then
-							lootTargets[#lootTargets + 1] = { inst = inst, label = "CodeBreacher" }
-						end
+
+	local function evalInst(inst)
+		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) or seen[inst] then return end
+		local rm = getRoomAncestor(inst)
+		if not (rm and allowedRooms[rm]) then return end
+		local isKey = FnBot.isKeyObject(inst)
+		if not FnBot.isItemStillCollectable(inst, isKey) then return end
+		seen[inst] = true
+		local it = inst:GetAttribute("InteractionType")
+		local dName = tostring(inst:GetAttribute("DisplayName") or inst.Name)
+		local lowAll = string.lower(inst.Name .. " " .. dName .. " " .. tostring(it or ""))
+		local isBreacher = lowAll:find("breacher", 1, true) ~= nil
+		if isKey then
+			if not FnLoot.isItemBlacklisted(inst) and FnLoot.shouldAutoCollectInstance(inst) then
+				keyTargets[#keyTargets + 1] = { inst = inst, label = "Key: " .. dName }
+			end
+		elseif not keysOnly then
+			if it == "CurrencyBase" and Config.botCollectResearch then
+				local amt = tonumber(inst:GetAttribute("Amount")) or 5
+				if amt >= minRes then
+					lootTargets[#lootTargets + 1] = { inst = inst, label = "Loot $" .. tostring(amt) }
+				end
+			elseif it == "Document" and Config.botCollectDocuments then
+				lootTargets[#lootTargets + 1] = { inst = inst, label = "Doc: " .. inst.Name }
+			elseif isBreacher and Config.botCollectCodeBreacher then
+				if not FnLoot.isItemBlacklisted(inst) and FnLoot.shouldAutoCollectInstance(inst) then
+					lootTargets[#lootTargets + 1] = { inst = inst, label = "CodeBreacher" }
+				end
+			end
+		end
+	end
+
+	for inst in pairs(InteractSet) do evalInst(inst) end
+	if includeDirectScan then
+		for _, rm in ipairs(targetRooms) do
+			if rm and rm.Parent then
+				for _, d in ipairs(rm:GetDescendants()) do
+					local it = d:GetAttribute("InteractionType")
+					if it == "KeyCard" or it == "InnerKeyCard" or it == "RidgeKeyCard" or it == "OrangeKeyCard" or it == "PasswordPaper" then
+						evalInst(d)
 					end
 				end
 			end
 		end
 	end
 	return keyTargets, lootTargets
+end
+
+-- Sweeps a locked room's center & interior office doors so StreamingEnabled replicates late keycards/passwords!
+function FnBot.sweepLockedRoomForKeycard(farmRoom, roomsList)
+	if not (farmRoom and farmRoom.Parent) then return false end
+	State.botStatus = "Searching Key..."
+	-- Open any interior office doors inside farmRoom (e.g. 32xOffice3.Interactables.NormalDoor)
+	for _, d in ipairs(farmRoom:GetDescendants()) do
+		if State.unloaded or not Config.afkBotEnabled or State.botSuiciding then return false end
+		local it = d:GetAttribute("InteractionType")
+		if it == "DoorBase" and d.Parent and (d.Parent.Name == "Interactables" or d.Parent.Name == "Prefabs") then
+			local ov = d:FindFirstChild("OpenValue")
+			if not (ov and ov.Value) and not FnLoot.isDoorLocked(d) then
+				local dp = getInteractPart(d)
+				if dp then
+					FnBot.setHoverHold(dp.Position + Vector3.new(0, 1.4, 0))
+					if not FnBot.waitYield(0.14) then return false end
+					FnLoot.fireAllPromptsIn(d, nil, 0, true)
+				end
+			end
+		end
+	end
+	-- Hover at farmRoom center briefly so StreamingEnabled streams all drawers & keycards
+	local okP, cfP = pcall(function() return farmRoom:GetPivot() end)
+	if okP and typeof(cfP) == "CFrame" then
+		FnBot.setHoverHold(cfP.Position + Vector3.new(0, 3.0, 0))
+		if not FnBot.waitYield(0.35) then return false end
+	end
+	local scanRooms = { farmRoom }
+	for i = math.max(1, #roomsList - 3), #roomsList do
+		if roomsList[i] ~= farmRoom then scanRooms[#scanRooms + 1] = roomsList[i] end
+	end
+	local foundKeys = FnBot.gatherRoomTargets(scanRooms, true, true)
+	if #foundKeys > 0 then
+		FnBot.collectListNearestFirst(foundKeys)
+		return true
+	end
+	return false
 end
 
 function FnBot.collectListNearestFirst(list)
@@ -6922,7 +7174,7 @@ function FnBot.collectListNearestFirst(list)
 		local bestIdx, bestDist = nil, math.huge
 		for i = #remaining, 1, -1 do
 			local it = remaining[i]
-			if not FnBot.isItemStillCollectable(it.inst) then
+			if not FnBot.isItemStillCollectable(it.inst, FnBot.isKeyObject(it.inst)) then
 				table.remove(remaining, i)
 			else
 				local pt = getInteractPart(it.inst)
@@ -7065,9 +7317,87 @@ function FnBot.performCleanSuicide(reasonTxt)
 
 	State.botSuiciding = false
 	State.botDeathSeenAt = os.clock()
+	State.botLastPlayAgainAt = 0
+	State.botPlayAgainTries = 0
+end
+
+function FnBot.clickGuiButton(btn)
+	if not (btn and btn:IsA("GuiButton")) then return false end
+	local clicked = false
+	if firesignal then
+		pcall(function() firesignal(btn.Activated) clicked = true end)
+		pcall(function() firesignal(btn.MouseButton1Click) clicked = true end)
+	end
+	if not clicked and getconnections then
+		for _, sig in ipairs({ btn.Activated, btn.MouseButton1Click }) do
+			pcall(function()
+				for _, conn in ipairs(getconnections(sig)) do
+					if conn and conn.Function then
+						task.spawn(conn.Function)
+						clicked = true
+					elseif conn and conn.Fire then
+						conn:Fire()
+						clicked = true
+					end
+				end
+			end)
+		end
+	end
+	return clicked
+end
+
+function FnBot.isGuiActuallyVisible(obj)
+	if not (obj and obj:IsA("GuiObject") and obj.Visible) then return false end
+	if obj.AbsoluteSize.X < 8 or obj.AbsoluteSize.Y < 8 then return false end
+	local cur = obj.Parent
+	while cur and not cur:IsA("PlayerGui") do
+		if cur:IsA("GuiObject") and not cur.Visible then return false end
+		if cur:IsA("ScreenGui") and not cur.Enabled then return false end
+		cur = cur.Parent
+	end
+	return true
+end
+
+function FnBot.findDeathButtons()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return nil, nil, false end
+	local playBtn, skipBtn, countdownActive = nil, nil, false
+	for _, g in ipairs(pg:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "CsPressureCursorUnlocker" then
+			for _, d in ipairs(g:GetDescendants()) do
+				if d:IsA("GuiButton") and FnBot.isGuiActuallyVisible(d) then
+					local txt = ""
+					if d:IsA("TextButton") then txt = tostring(d.Text or "") end
+					for _, sub in ipairs(d:GetDescendants()) do
+						if sub:IsA("TextLabel") and sub.Visible and sub.Text ~= "" then
+							txt = txt .. " " .. tostring(sub.Text)
+						end
+					end
+					local combined = string.lower(d.Name .. " " .. txt)
+					if combined:find("play again", 1, true) or combined:find("playagain", 1, true) or combined:find("retry", 1, true) then
+						if combined:find("cancel", 1, true) or combined:find("teleport", 1, true) or txt:match("%d") then
+							countdownActive = true
+						else
+							playBtn = d
+						end
+					elseif (combined:find("skip", 1, true) or combined:find("continue", 1, true)) and not combined:find("sub", 1, true) then
+						skipBtn = d
+					end
+				elseif d:IsA("TextLabel") and FnBot.isGuiActuallyVisible(d) then
+					local tl = string.lower(tostring(d.Text or ""))
+					if tl:find("teleporting", 1, true) or tl:find("starting new", 1, true) or tl:find("play again in", 1, true) then
+						countdownActive = true
+					end
+				end
+			end
+		end
+	end
+	return playBtn, skipBtn, countdownActive
 end
 
 function FnBot.hasEndOrDeathScreen()
+	local playBtn, skipBtn, cd = FnBot.findDeathButtons()
+	if playBtn or skipBtn or cd then return true end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg then return false end
 	local mainG = pg:FindFirstChild("Main")
@@ -7080,12 +7410,84 @@ function FnBot.hasEndOrDeathScreen()
 	return false
 end
 
+-- Non-cancelling PlayAgain handler: fires ONCE and waits 22s so Pressure's 5s countdown NEVER gets toggled off!
+function FnBot.handleDeathAndPlayAgain(now, isVictory)
+	FnBot.setHoverHold(nil)
+	if not State.botDeathSeenAt then
+		State.botDeathSeenAt = now
+		State.botLastPlayAgainAt = 0
+		State.botPlayAgainTries = 0
+	end
+	if not Config.botAutoRestart then
+		State.botStatus = isVictory and "Finished!" or "Dead (Auto-Restart OFF)"
+		return
+	end
+
+	local elapsed = now - State.botDeathSeenAt
+	if elapsed < 6.0 then
+		State.botStatus = string.format("Payout %.0fs...", math.max(0, 6.0 - elapsed))
+		return
+	end
+
+	local playBtn, skipBtn, countdownActive = FnBot.findDeathButtons()
+	if countdownActive then
+		State.botStatus = "Teleporting (PlayAgain)..."
+		return
+	end
+
+	-- Advance death document / results screen first if a Skip/Continue button is visible
+	if skipBtn and not playBtn and (now - (State.botLastSkipBtnAt or 0)) >= 2.5 then
+		State.botLastSkipBtnAt = now
+		State.botStatus = "Skipping Death Screen..."
+		FnBot.clickGuiButton(skipBtn)
+		return
+	end
+
+	-- Cooldown 22s after each PlayAgain attempt so the 5-second timer NEVER gets cancelled or reset!
+	local sinceLast = now - (State.botLastPlayAgainAt or 0)
+	if (State.botLastPlayAgainAt or 0) > 0 and sinceLast < 22.0 then
+		State.botStatus = string.format("PlayAgain Wait %.0fs", math.max(0, 22.0 - sinceLast))
+		return
+	end
+
+	State.botLastPlayAgainAt = now
+	State.botPlayAgainTries = (State.botPlayAgainTries or 0) + 1
+	local tryNum = State.botPlayAgainTries
+
+	-- On odd attempts (1st, 3rd): prefer clicking the REAL visible PlayAgain button; fall back to remote if no button
+	-- On even attempts (2nd, 4th): fire Events.PlayAgain directly (InvokeServer if RemoteFunction, else FireServer)
+	local didGui = false
+	if playBtn and (tryNum % 2 == 1) then
+		State.botStatus = "Clicking PlayAgain..."
+		didGui = FnBot.clickGuiButton(playBtn)
+	end
+	if not didGui then
+		State.botStatus = "Firing PlayAgain..."
+		local evF = FnSafe.getEventsFolder()
+		local pa = evF and evF:FindFirstChild("PlayAgain")
+		if pa then
+			if pa:IsA("RemoteFunction") then
+				task.spawn(function() pcall(function() pa:InvokeServer() end) end)
+			elseif pa:IsA("RemoteEvent") then
+				pcall(function() pa:FireServer() end)
+			end
+		elseif playBtn then
+			FnBot.clickGuiButton(playBtn)
+		end
+	end
+end
+
 function FnBot.runLoop(mySession)
+	FnBot.ensureRoomWatcher()
+	FnBot.applyAutoSetupAsync()
+	if State.unloaded or not Config.afkBotEnabled or State.botSession ~= mySession then return end
+
 	State.botLastProgressAt = os.clock()
 	State.botLastDoors = FnBot.getDoorsOpened()
 	State.botSoftUnstuckDone = false
 	State.botDeathSeenAt = nil
 	State.botLastPlayAgainAt = 0
+	State.botPlayAgainTries = 0
 
 	while not State.unloaded and Config.afkBotEnabled and State.botSession == mySession do
 		if not isInRun() then
@@ -7105,7 +7507,7 @@ function FnBot.runLoop(mySession)
 				State.botSoftUnstuckDone = false
 			end
 
-			-- 1. Check Death / End Screen -> wait for payout & fire PlayAgain!
+			-- 1. Check Death / End Screen -> wait for payout & trigger PlayAgain ONCE (no 4s cancel spam!)
 			local pf = localPlayer and localPlayer:FindFirstChild("PlayerFolder")
 			local hpVal = pf and pf:FindFirstChild("Health")
 			local isDead = FnSafe.isEffectivelyDead(mc)
@@ -7114,25 +7516,7 @@ function FnBot.runLoop(mySession)
 			local isVictory = (doorsNow >= 114 and FnBot.hasEndOrDeathScreen())
 
 			if isDead or isVictory then
-				FnBot.setHoverHold(nil)
-				if not State.botDeathSeenAt then State.botDeathSeenAt = now end
-				local elapsed = now - State.botDeathSeenAt
-				if Config.botAutoRestart then
-					if elapsed < 6.5 then
-						State.botStatus = string.format("Payout %.0fs...", math.max(0, 6.5 - elapsed))
-					else
-						State.botStatus = "Firing PlayAgain..."
-						if (now - (State.botLastPlayAgainAt or 0)) >= 4.0 then
-							State.botLastPlayAgainAt = now
-							local evF = FnSafe.getEventsFolder()
-							if evF and evF:FindFirstChild("PlayAgain") then
-								pcall(function() evF.PlayAgain:FireServer() end)
-							end
-						end
-					end
-				else
-					State.botStatus = isVictory and "Finished!" or "Dead (Auto-Restart OFF)"
-				end
+				FnBot.handleDeathAndPlayAgain(now, isVictory)
 				task.wait(0.35)
 
 			-- 2. Pause cleanly during Monster Evasion / Locker / Suiciding
@@ -7162,8 +7546,7 @@ function FnBot.runLoop(mySession)
 					State.botStatus = "Soft Unstuck..."
 					table.clear(State.lockCooldown)
 					table.clear(State.botSkippedItems)
-					local roomsL, idxM = FnBot.getRoomsOrdered()
-					local _, farmR = FnBot.findFrontierDoor(roomsL, idxM)
+					local _, farmR, _, roomsU = FnBot.findFrontierDoor()
 					if farmR then
 						-- Try any Valve / Button / Lever in the stuck room (e.g. SteamLavaPipes / BigFan)
 						for inst in pairs(InteractSet) do
@@ -7179,6 +7562,7 @@ function FnBot.runLoop(mySession)
 								end
 							end
 						end
+						FnBot.sweepLockedRoomForKeycard(farmR, roomsU)
 					end
 				elseif stuckFor >= stuckTimeout then
 					if Config.botAutoSuicide then
@@ -7188,9 +7572,8 @@ function FnBot.runLoop(mySession)
 						State.botSoftUnstuckDone = false
 					end
 				else
-					-- 5. Start Room Skip (DoorsOpened == 0)
-					local roomsL, idxM = FnBot.getRoomsOrdered()
-					local nextDoor, farmRoom, enterRoom = FnBot.findFrontierDoor(roomsL, idxM)
+					-- 5. Find TRUE Forward Frontier Door via Exit -> Enter Chain!
+					local nextDoor, farmRoom, enterRoom, roomsL = FnBot.findFrontierDoor()
 
 					if doorsNow == 0 then
 						local startRm = roomsL[1]
@@ -7218,30 +7601,32 @@ function FnBot.runLoop(mySession)
 						end
 					end
 
-					-- Build list of active unfarmed rooms (current room + previous unfarmed room if skipped)
-					local activeRooms = {}
-					if farmRoom and farmRoom.Parent then activeRooms[#activeRooms + 1] = farmRoom end
-					local fIdx = farmRoom and idxM[farmRoom]
-					if fIdx and fIdx > 1 then
-						local prevR = roomsL[fIdx - 1]
-						if prevR and not State.botFarmedRooms[prevR] then
-							activeRooms[#activeRooms + 1] = prevR
+					-- Wait for newly spawned room to finish replicating its drawers, research & keycards (prevents outrunning server!)
+					if farmRoom and farmRoom.Parent then
+						local minRoomAge = math.clamp(tonumber(Config.botRoomDelay) or 0.45, 0.15, 1.50)
+						local spawnedAt = State.roomSpawnedAt[farmRoom] or 0
+						local remain = minRoomAge - (os.clock() - spawnedAt)
+						if remain > 0.02 then
+							State.botStatus = "Loading Room..."
+							FnBot.waitYield(remain)
 						end
 					end
 
-					-- 6. Solve any PipeBoardPuzzle in active rooms!
+					-- Active room list: ONLY current farmRoom (never leap back to old rooms behind us!)
+					local activeRooms = {}
+					if farmRoom and farmRoom.Parent then activeRooms[1] = farmRoom end
+
+					-- 6. Solve any PipeBoardPuzzle in current room!
 					local puzFolder, puzCenter, puzNorm = FnBot.findUnsolvedPuzzleInRooms(activeRooms)
 					if puzFolder and puzCenter then
 						State.botStatus = "Solving Pipes..."
 						State.botSuppressPassiveDoors = true
 						State.botLastProgressAt = os.clock()
-						-- Hover 3 studs in front of board center so all 26 tiles are within ~9 studs of HRP
 						FnBot.setHoverHold(puzCenter + puzNorm * 3.0)
 						if FnBot.waitYield(0.18) then
 							State.pipeBoardCooldown[puzFolder] = nil
 							local solvedOk = FnLoot.solvePipeBoard(puzFolder, false)
 							if not solvedOk then
-								-- Try opposite normal side in case board faces -LookVector
 								FnBot.setHoverHold(puzCenter - puzNorm * 3.0)
 								if FnBot.waitYield(0.15) then
 									State.pipeBoardCooldown[puzFolder] = nil
@@ -7254,7 +7639,7 @@ function FnBot.runLoop(mySession)
 					else
 						-- 7. Loot Phase (suppress passive autoDoors so we finish looting before advancing!)
 						State.botSuppressPassiveDoors = true
-						local keyList, lootList = FnBot.gatherRoomTargets(activeRooms, false)
+						local keyList, lootList = FnBot.gatherRoomTargets(activeRooms, false, false)
 						if #keyList > 0 then
 							FnBot.collectListNearestFirst(keyList)
 						end
@@ -7268,28 +7653,33 @@ function FnBot.runLoop(mySession)
 							local lockObj = FnLoot.getDoorLockObject(nextDoor)
 							local locked = FnLoot.isDoorLocked(nextDoor, lockObj)
 							if locked then
-								-- Double-check last 3 rooms for any keycard/password if we still lack one
-								local scan3 = {}
-								for i = math.max(1, #roomsL - 3), #roomsL do
-									scan3[#scan3 + 1] = roomsL[i]
+								-- First try quick keycard/password scan in current + previous room
+								local scan2 = {}
+								for i = math.max(1, #roomsL - 2), #roomsL do
+									scan2[#scan2 + 1] = roomsL[i]
 								end
-								local extraKeys = FnBot.gatherRoomTargets(scan3, true)
+								local extraKeys = FnBot.gatherRoomTargets(scan2, true, true)
 								if #extraKeys > 0 then
 									FnBot.collectListNearestFirst(extraKeys)
 								end
+								-- Try unlocking first with what we already hold
 								local lm = (lockObj and (lockObj:FindFirstChild("Main") or getInteractPart(lockObj))) or getInteractPart(nextDoor)
 								if lm then
 									State.botStatus = "Unlocking Door..."
 									FnBot.setHoverHold(lm.Position + Vector3.new(0, 0.8, 0))
 									if FnBot.waitYield(0.12) then
 										local tU = os.clock()
-										while (os.clock() - tU) < 1.8 do
+										while (os.clock() - tU) < 1.2 do
 											if not FnLoot.isDoorLocked(nextDoor, lockObj) or FnBot.getDoorsOpened() > doorsNow then break end
 											local _, hNow = getRoot()
 											if hNow then FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 14) end
 											if not FnBot.waitYield(0.14) then break end
 										end
 									end
+								end
+								-- STILL locked -> sweep room center & interior office doors so StreamingEnabled spawns any missing keycard!
+								if FnLoot.isDoorLocked(nextDoor, lockObj) and FnBot.getDoorsOpened() == doorsNow then
+									FnBot.sweepLockedRoomForKeycard(farmRoom, roomsL)
 								end
 							end
 
@@ -7299,9 +7689,9 @@ function FnBot.runLoop(mySession)
 								if dRoot then
 									State.botStatus = "Door #" .. tostring(doorsNow + 1)
 									FnBot.setHoverHold(dRoot.Position + Vector3.new(0, 1.4, 0))
-									if FnBot.waitYield(0.09) then
+									if FnBot.waitYield(0.10) then
 										local tO = os.clock()
-										while (os.clock() - tO) < 1.35 do
+										while (os.clock() - tO) < 1.45 do
 											local ov = nextDoor:FindFirstChild("OpenValue")
 											if (ov and ov.Value) or FnBot.getDoorsOpened() > doorsNow then break end
 											local _, hNow = getRoot()
@@ -7315,8 +7705,9 @@ function FnBot.runLoop(mySession)
 								end
 							end
 
-							-- Advance into new room so loot spawns & ZoneChange registers
+							-- Advance into new room so loot & keycards replicate cleanly!
 							if FnBot.getDoorsOpened() > doorsNow then
+								State.botOpenedDoors[nextDoor] = true
 								if farmRoom then State.botFarmedRooms[farmRoom] = true end
 								State.botLastDoors = FnBot.getDoorsOpened()
 								State.botLastProgressAt = os.clock()
@@ -7332,8 +7723,9 @@ function FnBot.runLoop(mySession)
 										pcall(function() evF.ZoneChange:FireServer(enterRoom) end)
 									end
 								end
-								-- Brief pause so newly spawned room's Currency & KeyCards replicate into InteractSet
-								FnBot.waitYield(0.18)
+								-- Wait for new room's drawers, research & keycard to spawn before scanning
+								local roomWait = math.clamp(tonumber(Config.botRoomDelay) or 0.45, 0.20, 1.50)
+								FnBot.waitYield(roomWait)
 							else
 								task.wait(0.15)
 							end
@@ -7362,8 +7754,9 @@ function FnBot.setEnabled(enabled)
 		State.botSuppressPassiveDoors = false
 		table.clear(State.botFarmedRooms)
 		table.clear(State.botSkippedItems)
-		FnBot.applyAutoSetup()
+		table.clear(State.botOpenedDoors)
 		State.botStatus = "Starting..."
+		-- Run setup + bot loop inside task.spawn so clicking the button NEVER freezes the UI!
 		task.spawn(FnBot.runLoop, mySess)
 		notifyUser("AFK Bot", T("bot_started"), "bot", 3)
 	else
@@ -7374,7 +7767,6 @@ function FnBot.setEnabled(enabled)
 		notifyUser("AFK Bot", T("bot_stopped"), "square", 2.5)
 	end
 end
-
 -- === EVENT LISTENERS ===
 if Events then
 	if Events:FindFirstChild("DozerStare") then
@@ -9608,7 +10000,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.0 • LOBBY" or "v4.7.0 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.1 • LOBBY" or "v4.7.1 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -9766,7 +10158,20 @@ rebuildWindUI = function(silent)
 			end,
 		})
 		FnUI.regSync(function()
-			if slDelay and type(slDelay.Set) == "function" then slDelay:Set(math.floor((Config.botLootDelay or 0.11) * 1000 + 0.5)) end
+			if slDelay and type(slDelay.Set) == "function" then slDelay:Set(math.floor((Config.botLootDelay or 0.13) * 1000 + 0.5)) end
+		end)
+		local slRoomDelay = secBot:Slider({
+			Title = T("opt_bot_room_delay"),
+			Step = 50,
+			Value = { Min = 200, Max = 1500, Default = math.floor((Config.botRoomDelay or 0.45) * 1000 + 0.5) },
+			Callback = function(v)
+				if isUiSyncGuarded() then return end
+				local n = tonumber(v)
+				if n then Config.botRoomDelay = n / 1000 end
+			end,
+		})
+		FnUI.regSync(function()
+			if slRoomDelay and type(slRoomDelay.Set) == "function" then slRoomDelay:Set(math.floor((Config.botRoomDelay or 0.45) * 1000 + 0.5)) end
 		end)
 		FnUI.bindSlider(secBot, T("opt_bot_stuck"), 5, 25, 180, "botStuckTimeout")
 		FnUI.bindSlider(secBot, T("opt_bot_stop_door"), 25, 0, 1000, "botStopDoor")
@@ -10331,4 +10736,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
