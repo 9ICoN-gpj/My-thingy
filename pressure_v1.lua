@@ -432,7 +432,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.4 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.6 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -646,7 +646,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.4 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.6 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -860,7 +860,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.4 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.6 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1116,8 +1116,11 @@ local State = {
 	botSuiciding = false,
 	botSuppressPassiveDoors = false,
 	botLastProgressAt = 0,
+	botLastRoomAdvanceAt = 0,
+	botLastRoomSeq = 0,
 	botLastDoors = 0,
 	botSoftUnstuckDone = false,
+	botSeenFrontierDoors = setmetatable({}, { __mode = "k" }),
 	botDeathSeenAt = nil,
 	botLastPlayAgainAt = 0,
 	botLastSkipBtnAt = 0,
@@ -1453,7 +1456,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1482,7 +1485,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.4] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.6] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1634,7 +1637,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.4 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.6 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1897,6 +1900,29 @@ local function buildSnapshotLines()
 		end
 	end
 	table.insert(out, string.format("[PlayAgain Audit] Remote=%s | VisibleBtns={%s}", paRem and (paRem.Name .. "[" .. paRem.ClassName .. "]") or "nil", table.concat(dBtns, ", ")))
+	if isInRun() and hrp then
+		local nearDoors = {}
+		for dInst in pairs(DoorSet) do
+			if dInst and dInst.Parent and dInst:IsDescendantOf(Workspace) and not FnLoot.isDoorOpened(dInst) then
+				local dp = getEntityPos(dInst)
+				if dp then nearDoors[#nearDoors + 1] = { inst = dInst, dist = (hrp.Position - dp).Magnitude } end
+			end
+		end
+		table.sort(nearDoors, function(a, b) return a.dist < b.dist end)
+		local dAudit = {}
+		for i = 1, math.min(3, #nearDoors) do
+			local di = nearDoors[i].inst
+			local pts = FnLoot.getDoorPoints(di)
+			local lks = FnLoot.getAllDoorLocks(di)
+			local pStrs, chStrs = {}, {}
+			for _, pt in ipairs(pts) do pStrs[#pStrs + 1] = string.format("%s@(%.0f,%.0f,%.0f)", pt.part.Name, pt.pos.X, pt.pos.Y, pt.pos.Z) end
+			for _, c in ipairs(di:GetChildren()) do if #chStrs < 12 then chStrs[#chStrs + 1] = c.Name .. "[" .. c.ClassName .. "]" end end
+			dAudit[#dAudit + 1] = string.format("  %s(%s,%.0fm,locked=%s) pts(%d)=[%s] locks=%d ch=[%s]",
+				di.Name, tostring(di:GetAttribute("InteractionType")), nearDoors[i].dist, tostring(FnLoot.isDoorLocked(di)),
+				#pts, table.concat(pStrs, "; "), #lks, table.concat(chStrs, ","))
+		end
+		if #dAudit > 0 then table.insert(out, "[Door Audit]\n" .. table.concat(dAudit, "\n")) end
+	end
 	local eyeModels = {}
 	for _, ch in ipairs(Workspace:GetChildren()) do
 		if string.lower(ch.Name):find("eyefest", 1, true) then eyeModels[#eyeModels + 1] = "WS." .. ch.Name end
@@ -3766,33 +3792,44 @@ function FnEsp.scanAndRefreshEsp()
 			elseif it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock"
 				or (type(it) == "string" and (string.lower(it):find("door", 1, true) ~= nil or (string.lower(it):find("lock", 1, true) ~= nil and not string.lower(it):find("locker", 1, true)))) then
 				if (Config.espDoorsEnabled or Config.espLockedDoorsEnabled) and it ~= "Trickster" and it ~= "ChaseDoor" and it ~= "ChaseEmptyDoor" and not inst:FindFirstAncestor("TricksterRoom") then
-					local ov = inst:FindFirstChild("OpenValue")
-					if not (ov and ov.Value) then
+					if not FnLoot.isDoorOpened(inst) then
 						local pName = inst.Parent and inst.Parent.Name or ""
 						local isProgress = (inst:GetAttribute("ProgressDoor") == true)
 							or (pName == "Entrances")
 							or (inst:FindFirstChild("Enter") ~= nil and inst:FindFirstChild("Exit") ~= nil)
 							or ((it == "BigDoor" or it == "LargeRoundDoor") and pName ~= "Prefabs")
 						if isProgress or Config.espDoorsSideRooms then
-							local sign = ""
-							local fr = inst:FindFirstChild("Front")
-							local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
-							local tl = sg and sg:FindFirstChild("TextLabel")
-							if tl and tl.Text ~= "" then sign = " [" .. tl.Text .. "]" end
 							local lockObj = FnLoot.getDoorLockObject(inst)
 							local isInner = (it == "InnerLock") or (inst:GetAttribute("InnerDoor") == true)
-							local isLockedNow = FnLoot.isDoorLocked(inst, lockObj)
+							local isLockedNow = FnLoot.isDoorLocked(inst)
 								or (isInner and inst:GetAttribute("Opened") ~= true and inst:GetAttribute("Unlocked") ~= true)
+							local dPts = FnLoot.getDoorPoints(inst)
 							if isLockedNow then
 								if Config.espLockedDoorsEnabled then
 									local isRedCB = FnLoot.isRedCodeBreacherDoor(inst, lockObj)
 									local isPurp = isInner or FnLoot.isPurpleInnerDoor(inst, lockObj)
 									local lockTag = isRedCB and "LOCKED [BREACHER]" or (isPurp and "LOCKED [INNER]" or "LOCKED [KEY/CODE]")
-									mark(inst, "LockedDoor", lockTag .. sign)
+									if #dPts >= 2 then
+										for _, pt in ipairs(dPts) do
+											local sTxt = FnLoot.getDoorSignText(inst, pt.model)
+											mark(pt.model or pt.part, "LockedDoor", lockTag .. sTxt, pt.part)
+										end
+									else
+										local sTxt = FnLoot.getDoorSignText(inst, dPts[1] and dPts[1].model)
+										mark(inst, "LockedDoor", lockTag .. sTxt, dPts[1] and dPts[1].part)
+									end
 								end
 							elseif Config.espDoorsEnabled then
 								local baseLbl = isProgress and "Next Door" or "Door"
-								mark(inst, "Door", baseLbl .. sign)
+								if #dPts >= 2 then
+									for _, pt in ipairs(dPts) do
+										local sTxt = FnLoot.getDoorSignText(inst, pt.model)
+										mark(pt.model or pt.part, "Door", baseLbl .. sTxt, pt.part)
+									end
+								else
+									local sTxt = FnLoot.getDoorSignText(inst, dPts[1] and dPts[1].model)
+									mark(inst, "Door", baseLbl .. sTxt, dPts[1] and dPts[1].part)
+								end
 							end
 						end
 					end
@@ -5965,20 +6002,93 @@ local function getRoomAncestor(inst)
 	return nil
 end
 
-function FnLoot.getDoorLockObject(inst)
-	if not inst then return nil end
-	for _, nm in ipairs({ "Lock", "CodeLock", "KeycardLock", "Keypad", "InnerLock", "CardLock", "RidgeLock", "OrangeLock", "PurpleLock", "KeyLock", "DoorLock", "KeycardReader", "CardReader" }) do
-		local found = inst:FindFirstChild(nm)
-		if found then return found end
+local LOCK_EXACT_NAMES = {
+	Lock = true, CodeLock = true, KeycardLock = true, Keypad = true, InnerLock = true,
+	CardLock = true, RidgeLock = true, OrangeLock = true, PurpleLock = true,
+	KeyLock = true, DoorLock = true, KeycardReader = true, CardReader = true,
+}
+
+local function isLockObjName(nm)
+	if LOCK_EXACT_NAMES[nm] then return true end
+	local low = string.lower(tostring(nm or ""))
+	return (low:find("lock", 1, true) ~= nil and not low:find("locker", 1, true))
+		or low:find("keypad", 1, true) ~= nil or low:find("keycard", 1, true) ~= nil or low:find("reader", 1, true) ~= nil
+end
+
+local function getPromptPartAndPos(pr)
+	if not (pr and pr.Parent) then return nil, nil end
+	local p = pr.Parent
+	if p:IsA("Attachment") then
+		local bp = p.Parent
+		if bp and bp:IsA("BasePart") then return bp, p.WorldPosition end
+	elseif p:IsA("BasePart") then
+		return p, p.Position
+	elseif p:IsA("Model") then
+		local bp = getInteractPart(p)
+		if bp then return bp, bp.Position end
 	end
+	return nil, nil
+end
+
+local function isDescendantOfAny(obj, list)
+	for _, anc in ipairs(list) do
+		if obj == anc or obj:IsDescendantOf(anc) then return true end
+	end
+	return false
+end
+
+function FnLoot.isDoorOpened(inst)
+	if not inst then return false end
+	local ov = inst:FindFirstChild("OpenValue")
+	if ov and ov:IsA("BoolValue") and ov.Value == true then return true end
+	if inst:GetAttribute("Opened") == true then return true end
 	for _, ch in ipairs(inst:GetChildren()) do
-		local low = string.lower(ch.Name)
-		if (low:find("lock", 1, true) and not low:find("locker", 1, true))
-			or low:find("keypad", 1, true) or low:find("keycard", 1, true) or low:find("reader", 1, true) then
-			return ch
+		if ch:IsA("Model") or ch:IsA("Folder") then
+			local subOv = ch:FindFirstChild("OpenValue")
+			if subOv and subOv:IsA("BoolValue") and subOv.Value == true then return true end
 		end
 	end
-	return nil
+	return false
+end
+
+-- Finds ALL locks on a door (supports single doors AND DoubleDoor / DoubleDoorSide with 2 nested locks!)
+function FnLoot.getAllDoorLocks(inst)
+	local locks = {}
+	if not inst then return locks end
+	local function addLock(obj)
+		if not (obj and obj.Parent) then return end
+		if isDescendantOfAny(obj, locks) then return end
+		-- Replace any already-added descendant if we found its parent lock model
+		for i = #locks, 1, -1 do
+			if locks[i]:IsDescendantOf(obj) then table.remove(locks, i) end
+		end
+		locks[#locks + 1] = obj
+	end
+	for _, ch in ipairs(inst:GetChildren()) do
+		if isLockObjName(ch.Name) then addLock(ch) end
+	end
+	for _, d in ipairs(inst:GetDescendants()) do
+		if (d:IsA("Model") or d:IsA("Folder") or d:IsA("BasePart")) and isLockObjName(d.Name) then
+			addLock(d)
+		end
+	end
+	return locks
+end
+
+function FnLoot.getDoorLockObject(inst, refPos)
+	if not inst then return nil end
+	local locks = FnLoot.getAllDoorLocks(inst)
+	if #locks == 0 then return nil end
+	if #locks == 1 or not refPos then return locks[1] end
+	local bestL, bestD = locks[1], math.huge
+	for _, lk in ipairs(locks) do
+		local lm = lk:FindFirstChild("Main") or getInteractPart(lk)
+		if lm then
+			local d = (refPos - lm.Position).Magnitude
+			if d < bestD then bestD, bestL = d, lk end
+		end
+	end
+	return bestL
 end
 
 function FnLoot.isDoorLocked(inst, lockObj)
@@ -5986,15 +6096,254 @@ function FnLoot.isDoorLocked(inst, lockObj)
 	if inst:GetAttribute("Locked") == true then return true end
 	local lv = inst:FindFirstChild("Locked")
 	if lv and lv:IsA("BoolValue") and lv.Value == true then return true end
-	local lk = lockObj or FnLoot.getDoorLockObject(inst)
-	if lk then
-		if lk:GetAttribute("Locked") == true or lk:GetAttribute("Unlocked") == false then return true end
-		local llv = lk:FindFirstChild("Locked")
-		if llv and llv:IsA("BoolValue") and llv.Value == true then return true end
-		local lpr = lk:FindFirstChildWhichIsA("ProximityPrompt", true)
-		if lpr and lpr.Enabled then return true end
+	local checkList = lockObj and { lockObj } or FnLoot.getAllDoorLocks(inst)
+	for _, lk in ipairs(checkList) do
+		if lk then
+			if lk:GetAttribute("Locked") == true or lk:GetAttribute("Unlocked") == false then return true end
+			local llv = lk:FindFirstChild("Locked")
+			if llv and llv:IsA("BoolValue") and llv.Value == true then return true end
+			local lpr = lk:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if lpr and lpr.Enabled then return true end
+		end
 	end
 	return false
+end
+
+-- Resolves ALL real physical doorway points (1 point for normal DoorBase, 2 real Left/Right doorways for DoubleDoor — NEVER the dead center between fans!)
+function FnLoot.getDoorPoints(inst)
+	local pts = {}
+	if not (inst and inst.Parent) then return pts end
+	local it = tostring(inst:GetAttribute("InteractionType") or "")
+	local lowNm = string.lower(inst.Name .. " " .. it)
+	local isMultiHint = (it == "DoubleDoor" or it == "DoubleDoorSide" or lowNm:find("double", 1, true) ~= nil)
+	local locks = FnLoot.getAllDoorLocks(inst)
+	local topRoot = inst:FindFirstChild("Root")
+
+	local function getSubModel(obj)
+		local cur = obj
+		while cur and cur.Parent and cur.Parent ~= inst do
+			cur = cur.Parent
+		end
+		if cur and cur.Parent == inst and cur:IsA("Model") and not isLockObjName(cur.Name) and cur.Name ~= "HighLight" and cur.Name ~= "Highlight" then
+			return cur
+		end
+		return nil
+	end
+
+	local function addPt(part, pos, model, pr, lockObj)
+		if not (part and part:IsA("BasePart") and pos) then return end
+		for _, e in ipairs(pts) do
+			if (e.pos - pos).Magnitude < 5.5 then
+				if not e.prompt and pr then e.prompt = pr end
+				if not e.model and model then e.model = model end
+				if not e.lockObj and lockObj then e.lockObj = lockObj end
+				return
+			end
+		end
+		pts[#pts + 1] = { part = part, pos = pos, model = model, prompt = pr, lockObj = lockObj }
+	end
+
+	-- Pass 1: Actual non-lock ProximityPrompts (most exact physical doorway location!)
+	local allOpenPrompts = {}
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("ProximityPrompt") and not isDescendantOfAny(d, locks) then
+			allOpenPrompts[#allOpenPrompts + 1] = d
+		end
+	end
+	local addedEnabledPr = false
+	for _, pr in ipairs(allOpenPrompts) do
+		if pr.Enabled then
+			local bp, pos = getPromptPartAndPos(pr)
+			if bp and pos then
+				addPt(bp, pos, getSubModel(pr), pr, nil)
+				addedEnabledPr = true
+			end
+		end
+	end
+	if not addedEnabledPr then
+		for _, pr in ipairs(allOpenPrompts) do
+			local bp, pos = getPromptPartAndPos(pr)
+			if bp and pos then addPt(bp, pos, getSubModel(pr), pr, nil) end
+		end
+	end
+
+	-- Pass 2: TouchTransmitters, Sub-Door Models, Front/Sign frames, and multi-locks (catches touch/remote DoubleDoors!)
+	if isMultiHint or #pts == 0 then
+		for _, d in ipairs(inst:GetDescendants()) do
+			if d:IsA("TouchTransmitter") and d.Parent and d.Parent:IsA("BasePart") and not isDescendantOfAny(d, locks) then
+				if not (isMultiHint and d.Parent == topRoot) then
+					addPt(d.Parent, d.Parent.Position, getSubModel(d.Parent), nil, nil)
+				end
+			end
+		end
+		for _, ch in ipairs(inst:GetChildren()) do
+			if ch:IsA("Model") and not isLockObjName(ch.Name) and ch.Name ~= "HighLight" and ch.Name ~= "Highlight" then
+				local sp = ch:FindFirstChild("Root") or ch:FindFirstChild("ProxyPart") or ch:FindFirstChild("TouchPart") or ch:FindFirstChild("Main") or ch.PrimaryPart or getInteractPart(ch)
+				if sp and sp:IsA("BasePart") then
+					local subHasDoorHint = (ch:FindFirstChild("Root") ~= nil or ch:FindFirstChild("Front") ~= nil or ch:FindFirstChild("OpenValue") ~= nil
+						or ch:FindFirstChildWhichIsA("ProximityPrompt", true) ~= nil or ch:FindFirstChildWhichIsA("TouchTransmitter", true) ~= nil
+						or string.lower(ch.Name):find("door", 1, true) ~= nil or string.lower(ch.Name):find("side", 1, true) ~= nil
+						or string.lower(ch.Name):find("left", 1, true) ~= nil or string.lower(ch.Name):find("right", 1, true) ~= nil)
+					if subHasDoorHint or isMultiHint then
+						addPt(sp, sp.Position, ch, ch:FindFirstChildWhichIsA("ProximityPrompt", true), nil)
+					end
+				end
+			end
+		end
+		if isMultiHint and #pts < 2 then
+			for _, d in ipairs(inst:GetDescendants()) do
+				if (d.Name == "Front" or d.Name == "Sign") and not isDescendantOfAny(d, locks) then
+					local bp = d:IsA("BasePart") and d or getInteractPart(d)
+					if bp and bp ~= topRoot then
+						addPt(bp, bp.Position, getSubModel(bp), nil, nil)
+					end
+				end
+			end
+		end
+		if #locks >= 2 and #pts < 2 then
+			for _, lk in ipairs(locks) do
+				local lm = lk:FindFirstChild("Main") or getInteractPart(lk)
+				if lm then addPt(lm, lm.Position, getSubModel(lk), lk:FindFirstChildWhichIsA("ProximityPrompt", true), lk) end
+			end
+		end
+	end
+
+	-- Pass 3: Geometric Left/Right Leaf Fallback for DoubleDoor when sub-parts use custom names
+	if isMultiHint and #pts < 2 then
+		local cands = {}
+		for _, d in ipairs(inst:GetDescendants()) do
+			if d:IsA("BasePart") and d ~= topRoot and d.Size.Magnitude <= 22 and d.Size.Magnitude >= 2.5 then
+				local dn = string.lower(d.Name .. " " .. (d.Parent and d.Parent.Name or ""))
+				if dn:find("door", 1, true) or dn:find("leaf", 1, true) or dn:find("panel", 1, true)
+					or dn:find("frame", 1, true) or dn:find("root", 1, true) or dn:find("touch", 1, true)
+					or dn:find("hitbox", 1, true) or dn:find("trigger", 1, true) or dn:find("left", 1, true) or dn:find("right", 1, true) then
+					cands[#cands + 1] = d
+				end
+			end
+		end
+		local bestA, bestB, bestSep = nil, nil, 8.0
+		for i = 1, #cands do
+			for j = i + 1, #cands do
+				local pA, pB = cands[i].Position, cands[j].Position
+				local sep = Vector3.new(pA.X - pB.X, 0, pA.Z - pB.Z).Magnitude
+				if sep > bestSep then
+					bestSep, bestA, bestB = sep, cands[i], cands[j]
+				end
+			end
+		end
+		if bestA and bestB then
+			addPt(bestA, bestA.Position, getSubModel(bestA), nil, nil)
+			addPt(bestB, bestB.Position, getSubModel(bestB), nil, nil)
+		end
+	end
+
+	-- Pass 4: Strip the dummy center Root if it sits at the midpoint between 2 real left/right doorways!
+	if #pts >= 2 and topRoot and topRoot:IsA("BasePart") then
+		for idx = #pts, 1, -1 do
+			if pts[idx].part == topRoot then
+				local isMid = false
+				for i = 1, #pts do
+					if i ~= idx then
+						for j = i + 1, #pts do
+							if j ~= idx then
+								local sep = (pts[i].pos - pts[j].pos).Magnitude
+								local mid = (pts[i].pos + pts[j].pos) * 0.5
+								if sep >= 8.0 and (pts[idx].pos - mid).Magnitude <= 6.5
+									and (pts[idx].pos - pts[i].pos).Magnitude >= 5.0
+									and (pts[idx].pos - pts[j].pos).Magnitude >= 5.0 then
+									isMid = true
+									break
+								end
+							end
+						end
+					end
+					if isMid then break end
+				end
+				if isMid then table.remove(pts, idx) end
+			end
+		end
+	end
+
+	-- Pass 5: Fallback for standard single door
+	if #pts == 0 then
+		local p = topRoot or getInteractPart(inst)
+		if p and p:IsA("BasePart") then
+			pts[1] = { part = p, pos = p.Position, model = nil, prompt = inst:FindFirstChildWhichIsA("ProximityPrompt", true), lockObj = locks[1] }
+		end
+	end
+
+	return pts
+end
+
+function FnLoot.getDoorSignText(inst, subModel)
+	local function check(holder)
+		if not holder then return "" end
+		local fr = holder:FindFirstChild("Front")
+		local sg = fr and fr:FindFirstChild("Sign") and fr.Sign:FindFirstChild("SurfaceGui")
+		local tl = sg and sg:FindFirstChild("TextLabel")
+		if tl and tl.Text ~= "" then return " [" .. tl.Text .. "]" end
+		local sg2 = holder:FindFirstChild("Sign") and holder.Sign:FindFirstChild("SurfaceGui")
+		local tl2 = sg2 and sg2:FindFirstChild("TextLabel")
+		if tl2 and tl2.Text ~= "" then return " [" .. tl2.Text .. "]" end
+		return ""
+	end
+	local s = check(subModel)
+	if s ~= "" then return s end
+	return check(inst)
+end
+
+function FnLoot.fireDoorOpenActionsAt(inst, rootPos, hrp, subModel)
+	local now = os.clock()
+	local fired = false
+	local locks = FnLoot.getAllDoorLocks(inst)
+	-- 1. Fire non-lock RemoteEvents inside door (top-level Root.RemoteEvent + sub-door RemoteEvents)
+	for _, d in ipairs(inst:GetDescendants()) do
+		if d:IsA("RemoteEvent") and not isDescendantOfAny(d, locks) then
+			local lastR = State.lockCooldown[d]
+			if not lastR or (now - lastR) >= 0.2 then
+				State.lockCooldown[d] = now
+				pcall(function() d:FireServer(true) end)
+				fired = true
+			end
+		end
+	end
+	-- 2. Fire non-lock ProximityPrompts near rootPos (or in subModel)
+	if fireproximityprompt then
+		local scope = subModel or inst
+		local firedLocal = false
+		for _, d in ipairs(scope:GetDescendants()) do
+			if d:IsA("ProximityPrompt") and d.Enabled and not State.blockedPrompts[d] and not isDescendantOfAny(d, locks) then
+				local _, pPos = getPromptPartAndPos(d)
+				if not (rootPos and pPos) or (rootPos - pPos).Magnitude <= 16 then
+					if d:GetAttribute("OrigHoldDuration") == nil then d:SetAttribute("OrigHoldDuration", d.HoldDuration) end
+					local prevHold = d.HoldDuration
+					d.HoldDuration = 0
+					d.RequiresLineOfSight = false
+					if d.MaxActivationDistance < 24 then d.MaxActivationDistance = 24 end
+					pcall(fireproximityprompt, d)
+					fired = true
+					firedLocal = true
+					if Config.instantPrompts then State.modifiedPrompts[d] = true else d.HoldDuration = prevHold end
+				end
+			end
+		end
+		if not firedLocal and scope ~= inst then
+			if FnLoot.fireAllPromptsIn(inst, inst, 0.2, true) then fired = true end
+		end
+	end
+	-- 3. Trigger TouchTransmitters at this doorway (for touch-activated DoubleDoors!)
+	if firetouchinterest and hrp then
+		for _, d in ipairs(inst:GetDescendants()) do
+			if d:IsA("TouchTransmitter") and d.Parent and d.Parent:IsA("BasePart") and not isDescendantOfAny(d, locks) then
+				if not rootPos or (rootPos - d.Parent.Position).Magnitude <= 15 then
+					pcall(firetouchinterest, hrp, d.Parent, 0)
+					pcall(firetouchinterest, hrp, d.Parent, 1)
+					fired = true
+				end
+			end
+		end
+	end
+	return fired
 end
 
 function FnLoot.isProgressionDoor(inst)
@@ -6288,10 +6637,9 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 		or (it ~= "LargeRoundDoor" and it ~= "InnerLock" and itLow:find("door", 1, true) ~= nil)
 
 	if isStandardDoor then
-		local ov = inst:FindFirstChild("OpenValue")
-		if ov and ov.Value then return false end
-		local lockObj = FnLoot.getDoorLockObject(inst)
-		local locked = FnLoot.isDoorLocked(inst, lockObj)
+		if FnLoot.isDoorOpened(inst) then return false end
+		local lockObj = FnLoot.getDoorLockObject(inst, rootPos)
+		local locked = FnLoot.isDoorLocked(inst)
 		if locked then
 			if not lockObj then return false end
 			local lockMain = lockObj:FindFirstChild("Main") or getInteractPart(lockObj)
@@ -6388,21 +6736,20 @@ function FnLoot.tryOpenDoorInstance(inst, rootPos, maxDist)
 			end
 			return false
 		else
+			local dPts = FnLoot.getDoorPoints(inst)
+			local nearPt, nearDist = nil, math.huge
+			for _, pt in ipairs(dPts) do
+				local d = (rootPos - pt.pos).Magnitude
+				if d < nearDist then nearDist, nearPt = d, pt end
+			end
 			local doorRoot = inst:FindFirstChild("Root") or getInteractPart(inst)
-			if doorRoot and (rootPos - doorRoot.Position).Magnitude <= math.min(maxDist or 10.5, 10.5) then
-				local rem = doorRoot:FindFirstChild("RemoteEvent") or inst:FindFirstChild("RemoteEvent")
-				if rem then
-					local now = os.clock()
-					local lastR = State.lockCooldown[rem]
-					if not lastR or (now - lastR) >= 0.2 then
-						State.lockCooldown[rem] = now
-						pcall(function() rem:FireServer(true) end)
-					end
-				end
-				if FnLoot.fireAllPromptsIn(inst, inst, 0.2, true) then
-					return true
-				end
-				return rem ~= nil
+			if doorRoot and (rootPos - doorRoot.Position).Magnitude < nearDist then
+				nearDist = (rootPos - doorRoot.Position).Magnitude
+			end
+			local openLim = math.min(maxDist or 11.5, 11.5)
+			if nearDist <= openLim then
+				local _, hrpDoor = getRoot()
+				return FnLoot.fireDoorOpenActionsAt(inst, rootPos, hrpDoor, nearPt and nearPt.model)
 			end
 		end
 	elseif it == "LargeRoundDoor" then
@@ -7111,7 +7458,7 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (v4.7.4: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+-- === FULL AFK AUTO-FARM BOT (v4.7.6: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
 function FnBot.registerRoom(rm)
 	if not (rm and rm.Parent) then return end
 	if not State.roomSpawnSeq[rm] then
@@ -7309,11 +7656,11 @@ function FnBot.collectSingleTarget(inst, labelTxt)
 	State.pickupCooldown[inst] = nil
 	FnLoot.interactWithPickupInstant(inst, hrp)
 
-	-- Wait for server to remove/disable the item
+	-- Wait for server to remove/disable the item (reset idle watchdog ONLY on real confirmed pickup!)
 	local t0 = os.clock()
 	while (os.clock() - t0) < 0.36 do
-		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return true end
-		if not isKey and not FnBot.isItemStillCollectable(inst, false) then return true end
+		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then State.botLastProgressAt = os.clock() return true end
+		if not isKey and not FnBot.isItemStillCollectable(inst, false) then State.botLastProgressAt = os.clock() return true end
 		if not FnBot.waitYield(0.04) then return false end
 	end
 
@@ -7324,8 +7671,8 @@ function FnBot.collectSingleTarget(inst, labelTxt)
 	FnLoot.interactWithPickupInstant(inst, hrp)
 	local t1 = os.clock()
 	while (os.clock() - t1) < 0.36 do
-		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return true end
-		if not isKey and not FnBot.isItemStillCollectable(inst, false) then return true end
+		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then State.botLastProgressAt = os.clock() return true end
+		if not isKey and not FnBot.isItemStillCollectable(inst, false) then State.botLastProgressAt = os.clock() return true end
 		if not FnBot.waitYield(0.04) then return false end
 	end
 
@@ -7336,7 +7683,7 @@ function FnBot.collectSingleTarget(inst, labelTxt)
 	return false
 end
 
-function FnBot.resolveRoomValue(valObj, roomsList, nearPos, excludeRoom)
+function FnBot.resolveRoomValue(valObj, roomsList, nearPos, excludeRoom, preferOlderThanExclude)
 	if not valObj then return nil end
 	if valObj:IsA("ObjectValue") then
 		local v = valObj.Value
@@ -7345,16 +7692,19 @@ function FnBot.resolveRoomValue(valObj, roomsList, nearPos, excludeRoom)
 	elseif valObj:IsA("StringValue") then
 		local targetName = valObj.Value
 		if not targetName or targetName == "" then return nil end
-		local bestRm, bestD = nil, math.huge
+		local exSeq = (preferOlderThanExclude and excludeRoom) and (State.roomSpawnSeq[excludeRoom] or 0) or 0
+		local bestRm, bestScore = nil, math.huge
 		for _, rm in ipairs(roomsList) do
 			if rm ~= excludeRoom and rm.Name == targetName then
+				local d = 0
 				if nearPos then
 					local okP, cfP = pcall(function() return rm:GetPivot() end)
-					local d = (okP and typeof(cfP) == "CFrame") and (cfP.Position - nearPos).Magnitude or 0
-					if d < bestD then bestD, bestRm = d, rm end
-				else
-					bestRm = rm
+					d = (okP and typeof(cfP) == "CFrame") and (cfP.Position - nearPos).Magnitude or 0
 				end
+				-- Prefer an older room when resolving Exit so duplicate room names at 40-60+ NEVER form a forward cycle!
+				local penalty = (exSeq > 0 and (State.roomSpawnSeq[rm] or 0) > exSeq) and 50000 or 0
+				local sc = d + penalty
+				if sc < bestScore then bestScore, bestRm = sc, rm end
 			end
 		end
 		return bestRm
@@ -7392,7 +7742,7 @@ function FnBot.findFrontierDoor()
 			if FnBot.isStrictMainProgressDoor(inst) then
 				local enterRm = getRoomAncestor(inst)
 				local dPos = getEntityPos(inst)
-				local exitRm = FnBot.resolveRoomValue(inst:FindFirstChild("Exit"), roomsList, dPos, enterRm)
+				local exitRm = FnBot.resolveRoomValue(inst:FindFirstChild("Exit"), roomsList, dPos, enterRm, true)
 				if not enterRm then
 					enterRm = FnBot.resolveRoomValue(inst:FindFirstChild("Enter"), roomsList, dPos, exitRm)
 				end
@@ -7409,20 +7759,23 @@ function FnBot.findFrontierDoor()
 		end
 	end
 
-	-- Compute true topological depth in the Exit -> Enter linked list (Start = 0, Room1 = 1, ..., Frontier = N!)
+	-- Compute true topological depth in the Exit -> Enter linked list (cycle-safe up to 200 rooms!)
 	local depthMemo = {}
+	local visiting = {}
 	local function getDepth(rm, guard)
 		if not rm then return 0 end
 		if depthMemo[rm] then return depthMemo[rm] end
-		if guard > 60 then return 0 end
+		if visiting[rm] or guard > 200 then return 0 end
 		local inc = incomingDoor[rm]
 		if not inc then
 			depthMemo[rm] = 0
 			return 0
 		end
+		visiting[rm] = true
 		local dPos = getEntityPos(inc)
-		local prevRm = FnBot.resolveRoomValue(inc:FindFirstChild("Exit"), roomsList, dPos, rm)
+		local prevRm = FnBot.resolveRoomValue(inc:FindFirstChild("Exit"), roomsList, dPos, rm, true)
 		local dep = prevRm and (getDepth(prevRm, guard + 1) + 1) or 1
+		visiting[rm] = nil
 		depthMemo[rm] = dep
 		return dep
 	end
@@ -7442,8 +7795,7 @@ function FnBot.findFrontierDoor()
 	local bestRec, bestScore = nil, -1
 	for _, rec in ipairs(doorRecs) do
 		local d = rec.door
-		local ov = d:FindFirstChild("OpenValue")
-		local isOpenVal = (ov and ov:IsA("BoolValue") and ov.Value == true)
+		local isOpenVal = FnLoot.isDoorOpened(d)
 		local isTail = (hasOutgoing[rec.enterRm] == nil)
 		local alreadyPassed = isOpenVal or (State.botOpenedDoors[d] == true) or (not isTail)
 		if not alreadyPassed then
@@ -7895,7 +8247,10 @@ function FnBot.runLoop(mySession)
 	FnBot.applyAutoSetupAsync()
 	if State.unloaded or not Config.afkBotEnabled or State.botSession ~= mySession then return end
 
-	State.botLastProgressAt = os.clock()
+	local initT = os.clock()
+	State.botLastProgressAt = initT
+	State.botLastRoomAdvanceAt = initT
+	State.botLastRoomSeq = State.roomSeqCounter or 0
 	State.botLastDoors = FnBot.getDoorsOpened()
 	State.botSoftUnstuckDone = false
 	State.botDeathSeenAt = nil
@@ -7914,10 +8269,23 @@ function FnBot.runLoop(mySession)
 			local char, hrp = getRoot()
 			local doorsNow = FnBot.getDoorsOpened()
 
-			-- Progress tracking
-			if doorsNow > (State.botLastDoors or 0) then
+			-- Progress tracking: DoorsOpened++ OR new room spawned in Rooms (handles Sebastian / Airlock / transition rooms!) + new-run reset
+			local seqNow = State.roomSeqCounter or 0
+			if doorsNow < (State.botLastDoors or 0) then
 				State.botLastDoors = doorsNow
+				State.botLastRoomSeq = seqNow
 				State.botLastProgressAt = now
+				State.botLastRoomAdvanceAt = now
+				State.botSoftUnstuckDone = false
+				table.clear(State.botSeenFrontierDoors)
+				table.clear(State.botOpenedDoors)
+				table.clear(State.botPuzzleFails)
+		table.clear(State.botSeenFrontierDoors)
+			elseif doorsNow > (State.botLastDoors or 0) or seqNow > (State.botLastRoomSeq or 0) then
+				if doorsNow > (State.botLastDoors or 0) then State.botLastDoors = doorsNow end
+				if seqNow > (State.botLastRoomSeq or 0) then State.botLastRoomSeq = seqNow end
+				State.botLastProgressAt = now
+				State.botLastRoomAdvanceAt = now
 				State.botSoftUnstuckDone = false
 			end
 
@@ -7939,6 +8307,7 @@ function FnBot.runLoop(mySession)
 				if (State.botDodgeStartedAt or 0) == 0 then State.botDodgeStartedAt = now end
 				if (now - State.botDodgeStartedAt) < 18.0 then
 					State.botLastProgressAt = now
+					State.botLastRoomAdvanceAt = math.max(State.botLastRoomAdvanceAt or now, now - 15)
 				elseif State.isAvoiding then
 					-- Force return from sky if stuck dodging > 18s
 					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
@@ -7959,10 +8328,13 @@ function FnBot.runLoop(mySession)
 
 			else
 				State.botDodgeStartedAt = 0
-				-- 4. Watchdog Stuck Check
+				-- 4. Dual-Clock Watchdog: Idle clock (resets on real loot pickup/unlock/room) + Hard Room Cap (prevents infinite room loops)
 				local stuckTimeout = math.clamp(tonumber(Config.botStuckTimeout) or 50, 25, 180)
-				local stuckFor = now - (State.botLastProgressAt or now)
-				if stuckFor >= (stuckTimeout - 12) and not State.botSoftUnstuckDone then
+				local hardRoomCap = math.max(stuckTimeout * 3, 120)
+				local idleFor = now - (State.botLastProgressAt or now)
+				local roomFor = now - (State.botLastRoomAdvanceAt or now)
+				local softAt = math.max(stuckTimeout - 10, math.floor(stuckTimeout * 0.65))
+				if idleFor >= softAt and not State.botSoftUnstuckDone then
 					State.botSoftUnstuckDone = true
 					State.botStatus = "Soft Unstuck..."
 					table.clear(State.lockCooldown)
@@ -7985,16 +8357,27 @@ function FnBot.runLoop(mySession)
 						end
 						FnBot.sweepLockedRoomForKeycard(farmR, roomsU)
 					end
-				elseif stuckFor >= stuckTimeout then
+					-- Always give 8s after Soft Unstuck so the bot actually has time to open the door with the found key!
+					State.botLastProgressAt = math.max(State.botLastProgressAt or 0, os.clock() - stuckTimeout + 8)
+				elseif idleFor >= stuckTimeout or roomFor >= hardRoomCap then
 					if Config.botAutoSuicide then
-						FnBot.performCleanSuicide("Stuck " .. tostring(math.floor(stuckFor)) .. "s")
+						local why = (idleFor >= stuckTimeout) and ("Idle " .. tostring(math.floor(idleFor)) .. "s") or ("Room Cap " .. tostring(math.floor(roomFor)) .. "s")
+						FnBot.performCleanSuicide(why)
 					else
 						State.botLastProgressAt = now
+						State.botLastRoomAdvanceAt = now
 						State.botSoftUnstuckDone = false
 					end
 				else
 					-- 5. Find TRUE Forward Frontier Door via Exit -> Enter Chain!
+					local seqBeforeStep = State.roomSeqCounter or 0
 					local nextDoor, farmRoom, enterRoom, roomsL = FnBot.findFrontierDoor()
+					if nextDoor and not State.botSeenFrontierDoors[nextDoor] then
+						State.botSeenFrontierDoors[nextDoor] = true
+						State.botLastProgressAt = os.clock()
+						State.botLastRoomAdvanceAt = os.clock()
+						State.botSoftUnstuckDone = false
+					end
 
 					if doorsNow == 0 then
 						local startRm = roomsL[1]
@@ -8072,10 +8455,10 @@ function FnBot.runLoop(mySession)
 						end
 						State.botSuppressPassiveDoors = false
 
-						-- 8. Open Frontier Progression Door!
+						-- 8. Open Frontier Progression Door (supports single doors AND DoubleDoors — teleports to real Left/Right doorway, NEVER center!)
 						if nextDoor and nextDoor.Parent then
-							local lockObj = FnLoot.getDoorLockObject(nextDoor)
-							local locked = FnLoot.isDoorLocked(nextDoor, lockObj)
+							local allLocks = FnLoot.getAllDoorLocks(nextDoor)
+							local locked = FnLoot.isDoorLocked(nextDoor)
 							if locked then
 								-- First try quick keycard/password scan in current + previous room
 								local scan2 = {}
@@ -8086,42 +8469,64 @@ function FnBot.runLoop(mySession)
 								if #extraKeys > 0 then
 									FnBot.collectListNearestFirst(extraKeys)
 								end
-								-- Try unlocking first with what we already hold
-								local lm = (lockObj and (lockObj:FindFirstChild("Main") or getInteractPart(lockObj))) or getInteractPart(nextDoor)
-								if lm then
+								-- Sort locks nearest-first and unlock actual lock part (works on both single & DoubleDoor locks!)
+								local lockTargets = {}
+								local _, hLock = getRoot()
+								for _, lk in ipairs(allLocks) do
+									local lm = lk:FindFirstChild("Main") or getInteractPart(lk)
+									if lm then lockTargets[#lockTargets + 1] = { lk = lk, part = lm } end
+								end
+								if #lockTargets == 0 then
+									local dPtsL = FnLoot.getDoorPoints(nextDoor)
+									if dPtsL[1] then lockTargets[1] = { lk = nil, part = dPtsL[1].part } end
+								end
+								if hLock and #lockTargets > 1 then
+									table.sort(lockTargets, function(a, b)
+										return (hLock.Position - a.part.Position).Magnitude < (hLock.Position - b.part.Position).Magnitude
+									end)
+								end
+								for _, lt in ipairs(lockTargets) do
+									if not FnLoot.isDoorLocked(nextDoor) or FnLoot.isDoorOpened(nextDoor) or FnBot.getDoorsOpened() > doorsNow then break end
 									State.botStatus = "Unlocking Door..."
-									FnBot.setHoverHold(lm.Position + Vector3.new(0, 0.8, 0))
+									FnBot.setHoverHold(lt.part.Position + Vector3.new(0, 0.8, 0))
 									if FnBot.waitYield(0.12) then
 										local tU = os.clock()
-										while (os.clock() - tU) < 1.2 do
-											if not FnLoot.isDoorLocked(nextDoor, lockObj) or FnBot.getDoorsOpened() > doorsNow then break end
+										while (os.clock() - tU) < 1.15 do
+											if not FnLoot.isDoorLocked(nextDoor) or FnLoot.isDoorOpened(nextDoor) or FnBot.getDoorsOpened() > doorsNow then break end
 											local _, hNow = getRoot()
-											if hNow then FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 14) end
+											if hNow then FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 16) end
 											if not FnBot.waitYield(0.14) then break end
 										end
 									end
 								end
 								-- STILL locked -> sweep room center & interior office doors so StreamingEnabled spawns any missing keycard!
-								if FnLoot.isDoorLocked(nextDoor, lockObj) and FnBot.getDoorsOpened() == doorsNow then
+								if FnLoot.isDoorLocked(nextDoor) and FnBot.getDoorsOpened() == doorsNow then
 									FnBot.sweepLockedRoomForKeycard(farmRoom, roomsL)
 								end
 							end
 
-							-- Open the unlocked door
-							if not FnLoot.isDoorLocked(nextDoor, lockObj) and FnBot.getDoorsOpened() == doorsNow then
-								local dRoot = nextDoor:FindFirstChild("Root") or getInteractPart(nextDoor)
-								if dRoot then
+							-- Open the unlocked door (tries each real doorway leaf nearest-first — NEVER hovers at DoubleDoor center!)
+							if not FnLoot.isDoorLocked(nextDoor) and not FnLoot.isDoorOpened(nextDoor) and FnBot.getDoorsOpened() == doorsNow then
+								local dPts = FnLoot.getDoorPoints(nextDoor)
+								local _, hDoor = getRoot()
+								if hDoor and #dPts > 1 then
+									table.sort(dPts, function(a, b)
+										return (hDoor.Position - a.pos).Magnitude < (hDoor.Position - b.pos).Magnitude
+									end)
+								end
+								for _, pt in ipairs(dPts) do
+									if FnLoot.isDoorOpened(nextDoor) or FnBot.getDoorsOpened() > doorsNow or (State.roomSeqCounter or 0) > seqBeforeStep then break end
 									State.botStatus = "Door #" .. tostring(doorsNow + 1)
-									FnBot.setHoverHold(dRoot.Position + Vector3.new(0, 1.4, 0))
+									FnBot.setHoverHold(pt.pos + Vector3.new(0, 1.2, 0))
 									if FnBot.waitYield(0.10) then
 										local tO = os.clock()
-										while (os.clock() - tO) < 1.45 do
-											local ov = nextDoor:FindFirstChild("OpenValue")
-											if (ov and ov.Value) or FnBot.getDoorsOpened() > doorsNow then break end
+										local tryCap = (#dPts > 1) and 1.15 or 1.45
+										while (os.clock() - tO) < tryCap do
+											if FnLoot.isDoorOpened(nextDoor) or FnBot.getDoorsOpened() > doorsNow or (State.roomSeqCounter or 0) > seqBeforeStep then break end
 											local _, hNow = getRoot()
 											if hNow then
-												FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 14)
-												FnLoot.fireAllPromptsIn(nextDoor, nil, 0, true)
+												FnLoot.tryOpenDoorInstance(nextDoor, hNow.Position, 16)
+												FnLoot.fireDoorOpenActionsAt(nextDoor, hNow.Position, hNow, pt.model)
 											end
 											if not FnBot.waitYield(0.12) then break end
 										end
@@ -8129,12 +8534,19 @@ function FnBot.runLoop(mySession)
 								end
 							end
 
-							-- Advance into new room so loot & keycards replicate cleanly!
-							if FnBot.getDoorsOpened() > doorsNow then
+							-- If a locked door just unlocked, reset idle clock immediately!
+							if locked and not FnLoot.isDoorLocked(nextDoor) then
+								State.botLastProgressAt = os.clock()
+							end
+							-- Advance into new room (recognizes DoorsOpened++, OpenValue==true, OR newly spawned room in Rooms!)
+							local didOpenDoor = (FnBot.getDoorsOpened() > doorsNow) or FnLoot.isDoorOpened(nextDoor) or ((State.roomSeqCounter or 0) > seqBeforeStep)
+							if didOpenDoor then
 								State.botOpenedDoors[nextDoor] = true
 								if farmRoom then State.botFarmedRooms[farmRoom] = true end
-								State.botLastDoors = FnBot.getDoorsOpened()
+								State.botLastDoors = math.max(State.botLastDoors or 0, FnBot.getDoorsOpened())
+								State.botLastRoomSeq = State.roomSeqCounter or 0
 								State.botLastProgressAt = os.clock()
+								State.botLastRoomAdvanceAt = os.clock()
 								State.botSoftUnstuckDone = false
 								if enterRoom and enterRoom.Parent then
 									local nodes = enterRoom:FindFirstChild("EntityNodes")
@@ -10495,7 +10907,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.4 • LOBBY" or "v4.7.4 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.6 • LOBBY" or "v4.7.6 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -11237,4 +11649,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
