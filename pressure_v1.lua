@@ -432,7 +432,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.6 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.7 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -646,7 +646,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.6 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.7 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -860,7 +860,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.6 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.7 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1456,7 +1456,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.6] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1485,7 +1485,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.6] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.7] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1637,7 +1637,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.6 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.7 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2933,20 +2933,26 @@ local function updateRusherTrack(inst, refPos, now)
 		-- Node spawned within frontSpawnDist (default 220m) => Front-Spawn right ahead of player!
 		local frontLim = Config.frontSpawnDist or 220
 		info.isFrontSpawn = (d <= frontLim)
-	elseif (now - info.lastCheckAt) >= 0.10 then
-		if info.lastPos and (mp - info.lastPos).Magnitude > 1.5 then
+	elseif (now - info.lastCheckAt) >= 0.08 then
+		local moveVec = info.lastPos and (mp - info.lastPos) or Vector3.zero
+		local moveMag = moveVec.Magnitude
+		if moveMag > 1.0 then
 			info.lastPos = mp
 			info.lastMovedAt = now
 			info.stale = false
-		end
-		local delta = d - info.lastDist
-		if delta > 1.2 then
-			info.receding = true
-		elseif delta < -1.2 then
-			info.receding = false
-		end
-		-- Stationary/stuck monster (>4.5s without moving) or ancient non-approaching monster (>30s) -> mark stale so Sky Safe Zone never locks forever!
-		if (now - (info.lastMovedAt or now)) >= 4.5 or ((now - (info.spawnedAt or now)) >= 30 and (delta >= -0.5 or d > 45)) then
+			-- Use MONSTER velocity vector toward player (immune to AFK Bot teleports changing d!)
+			local toPlr = refPos - mp
+			local toMag = toPlr.Magnitude
+			if toMag > 1.0 then
+				local approach = moveVec:Dot(toPlr / toMag)
+				if approach > 0.6 then
+					info.receding = false
+				elseif approach < -0.6 then
+					info.receding = true
+				end
+			end
+		elseif (now - (info.lastMovedAt or now)) >= 4.5 then
+			-- ONLY truly stationary/stuck monsters (>4.5s without moving) are marked stale; rebounds immediately un-stale on movement!
 			info.stale = true
 		end
 		info.lastDist = d
@@ -2984,9 +2990,11 @@ local function registerMonster(inst, label)
 		local _, hrpR = getRoot()
 		local refP = (State.isAvoiding and State.avoidSavedCF and State.avoidSavedCF.Position) or (hrpR and hrpR.Position)
 		local info, d = updateRusherTrack(inst, refP, os.clock())
-		-- Instant lift ONLY if it spawned close (<= frontSpawnDist, e.g. 220m front-spawn!) — NEVER lift into open sky for neutralized sight monsters!
+		-- Instant lift on close front-spawn (Fly Guard OR AFK Bot / Sky Safe Zone!) — NEVER lift into open sky for neutralized sight monsters!
 		local skipSightSky = (Config.godMode and Config.enemyImmunity and isSightBasedNodeMonster(inst))
-		if not skipSightSky and not isA200Monster(inst) and d ~= nil and info.isFrontSpawn and Config.flyEnabled and Config.speedFlyGuard and triggerInstantSkyAvoid then
+		local effInstantLim = Config.afkBotEnabled and math.max(Config.triggerDist or 320, 280) or (Config.triggerDist or 320)
+		local wantInstSky = (Config.flyEnabled and Config.speedFlyGuard and info.isFrontSpawn) or (Config.avoidSkyZone and d ~= nil and d <= effInstantLim)
+		if not skipSightSky and not isA200Monster(inst) and d ~= nil and wantInstSky and triggerInstantSkyAvoid then
 			triggerInstantSkyAvoid(inst)
 		end
 	end
@@ -3071,6 +3079,7 @@ end
 local function applySafeZoneHold(char, hrp)
 	if not (char and hrp and State.avoidSavedCF) then return end
 	local targetH = Config.safeHeight or 220
+	if Config.afkBotEnabled and targetH < 220 then targetH = 220 end
 	local safeCF = State.avoidSavedCF + Vector3.new(0, targetH, 0)
 	if not (State.safePad and State.safePad.Parent) then
 		local pad = Instance.new("Part")
@@ -3086,6 +3095,8 @@ local function applySafeZoneHold(char, hrp)
 		State.safePad = pad
 	end
 	State.safePad.CFrame = safeCF * CFrame.new(0, -5.5, 0)
+	State.botHoldPos = nil
+	if State.botBV and State.botBV.Parent then pcall(function() State.botBV:Destroy() end) State.botBV = nil end
 	if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
 	hrp.Anchored = false
 	setSafeStabilizer(hrp, true)
@@ -7458,7 +7469,7 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (v4.7.6: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+-- === FULL AFK AUTO-FARM BOT (v4.7.7: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
 function FnBot.registerRoom(rm)
 	if not (rm and rm.Parent) then return end
 	if not State.roomSpawnSeq[rm] then
@@ -7549,6 +7560,8 @@ function FnBot.applyAutoSetupAsync()
 	Config.noImaginary = true
 	Config.infOxygen = true
 	Config.avoidSkyZone = true
+	if (Config.triggerDist or 0) < 280 then Config.triggerDist = 280 end
+	if (Config.safeHeight or 0) < 220 then Config.safeHeight = 220 end
 	Config.autoHideLocker = true
 	Config.bypassHotPotato = true
 	Config.bypassRestlessDreams = true
@@ -7619,13 +7632,31 @@ function FnBot.isItemStillCollectable(inst, allowDisabledPromptIfKey)
 	return true
 end
 
+function FnBot.isContainerExplosive(cont)
+	if not (cont and cont.Parent) then return false end
+	if cont:GetAttribute("Explosive") == true or cont:GetAttribute("HasMine") == true or cont:GetAttribute("Trapped") == true then return true end
+	for _, d in ipairs(cont:GetDescendants()) do
+		local it = tostring(d:GetAttribute("InteractionType") or "")
+		local dl = string.lower(d.Name .. " " .. it)
+		if dl:find("landmine", 1, true) or dl:find("tripmine", 1, true) or dl:find("subspace", 1, true) or dl:find("explos", 1, true) or dl:find("bomb", 1, true) then
+			return true
+		end
+	end
+	return false
+end
+
 function FnBot.tryOpenParentContainer(inst)
 	if not (inst and inst.Parent) then return false end
+	local isKey = FnBot.isKeyObject(inst)
 	local cur = inst.Parent
 	for _ = 1, 6 do
 		if not cur or cur == Workspace then break end
 		local it = cur:GetAttribute("InteractionType")
 		if it == "DrawerBase" or it == "ItemLocker" or it == "SmallCrate" or it == "WoodenChest" then
+			if FnBot.isContainerExplosive(cur) then
+				FnSafe.disarmHazardInstance(cur)
+				if not isKey then return false end
+			end
 			return FnLoot.fireAllPromptsIn(cur, nil, 0)
 		end
 		cur = cur.Parent
@@ -9132,18 +9163,23 @@ do
 					FnSafe.purgeEyefestationsNow(resolveMainClient(), false)
 				end)
 			elseif (Config.godMode or Config.enemyImmunity) then
-				local nm = d.Name
-				if nm == "WaterPuddle" or nm == "puddle" or nm == "Landmine" or nm == "LandmineSpawn" or nm == "DamagePart" or nm == "DamageParts" or nm == "DiVine" then
-					task.defer(FnSafe.disarmHazardInstance, d)
-				elseif d:IsA("TouchTransmitter") and d.Parent then
-					local p = d.Parent
-					local pn = p.Name
-					local ppn = p.Parent and p.Parent.Name or ""
-					if pn == "puddle" or pn == "WaterPuddle" or ppn == "WaterPuddle"
-						or pn == "Landmine" or pn == "LandmineSpawn" or ppn == "Landmine"
-						or pn == "DamagePart" or ppn == "DamageParts" or ppn == "DiVine" then
-						task.defer(function() pcall(function() if d and d.Parent then d:Destroy() end end) end)
-						if p:IsA("BasePart") then pcall(function() p.CanTouch = false end) end
+				if d:IsA("Explosion") then
+					pcall(function() d.BlastPressure = 0 d.BlastRadius = 0 d.DestroyJointRadiusPercent = 0 end)
+				else
+					local nl = string.lower(d.Name)
+					if nl == "waterpuddle" or nl == "puddle" or nl == "divine" or nl:find("landmine", 1, true)
+						or nl:find("tripmine", 1, true) or nl:find("tripwire", 1, true) or nl:find("subspace", 1, true)
+						or nl:find("damagepart", 1, true) or nl:find("explosiv", 1, true) then
+						task.defer(FnSafe.disarmHazardInstance, d)
+					elseif d:IsA("TouchTransmitter") and d.Parent then
+						local p = d.Parent
+						local comb = string.lower(p.Name .. " " .. (p.Parent and p.Parent.Name or ""))
+						if comb:find("puddle", 1, true) or comb:find("landmine", 1, true) or comb:find("tripmine", 1, true)
+							or comb:find("tripwire", 1, true) or comb:find("subspace", 1, true) or comb:find("damagepart", 1, true)
+							or comb:find("divine", 1, true) or comb:find("explosiv", 1, true) then
+							task.defer(function() pcall(function() if d and d.Parent then d:Destroy() end end) end)
+							if p:IsA("BasePart") then pcall(function() p.CanTouch = false end) end
+						end
 					end
 				end
 			end
@@ -9757,13 +9793,24 @@ addConn(RunService.Stepped:Connect(function()
 	local char = localPlayer and localPlayer.Character
 	if not char then return end
 	local mc = resolveMainClient()
-	local holdTarget = (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) and State.botHoldPos or (Config.flyEnabled and State.flyPos or nil)
-	if holdTarget and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
-		local hrpS = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
-		if hrpS and not hrpS.Anchored then
-			hrpS.AssemblyLinearVelocity = Vector3.zero
-			hrpS.AssemblyAngularVelocity = Vector3.zero
-			hrpS.CFrame = CFrame.new(holdTarget) * State.flyYawCF
+	if State.isAvoiding and State.avoidSavedCF and isInRun() and not State.botSuiciding then
+		local hrpA = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
+		if hrpA then
+			local th = Config.safeHeight or 220
+			if Config.afkBotEnabled and th < 220 then th = 220 end
+			hrpA.AssemblyLinearVelocity = Vector3.zero
+			hrpA.AssemblyAngularVelocity = Vector3.zero
+			hrpA.CFrame = State.avoidSavedCF + Vector3.new(0, th, 0)
+		end
+	else
+		local holdTarget = (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) and State.botHoldPos or (Config.flyEnabled and State.flyPos or nil)
+		if holdTarget and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
+			local hrpS = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
+			if hrpS and not hrpS.Anchored then
+				hrpS.AssemblyLinearVelocity = Vector3.zero
+				hrpS.AssemblyAngularVelocity = Vector3.zero
+				hrpS.CFrame = CFrame.new(holdTarget) * State.flyYawCF
+			end
 		end
 	end
 	local allowNoClip = isInRun() and (Config.noClip or (Config.afkBotEnabled and not State.botSuiciding)) and (os.clock() >= (State.noClipPauseUntil or 0)) and not FnSafe.isInAbominationChase(mc)
@@ -9911,8 +9958,8 @@ do
 		if not State.botSuiciding and (Config.godMode or Config.enemyImmunity) and localPlayer and not CollectionService:HasTag(localPlayer, "GodMode") then
 			pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
 		end
-		-- Strip any foreign pull forces (SKYCRASH / CementShoes) on HRP while GodMode is active
-		if Config.godMode and not State.botSuiciding and hrp and not State.isAvoiding and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
+		-- Strip any foreign pull forces (SKYCRASH / CementShoes) on HRP while GodMode is active (even while in Sky Safe Zone!)
+		if Config.godMode and not State.botSuiciding and hrp and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
 			local swimBV = mc and type(mc.Swimming) == "table" and mc.Swimming.BodyVel
 			for _, ch in ipairs(hrp:GetChildren()) do
 				if (ch:IsA("BodyVelocity") or ch:IsA("LinearVelocity") or ch:IsA("VectorForce") or ch:IsA("AlignPosition") or ch:IsA("BodyForce"))
@@ -10035,7 +10082,7 @@ do
 					if inst:GetAttribute("Target") ~= nil then pcall(function() inst:SetAttribute("Target", nil) end) end
 				elseif Config.noSearchlights and (it == "Searchlight" or it == "SearchlightBezier") then
 					FnSafe.applyNoSearchlightsToInst(inst)
-				elseif (Config.godMode or Config.enemyImmunity) and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine" or it == "WaterPuddle" or it == "RebarMonster" or it == "DiVine" or it == "ChaseFan" or it == "ChaseSteam" or it == "SeaMines") then
+				elseif (Config.godMode or Config.enemyImmunity) and (it == "Tripwire" or it == "Landmine" or it == "DrawerLandmine" or it == "SubspaceTripmine" or it == "Tripmine" or it == "WaterPuddle" or it == "RebarMonster" or it == "DiVine" or it == "ChaseFan" or it == "ChaseSteam" or it == "SeaMines" or (type(it) == "string" and (string.lower(it):find("mine", 1, true) ~= nil or string.lower(it):find("trip", 1, true) ~= nil))) then
 					disableTouchOnce(inst)
 					if it == "Tripwire" and inst.Parent then
 						local twModel = inst.Parent:FindFirstChild("Tripwire")
@@ -10067,8 +10114,8 @@ do
 				if roomsNow then
 					for _, rm in ipairs(roomsNow:GetChildren()) do
 						for _, sub in ipairs(rm:GetChildren()) do
-							local sn = sub.Name
-							if sn == "DamagePart" or sn == "DamageParts" or sn == "Landmine" or sn == "WaterPuddle" or sn == "DiVine" or sn == "LandmineSpawn" then
+							local sl = string.lower(sub.Name)
+							if sl:find("damagepart", 1, true) or sl:find("landmine", 1, true) or sl:find("tripmine", 1, true) or sl:find("tripwire", 1, true) or sl:find("subspace", 1, true) or sl == "waterpuddle" or sl == "divine" then
 								disableTouchOnce(sub)
 							end
 						end
@@ -10353,7 +10400,8 @@ do
 				end
 			end
 
-			local trigDist = Config.triggerDist
+			-- In AFK Bot mode, enforce a safe minimum triggerDist (280 studs) so fast rebounds (Froger/Blitz) NEVER kill during server replication lag!
+			local trigDist = Config.afkBotEnabled and math.max(Config.triggerDist or 320, 280) or (Config.triggerDist or 320)
 			local frontLim = Config.frontSpawnDist or 220
 
 			local skyTimedOut = State.isAvoiding and ((now - (State.avoidStartedAt or now)) >= 16.0)
@@ -10364,18 +10412,18 @@ do
 						-- Never lift into open sky above ceilings for Pipsqueak/Pandemonium/Harbinger when GodMode+EnemyImmunity already neutralize them (prevents Frame-1 open-sky Phase 2 LOS!)
 						local skipSightSky = (Config.godMode and Config.enemyImmunity and isSightBasedNodeMonster(inst))
 						nearestDist = math.min(nearestDist, d)
-						local isPastSafe = info.receding and (d > 115)
+						local isPastSafe = info.receding and (d > (Config.afkBotEnabled and 145 or 115))
 						if not isA200Monster(inst) and not skipSightSky then
 							-- 1) Front-Spawn Guard (only monsters that SPAWNED <= frontSpawnDist, e.g. 220m ahead!)
 							if Config.flyEnabled and Config.speedFlyGuard and info.isFrontSpawn and (d <= frontLim) and not isPastSafe then
 								hasFrontSpawnThreat = true
 							end
-							-- 2) Normal Sky Safe Zone: strictly uses Config.triggerDist, ignores receding or stale/stuck monsters!
-							if Config.avoidSkyZone and (d <= trigDist) and not isPastSafe and not skyTimedOut then
+							-- 2) Normal Sky Safe Zone: uses effective trigDist (>=280m in AFK Bot), ignores receding or truly stationary monsters!
+							if Config.avoidSkyZone and (d <= trigDist) and not isPastSafe and (not skyTimedOut or not info.receding) then
 								hasNormalSkyThreat = true
 							end
-							-- 3) While in sky: keep holding ONLY while an active monster is close (<=115m) OR actively approaching (and under 16s cap)
-							if (not skyTimedOut and (d <= 115 or (not info.receding and d <= (trigDist + 35) and (Config.avoidSkyZone or info.isFrontSpawn)))) or (d <= 95 and not info.receding) then
+							-- 3) While in sky: NEVER drop back onto an actively approaching monster (even past 16s cap for slow Chainsmoker / multi-pass Froger)!
+							if (not info.receding and d <= (trigDist + 35) and (Config.avoidSkyZone or info.isFrontSpawn)) or (not skyTimedOut and d <= (Config.afkBotEnabled and 145 or 115)) then
 								anyStillBlockingReturn = true
 							end
 						end
@@ -10907,7 +10955,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.6 • LOBBY" or "v4.7.6 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.7 • LOBBY" or "v4.7.7 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -11649,4 +11697,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
