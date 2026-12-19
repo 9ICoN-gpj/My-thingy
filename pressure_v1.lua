@@ -102,15 +102,28 @@ resolveMainClient()
 local InteractSet = {}
 local DoorSet = {}
 local PuzzleSet = {}
-local function trackInteractInst(inst)
-	if not inst then return end
-	InteractSet[inst] = true
+local function classifyInteractInst(inst)
+	if not (inst and inst.Parent) then return false end
 	local it = inst:GetAttribute("InteractionType")
+	if it == nil then return false end
 	if it == "BoardPuzzle" then
 		PuzzleSet[inst] = true
 	elseif it == "DoorBase" or it == "DoubleDoor" or it == "DoubleDoorSide" or it == "BigDoor" or it == "LargeRoundDoor" or it == "InnerLock"
 		or (type(it) == "string" and (string.lower(it):find("door", 1, true) ~= nil or (string.lower(it):find("lock", 1, true) ~= nil and not string.lower(it):find("locker", 1, true)))) then
 		DoorSet[inst] = true
+	end
+	return true
+end
+local function trackInteractInst(inst)
+	if not inst then return end
+	InteractSet[inst] = true
+	if not classifyInteractInst(inst) then
+		local c
+		c = inst:GetAttributeChangedSignal("InteractionType"):Connect(function()
+			if classifyInteractInst(inst) or not inst.Parent then
+				if c then c:Disconnect() end
+			end
+		end)
 	end
 end
 for _, inst in ipairs(CollectionService:GetTagged("Interact")) do
@@ -432,7 +445,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.7 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.8 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -646,7 +659,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.7 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.8 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -860,7 +873,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.7 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.8 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1117,10 +1130,16 @@ local State = {
 	botSuppressPassiveDoors = false,
 	botLastProgressAt = 0,
 	botLastRoomAdvanceAt = 0,
+	botRoomDodgeBonus = 0,
+	botNoDoorSince = 0,
+	botProbeIdx = 0,
 	botLastRoomSeq = 0,
 	botLastDoors = 0,
 	botSoftUnstuckDone = false,
 	botSeenFrontierDoors = setmetatable({}, { __mode = "k" }),
+	roomSpawnBatch = setmetatable({}, { __mode = "k" }),
+	lopeeShieldUntil = 0,
+	lopeeLastRecoveryAt = 0,
 	botDeathSeenAt = nil,
 	botLastPlayAgainAt = 0,
 	botLastSkipBtnAt = 0,
@@ -1456,7 +1475,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.7] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.8] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1485,7 +1504,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.7] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.8] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1637,7 +1656,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.7 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.8 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1922,6 +1941,11 @@ local function buildSnapshotLines()
 				#pts, table.concat(pStrs, "; "), #lks, table.concat(chStrs, ","))
 		end
 		if #dAudit > 0 then table.insert(out, "[Door Audit]\n" .. table.concat(dAudit, "\n")) end
+		local fDoor, fFarm, fEnter, fRooms = FnBot.findFrontierDoor()
+		table.insert(out, string.format("[Bot Frontier Audit] Rooms=%d | NextDoor=%s(sign=%s,open=%s) | FarmRm=%s | EnterRm=%s | DodgeBonus=%.0fs | LopeeShield=%.1fs",
+			fRooms and #fRooms or 0, fDoor and fDoor.Name or "nil", tostring(fDoor and FnLoot.getDoorSignNumber(fDoor)),
+			tostring(fDoor and FnLoot.isDoorOpened(fDoor)), fFarm and fFarm.Name or "nil", fEnter and fEnter.Name or "nil",
+			State.botRoomDodgeBonus or 0, math.max(0, (State.lopeeShieldUntil or 0) - os.clock())))
 	end
 	local eyeModels = {}
 	for _, ch in ipairs(Workspace:GetChildren()) do
@@ -3039,8 +3063,9 @@ local function getSafeRoomCFrame()
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local rooms = gf and gf:FindFirstChild("Rooms")
 	if rooms then
-		local list = rooms:GetChildren()
-		local lastR = list[#list]
+		local _, _, latestR, sortedR = FnBot.findFrontierDoor()
+		local list = (sortedR and #sortedR > 0) and sortedR or rooms:GetChildren()
+		local lastR = (latestR and latestR.Parent) and latestR or list[#list]
 		if lastR then
 			local nodes = lastR:FindFirstChild("EntityNodes")
 			if nodes and nodes:FindFirstChild("Entrance") then
@@ -4179,7 +4204,9 @@ function FnSafe.isDamageRemoteName(nm)
 		or low:find("squidattack", 1, true) or low:find("squiddleattack", 1, true)
 		or low:find("dweller", 1, true) or low:find("attack", 1, true) or low:find("bite", 1, true) or low:find("grab", 1, true)
 		or low:find("pipsqueak", 1, true) or low:find("harbinger", 1, true) or low:find("pandemonium", 1, true) or low:find("monium", 1, true)
-		or low:find("hotpotato", 1, true) or low:find("potato", 1, true) or low:find("bombexplode", 1, true) then
+		or low:find("hotpotato", 1, true) or low:find("potato", 1, true) or low:find("bombexplode", 1, true)
+		or low:find("lopee", 1, true) or low:find("outofbounds", 1, true) or low == "oob" or low:find("voidkill", 1, true)
+		or low:find("falldamage", 1, true) or low:find("fallkill", 1, true) or low:find("abyss", 1, true) then
 		return true
 	end
 	return false
@@ -4665,6 +4692,25 @@ onMainClientResolved = function(mc, forceScanEnts)
 						return nil
 					end
 					return fn(...)
+				end
+			end
+		end
+	end
+	if not hm.lopeeMod then
+		hm.lopeeMod = true
+		for kMod, modTbl in pairs(mc) do
+			local klm = string.lower(tostring(kMod))
+			if type(modTbl) == "table" and (klm:find("lopee", 1, true) or klm:find("outofbounds", 1, true)) then
+				for fnK, fnV in pairs(modTbl) do
+					if type(fnV) == "function" then
+						local fkl = string.lower(tostring(fnK))
+						if fkl:find("kill", 1, true) or fkl:find("damage", 1, true) or fkl:find("attack", 1, true) or fkl:find("spawn", 1, true) or fkl:find("trigger", 1, true) or fkl:find("jumpscare", 1, true) then
+							modTbl[fnK] = function(...)
+								if not State.unloaded and not State.botSuiciding and Config.godMode then return nil end
+								return fnV(...)
+							end
+						end
+					end
 				end
 			end
 		end
@@ -6303,6 +6349,21 @@ function FnLoot.getDoorSignText(inst, subModel)
 	return check(inst)
 end
 
+function FnLoot.getDoorSignNumber(inst)
+	if not inst then return nil end
+	local raw = FnLoot.getDoorSignText(inst)
+	local num = tonumber(raw:match("%d+"))
+	if num then return num end
+	for _, ch in ipairs(inst:GetChildren()) do
+		if ch:IsA("Model") then
+			local s = FnLoot.getDoorSignText(inst, ch)
+			local n2 = tonumber(s:match("%d+"))
+			if n2 then return n2 end
+		end
+	end
+	return nil
+end
+
 function FnLoot.fireDoorOpenActionsAt(inst, rootPos, hrp, subModel)
 	local now = os.clock()
 	local fired = false
@@ -7469,13 +7530,14 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (v4.7.7: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
-function FnBot.registerRoom(rm)
+-- === FULL AFK AUTO-FARM BOT (v4.7.8: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+function FnBot.registerRoom(rm, isDynamic)
 	if not (rm and rm.Parent) then return end
 	if not State.roomSpawnSeq[rm] then
 		State.roomSeqCounter = (State.roomSeqCounter or 0) + 1
 		State.roomSpawnSeq[rm] = State.roomSeqCounter
 		State.roomSpawnedAt[rm] = os.clock()
+		State.roomSpawnBatch[rm] = isDynamic and 1 or 0
 	end
 end
 
@@ -7485,10 +7547,10 @@ function FnBot.ensureRoomWatcher()
 	if not rooms or State.botWatchedRooms == rooms then return end
 	State.botWatchedRooms = rooms
 	for _, rm in ipairs(rooms:GetChildren()) do
-		FnBot.registerRoom(rm)
+		FnBot.registerRoom(rm, false)
 	end
 	addConn(rooms.ChildAdded:Connect(function(rm)
-		if not State.unloaded then FnBot.registerRoom(rm) end
+		if not State.unloaded then FnBot.registerRoom(rm, true) end
 	end))
 end
 FnBot.ensureRoomWatcher()
@@ -7743,60 +7805,93 @@ function FnBot.resolveRoomValue(valObj, roomsList, nearPos, excludeRoom, preferO
 	return nil
 end
 
-function FnBot.isStrictMainProgressDoor(inst)
+function FnBot.isStrictMainProgressDoor(inst, allowBigFallback)
 	if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) then return false end
 	local it = inst:GetAttribute("InteractionType")
 	if it == "Trickster" or it == "ChaseDoor" or it == "ChaseEmptyDoor" or it == "InnerLock" then return false end
 	if inst:FindFirstAncestor("TricksterRoom") then return false end
 	local pName = inst.Parent.Name
-	if pName == "Interactables" or pName == "Prefabs" then return false end
+	if pName == "Prefabs" then return false end
+	if pName == "Interactables" then
+		if not allowBigFallback then return false end
+		return (it == "BigDoor" or it == "LargeRoundDoor" or inst:GetAttribute("ProgressDoor") == true or (inst:FindFirstChild("Enter") ~= nil and inst:FindFirstChild("Exit") ~= nil))
+	end
 	return (inst:GetAttribute("ProgressDoor") == true)
 		or (pName == "Entrances")
 		or (inst:FindFirstChild("Enter") ~= nil and inst:FindFirstChild("Exit") ~= nil)
+		or (allowBigFallback and (it == "BigDoor" or it == "LargeRoundDoor" or it == "DoubleDoor" or it == "DoubleDoorSide"))
 end
 
--- Reconstructs the EXACT forward Exit->Enter room chain so StreamingEnabled / GetChildren() reordering can NEVER send the bot backwards!
+-- Reconstructs the EXACT forward room order (Endless 200+ safe, direct Entrances scan, Door-Sign priority, NEVER strands on passed rooms!)
 function FnBot.findFrontierDoor()
 	FnBot.ensureRoomWatcher()
 	local gf = Workspace:FindFirstChild("GameplayFolder")
 	local rooms = gf and gf:FindFirstChild("Rooms")
 	if not rooms then return nil, nil, nil, {} end
 	local roomsList = rooms:GetChildren()
-	for _, rm in ipairs(roomsList) do FnBot.registerRoom(rm) end
+	for _, rm in ipairs(roomsList) do FnBot.registerRoom(rm, false) end
 
 	local doorRecs = {}
+	local seenDoors = {}
 	local hasOutgoing = {}
 	local incomingDoor = {}
 
+	local function registerDoorCand(inst, allowBig)
+		if not (inst and inst.Parent and inst:IsDescendantOf(Workspace)) or seenDoors[inst] then return end
+		if not FnBot.isStrictMainProgressDoor(inst, allowBig) then return end
+		seenDoors[inst] = true
+		local enterRm = getRoomAncestor(inst)
+		local dPos = getEntityPos(inst)
+		local exitRm = FnBot.resolveRoomValue(inst:FindFirstChild("Exit"), roomsList, dPos, enterRm, true)
+		if not enterRm then
+			enterRm = FnBot.resolveRoomValue(inst:FindFirstChild("Enter"), roomsList, dPos, exitRm)
+		end
+		if enterRm then
+			incomingDoor[enterRm] = inst
+			if exitRm and exitRm ~= enterRm then
+				hasOutgoing[exitRm] = inst
+			end
+			doorRecs[#doorRecs + 1] = { door = inst, enterRm = enterRm, exitRm = exitRm }
+		end
+	end
+
 	for inst in pairs(DoorSet) do
 		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
-			if FnBot.isStrictMainProgressDoor(inst) then
-				local enterRm = getRoomAncestor(inst)
-				local dPos = getEntityPos(inst)
-				local exitRm = FnBot.resolveRoomValue(inst:FindFirstChild("Exit"), roomsList, dPos, enterRm, true)
-				if not enterRm then
-					enterRm = FnBot.resolveRoomValue(inst:FindFirstChild("Enter"), roomsList, dPos, exitRm)
-				end
-				if enterRm then
-					incomingDoor[enterRm] = inst
-					if exitRm and exitRm ~= enterRm then
-						hasOutgoing[exitRm] = inst
-					end
-					doorRecs[#doorRecs + 1] = { door = inst, enterRm = enterRm, exitRm = exitRm }
-				end
-			end
+			registerDoorCand(inst, true)
 		else
 			DoorSet[inst] = nil
 		end
 	end
+	-- Direct Entrances scan across all live rooms so StreamingEnabled / late InteractionType NEVER hides a real door!
+	for _, rm in ipairs(roomsList) do
+		local entF = rm:FindFirstChild("Entrances")
+		if entF then
+			for _, ch in ipairs(entF:GetChildren()) do
+				if ch:IsA("Model") then
+					DoorSet[ch] = true
+					registerDoorCand(ch, true)
+				end
+			end
+		end
+		local intF = rm:FindFirstChild("Interactables")
+		if intF then
+			for _, ch in ipairs(intF:GetChildren()) do
+				local it = ch:GetAttribute("InteractionType")
+				if it == "BigDoor" or it == "LargeRoundDoor" or ch:GetAttribute("ProgressDoor") == true then
+					DoorSet[ch] = true
+					registerDoorCand(ch, true)
+				end
+			end
+		end
+	end
 
-	-- Compute true topological depth in the Exit -> Enter linked list (cycle-safe up to 200 rooms!)
+	-- Compute topological depth (cycle-safe up to 2000 rooms — fixes Endless Room 201+ depth collapse!)
 	local depthMemo = {}
 	local visiting = {}
 	local function getDepth(rm, guard)
 		if not rm then return 0 end
 		if depthMemo[rm] then return depthMemo[rm] end
-		if visiting[rm] or guard > 200 then return 0 end
+		if visiting[rm] or guard > 2000 then return 0 end
 		local inc = incomingDoor[rm]
 		if not inc then
 			depthMemo[rm] = 0
@@ -7812,42 +7907,64 @@ function FnBot.findFrontierDoor()
 	end
 	for _, rm in ipairs(roomsList) do getDepth(rm, 0) end
 
-	-- Sort rooms chronologically by (topological depth, spawnSeq)
+	-- Sort rooms chronologically: live-spawned rooms (batch 1) strictly by monotonic spawnSeq; initial rooms (batch 0) by depth then spawnSeq!
 	table.sort(roomsList, function(a, b)
+		local ba, bb = State.roomSpawnBatch[a] or 0, State.roomSpawnBatch[b] or 0
+		if ba ~= bb then return ba < bb end
+		if ba == 1 then
+			return (State.roomSpawnSeq[a] or 0) < (State.roomSpawnSeq[b] or 0)
+		end
 		local da, db = depthMemo[a] or 0, depthMemo[b] or 0
 		if da ~= db then return da < db end
 		return (State.roomSpawnSeq[a] or 0) < (State.roomSpawnSeq[b] or 0)
 	end)
+	local roomRank = {}
+	for idx, rm in ipairs(roomsList) do roomRank[rm] = idx end
 
-	-- Pick the TRUE frontier door:
-	-- 1) Its enterRm has NO outgoing room after it (because Pressure ONLY spawns room N+1 AFTER room N's door is opened!)
-	-- 2) Not already opened (OpenValue ~= true, not in State.botOpenedDoors)
-	-- 3) Highest topological depth, then highest roomSpawnSeq!
+	local doorsNow = FnBot.getDoorsOpened()
+	local function scoreDoorRec(rec, strictMode)
+		local d = rec.door
+		if FnLoot.isDoorOpened(d) then return -1 end
+		local isTail = (hasOutgoing[rec.enterRm] == nil)
+		local markedOpen = (State.botOpenedDoors[d] == true)
+		if strictMode and (markedOpen or not isTail) then return -1 end
+		local lockedNow = FnLoot.isDoorLocked(d)
+		local rPr = (not lockedNow) and d:FindFirstChild("Root") and d.Root:FindFirstChildWhichIsA("ProximityPrompt")
+		local prBonus = (rPr and rPr.Enabled == false) and 0 or 50
+		local rnk = roomRank[rec.enterRm] or 0
+		local seq = State.roomSpawnSeq[rec.enterRm] or 0
+		local dNum = FnLoot.getDoorSignNumber(d)
+		local signBonus = 0
+		if dNum ~= nil then
+			if dNum >= doorsNow and dNum <= (doorsNow + 8) then
+				signBonus = 50000000 + dNum * 1000
+			elseif dNum < doorsNow then
+				-- Old passed door number: heavily penalize so bot NEVER goes backwards!
+				signBonus = -25000000
+			end
+		end
+		local tailBonus = isTail and 50000 or 0
+		local freshBonus = (not markedOpen) and 25000 or 0
+		return signBonus + rnk * 100000 + tailBonus + freshBonus + (seq % 10000) + prBonus
+	end
+
+	-- Tier 1: strict unopened tail door; Tier 2: ANY physically still-closed main door (immune to duplicate-name isTail or botOpenedDoors false positives!)
 	local bestRec, bestScore = nil, -1
 	for _, rec in ipairs(doorRecs) do
-		local d = rec.door
-		local isOpenVal = FnLoot.isDoorOpened(d)
-		local isTail = (hasOutgoing[rec.enterRm] == nil)
-		local alreadyPassed = isOpenVal or (State.botOpenedDoors[d] == true) or (not isTail)
-		if not alreadyPassed then
-			-- Never discard the tail frontier door even if its prompt is temporarily disabled (Gauntlet / Pipe Puzzle / Airlock!)
-			local lockedNow = FnLoot.isDoorLocked(d)
-			local rPr = (not lockedNow) and d:FindFirstChild("Root") and d.Root:FindFirstChildWhichIsA("ProximityPrompt")
-			local prBonus = (rPr and rPr.Enabled == false) and 0 or 50
-			local dep = depthMemo[rec.enterRm] or 0
-			local seq = State.roomSpawnSeq[rec.enterRm] or 0
-			local score = dep * 100000 + seq * 100 + prBonus
-			if score > bestScore then
-				bestScore = score
-				bestRec = rec
-			end
+		local sc = scoreDoorRec(rec, true)
+		if sc > bestScore then bestScore, bestRec = sc, rec end
+	end
+	if not bestRec then
+		for _, rec in ipairs(doorRecs) do
+			local sc = scoreDoorRec(rec, false)
+			if sc > bestScore then bestScore, bestRec = sc, rec end
 		end
 	end
 
 	if not bestRec then
+		-- Return the NEWEST room (not roomsList[#roomsList - 1]!) so bot advances forward to trigger StreamingEnabled door!
 		local tailRm = roomsList[#roomsList]
-		local curRm = (#roomsList >= 2) and roomsList[#roomsList - 1] or tailRm
-		return nil, curRm, tailRm, roomsList
+		return nil, tailRm, tailRm, roomsList
 	end
 
 	local farmRoom = bestRec.exitRm
@@ -8281,6 +8398,9 @@ function FnBot.runLoop(mySession)
 	local initT = os.clock()
 	State.botLastProgressAt = initT
 	State.botLastRoomAdvanceAt = initT
+	State.botRoomDodgeBonus = 0
+	State.botNoDoorSince = 0
+	State.botProbeIdx = 0
 	State.botLastRoomSeq = State.roomSeqCounter or 0
 	State.botLastDoors = FnBot.getDoorsOpened()
 	State.botSoftUnstuckDone = false
@@ -8300,24 +8420,31 @@ function FnBot.runLoop(mySession)
 			local char, hrp = getRoot()
 			local doorsNow = FnBot.getDoorsOpened()
 
-			-- Progress tracking: DoorsOpened++ OR new room spawned in Rooms (handles Sebastian / Airlock / transition rooms!) + new-run reset
+			-- Progress tracking: ONLY true DoorsOpened++ resets hard room clock (immune to StreamingEnabled re-adds & monster-dodge loops!)
 			local seqNow = State.roomSeqCounter or 0
 			if doorsNow < (State.botLastDoors or 0) then
 				State.botLastDoors = doorsNow
 				State.botLastRoomSeq = seqNow
 				State.botLastProgressAt = now
 				State.botLastRoomAdvanceAt = now
+				State.botRoomDodgeBonus = 0
+				State.botNoDoorSince = 0
 				State.botSoftUnstuckDone = false
 				table.clear(State.botSeenFrontierDoors)
 				table.clear(State.botOpenedDoors)
+				table.clear(State.botFarmedRooms)
 				table.clear(State.botPuzzleFails)
-		table.clear(State.botSeenFrontierDoors)
-			elseif doorsNow > (State.botLastDoors or 0) or seqNow > (State.botLastRoomSeq or 0) then
-				if doorsNow > (State.botLastDoors or 0) then State.botLastDoors = doorsNow end
-				if seqNow > (State.botLastRoomSeq or 0) then State.botLastRoomSeq = seqNow end
+			elseif doorsNow > (State.botLastDoors or 0) then
+				State.botLastDoors = doorsNow
+				State.botLastRoomSeq = seqNow
 				State.botLastProgressAt = now
 				State.botLastRoomAdvanceAt = now
+				State.botRoomDodgeBonus = 0
+				State.botNoDoorSince = 0
 				State.botSoftUnstuckDone = false
+			elseif seqNow > (State.botLastRoomSeq or 0) then
+				State.botLastRoomSeq = seqNow
+				State.botLastProgressAt = now
 			end
 
 			-- 1. Check Death / End Screen -> wait for payout & trigger PlayAgain ONCE (no 4s cancel spam!)
@@ -8332,13 +8459,15 @@ function FnBot.runLoop(mySession)
 				FnBot.handleDeathAndPlayAgain(now, isVictory)
 				task.wait(0.35)
 
-			-- 2. Pause cleanly during Monster Evasion / Locker / Suiciding (capped at 18s so watchdog still rescues if stuck!)
-			elseif State.isAvoiding or State.isReturning or State.botSuiciding or (mc and mc.LockerState) or not (char and hrp) then
+			-- 2. Pause cleanly during Monster Evasion / Locker / Suiciding (capped at 18s; NEVER resets hard room cap infinitely!)
+			elseif State.isAvoiding or State.isReturning or State.botSuiciding or (mc and mc.LockerState) or not (char and hrp) or now < (State.lopeeShieldUntil or 0) then
 				State.botHoldPos = nil
 				if (State.botDodgeStartedAt or 0) == 0 then State.botDodgeStartedAt = now end
 				if (now - State.botDodgeStartedAt) < 18.0 then
-					State.botLastProgressAt = now
-					State.botLastRoomAdvanceAt = math.max(State.botLastRoomAdvanceAt or now, now - 15)
+					if (State.botRoomDodgeBonus or 0) < 25.0 then
+						State.botRoomDodgeBonus = (State.botRoomDodgeBonus or 0) + 0.15
+						State.botLastProgressAt = now
+					end
 				elseif State.isAvoiding then
 					-- Force return from sky if stuck dodging > 18s
 					returnFromSafeZone(State.avoidSavedCF or State.lastGroundedCF)
@@ -8361,7 +8490,7 @@ function FnBot.runLoop(mySession)
 				State.botDodgeStartedAt = 0
 				-- 4. Dual-Clock Watchdog: Idle clock (resets on real loot pickup/unlock/room) + Hard Room Cap (prevents infinite room loops)
 				local stuckTimeout = math.clamp(tonumber(Config.botStuckTimeout) or 50, 25, 180)
-				local hardRoomCap = math.max(stuckTimeout * 3, 120)
+				local hardRoomCap = math.max(math.floor(stuckTimeout * 2.5), 95) + math.min(State.botRoomDodgeBonus or 0, 25)
 				local idleFor = now - (State.botLastProgressAt or now)
 				local roomFor = now - (State.botLastRoomAdvanceAt or now)
 				local softAt = math.max(stuckTimeout - 10, math.floor(stuckTimeout * 0.65))
@@ -8403,11 +8532,13 @@ function FnBot.runLoop(mySession)
 					-- 5. Find TRUE Forward Frontier Door via Exit -> Enter Chain!
 					local seqBeforeStep = State.roomSeqCounter or 0
 					local nextDoor, farmRoom, enterRoom, roomsL = FnBot.findFrontierDoor()
-					if nextDoor and not State.botSeenFrontierDoors[nextDoor] then
-						State.botSeenFrontierDoors[nextDoor] = true
-						State.botLastProgressAt = os.clock()
-						State.botLastRoomAdvanceAt = os.clock()
-						State.botSoftUnstuckDone = false
+					if nextDoor then
+						State.botNoDoorSince = 0
+						if not State.botSeenFrontierDoors[nextDoor] then
+							State.botSeenFrontierDoors[nextDoor] = true
+							State.botLastProgressAt = os.clock()
+							State.botSoftUnstuckDone = false
+						end
 					end
 
 					if doorsNow == 0 then
@@ -8475,13 +8606,14 @@ function FnBot.runLoop(mySession)
 						end
 						State.botSuppressPassiveDoors = false
 					else
-						-- 7. Loot Phase (suppress passive autoDoors so we finish looting before advancing!)
+						-- 7. Loot Phase: NEVER re-loot an already-passed room (botFarmedRooms); still grab keys if door is locked!
 						State.botSuppressPassiveDoors = true
-						local keyList, lootList = FnBot.gatherRoomTargets(activeRooms, false, false)
+						local alreadyFarmed = (farmRoom ~= nil and State.botFarmedRooms[farmRoom] == true)
+						local keyList, lootList = FnBot.gatherRoomTargets(activeRooms, alreadyFarmed, false)
 						if #keyList > 0 then
 							FnBot.collectListNearestFirst(keyList)
 						end
-						if #lootList > 0 then
+						if not alreadyFarmed and #lootList > 0 then
 							FnBot.collectListNearestFirst(lootList)
 						end
 						State.botSuppressPassiveDoors = false
@@ -8569,15 +8701,16 @@ function FnBot.runLoop(mySession)
 							if locked and not FnLoot.isDoorLocked(nextDoor) then
 								State.botLastProgressAt = os.clock()
 							end
-							-- Advance into new room (recognizes DoorsOpened++, OpenValue==true, OR newly spawned room in Rooms!)
-							local didOpenDoor = (FnBot.getDoorsOpened() > doorsNow) or FnLoot.isDoorOpened(nextDoor) or ((State.roomSeqCounter or 0) > seqBeforeStep)
-							if didOpenDoor then
+							-- ONLY mark door opened if it ACTUALLY opened (OpenValue==true) or DoorsOpened++ — NEVER on StreamingEnabled roomSeq ticks!
+							local doorActuallyOpened = (FnBot.getDoorsOpened() > doorsNow) or FnLoot.isDoorOpened(nextDoor)
+							if doorActuallyOpened then
 								State.botOpenedDoors[nextDoor] = true
 								if farmRoom then State.botFarmedRooms[farmRoom] = true end
 								State.botLastDoors = math.max(State.botLastDoors or 0, FnBot.getDoorsOpened())
 								State.botLastRoomSeq = State.roomSeqCounter or 0
 								State.botLastProgressAt = os.clock()
 								State.botLastRoomAdvanceAt = os.clock()
+								State.botRoomDodgeBonus = 0
 								State.botSoftUnstuckDone = false
 								if enterRoom and enterRoom.Parent then
 									local nodes = enterRoom:FindFirstChild("EntityNodes")
@@ -8597,8 +8730,44 @@ function FnBot.runLoop(mySession)
 								task.wait(0.15)
 							end
 						else
-							State.botStatus = "Scanning Room..."
-							task.wait(0.25)
+							-- Active Exit Probe: walk/hover to the far end of the NEWEST room so StreamingEnabled streams the door in!
+							if (State.botNoDoorSince or 0) == 0 then State.botNoDoorSince = now end
+							if (now - State.botNoDoorSince) >= 3.5 then
+								table.clear(State.botOpenedDoors)
+							end
+							local tailRm = roomsL[#roomsL]
+							if tailRm and tailRm.Parent then
+								State.botStatus = "Approaching Exit..."
+								local probePts = {}
+								local nodes = tailRm:FindFirstChild("EntityNodes")
+								if nodes then
+									local exitN = nodes:FindFirstChild("Exit")
+									if exitN and exitN:IsA("BasePart") then probePts[#probePts + 1] = exitN.Position end
+									local numNodes = {}
+									for _, nc in ipairs(nodes:GetChildren()) do
+										local nn = tonumber(nc.Name)
+										if nn and nc:IsA("BasePart") then numNodes[#numNodes + 1] = { n = nn, pos = nc.Position } end
+									end
+									table.sort(numNodes, function(a, b) return a.n > b.n end)
+									if numNodes[1] then probePts[#probePts + 1] = numNodes[1].pos end
+									local entN = nodes:FindFirstChild("Entrance")
+									if entN and entN:IsA("BasePart") then probePts[#probePts + 1] = entN.Position end
+								end
+								local okP, cfP = pcall(function() return tailRm:GetPivot() end)
+								if okP and typeof(cfP) == "CFrame" then probePts[#probePts + 1] = cfP.Position end
+								if #probePts > 0 then
+									State.botProbeIdx = ((State.botProbeIdx or 0) % #probePts) + 1
+									FnBot.setHoverHold(probePts[State.botProbeIdx] + Vector3.new(0, 3.0, 0))
+									local evF = FnSafe.getEventsFolder()
+									if evF and evF:FindFirstChild("ZoneChange") then
+										pcall(function() evF.ZoneChange:FireServer(tailRm) end)
+									end
+								end
+								FnBot.waitYield(0.55)
+							else
+								State.botStatus = "Scanning Room..."
+								task.wait(0.25)
+							end
 						end
 					end
 				end
@@ -8691,10 +8860,19 @@ if Events then
 			end
 		elseif fx == "WitchingHour" and a1 == true and Config.monsterAlert then
 			notifyUser(T("alert_mon"), "Witching Hour (3 AM)!", "alert-triangle", 4.5)
+		elseif type(fx) == "string" and string.lower(fx):find("lopee", 1, true) then
+			FnSafe.onLopeeTriggered("SpecialEffect:" .. fx)
 		end
 	end
 	if Events:FindFirstChild("SpecialEffect") then addConn(Events.SpecialEffect.OnClientEvent:Connect(onSpecialFx)) end
 	if Events:FindFirstChild("URSpecialEffects") then addConn(Events.URSpecialEffects.OnClientEvent:Connect(onSpecialFx)) end
+	for _, evCh in ipairs(Events:GetChildren()) do
+		if evCh:IsA("RemoteEvent") and string.lower(evCh.Name):find("lopee", 1, true) then
+			addConn(evCh.OnClientEvent:Connect(function()
+				FnSafe.onLopeeTriggered("Event:" .. evCh.Name)
+			end))
+		end
+	end
 	if Events:FindFirstChild("LocalEntityReplicate") then
 		addConn(Events.LocalEntityReplicate.OnClientEvent:Connect(function(eType, eArg)
 			local isEye = string.lower(tostring(eType or "")):find("eyefest", 1, true) ~= nil
@@ -8724,6 +8902,10 @@ addConn(Workspace.ChildAdded:Connect(function(ch)
 			ch.DestroyJointRadiusPercent = 0
 		end)
 		return
+	end
+	-- Detect Mr. Lopee model/effect spawn so bot NEVER yanks player back into void/old room after Lopee cutscene!
+	if string.lower(ch.Name):find("lopee", 1, true) then
+		task.defer(FnSafe.onLopeeTriggered, "WS:" .. ch.Name)
 	end
 	-- Instantly bypass NoGood (white punching guy) & SkinlessCorpse so you NEVER get punched or ragdolled!
 	if string.lower(ch.Name):find("dweller", 1, true) and not string.lower(ch.Name):find("chunk", 1, true) then
@@ -9407,6 +9589,64 @@ function FnSafe.isInBossOrChaseSequence(mc)
 end
 
 -- === BOSS INTRO CUTSCENE SKIPPER (PRESERVES PRESSURE'S NATIVE SCRIPTABLE FIRST-PERSON CAMERA!) ===
+-- Mr. Lopee Post-Cutscene Shield: stops botHoldPos/Fly from yanking player back into void/old room & syncs player into latest live room!
+function FnSafe.onLopeeTriggered(srcTag)
+	if State.unloaded or State.botSuiciding then return end
+	local now = os.clock()
+	State.lopeeShieldUntil = math.max(State.lopeeShieldUntil or 0, now + 5.0)
+	State.botHoldPos = nil
+	if State.botBV and State.botBV.Parent then pcall(function() State.botBV:Destroy() end) State.botBV = nil end
+	if State.isAvoiding then
+		State.isAvoiding = false
+		State.avoidSavedCF = nil
+		if State.safePad and State.safePad.Parent then pcall(function() State.safePad:Destroy() end) State.safePad = nil end
+	end
+	if (now - (State.lopeeLastRecoveryAt or 0)) < 1.5 then return end
+	State.lopeeLastRecoveryAt = now
+	task.spawn(function()
+		-- Wait for Lopee cutscene teleport, then anchor player safely in the NEWEST live room + send ZoneChange & SyncedPivot!
+		for _, delayS in ipairs({ 0.35, 1.4, 2.8 }) do
+			task.wait(delayS)
+			if State.unloaded or State.botSuiciding then return end
+			local charL, hrpL, humL = getRoot()
+			local mcL = resolveMainClient()
+			if not (charL and hrpL) or FnSafe.isEffectivelyDead(mcL) then return end
+			local gfL = Workspace:FindFirstChild("GameplayFolder")
+			local roomsL = gfL and gfL:FindFirstChild("Rooms")
+			local _, _, latestRm, allR = FnBot.findFrontierDoor()
+			local targetRm = (latestRm and latestRm.Parent) and latestRm or (allR and allR[#allR])
+			if not targetRm and roomsL then
+				local chs = roomsL:GetChildren()
+				targetRm = chs[#chs]
+			end
+			-- Only reposition if player is falling/in void/far from latest room (keeps normal safe Lopee teleport intact!)
+			if targetRm and targetRm.Parent then
+				local nodes = targetRm:FindFirstChild("EntityNodes")
+				local ent = nodes and nodes:FindFirstChild("Entrance")
+				local safeCF = ent and (ent.CFrame + Vector3.new(0, 3.5, 0)) or (targetRm:GetPivot() + Vector3.new(0, 4.0, 0))
+				local distToLatest = (hrpL.Position - safeCF.Position).Magnitude
+				local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 120
+				if hrpL.Position.Y < killPlane or distToLatest > 160 then
+					hrpL.Anchored = false
+					hrpL.AssemblyLinearVelocity = Vector3.zero
+					hrpL.AssemblyAngularVelocity = Vector3.zero
+					charL:PivotTo(safeCF)
+					hrpL.CFrame = safeCF
+					State.flyPos = safeCF.Position
+					local evF = FnSafe.getEventsFolder()
+					if evF and evF:FindFirstChild("ZoneChange") then pcall(function() evF.ZoneChange:FireServer(targetRm) end) end
+					if evF and evF:FindFirstChild("SyncedPivot") then pcall(function() evF.SyncedPivot:InvokeServer(safeCF) end) end
+				elseif Config.flyEnabled then
+					State.flyPos = hrpL.Position
+				end
+				if humL and humL.Health > 0 and Config.godMode then
+					pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
+				end
+			end
+		end
+	end)
+end
+
 function FnSafe.skipBossCutsceneNow(silent)
 	local mc = resolveMainClient()
 	local char, hrp, hum = getRoot()
@@ -9447,7 +9687,7 @@ function FnSafe.skipBossCutsceneNow(silent)
 			end
 		end)
 	end
-	if hrp and hrp.Anchored and not State.isAvoiding then
+	if hrp and hrp.Anchored and not State.isAvoiding and os.clock() >= (State.lopeeShieldUntil or 0) then
 		pcall(function() hrp.Anchored = false end)
 	end
 	if hum and hum.Health > 0 then
@@ -9764,7 +10004,7 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 			local camC = Workspace.CurrentCamera
 			local camStuck = (mc.CameraModule and (mc.CameraModule.CanControl == false or mc.CameraModule.LockTween == true or (State.normalCamType ~= nil and mc.CameraModule.CameraType ~= State.normalCamType)))
 				or (camC and camC.CameraSubject ~= nil and camC.CameraSubject ~= hum)
-			local bodyStuck = (hrpC and hrpC.Anchored == true)
+			local bodyStuck = (hrpC and hrpC.Anchored == true and nowC >= (State.lopeeShieldUntil or 0))
 				or (not Config.flyEnabled and not Config.afkBotEnabled and hum.WalkSpeed <= 0)
 				or (not Config.flyEnabled and not Config.afkBotEnabled and hrpC and hrpC.CFrame.UpVector.Y < 0.7 and not (type(mc.Swimming) == "table" and mc.Swimming.State == true))
 			if camStuck or bodyStuck then
@@ -9911,12 +10151,12 @@ do
 			end
 		end
 
-		-- Smart Anti-Void / Fall Rescue (NEVER interrupts Abomination, Chase, Searchlights, bot hover/suicide, or legit drop shafts!)
-		if Config.antiVoid and hrp and char and not Config.flyEnabled and not Config.afkBotEnabled and not State.botSuiciding and not State.isAvoiding and isInRun() and not FnSafe.isInBossOrChaseSequence(mc) then
-			local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 75
+		-- Smart Anti-Void / Fall Rescue: kill-plane emergency rescue works EVEN in Fly/AFK Bot (never during intentional botSuiciding!)
+		if Config.antiVoid and hrp and char and not State.botSuiciding and not State.isAvoiding and isInRun() and not FnSafe.isInBossOrChaseSequence(mc) then
+			local killPlane = (Workspace.FallenPartsDestroyHeight or -500) + 95
 			local nearKillPlane = hrp.Position.Y < killPlane
 			local fallingHardInVoid = false
-			if not nearKillPlane and State.lastGroundedCF and hrp.Position.Y < (State.lastGroundedCF.Position.Y - 32) and hrp.AssemblyLinearVelocity.Y < -45 then
+			if not nearKillPlane and not Config.flyEnabled and not Config.afkBotEnabled and State.lastGroundedCF and hrp.Position.Y < (State.lastGroundedCF.Position.Y - 32) and hrp.AssemblyLinearVelocity.Y < -45 then
 				if roomsNow then
 					floorRay.FilterDescendantsInstances = { roomsNow }
 					-- Only treat as void if NO room geometry exists within 260 studs below the player!
@@ -9939,6 +10179,8 @@ do
 					end
 					hrp.AssemblyLinearVelocity = Vector3.zero
 					hrp.AssemblyAngularVelocity = Vector3.zero
+					State.botHoldPos = nil
+					State.flyPos = safeCF.Position
 					char:PivotTo(safeCF)
 					hrp.CFrame = safeCF
 					if Events and Events:FindFirstChild("SyncedPivot") then
@@ -10955,7 +11197,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.7 • LOBBY" or "v4.7.7 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.8 • LOBBY" or "v4.7.8 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -11697,4 +11939,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.7 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.8 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
