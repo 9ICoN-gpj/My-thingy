@@ -432,7 +432,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.3 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.4 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -646,7 +646,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.3 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.4 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -860,7 +860,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.3 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.4 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1108,6 +1108,7 @@ local State = {
 	solvingPipeBoard = false,
 	solvedPipeBoards = setmetatable({}, { __mode = "k" }),
 	pipeBoardCooldown = setmetatable({}, { __mode = "k" }),
+	botPuzzleFails = setmetatable({}, { __mode = "k" }),
 	botSession = 0,
 	botHoldPos = nil,
 	botBV = nil,
@@ -1452,7 +1453,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.3] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.4] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1481,7 +1482,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.3] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.4] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1633,7 +1634,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.3 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.4 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -1860,7 +1861,23 @@ local function buildSnapshotLines()
 		end
 	end
 	if #bpLines > 0 then
-		table.insert(out, string.format("[BoardPuzzle Tiles (%d)]\n%s", #bpLines, table.concat(bpLines, "\n")))
+		local bpMeta = {}
+		local seenPF = {}
+		for inst in pairs(PuzzleSet) do
+			if inst and inst.Parent and inst:IsDescendantOf(Workspace) and not seenPF[inst.Parent] then
+				seenPF[inst.Parent] = true
+				local bm = inst.Parent.Parent or inst.Parent
+				local gC, rC = 0, 0
+				for _, d in ipairs(bm:GetDescendants()) do
+					if d:IsA("BasePart") and (d.Material == Enum.Material.Neon or string.lower(d.Name):find("light", 1, true)) then
+						if d.Color.G > d.Color.R + 0.14 and d.Color.G > 0.28 then gC = gC + 1
+						elseif d.Color.R > d.Color.G + 0.14 and d.Color.R > 0.28 then rC = rC + 1 end
+					end
+				end
+				bpMeta[#bpMeta + 1] = string.format("%s(G=%d,R=%d)", bm:GetFullName(), gC, rC)
+			end
+		end
+		table.insert(out, string.format("[BoardPuzzle Tiles (%d) | Boards={%s}]\n%s", #bpLines, table.concat(bpMeta, ", "), table.concat(bpLines, "\n")))
 	end
 	local paRem = Events and Events:FindFirstChild("PlayAgain")
 	local dBtns = {}
@@ -6751,7 +6768,6 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 				endKeys[#endKeys + 1] = k
 			end
 		end
-		if not firstKey or #endKeys == 0 then return false end
 		table.sort(endKeys)
 
 		-- Helper: true ONLY when server disables all tile ProximityPrompts (NEVER false-positives on glowing End!)
@@ -6771,6 +6787,141 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 				task.wait(0.05)
 			end
 			return isBoardSolvedNow()
+		end
+
+		-- === STAGE 2: LIVE NEON-WAVEFRONT SOLVER (HANDLES 3D U-BENDS, S-BENDS, CROSSOVERS & NON-GRID BOARDS!) ===
+		local function solveByLiveNeonWavefront()
+			local rootM = (puzzleFolder.Parent and puzzleFolder.Parent ~= Workspace) and puzzleFolder.Parent or puzzleFolder
+			local lightParts = {}
+			for _, d in ipairs(rootM:GetDescendants()) do
+				if d:IsA("BasePart") then
+					local nl = string.lower(d.Name)
+					if d.Material == Enum.Material.Neon or nl:find("light", 1, true) or nl:find("neon", 1, true) or nl:find("strip", 1, true) or nl:find("glow", 1, true) then
+						lightParts[#lightParts + 1] = d
+					end
+				end
+			end
+			if #lightParts == 0 then return false end
+
+			local function evalNeonBoard()
+				local gCnt, rCnt = 0, 0
+				local gPos, rPos = {}, {}
+				for _, lp in ipairs(lightParts) do
+					if lp and lp.Parent then
+						local c = lp.Color
+						if c.G > c.R + 0.14 and c.G > 0.28 then
+							gCnt = gCnt + 1
+							gPos[#gPos + 1] = lp.Position
+						elseif c.R > c.G + 0.14 and c.R > 0.28 then
+							rCnt = rCnt + 1
+							rPos[#rPos + 1] = lp.Position
+						end
+					end
+				end
+				-- Turning any RED exit GREEN (+120) heavily outweighs decorative dead-end green segments (+10)
+				return (gCnt * 10 - rCnt * 120), gCnt, rCnt, gPos, rPos
+			end
+
+			local function getTileOrient(tileInst)
+				local pt = getInteractPart(tileInst)
+				local cf = pt and pt.CFrame or (tileInst:IsA("Model") and tileInst:GetPivot())
+				if not cf then return nil, nil end
+				return cf.RightVector, cf.UpVector
+			end
+
+			local function clickOnceAndWait(t)
+				local pr = t.inst and t.inst.Parent and t.inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+				if not (pr and pr.Enabled) then return false end
+				pr.HoldDuration = 0
+				pr.RequiresLineOfSight = false
+				if pr.MaxActivationDistance < 28 then pr.MaxActivationDistance = 28 end
+				local oldRv, oldUv = getTileOrient(t.inst)
+				pcall(fireproximityprompt, pr)
+				local t0 = os.clock()
+				while (os.clock() - t0) < 0.34 do
+					task.wait(0.025)
+					if State.unloaded or not pr.Enabled then return true end
+					local rv, uv = getTileOrient(t.inst)
+					if oldRv and rv and (rv:Dot(oldRv) < 0.90 or uv:Dot(oldUv) < 0.90) then
+						task.wait(0.09)
+						return true
+					end
+				end
+				task.wait(0.06)
+				return true
+			end
+
+			local function snapTileToOrient(t, targetRv, targetUv)
+				if not (targetRv and targetUv) then return end
+				for _ = 1, 4 do
+					if State.unloaded or isBoardSolvedNow() then return end
+					local rv, uv = getTileOrient(t.inst)
+					if rv and uv and rv:Dot(targetRv) > 0.92 and uv:Dot(targetUv) > 0.92 then return end
+					clickOnceAndWait(t)
+				end
+			end
+
+			local startT = os.clock()
+			local MAX_WAVE_SEC = 18.0
+			for pass = 1, 3 do
+				if State.unloaded or isBoardSolvedNow() or (os.clock() - startT) >= MAX_WAVE_SEC then break end
+				local unvisited = {}
+				for _, t in ipairs(rawTiles) do
+					local pr = t.inst and t.inst.Parent and t.inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+					if pr and pr.Enabled then unvisited[#unvisited + 1] = t end
+				end
+				local passImproved = false
+				while #unvisited > 0 and not State.unloaded and not isBoardSolvedNow() and (os.clock() - startT) < MAX_WAVE_SEC do
+					local _, _, _, gPos, rPos = evalNeonBoard()
+					local anchors = (#gPos > 0) and gPos or rPos
+					-- Pick next tile closest to the live GREEN wavefront (or RED exits on first step) so water propagates cleanly across 3D U-bends!
+					local pickIdx, bestD = 1, math.huge
+					if #anchors > 0 then
+						for ui, ut in ipairs(unvisited) do
+							local dMin = math.huge
+							for _, ap in ipairs(anchors) do
+								local d = (ut.pos - ap).Magnitude
+								if d < dMin then dMin = d end
+							end
+							if dMin < bestD then bestD, pickIdx = dMin, ui end
+						end
+					end
+					local t = table.remove(unvisited, pickIdx)
+					local maxStates = (t.shape == "Straight") and 2 or 4
+					local bestScore = evalNeonBoard()
+					local bestRv, bestUv = getTileOrient(t.inst)
+					local bestStep = 0
+					for step = 1, maxStates - 1 do
+						if State.unloaded or isBoardSolvedNow() or (os.clock() - startT) >= MAX_WAVE_SEC then break end
+						clickOnceAndWait(t)
+						if isBoardSolvedNow() then return true end
+						local sc = evalNeonBoard()
+						if sc > bestScore then
+							bestScore = sc
+							bestRv, bestUv = getTileOrient(t.inst)
+							bestStep = step
+						end
+					end
+					if isBoardSolvedNow() then return true end
+					if bestStep ~= (maxStates - 1) then
+						snapTileToOrient(t, bestRv, bestUv)
+					end
+					if bestStep ~= 0 then passImproved = true end
+					if isBoardSolvedNow() then return true end
+				end
+				if waitForBoardSolved(0.25) then return true end
+				if not passImproved then break end
+			end
+			return waitForBoardSolved(0.25)
+		end
+		if not firstKey or #endKeys == 0 then
+			if solveByLiveNeonWavefront() then
+				State.solvedPipeBoards[puzzleFolder] = true
+				if showToast then notifyUser("Pipe Solver", "Board solved (Wavefront)!", "check", 2.5) end
+				return true
+			end
+			State.pipeBoardCooldown[puzzleFolder] = os.clock() + 4.0
+			return false
 		end
 
 		-- Helper: rotate a single tile until its current port mask matches targetMask (stops immediately if solved!)
@@ -6915,7 +7066,13 @@ function FnLoot.solvePipeBoard(puzzleFolder, showToast)
 				end
 			end
 		end
-		State.pipeBoardCooldown[puzzleFolder] = os.clock() + 3.0
+		-- Stage 1 (Flat Grid) did not finish -> run Stage 2 (Live Neon-Wavefront) for 3D U-bends / crossovers!
+		if solveByLiveNeonWavefront() then
+			State.solvedPipeBoards[puzzleFolder] = true
+			if showToast then notifyUser("Pipe Solver", "Board solved (Wavefront)!", "check", 2.5) end
+			return true
+		end
+		State.pipeBoardCooldown[puzzleFolder] = os.clock() + 4.0
 		return false
 	end)
 	State.solvingPipeBoard = false
@@ -6954,7 +7111,7 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (v4.7.3: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+-- === FULL AFK AUTO-FARM BOT (v4.7.4: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
 function FnBot.registerRoom(rm)
 	if not (rm and rm.Parent) then return end
 	if not State.roomSpawnSeq[rm] then
@@ -7458,7 +7615,7 @@ function FnBot.findUnsolvedPuzzleInRooms(roomList)
 	for inst in pairs(PuzzleSet) do
 		if inst and inst.Parent and inst:IsDescendantOf(Workspace) then
 			local pf = inst.Parent
-			if pf and not checked[pf] and not State.solvedPipeBoards[pf] then
+			if pf and not checked[pf] and not State.solvedPipeBoards[pf] and (State.botPuzzleFails[pf] or 0) < 2 then
 				checked[pf] = true
 				local rm = getRoomAncestor(pf)
 				if rm and allowed[rm] then
@@ -7880,12 +8037,11 @@ function FnBot.runLoop(mySession)
 					local activeRooms = {}
 					if farmRoom and farmRoom.Parent then activeRooms[1] = farmRoom end
 
-					-- 6. Solve any PipeBoardPuzzle in current room!
+					-- 6. Solve any PipeBoardPuzzle in current room (max 2 attempts; NEVER resets watchdog on failure!)
 					local puzFolder, puzCenter, puzNorm = FnBot.findUnsolvedPuzzleInRooms(activeRooms)
 					if puzFolder and puzCenter then
 						State.botStatus = "Solving Pipes..."
 						State.botSuppressPassiveDoors = true
-						State.botLastProgressAt = os.clock()
 						FnBot.setHoverHold(puzCenter + puzNorm * 3.0)
 						if FnBot.waitYield(0.18) then
 							State.pipeBoardCooldown[puzFolder] = nil
@@ -7894,10 +8050,14 @@ function FnBot.runLoop(mySession)
 								FnBot.setHoverHold(puzCenter - puzNorm * 3.0)
 								if FnBot.waitYield(0.15) then
 									State.pipeBoardCooldown[puzFolder] = nil
-									FnLoot.solvePipeBoard(puzFolder, false)
+									solvedOk = FnLoot.solvePipeBoard(puzFolder, false)
 								end
 							end
-							State.botLastProgressAt = os.clock()
+							if solvedOk then
+								State.botLastProgressAt = os.clock()
+							else
+								State.botPuzzleFails[puzFolder] = (State.botPuzzleFails[puzFolder] or 0) + 1
+							end
 						end
 						State.botSuppressPassiveDoors = false
 					else
@@ -8026,6 +8186,7 @@ function FnBot.setEnabled(enabled)
 		table.clear(State.botFarmedRooms)
 		table.clear(State.botSkippedItems)
 		table.clear(State.botOpenedDoors)
+		table.clear(State.botPuzzleFails)
 		State.botStatus = "Starting..."
 		-- Run setup + bot loop inside task.spawn so clicking the button NEVER freezes the UI!
 		task.spawn(FnBot.runLoop, mySess)
@@ -10334,7 +10495,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.3 • LOBBY" or "v4.7.3 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.4 • LOBBY" or "v4.7.4 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -11076,4 +11237,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
