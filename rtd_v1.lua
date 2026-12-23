@@ -172,9 +172,9 @@ local LangData = {
 		opt_wave_custom = "Своё правило по именам (пусто = по слотам выше)",
 		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Показать текущие слоты, цены и план волны",
-		opt_auto_skip_end = "Авто-пропуск и «Далее» (Skip / Continue в конце матча и раундов)",
-		opt_skip_victory = "Авто-Retry в конце матча (только обычные; в Endless — БЕЗ рестарта)",
-		opt_endless_defeat_retry = "В Endless: авто-Retry только при Поражении (Defeat)",
+		opt_auto_skip_end = "Авто-пропуск ожидания (Skip / клики в Endless, БЕЗ Next-сложности)",
+		opt_skip_victory = "Авто-Retry на обычных сложностях (всегда Повтор, НЕ дальше)",
+		opt_endless_defeat_retry = "В Endless: при Поражении → Retry / Лобби (бесконечный фарм)",
 		opt_auto_abilities = "Включить авто-абилки",
 		opt_smart_heal = "Умный хил (ждать раненых союзников в радиусе)",
 		opt_heal_pct = "Порог HP для умного хила (%)",
@@ -252,7 +252,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.11 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.12 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -368,9 +368,9 @@ local LangData = {
 		opt_wave_custom = "Custom Name Rules (Blank = Use Slot Sliders)",
 		opt_wave_custom_ph = "Ex: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Show Current Slots, Costs & Wave Plan",
-		opt_auto_skip_end = "Auto-Click Skip & Continue (End Screen & Endless Rounds)",
-		opt_skip_victory = "Auto-Retry After Match (Normal Modes Only — Safe for Endless)",
-		opt_endless_defeat_retry = "Endless Mode: Auto-Retry Only on Defeat",
+		opt_auto_skip_end = "Auto-Skip End Wait (Skip / Endless Clicks — NEVER Next Difficulty)",
+		opt_skip_victory = "Auto-Retry on Normal Modes (Always Repeat Same Difficulty)",
+		opt_endless_defeat_retry = "Endless Mode: Auto-Retry / Lobby Re-Enter on Defeat",
 		opt_auto_abilities = "Enable Auto-Abilities",
 		opt_smart_heal = "Smart Heal (Wait for Wounded Allies in Radius)",
 		opt_heal_pct = "HP Threshold for Smart Heal (%)",
@@ -448,7 +448,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.11 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.12 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -564,9 +564,9 @@ local LangData = {
 		opt_wave_custom = "Своє правило за іменами (пусто = за слотами вище)",
 		opt_wave_custom_ph = "Напр: RockGolem=2, Archer=2, Mummy=*",
 		opt_wave_check = "Показати поточні слоти, ціни та план хвилі",
-		opt_auto_skip_end = "Авто-пропуск і «Далі» (Skip / Continue в кінці матчу та раундів)",
-		opt_skip_victory = "Авто-Retry в кінці матчу (лише звичайні; в Endless — БЕЗ рестарту)",
-		opt_endless_defeat_retry = "В Endless: авто-Retry лише при Поразці (Defeat)",
+		opt_auto_skip_end = "Авто-пропуск очікування (Skip / кліки в Endless, БЕЗ Next-складності)",
+		opt_skip_victory = "Авто-Retry на звичайних складностях (завжди Повтор, НЕ далі)",
+		opt_endless_defeat_retry = "В Endless: при Поразці → Retry / Лобі (нескінченний фарм)",
 		opt_auto_abilities = "Увімкнути авто-здібності",
 		opt_smart_heal = "Розумний хіл (чекати поранених союзників у радіусі)",
 		opt_heal_pct = "Поріг HP для розумного хілу (%)",
@@ -644,7 +644,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.11 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.12 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -720,7 +720,7 @@ local Config = {
 	waveCustomRules = "",
 	autoSkipEndPrompts = true,
 	skipVictoryAutoRetry = false,
-	endlessAutoRetryOnDefeat = false,
+	endlessAutoRetryOnDefeat = true,
 
 	autoAbilities = false,
 	smartHealMode = true,
@@ -812,7 +812,12 @@ local State = {
 	retryPulseActive = false,
 	retryDecided = false,
 	isEndlessMatch = false,
+	endlessKnownNormal = false,
+	endlessSkipBurstActive = false,
+	endlessLastSkipBurstAt = 0,
 	endBtnCooldowns = {},
+	isMenuOpenFn = nil,
+	rejoinLobbyFn = nil,
 	pendingEndMatchReason = nil,
 	rewardsInfoRemote = nil,
 	endStatsRemote = nil,
@@ -1121,7 +1126,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.11] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.12] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1150,7 +1155,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.11] Ready."
+ScanUI.box.Text = "[Reverse TD v3.12] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -3237,6 +3242,7 @@ do
 				table.clear(WaveBot.pendingSpawnUntil)
 				table.clear(WaveBot.tryCheck)
 				table.clear(WaveBot.failedAtEnergy)
+				State.endlessSkipBurstActive = false
 				if wn == 1 then
 					State.matchStartedAt = os.clock()
 					State.retryPulseActive = false
@@ -3319,13 +3325,14 @@ do
 				State.sawMainBaseAlive = false
 				State.retryPulseActive = false
 				State.retryDecided = false
+				State.endlessSkipBurstActive = false
 				WaveBot.lastSlotsFetch = 0
 			end))
 		end
 
-		-- === ENDLESS-AWARE SKIP/CONTINUE + SAFE AUTO-RETRY ===
-		-- Normal difficulties (Chill..Nightmare): Auto-clicks Skip/Continue AND triggers Retry.
-		-- Endless mode: NEVER fires Retry on round clears (lets you pick Curses & progress past Round 1!) — ONLY auto-clicks Skip & Continue!
+		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.12) ===
+		-- Normal difficulties (Chill..Nightmare): NEVER clicks "Next" / "Next Difficulty" / "Continue"! Only skips cutscene & fires Retry (strict repeat!).
+		-- Endless mode: NEVER fires Retry on round clears! Skips 10s wait via server+client Skip/Continue + safe screen clicks, stops on Curse GUI, and auto-restarts / re-enters via Lobby on true Defeat!
 		local function isGuiDeepVisible(guiObj, stopAt)
 			if not (guiObj and guiObj:IsA("GuiObject")) then return false end
 			local sz = guiObj.AbsoluteSize
@@ -3340,9 +3347,15 @@ do
 			return true
 		end
 
-		local function clickEndBtnDirect(btn)
+		local function clickEndBtnDirect(btn, allowServerAndVim)
 			if not (btn and btn:IsA("GuiButton")) then return false end
 			local fired = false
+			-- 1. Server-replicated signal (works if the End/Skip/Retry button has a server-side MouseButton1Click handler!)
+			if allowServerAndVim and type(replicatesignal) == "function" then
+				local okR = pcall(replicatesignal, btn.MouseButton1Click)
+				if okR then fired = true end
+			end
+			-- 2. Direct client connections
 			if getconnections then
 				for _, sig in ipairs({ btn.MouseButton1Click, btn.Activated }) do
 					pcall(function()
@@ -3355,17 +3368,39 @@ do
 							end
 						end
 					end)
-					if fired then break end
 				end
 			end
 			if not fired and firesignal then
 				pcall(function() firesignal(btn.MouseButton1Click) fired = true end)
 				if not fired then pcall(function() firesignal(btn.Activated) fired = true end) end
 			end
+			-- 3. Physical VIM click on button center (only when WindUI & Scanner are closed)
+			if allowServerAndVim and VirtualInputManager and (not (State.isMenuOpenFn and State.isMenuOpenFn())) and (not scanWin.Visible) then
+				local pos, sz = btn.AbsolutePosition, btn.AbsoluteSize
+				if sz.X > 6 and sz.Y > 6 then
+					local ix, iy = 0, 0
+					local sg = btn:FindFirstAncestorOfClass("ScreenGui")
+					if not (sg and sg.IgnoreGuiInset) then
+						local okI, ins = pcall(function() return GuiService:GetGuiInset() end)
+						if okI and typeof(ins) == "Vector2" then ix, iy = ins.X, ins.Y end
+					end
+					local cx = math.max(4, math.floor(pos.X + sz.X * 0.5 + ix))
+					local cy = math.max(4, math.floor(pos.Y + sz.Y * 0.5 + iy))
+					local okV = pcall(function()
+						VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
+						task.wait(0.02)
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+						task.wait(0.04)
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+					end)
+					if okV then fired = true end
+				end
+			end
 			return fired
 		end
 
-		local function valIndicatesEndless(keyName, val)
+		-- Returns: true (definitely Endless), false (definitely Normal 1..4), or nil (unknown)
+		local function classifyDifficultyVal(keyName, val)
 			local kl = string.lower(tostring(keyName or ""))
 			if kl:find("endless", 1, true) then
 				if val == true then return true end
@@ -3374,10 +3409,17 @@ do
 					local vl = string.lower(val)
 					if vl ~= "" and vl ~= "false" and vl ~= "0" and vl ~= "none" then return true end
 				end
+				return nil
 			end
 			if kl == "difficulty" or kl == "diff" or kl == "difficultyindex" or kl == "difficultyname" or kl == "mode" or kl == "gamemode" then
-				if type(val) == "number" and val == 5 then return true end
-				if type(val) == "string" and string.lower(val):find("endless", 1, true) then return true end
+				if type(val) == "number" then
+					if val >= 5 then return true end
+					if val >= 1 and val <= 4 then return false end
+				elseif type(val) == "string" then
+					local vl = string.lower(val)
+					if vl:find("endless", 1, true) then return true end
+					if vl == "chill" or vl == "uneasy" or vl == "intense" or vl == "nightmare" then return false end
+				end
 				if type(val) == "number" or type(val) == "string" then
 					local okM, isE = pcall(function()
 						local mods = ReplicatedStorage:FindFirstChild("Modules")
@@ -3388,42 +3430,48 @@ do
 								return cri.IsEndless(val) == true
 							end
 						end
-						return false
+						return nil
 					end)
-					if okM and isE then return true end
+					if okM and type(isE) == "boolean" then return isE end
 				end
 			end
-			return false
+			return nil
 		end
 
-		local function inspectContainerForEndless(root)
-			if not root then return false end
+		-- Returns: true (Endless), false (Normal), or nil (unknown)
+		local function inspectContainerDiff(root)
+			if not root then return nil end
+			local sawFalse = false
 			local okA, attrs = pcall(function() return root:GetAttributes() end)
 			if okA and type(attrs) == "table" then
 				for k, v in pairs(attrs) do
-					if valIndicatesEndless(k, v) then return true end
+					local r = classifyDifficultyVal(k, v)
+					if r == true then return true elseif r == false then sawFalse = true end
 				end
 			end
 			if root:IsA("ModuleScript") then
 				local okR, tbl = pcall(require, root)
 				if okR and type(tbl) == "table" then
 					for k, v in pairs(tbl) do
-						if valIndicatesEndless(k, v) then return true end
+						local r = classifyDifficultyVal(k, v)
+						if r == true then return true elseif r == false then sawFalse = true end
 					end
 				end
 			end
 			for _, d in ipairs(root:GetDescendants()) do
 				if d:IsA("ValueBase") then
-					if valIndicatesEndless(d.Name, d.Value) then return true end
+					local r = classifyDifficultyVal(d.Name, d.Value)
+					if r == true then return true elseif r == false then sawFalse = true end
 				end
 				local okDA, da = pcall(function() return d:GetAttributes() end)
 				if okDA and type(da) == "table" then
 					for k, v in pairs(da) do
-						if valIndicatesEndless(k, v) then return true end
+						local r = classifyDifficultyVal(k, v)
+						if r == true then return true elseif r == false then sawFalse = true end
 					end
 				end
 			end
-			return false
+			return sawFalse and false or nil
 		end
 
 		function WaveBot.isCurseGui(g)
@@ -3452,6 +3500,7 @@ do
 			for _, g in ipairs(pg:GetChildren()) do
 				if WaveBot.isCurseGui(g) then
 					State.isEndlessMatch = true
+					State.endlessKnownNormal = false
 					return true
 				end
 			end
@@ -3461,38 +3510,51 @@ do
 		function WaveBot.isEndlessMatch()
 			if not isInMatch() then
 				State.isEndlessMatch = false
+				State.endlessKnownNormal = false
 				return false
 			end
 			if State.isEndlessMatch then return true end
+			if State.endlessKnownNormal then return false end
 
-			-- 1. Check ReplicatedStorage.MapInfo (folder/values/attributes/module)
-			if inspectContainerForEndless(ReplicatedStorage:FindFirstChild("MapInfo")) then
+			-- 1. Authoritative check: ReplicatedStorage.MapInfo (if explicitly Difficulty 1..4 -> lock Normal and NEVER false-positive on "Next: Endless"!)
+			local miRes = inspectContainerDiff(ReplicatedStorage:FindFirstChild("MapInfo"))
+			if miRes == true then
 				State.isEndlessMatch = true
 				return true
+			elseif miRes == false then
+				State.endlessKnownNormal = true
+				return false
 			end
+
 			-- 2. Check ReplicatedStorage, Workspace & LocalPlayer attributes / value containers
 			for _, obj in ipairs({ ReplicatedStorage, Workspace, localPlayer }) do
 				if obj then
 					local okA, attrs = pcall(function() return obj:GetAttributes() end)
 					if okA and type(attrs) == "table" then
 						for k, v in pairs(attrs) do
-							if valIndicatesEndless(k, v) then State.isEndlessMatch = true return true end
+							local r = classifyDifficultyVal(k, v)
+							if r == true then State.isEndlessMatch = true return true
+							elseif r == false then State.endlessKnownNormal = true return false end
 						end
 					end
 					for _, ch in ipairs(obj:GetChildren()) do
-						if ch:IsA("ValueBase") and valIndicatesEndless(ch.Name, ch.Value) then
-							State.isEndlessMatch = true
-							return true
+						if ch:IsA("ValueBase") then
+							local r = classifyDifficultyVal(ch.Name, ch.Value)
+							if r == true then State.isEndlessMatch = true return true
+							elseif r == false then State.endlessKnownNormal = true return false end
 						elseif (ch:IsA("Folder") or ch:IsA("Configuration")) then
 							local cl = string.lower(ch.Name)
 							if cl:find("map", 1, true) or cl:find("match", 1, true) or cl:find("game", 1, true) or cl:find("endless", 1, true) or cl:find("round", 1, true) then
-								if inspectContainerForEndless(ch) then State.isEndlessMatch = true return true end
+								local r = inspectContainerDiff(ch)
+								if r == true then State.isEndlessMatch = true return true
+								elseif r == false then State.endlessKnownNormal = true return false end
 							end
 						end
 					end
 				end
 			end
-			-- 3. Check visible HUD / Endless / Curse ScreenGuis in PlayerGui
+
+			-- 3. Fallback HUD check (strictly EXCLUDING End/Victory/Rewards buttons so "Next: Endless" NEVER triggers false positive!)
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			if pg then
 				for _, g in ipairs(pg:GetChildren()) do
@@ -3502,12 +3564,14 @@ do
 							State.isEndlessMatch = true
 							return true
 						end
-						for _, d in ipairs(g:GetDescendants()) do
-							if d:IsA("TextLabel") and d.Text ~= "" and isGuiDeepVisible(d, g) then
-								local tl = string.lower(tostring(d.Text):gsub("<[^>]+>", ""))
-								if tl:find("endless", 1, true) or tl:find("choose a curse", 1, true) or tl:find("select a curse", 1, true) or tl:find("pick a curse", 1, true) then
-									State.isEndlessMatch = true
-									return true
+						if not (gl:find("end", 1, true) or gl:find("vict", 1, true) or gl:find("win", 1, true) or gl:find("reward", 1, true)) then
+							for _, d in ipairs(g:GetDescendants()) do
+								if d:IsA("TextLabel") and d.Text ~= "" and isGuiDeepVisible(d, g) and (not d:FindFirstAncestorWhichIsA("GuiButton")) then
+									local tl = string.lower(tostring(d.Text):gsub("<[^>]+>", "")):gsub("^%s+", ""):gsub("%s+$", "")
+									if tl == "endless" or tl:find("endless round", 1, true) or tl:find("choose a curse", 1, true) or tl:find("select a curse", 1, true) then
+										State.isEndlessMatch = true
+										return true
+									end
 								end
 							end
 						end
@@ -3551,6 +3615,7 @@ do
 				or nameLow:find("over", 1, true) ~= nil or nameLow:find("round", 1, true) ~= nil
 				or nameLow:find("cutscene", 1, true) ~= nil or nameLow:find("summary", 1, true) ~= nil
 				or nameLow:find("vote", 1, true) ~= nil or nameLow:find("finish", 1, true) ~= nil
+				or nameLow:find("endless", 1, true) ~= nil
 		end
 
 		local function getBtnTextBundle(btn, gui)
@@ -3581,7 +3646,7 @@ do
 			return table.concat(parts, " ")
 		end
 
-		local function hasExactSkipContinueLabel(btn, gui)
+		local function hasExactSkipLabel(btn, gui, allowEndlessContinue)
 			local texts = {}
 			if btn:IsA("TextButton") and btn.Text ~= "" then
 				texts[#texts + 1] = tostring(btn.Text)
@@ -3601,9 +3666,12 @@ do
 			end
 			for _, raw in ipairs(texts) do
 				local clean = string.lower(raw:gsub("<[^>]+>", "")):gsub("^%s+", ""):gsub("%s+$", "")
-				if clean == "skip" or clean == "continue" or clean == "next" or clean == "next round"
-					or clean == "click to continue" or clean == "tap to continue" or clean == "click anywhere"
-					or clean == "skip cutscene" or clean == "далее" or clean == "пропуск" or clean == "пропустить" then
+				if clean == "skip" or clean == "skip cutscene" or clean == "click to skip" or clean == "tap to skip"
+					or clean == "click anywhere" or clean == "tap anywhere" or clean == "пропуск" or clean == "пропустить" then
+					return true
+				end
+				if allowEndlessContinue and (clean == "continue" or clean == "next round" or clean == "click to continue"
+					or clean == "tap to continue" or clean == "далее" or clean == "далі") then
 					return true
 				end
 			end
@@ -3620,50 +3688,66 @@ do
 			return false
 		end
 
+		-- Strictly separates: "retry" | "skip_only" | "continue_endless" | "lobby" | nil
+		-- CRITICAL: "next" / "next difficulty" is NEVER classified as skip (preventing Nightmare -> Endless jump!)
 		local function classifyEndButton(bundle)
-			-- Hard safety blacklist: NEVER click Leave, Lobby, Curse cards, Wave controls, Reroll, Settings, etc.
-			for _, bad in ipairs({ "leave", "lobby", "exit", "quit", "retreat", "surrender", "curse", "modifier", "debuff", "reroll", "shop", "setting", "cancel", "decline", "wave", "ready", "speed", "auto", "equip", "upgrade", "ability", "spawn" }) do
+			-- Hard safety blacklist: NEVER click Curse cards, Next Difficulty, Wave/Speed/Settings controls!
+			for _, bad in ipairs({ "next diff", "next stage", "next map", "next level", "advance", "endless", "curse", "modifier", "debuff", "reroll", "shop", "setting", "cancel", "decline", "wave", "ready", "speed", "auto", "equip", "upgrade", "ability", "spawn" }) do
 				if bundle:find(bad, 1, true) then return nil end
 			end
-			-- Check Retry separately so Endless mode NEVER touches it!
+			-- Lobby / Leave (tracked separately ONLY for Endless Defeat fallback!)
+			if bundle:find("lobby", 1, true) or bundle:find("leave", 1, true) or bundle:find("return", 1, true) or bundle:find("exit", 1, true) or bundle:find("лобби", 1, true) or bundle:find("лобі", 1, true) then
+				return "lobby"
+			end
+			-- Retry (strict repeat of SAME map & difficulty)
 			if bundle:find("retry", 1, true) or bundle:find("restart", 1, true) or bundle:find("play again", 1, true) or bundle:find("replay", 1, true) or bundle:find("заново", 1, true) or bundle:find("повтор", 1, true) then
 				return "retry"
 			end
-			-- Skip / Continue / Next (Пропуск и Далее)
+			-- Pure Cutscene/Wait Skip (NEVER matches "next"!)
 			if bundle:find("skip", 1, true) or bundle:find("пропуск", 1, true) or bundle:find("пропуст", 1, true)
-				or bundle:find("continue", 1, true) or bundle:find("далее", 1, true) or bundle:find("далі", 1, true) or bundle:find("продолж", 1, true)
-				or bundle:find("next", 1, true) or bundle:find("следующ", 1, true)
-				or bundle:find("click anywhere", 1, true) or bundle:find("tap anywhere", 1, true) then
-				return "skip_continue"
+				or bundle:find("click anywhere", 1, true) or bundle:find("tap anywhere", 1, true)
+				or bundle:find("click to skip", 1, true) or bundle:find("tap to skip", 1, true) then
+				return "skip_only"
+			end
+			-- Continue / Next Round (ONLY allowed in Endless mode, NEVER on Normal Victory screen!)
+			if bundle:find("continue", 1, true) or bundle:find("next round", 1, true)
+				or bundle:find("далее", 1, true) or bundle:find("далі", 1, true) or bundle:find("продолж", 1, true) then
+				return "continue_endless"
 			end
 			return nil
 		end
 
+		-- Returns: isDefeat (bool), retryBtn (GuiButton?), lobbyBtn (GuiButton?)
 		function WaveBot.hasVisibleDefeatGui()
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-			if not pg then return false end
+			if not pg then return false, nil, nil end
 			for _, g in ipairs(pg:GetChildren()) do
 				if g:IsA("ScreenGui") and g.Enabled and not SKIP_GUI_IGNORE[g.Name] and not WaveBot.isCurseGui(g) then
-					local sawDefeat, sawRetry = false, false
-					if string.lower(g.Name):find("defeat", 1, true) or string.lower(g.Name):find("lose", 1, true) then
+					local sawDefeat = false
+					local retryBtn, lobbyBtn = nil, nil
+					local gl = string.lower(g.Name)
+					if gl:find("defeat", 1, true) or gl:find("lose", 1, true) or gl:find("gameover", 1, true) then
 						sawDefeat = true
 					end
 					for _, d in ipairs(g:GetDescendants()) do
 						if d:IsA("TextLabel") and d.Text ~= "" and isGuiDeepVisible(d, g) then
-							local tl = string.lower(tostring(d.Text):gsub("<[^>]+>", ""))
-							if tl == "defeat" or tl == "game over" or tl == "you lost" or tl == "поражение" then
+							local tl = string.lower(tostring(d.Text):gsub("<[^>]+>", "")):gsub("^%s+", ""):gsub("%s+$", "")
+							if tl == "defeat" or tl == "game over" or tl == "you lost" or tl == "run ended"
+								or tl == "endless ended" or tl == "поражение" or tl == "поразка" then
 								sawDefeat = true
 							end
 						elseif d:IsA("GuiButton") and isGuiDeepVisible(d, g) then
-							if classifyEndButton(getBtnTextBundle(d, g)) == "retry" then
-								sawRetry = true
-							end
+							local k = classifyEndButton(getBtnTextBundle(d, g))
+							if k == "retry" then retryBtn = d
+							elseif k == "lobby" then lobbyBtn = d end
 						end
 					end
-					if sawDefeat and sawRetry then return true end
+					if sawDefeat and (retryBtn ~= nil or lobbyBtn ~= nil) then
+						return true, retryBtn, lobbyBtn
+					end
 				end
 			end
-			return false
+			return false, nil, nil
 		end
 
 		function WaveBot.hasVisibleEndScreenGui()
@@ -3676,7 +3760,7 @@ do
 						for _, d in ipairs(g:GetDescendants()) do
 							if d:IsA("GuiButton") and isGuiDeepVisible(d, g) and (not isMain or hasEndAncestorInMainGui(d, g)) then
 								local kind = classifyEndButton(getBtnTextBundle(d, g))
-								if kind == "retry" or kind == "skip_continue" then
+								if kind == "retry" or kind == "skip_only" then
 									return true
 								end
 							end
@@ -3687,23 +3771,40 @@ do
 			return false
 		end
 
-		function WaveBot.clickEndUiButtons(allowRetryClick)
+		-- opts = { allowRetry = bool, allowEndlessContinue = bool, allowOverlayTap = bool, allowServerAndVim = bool }
+		function WaveBot.clickEndUiButtons(opts)
+			if type(opts) == "boolean" then
+				opts = { allowRetry = opts }
+			end
+			opts = opts or {}
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			if not pg then return 0 end
 			local now = os.clock()
 			local clicked = 0
+			local allowSrv = opts.allowServerAndVim == true
 			for _, g in ipairs(pg:GetChildren()) do
 				if g:IsA("ScreenGui") and g.Enabled and not SKIP_GUI_IGNORE[g.Name] and not WaveBot.isCurseGui(g) then
 					local isMain = (g.Name == "MainGui")
 					local isEndGui = isEndScreenName(string.lower(g.Name))
 					for _, d in ipairs(g:GetDescendants()) do
 						if d:IsA("GuiButton") and isGuiDeepVisible(d, g) then
-							local allowedScope = isEndGui or (isMain and hasEndAncestorInMainGui(d, g)) or ((not isMain) and hasExactSkipContinueLabel(d, g))
+							local allowedScope = isEndGui or (isMain and hasEndAncestorInMainGui(d, g))
+								or ((not isMain) and hasExactSkipLabel(d, g, opts.allowEndlessContinue == true))
 							if allowedScope and now >= (State.endBtnCooldowns[d] or 0) then
-								local kind = classifyEndButton(getBtnTextBundle(d, g))
-								if kind == "skip_continue" or (allowRetryClick and kind == "retry") then
+								local bundle = getBtnTextBundle(d, g)
+								local kind = classifyEndButton(bundle)
+								local isBlankOverlay = opts.allowOverlayTap and isEndGui and (not isMain)
+									and d.Size.X.Scale >= 0.70 and d.Size.Y.Scale >= 0.70 and kind == nil
+									and (not bundle:find("leave", 1, true)) and (not bundle:find("lobby", 1, true))
+									and (not bundle:find("retry", 1, true)) and (not bundle:find("next", 1, true))
+									and (not bundle:find("curse", 1, true))
+								local shouldClick = (kind == "skip_only")
+									or (opts.allowEndlessContinue and kind == "continue_endless")
+									or (opts.allowRetry and kind == "retry")
+									or isBlankOverlay
+								if shouldClick then
 									State.endBtnCooldowns[d] = now + 0.55
-									if clickEndBtnDirect(d) then
+									if clickEndBtnDirect(d, allowSrv) then
 										clicked = clicked + 1
 									end
 								end
@@ -3715,22 +3816,169 @@ do
 			return clicked
 		end
 
+		-- Safe neutral screen tap (for UIS.InputBegan "click anywhere to skip" 10s Endless round transition!)
+		local function trySafeScreenSkipTap()
+			if not VirtualInputManager then return false end
+			if WaveBot.hasCurseGuiOpen() or WaveBot.isMainBaseAlive() then return false end
+			if (State.isMenuOpenFn and State.isMenuOpenFn()) or scanWin.Visible then return false end
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local cam = Workspace.CurrentCamera
+			local vp = cam and cam.ViewportSize
+			if not (pg and vp and vp.X > 100 and vp.Y > 100) then return false end
+
+			local probePoints = {
+				{ math.floor(vp.X * 0.50), math.floor(vp.Y * 0.14) },
+				{ math.floor(vp.X * 0.14), math.floor(vp.Y * 0.22) },
+				{ math.floor(vp.X * 0.86), math.floor(vp.Y * 0.22) },
+			}
+			for _, pt in ipairs(probePoints) do
+				local cx, cy = pt[1], pt[2]
+				local safe = true
+				local okG, objs = pcall(function() return pg:GetGuiObjectsAtPosition(cx, cy) end)
+				if okG and type(objs) == "table" then
+					for _, o in ipairs(objs) do
+						local sg = o:FindFirstAncestorOfClass("ScreenGui")
+						if sg and (sg.Name == GUI_NAME or sg.Name == "WindUI" or sg.Name == "SpawnUnits" or WaveBot.isCurseGui(sg)) then
+							safe = false
+							break
+						end
+						local btn = o:IsA("GuiButton") and o or o:FindFirstAncestorWhichIsA("GuiButton")
+						if btn then
+							local k = classifyEndButton(getBtnTextBundle(btn, sg or pg))
+							if k == "lobby" or k == "retry" or (k == nil and btn.Size.X.Scale < 0.70) then
+								safe = false
+								break
+							end
+						end
+					end
+				end
+				if safe then
+					pcall(function()
+						VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
+						task.wait(0.02)
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+						task.wait(0.04)
+						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+					end)
+					return true
+				end
+			end
+			return false
+		end
+
+		local function fireSafeCutsceneSkipRemotes()
+			for _, ch in ipairs(ev:GetChildren()) do
+				if ch:IsA("RemoteEvent") then
+					local nl = string.lower(ch.Name)
+					if nl:find("skip", 1, true) and (nl:find("cutscene", 1, true) or nl:find("reward", 1, true) or nl:find("victory", 1, true) or nl:find("end", 1, true) or nl:find("intermission", 1, true))
+						and (not nl:find("wave", 1, true)) and (not nl:find("retry", 1, true)) and (not nl:find("next", 1, true)) then
+						pcall(function() ch:FireServer() end)
+					end
+				end
+			end
+		end
+
+		-- Fast-forwards the ~10s round-clear wait in Endless WITHOUT EVER firing Retry or touching Curse cards!
+		function WaveBot.runEndlessSkipBurst()
+			if State.unloaded or State.endlessSkipBurstActive or not isInMatch() then return end
+			if not (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) then return end
+			local now = os.clock()
+			if (now - (State.endlessLastSkipBurstAt or 0)) < 4.5 then return end
+			if WaveBot.hasCurseGuiOpen() then return end
+
+			State.endlessSkipBurstActive = true
+			State.endlessLastSkipBurstAt = now
+			task.spawn(function()
+				task.wait(0.30)
+				fireSafeCutsceneSkipRemotes()
+				local t0 = os.clock()
+				local tapCount = 0
+				while (os.clock() - t0) < 6.5 do
+					if State.unloaded or not isInMatch() or not State.endlessSkipBurstActive then break end
+					if WaveBot.hasCurseGuiOpen() then break end
+					if WaveBot.isMainBaseAlive() then break end
+					local clickedBtns = WaveBot.clickEndUiButtons({
+						allowRetry = false,
+						allowEndlessContinue = true,
+						allowOverlayTap = true,
+						allowServerAndVim = true,
+					})
+					if clickedBtns == 0 and tapCount < 5 then
+						if trySafeScreenSkipTap() then
+							tapCount = tapCount + 1
+						end
+					end
+					task.wait(0.45)
+				end
+				State.endlessSkipBurstActive = false
+			end)
+		end
+
 		function WaveBot.triggerInstantVictoryRetry(reason)
 			if State.unloaded or not isInMatch() then return end
 			local endless = WaveBot.isEndlessMatch() or WaveBot.hasCurseGuiOpen()
 			if endless then
-				-- ENDLESS MODE PROTECTION: NEVER restart to Round 1 on round clears! Only click Skip & Continue!
-				if Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry then
-					pcall(WaveBot.clickEndUiButtons, false)
-				end
-				if not (Config.endlessAutoRetryOnDefeat and reason == "EndlessDefeat" and WaveBot.hasVisibleDefeatGui() and not WaveBot.hasCurseGuiOpen() and WaveBot.isMainBaseAlive()) then
+				-- ENDLESS ROUND CLEAR (MainBase DEAD): NEVER fire Retry! Run Skip burst so you don't wait 10s before Curse selection!
+				if not WaveBot.isMainBaseAlive() then
+					if Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry then
+						WaveBot.runEndlessSkipBurst()
+					end
 					return
 				end
-			else
-				if not Config.skipVictoryAutoRetry then
-					if Config.autoSkipEndPrompts then pcall(WaveBot.clickEndUiButtons, false) end
+				-- ENDLESS DEFEAT (MainBase STILL ALIVE): only auto-retry / return to Lobby when enabled and not on Curse GUI!
+				local isDefeat, defRetryBtn, defLobbyBtn = WaveBot.hasVisibleDefeatGui()
+				local validDefeat = isDefeat or (reason == "Wiped" or reason == "UnitWipeEffect" or reason == "EndStatsScreen")
+				if not (Config.endlessAutoRetryOnDefeat and validDefeat and not WaveBot.hasCurseGuiOpen() and WaveBot.isMainBaseAlive()) then
 					return
 				end
+				if State.retryPulseActive or State.retryDecided then return end
+				local myMatchId = State.matchId
+				if State.retryTriggeredMatchId == myMatchId then return end
+				if (os.clock() - (State.matchStartedAt or 0)) < 8.0 then return end
+
+				local retryEv = ev:FindFirstChild("Retry")
+				State.retryTriggeredMatchId = myMatchId
+				State.retryPulseActive = true
+				task.spawn(function()
+					task.wait(0.45)
+					-- Phase 1: Try Retry first (in case Endless Defeat supports Retry)
+					for attempt = 1, 4 do
+						if State.unloaded or not isInMatch() or State.matchId ~= myMatchId or State.retryDecided then break end
+						if not Config.endlessAutoRetryOnDefeat or WaveBot.hasCurseGuiOpen() or not WaveBot.isMainBaseAlive() then break end
+						local _, liveRetry = WaveBot.hasVisibleDefeatGui()
+						if liveRetry then pcall(clickEndBtnDirect, liveRetry, true) end
+						if retryEv and retryEv:IsA("RemoteEvent") then pcall(function() retryEv:FireServer() end) end
+						task.wait(0.75)
+					end
+					-- Phase 2: If still on Endless Defeat (no Retry in Endless -> only Return to Lobby), return to Lobby so Full Auto-Farm starts a new Endless run!
+					if not State.unloaded and isInMatch() and State.matchId == myMatchId and not State.retryDecided
+						and Config.endlessAutoRetryOnDefeat and not WaveBot.hasCurseGuiOpen() and WaveBot.isMainBaseAlive() then
+						for _ = 1, 4 do
+							if State.unloaded or not isInMatch() or State.matchId ~= myMatchId then break end
+							local isDef2, _, liveLobby = WaveBot.hasVisibleDefeatGui()
+							if liveLobby then
+								pcall(clickEndBtnDirect, liveLobby, true)
+							elseif not isDef2 then
+								break
+							end
+							task.wait(0.85)
+						end
+						if not State.unloaded and isInMatch() and State.matchId == myMatchId and Config.fullAutoFarm
+							and WaveBot.hasVisibleDefeatGui() and State.rejoinLobbyFn then
+							State.rejoinLobbyFn(0.5)
+						end
+					end
+					State.retryPulseActive = false
+				end)
+				return
+			end
+
+			-- NORMAL MODES (Chill / Uneasy / Intense / Nightmare): STRICT SAME-DIFFICULTY RETRY (NEVER NEXT!)
+			if not Config.skipVictoryAutoRetry then
+				if Config.autoSkipEndPrompts then
+					pcall(WaveBot.clickEndUiButtons, { allowRetry = false, allowEndlessContinue = false, allowOverlayTap = false, allowServerAndVim = true })
+				end
+				return
 			end
 
 			if State.retryPulseActive or State.retryDecided then return end
@@ -3746,20 +3994,20 @@ do
 			State.retryTriggeredMatchId = myMatchId
 			State.retryPulseActive = true
 			task.spawn(function()
-				-- Brief pause so server finishes crediting Gold/SP/Crates and opening end UI before Skip/Retry
-				task.wait(0.35)
+				-- Brief pause so server finishes crediting Gold/SP/Crates before Retry fires
+				task.wait(0.28)
 				for attempt = 1, 8 do
-					if State.unloaded or not isInMatch() then break end
+					if State.unloaded or not isInMatch() or not Config.skipVictoryAutoRetry then break end
 					if State.matchId ~= myMatchId or State.retryDecided then break end
-					-- Re-verify Endless / Curse safety on EVERY attempt!
-					if not endless and (WaveBot.isEndlessMatch() or WaveBot.hasCurseGuiOpen()) then
-						pcall(WaveBot.clickEndUiButtons, false)
-						break
-					end
-					if endless and (not Config.endlessAutoRetryOnDefeat or WaveBot.hasCurseGuiOpen()) then break end
-					if not endless and not Config.skipVictoryAutoRetry then break end
-					pcall(WaveBot.clickEndUiButtons, true)
+					if WaveBot.isEndlessMatch() or WaveBot.hasCurseGuiOpen() then break end
+					-- Fire Retry FIRST so server votes strictly for REPEAT (never Next Difficulty!)
 					pcall(function() retryEv:FireServer() end)
+					pcall(WaveBot.clickEndUiButtons, {
+						allowRetry = true,
+						allowEndlessContinue = false,
+						allowOverlayTap = false,
+						allowServerAndVim = true,
+					})
 					task.wait(attempt <= 2 and 0.65 or 0.90)
 				end
 				State.retryPulseActive = false
@@ -4264,45 +4512,68 @@ task.spawn(function()
 
 			if isInMatch() then
 				local isEndless = WaveBot.isEndlessMatch and WaveBot.isEndlessMatch() or false
-				-- 1. Continuous Auto-Skip & Continue ("Skip" / "Continue" / "Далее") — works in BOTH Normal & Endless without touching Curse cards or Retry!
-				if (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) and WaveBot.clickEndUiButtons then
-					pcall(WaveBot.clickEndUiButtons, false)
-				end
-				-- 2. Auto-Retry logic (Normal modes on Victory/Defeat; Endless ONLY on true Defeat if endlessAutoRetryOnDefeat is enabled!)
 				if isEndless then
+					-- ENDLESS MODE: Skip 10s wait on round clears (NEVER Next Difficulty / NEVER round-clear Retry!), Auto-Retry/Lobby on true Defeat!
+					local endReason = State.pendingEndMatchReason
 					State.pendingEndMatchReason = nil
-					if WaveBot.isMainBaseAlive then
-						local baseAlive = WaveBot.isMainBaseAlive()
-						if baseAlive then
-							State.sawMainBaseAlive = true
-							if Config.endlessAutoRetryOnDefeat and not State.retryDecided and not State.retryPulseActive
-								and (now - (State.matchStartedAt or 0)) >= 8.0 and WaveBot.hasVisibleDefeatGui and WaveBot.hasVisibleDefeatGui() then
-								WaveBot.triggerInstantVictoryRetry("EndlessDefeat")
+					local baseAlive = WaveBot.isMainBaseAlive and WaveBot.isMainBaseAlive() or false
+					if baseAlive then
+						State.sawMainBaseAlive = true
+						if Config.endlessAutoRetryOnDefeat and not State.retryDecided and not State.retryPulseActive
+							and (now - (State.matchStartedAt or 0)) >= 8.0 then
+							local isDef = WaveBot.hasVisibleDefeatGui and WaveBot.hasVisibleDefeatGui()
+							if isDef or endReason == "EndStatsScreen" then
+								WaveBot.triggerInstantVictoryRetry(isDef and "EndlessDefeat" or endReason)
 							end
-						else
-							-- Endless round cleared -> reset flag cleanly for next round after Curse selection
+						end
+					else
+						-- Endless round cleared (MainBase dead) -> trigger fast-skip burst until Curse GUI or next round!
+						if State.sawMainBaseAlive or endReason ~= nil then
 							State.sawMainBaseAlive = false
+							if (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) and WaveBot.runEndlessSkipBurst then
+								WaveBot.runEndlessSkipBurst()
+							end
+						elseif (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) and WaveBot.clickEndUiButtons then
+							pcall(WaveBot.clickEndUiButtons, {
+								allowRetry = false,
+								allowEndlessContinue = true,
+								allowOverlayTap = true,
+								allowServerAndVim = true,
+							})
 						end
 					end
-				elseif Config.skipVictoryAutoRetry then
-					if State.pendingEndMatchReason then
-						local rsn = State.pendingEndMatchReason
-						State.pendingEndMatchReason = nil
-						WaveBot.triggerInstantVictoryRetry(rsn)
-					elseif WaveBot.isMainBaseAlive then
-						local baseAlive = WaveBot.isMainBaseAlive()
-						if baseAlive then
-							State.sawMainBaseAlive = true
-						elseif State.sawMainBaseAlive and not State.retryDecided and not State.retryPulseActive then
-							WaveBot.triggerInstantVictoryRetry("MainBaseDead")
-						end
+				else
+					-- NORMAL MODES (Chill..Nightmare): ONLY pure cutscene Skip + STRICT Retry (NEVER clicks Next/Continue!)
+					if Config.autoSkipEndPrompts and not Config.skipVictoryAutoRetry and WaveBot.clickEndUiButtons then
+						pcall(WaveBot.clickEndUiButtons, {
+							allowRetry = false,
+							allowEndlessContinue = false,
+							allowOverlayTap = false,
+							allowServerAndVim = true,
+						})
 					end
-					if not State.retryDecided and not State.retryPulseActive and (now - (State.matchStartedAt or 0)) >= 8.0 and WaveBot.hasVisibleEndScreenGui and WaveBot.hasVisibleEndScreenGui() then
-						WaveBot.triggerInstantVictoryRetry("EndScreenGui")
+					if Config.skipVictoryAutoRetry then
+						if State.pendingEndMatchReason then
+							local rsn = State.pendingEndMatchReason
+							State.pendingEndMatchReason = nil
+							WaveBot.triggerInstantVictoryRetry(rsn)
+						elseif WaveBot.isMainBaseAlive then
+							local baseAlive = WaveBot.isMainBaseAlive()
+							if baseAlive then
+								State.sawMainBaseAlive = true
+							elseif State.sawMainBaseAlive and not State.retryDecided and not State.retryPulseActive then
+								WaveBot.triggerInstantVictoryRetry("MainBaseDead")
+							end
+						end
+						if not State.retryDecided and not State.retryPulseActive and (now - (State.matchStartedAt or 0)) >= 8.0 and WaveBot.hasVisibleEndScreenGui and WaveBot.hasVisibleEndScreenGui() then
+							WaveBot.triggerInstantVictoryRetry("EndScreenGui")
+						end
 					end
 				end
 			else
 				State.isEndlessMatch = false
+				State.endlessKnownNormal = false
+				State.endlessSkipBurstActive = false
 			end
 
 			if Config.autoAbilities and isInMatch() then
@@ -5703,6 +5974,7 @@ function AutoFarm.rejoinLobbyNow(delaySec)
 		end
 	end)
 end
+State.rejoinLobbyFn = AutoFarm.rejoinLobbyNow
 
 -- Auto-Rejoin on Roblox Kick / Disconnect (277 / 267 / 279 / ErrorPrompt — ignores manual Leave!)
 function AutoFarm.handleDisconnectError(errMsg)
@@ -5915,7 +6187,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.11 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.12 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -6111,7 +6383,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.11] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.12] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -6254,6 +6526,7 @@ local function setMenuOpen(open)
 	end
 end
 State.setMenuOpenFn = setMenuOpen
+State.isMenuOpenFn = isWindWindowOpen
 
 -- Instant Crate Loot Toast (shows rolled drops cleanly when crate animation is skipped!)
 do
@@ -6920,7 +7193,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.11 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.12 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -7047,7 +7320,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.11 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.12 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -7795,4 +8068,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.11 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.12 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
