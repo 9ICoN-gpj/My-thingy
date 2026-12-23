@@ -22,6 +22,10 @@ local HttpService = game:GetService("HttpService")
 local LocalizationService = game:GetService("LocalizationService")
 local LogService = game:GetService("LogService")
 local StarterGui = game:GetService("StarterGui")
+local GuiService = game:GetService("GuiService")
+local TeleportService = game:GetService("TeleportService")
+
+local LOBBY_PLACE_ID = 97517793711454
 
 local VirtualUser = nil
 pcall(function() VirtualUser = game:GetService("VirtualUser") end)
@@ -75,6 +79,65 @@ local CurrentLang = detectInitialLang()
 
 local LangData = {
 	ru = {
+		tab_autofarm = "Автофарм и ТП",
+		sec_autofarm = "Полный Автофарм и Auto-Rejoin",
+		sec_teleports = "Телепорты в Лобби (1 клик)",
+		sec_telegram = "Telegram Уведомления и Watchdog",
+
+		opt_full_autofarm = "Включить Полный Автофарм (Лобби → Матч → Retry)",
+		opt_af_map = "Карта для авто-входа",
+		opt_af_diff = "Сложность для авто-входа",
+		opt_af_prompt_sec = "Таймер выбора в Лобби (ДА / НЕТ, сек)",
+		opt_af_rejoin = "Auto-Rejoin при вылете / кике Roblox",
+		opt_af_speed = "Авто-включать AutoReady и 2x скорость в матче",
+		opt_af_enter_now = "Войти в выбранный матч сейчас",
+		opt_af_show_prompt = "Показать окно «Автофарм ДА/НЕТ»",
+
+		opt_tp_play = "ТП к выбору режимов (Play — свободный пад)",
+		opt_tp_play_near = "ТП возле острова игр (без входа на пад)",
+		opt_tp_merchant = "ТП к Торговцу (Merchant)",
+		opt_tp_craft = "ТП к Крафту (Craft)",
+		opt_tp_lb = "ТП к Таблице лидеров",
+		opt_tp_well = "ТП к Колодцу желаний (Well)",
+
+		opt_tg_enable = "Включить уведомления в Telegram",
+		opt_tg_token = "Bot Token (от @BotFather)",
+		opt_tg_token_ph = "123456789:AAH...",
+		opt_tg_chatid = "Твой Chat ID (цифрами)",
+		opt_tg_chatid_ph = "Например: 123456789",
+		opt_tg_quiet = "Тихие отчёты (звук ТОЛЬКО на тревоги и вылеты)",
+		opt_tg_stall = "Тревога, если нет наград/волн (мин, 0=Выкл)",
+		opt_tg_report = "Отчёт фарма каждые (мин, 0=Выкл)",
+		opt_tg_disc = "Тревога при кике / вылете Roblox",
+		opt_tg_lobby = "Уведомлять при входе в Лобби / старте матча",
+		opt_hc_url = "Healthchecks.io Ping URL (контроль краша/инета)",
+		opt_hc_url_ph = "https://hc-ping.com/... (необязательно)",
+		opt_tg_test = "Отправить тест в Telegram (проверить звук)",
+		opt_tg_report_now = "Отправить отчёт фарма сейчас",
+
+		opt_wave_strict_first = "Сначала квота, потом добив (танки выходят первыми!)",
+		opt_wave_profile = "Настраиваемая волна (Per-Wave автопилот)",
+		opt_wave_prof_en = "Вкл. отдельное правило для этой волны",
+		opt_wave_copy_def = "Скопировать настройки из Default в эту волну",
+		opt_wave_reset_prof = "Сбросить слоты этой волны в 0",
+		wf_def = "Все волны (По умолчанию)",
+		wf_w1 = "Волна 1",
+		wf_w2 = "Волна 2",
+		wf_w3 = "Волна 3",
+		wf_w4 = "Волна 4",
+		wf_w5 = "Волна 5",
+		wf_w6p = "Волны 6+ (Endless)",
+		wf_boss = "Волна Босса (-1)",
+
+		prompt_title = "ПОЛНЫЙ АВТОФАРМ",
+		prompt_yes = "ДА • СТАРТ",
+		prompt_no = "НЕТ • ОТМЕНА",
+		prompt_wait = "Авто-вход через %dс...",
+		prompt_cancelled = "Авто-вход отменён на этот заход в Лобби.",
+		tp_ok = "Телепорт выполнен: ",
+		tp_not_lobby = "Телепорты работают только в Лобби.",
+		tg_test_ok = "Тест отправлен в Telegram!",
+		tg_no_cfg = "Сначала введи Bot Token и Chat ID!",
 		tab_combat = "Бой и Абилки",
 		tab_lobby = "Лобби и Ящики",
 		tab_scanner = "Сканер и Spy",
@@ -174,7 +237,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v2.6 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.0 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -199,6 +262,65 @@ local LangData = {
 		cred_copied = "Скопировано: ",
 	},
 	en = {
+		tab_autofarm = "Auto-Farm & TP",
+		sec_autofarm = "Full Auto-Farm & Auto-Rejoin",
+		sec_teleports = "Lobby Teleports (1-Click)",
+		sec_telegram = "Telegram Alerts & Watchdog",
+
+		opt_full_autofarm = "Enable Full Auto-Farm (Lobby → Match → Retry)",
+		opt_af_map = "Target Map for Auto-Join",
+		opt_af_diff = "Target Difficulty for Auto-Join",
+		opt_af_prompt_sec = "Lobby Startup Prompt Countdown (YES / NO, sec)",
+		opt_af_rejoin = "Auto-Rejoin on Roblox Kick / Disconnect",
+		opt_af_speed = "Auto-Enable AutoReady & 2x Speed in Match",
+		opt_af_enter_now = "Join Selected Match Now",
+		opt_af_show_prompt = "Show 'Auto-Farm YES/NO' Prompt",
+
+		opt_tp_play = "TP to Matchmaking (Play — Empty Pad)",
+		opt_tp_play_near = "TP Near Play Island (No Pad Auto-Join)",
+		opt_tp_merchant = "TP to Merchant",
+		opt_tp_craft = "TP to Craft",
+		opt_tp_lb = "TP to Leaderboards",
+		opt_tp_well = "TP to Well of Wishes",
+
+		opt_tg_enable = "Enable Telegram Notifications",
+		opt_tg_token = "Bot Token (from @BotFather)",
+		opt_tg_token_ph = "123456789:AAH...",
+		opt_tg_chatid = "Your Chat ID (numbers)",
+		opt_tg_chatid_ph = "Example: 123456789",
+		opt_tg_quiet = "Silent Reports (Sound ONLY on Alerts & Kicks)",
+		opt_tg_stall = "Stall Alert If No Rewards/Waves (min, 0=Off)",
+		opt_tg_report = "Farm Report Every (min, 0=Off)",
+		opt_tg_disc = "Alert on Roblox Kick / Disconnect",
+		opt_tg_lobby = "Notify on Lobby Return / Match Start",
+		opt_hc_url = "Healthchecks.io Ping URL (Crash/Wi-Fi Watch)",
+		opt_hc_url_ph = "https://hc-ping.com/... (optional)",
+		opt_tg_test = "Send Test Message to Telegram (Check Sound)",
+		opt_tg_report_now = "Send Farm Report Now",
+
+		opt_wave_strict_first = "Strict Quota First (Tanks Always Spawn Before Fill!)",
+		opt_wave_profile = "Editing Wave Profile (Per-Wave Autopilot)",
+		opt_wave_prof_en = "Enable Separate Rule for This Wave",
+		opt_wave_copy_def = "Copy Default Slots Into This Wave",
+		opt_wave_reset_prof = "Reset This Wave's Slots to 0",
+		wf_def = "All Waves (Default)",
+		wf_w1 = "Wave 1",
+		wf_w2 = "Wave 2",
+		wf_w3 = "Wave 3",
+		wf_w4 = "Wave 4",
+		wf_w5 = "Wave 5",
+		wf_w6p = "Waves 6+ (Endless)",
+		wf_boss = "Boss Wave (-1)",
+
+		prompt_title = "FULL AUTO-FARM",
+		prompt_yes = "YES • START",
+		prompt_no = "NO • CANCEL",
+		prompt_wait = "Auto-joining in %ds...",
+		prompt_cancelled = "Auto-join cancelled for this Lobby visit.",
+		tp_ok = "Teleported to: ",
+		tp_not_lobby = "Teleports only work in the Lobby.",
+		tg_test_ok = "Test sent to Telegram!",
+		tg_no_cfg = "Enter Bot Token and Chat ID first!",
 		tab_combat = "Combat & Abilities",
 		tab_lobby = "Lobby & Crates",
 		tab_scanner = "Scanner & Spy",
@@ -298,7 +420,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v2.6 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.0 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -323,6 +445,65 @@ local LangData = {
 		cred_copied = "Copied: ",
 	},
 	uk = {
+		tab_autofarm = "Автофарм і ТП",
+		sec_autofarm = "Повний Автофарм і Auto-Rejoin",
+		sec_teleports = "Телепорти в Лобі (1 клік)",
+		sec_telegram = "Telegram Сповіщення і Watchdog",
+
+		opt_full_autofarm = "Увімкнути Повний Автофарм (Лобі → Матч → Retry)",
+		opt_af_map = "Мапа для авто-входу",
+		opt_af_diff = "Складність для авто-входу",
+		opt_af_prompt_sec = "Таймер вибору в Лобі (ТАК / НІ, сек)",
+		opt_af_rejoin = "Auto-Rejoin при вильоті / кіку Roblox",
+		opt_af_speed = "Авто-вмикати AutoReady і 2x швидкість у матчі",
+		opt_af_enter_now = "Увійти в обраний матч зараз",
+		opt_af_show_prompt = "Показати вікно «Автофарм ТАК/НІ»",
+
+		opt_tp_play = "ТП до вибору режимів (Play — вільний пад)",
+		opt_tp_play_near = "ТП біля острова ігор (без входу на пад)",
+		opt_tp_merchant = "ТП до Торговця (Merchant)",
+		opt_tp_craft = "ТП до Крафту (Craft)",
+		opt_tp_lb = "ТП до Таблиці лідерів",
+		opt_tp_well = "ТП до Колодязя бажань (Well)",
+
+		opt_tg_enable = "Увімкнути сповіщення в Telegram",
+		opt_tg_token = "Bot Token (від @BotFather)",
+		opt_tg_token_ph = "123456789:AAH...",
+		opt_tg_chatid = "Твій Chat ID (цифрами)",
+		opt_tg_chatid_ph = "Наприклад: 123456789",
+		opt_tg_quiet = "Тихі звіти (звук ЛИШЕ на тривоги й вильоти)",
+		opt_tg_stall = "Тривога, якщо немає нагород/хвиль (хв, 0=Вимк)",
+		opt_tg_report = "Звіт фарму кожні (хв, 0=Вимк)",
+		opt_tg_disc = "Тривога при кіку / вильоті Roblox",
+		opt_tg_lobby = "Сповіщати при вході в Лобі / старті матчу",
+		opt_hc_url = "Healthchecks.io Ping URL (контроль крашу/інету)",
+		opt_hc_url_ph = "https://hc-ping.com/... (необов'язково)",
+		opt_tg_test = "Надіслати тест у Telegram (перевірити звук)",
+		opt_tg_report_now = "Надіслати звіт фарму зараз",
+
+		opt_wave_strict_first = "Спочатку квота, потім добів (танки виходять першими!)",
+		opt_wave_profile = "Хвиля для налаштування (Per-Wave автопілот)",
+		opt_wave_prof_en = "Увімк. окреме правило для цієї хвилі",
+		opt_wave_copy_def = "Скопіювати налаштування з Default у цю хвилю",
+		opt_wave_reset_prof = "Скинути слоти цієї хвилі в 0",
+		wf_def = "Усі хвилі (За замовчуванням)",
+		wf_w1 = "Хвиля 1",
+		wf_w2 = "Хвиля 2",
+		wf_w3 = "Хвиля 3",
+		wf_w4 = "Хвиля 4",
+		wf_w5 = "Хвиля 5",
+		wf_w6p = "Хвилі 6+ (Endless)",
+		wf_boss = "Хвиля Боса (-1)",
+
+		prompt_title = "ПОВНИЙ АВТОФАРМ",
+		prompt_yes = "ТАК • СТАРТ",
+		prompt_no = "НІ • СКАСУВАТИ",
+		prompt_wait = "Авто-вхід через %dс...",
+		prompt_cancelled = "Авто-вхід скасовано на цей захід у Лобі.",
+		tp_ok = "Телепорт виконано: ",
+		tp_not_lobby = "Телепорти працюють лише в Лобі.",
+		tg_test_ok = "Тест надіслано в Telegram!",
+		tg_no_cfg = "Спочатку введи Bot Token і Chat ID!",
 		tab_combat = "Бій і Здібності",
 		tab_lobby = "Лобі та Ящики",
 		tab_scanner = "Сканер і Spy",
@@ -422,7 +603,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v2.6 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.0 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -455,7 +636,26 @@ end
 
 -- === CONFIG & STATE ===
 local Config = {
+	fullAutoFarm = false,
+	autoFarmMap = "Undead Fields",
+	autoFarmDifficulty = "Intense",
+	autoFarmPromptSec = 12,
+	autoRejoinEnabled = true,
+	autoMatchTimeSpeed = true,
+	lobbyPlaceId = LOBBY_PLACE_ID,
+
+	tgEnabled = false,
+	tgBotToken = "",
+	tgChatId = "",
+	tgQuietReports = true,
+	tgStallAlertMin = 5,
+	tgReportIntervalMin = 20,
+	tgAlertOnDisconnect = true,
+	tgAlertOnLobby = true,
+	hcPingUrl = "",
+
 	waveSpawnerEnabled = false,
+	waveStrictQuotaFirst = true,
 	waveReserveEnergy = true,
 	waveDisableNativeAuto = true,
 	waveSlot1 = 0,
@@ -464,6 +664,15 @@ local Config = {
 	waveSlot4 = 0,
 	waveSlot5 = 0,
 	waveBossSlot = 0,
+	waveProfiles = {
+		w1   = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+		w2   = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+		w3   = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+		w4   = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+		w5   = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+		w6p  = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+		boss = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 },
+	},
 	waveCustomRules = "",
 	skipVictoryAutoRetry = false,
 
@@ -561,6 +770,13 @@ local State = {
 	endStatsRemote = nil,
 	origBoundKeysObj = nil,
 	origBoundKeysVal = nil,
+	waveEditKey = "default",
+	unitSoulsMap = {},
+	mmGuiOpen = false,
+	mmStartAck = false,
+	autoFarmCancelledLobby = false,
+	autoFarmJoining = false,
+	autoRejoinTriggered = false,
 	activeConfigName = nil,
 	hasSavedLayoutFile = false,
 }
@@ -856,7 +1072,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v2.6] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.0] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -885,7 +1101,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v2.6] Ready."
+ScanUI.box.Text = "[Reverse TD v3.0] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1305,6 +1521,7 @@ end
 -- === FEATURE 2: SMART AUTO-RANGE UNIT & BOSS ABILITIES (EXACT UnitStats + AbilityRangeModel + TOWER/ALLY TARGETING!) ===
 local KNOWN_HEAL_ABILITIES = {
 	["Vital Pulse"] = true,
+	["Crimson Drain"] = true,
 }
 
 local KNOWN_BUFF_ABILITIES = {
@@ -1345,7 +1562,10 @@ end
 local function loadUnitAbilityCatalog()
 	if State.unitAbilityCatalog then return State.unitAbilityCatalog end
 	local cat = {
-		EssenceCultist = { { ability = "Vital Pulse", kind = "heal", range = nil } },
+		EssenceCultist = { { ability = "Vital Pulse", kind = "heal", range = 40 } },
+		["Crimson Cultist"] = { { ability = "Crimson Drain", kind = "heal", range = 40 } },
+		["Grave Digger"] = { { ability = "Restless Grave", kind = "offense", range = 9 } },
+		["Soul Harvester"] = { { ability = "Soul Release", kind = "offense", range = 25 } },
 	}
 	pcall(function()
 		local mods = ReplicatedStorage:FindFirstChild("Modules")
@@ -1488,12 +1708,23 @@ do
 				if st then State.unitChargeMap[unitId] = st end
 			end))
 		end
+		local effEv = ev:FindFirstChild("UpdateUnitEffects")
+		if effEv and effEv:IsA("RemoteEvent") then
+			addConn(effEv.OnClientEvent:Connect(function(uBase, uNum, _, effTbl)
+				if State.unloaded or type(effTbl) ~= "table" then return end
+				local s = tonumber(effTbl.Souls or effTbl.Soul)
+				if s ~= nil and type(uBase) == "string" and uNum ~= nil then
+					State.unitSoulsMap[uBase .. tostring(uNum)] = s
+				end
+			end))
+		end
 		local restartEv = ev:FindFirstChild("MatchRestarted")
 		if restartEv and restartEv:IsA("RemoteEvent") then
 			addConn(restartEv.OnClientEvent:Connect(function()
 				table.clear(State.unitHpMap)
 				table.clear(State.abilityCdUntil)
 				table.clear(State.unitChargeMap)
+				table.clear(State.unitSoulsMap)
 			end))
 		end
 		local annEv = ev:FindFirstChild("RemoteAnnouncement")
@@ -1644,6 +1875,8 @@ local function shouldCastOffenseSmart(casters, abName, radius, towersInfo)
 	local lowAb = string.lower(tostring(abName or ""))
 	local isDetonate = lowAb:find("detonate", 1, true) ~= nil
 	local isCursedGaze = lowAb:find("cursed", 1, true) ~= nil or lowAb:find("gaze", 1, true) ~= nil
+	local isSoulRelease = lowAb:find("soul", 1, true) ~= nil and lowAb:find("release", 1, true) ~= nil
+	local isRestlessGrave = lowAb:find("restless", 1, true) ~= nil or lowAb:find("grave", 1, true) ~= nil
 	-- Add 2.5 studs for tower footprint radius so edge-contact triggers cleanly
 	local effR = radius + 2.5
 	local minStacks = math.max(1, tonumber(Config.minStatusStacks) or 15)
@@ -1663,6 +1896,30 @@ local function shouldCastOffenseSmart(casters, abName, radius, towersInfo)
 			-- Emergency last-stand cast right before dying so accumulated stacks aren't lost
 			if c.hp and c.hp.pct <= 20 and totalCursed >= math.min(3, minStacks) then
 				return true
+			end
+		elseif isSoulRelease then
+			-- Soul Harvester (Soul Release, r=25, cd=10s, Souls.Max=20): cast when tower in 25 studs (respecting souls if tracked!)
+			local inRange = false
+			for _, tInfo in ipairs(towersInfo) do
+				if flatDist(c.pos, tInfo.pos) <= effR then
+					inRange = true
+					break
+				end
+			end
+			if inRange then
+				local souls = State.unitSoulsMap[c.name] or State.unitChargeMap[c.name]
+				if souls == nil then
+					return true
+				elseif souls >= math.min(minStacks, 12) or (c.hp and c.hp.pct <= 35 and souls >= 2) then
+					return true
+				end
+			end
+		elseif isRestlessGrave then
+			-- Grave Digger (Restless Grave, r=9): trigger as soon as boss reaches melee range of a tower (<=13 studs)
+			for _, tInfo in ipairs(towersInfo) do
+				if flatDist(c.pos, tInfo.pos) <= math.max(effR, 13) then
+					return true
+				end
 			end
 		else
 			for _, tInfo in ipairs(towersInfo) do
@@ -1910,7 +2167,7 @@ end
 local KNOWN_ACHIEVEMENTS = {
 	"Demolisher", "Alchemist", "Gold Digger", "Bob's Buddy", "Veteran",
 	"Level Up", "Craftsman", "Loot Hunter",
-	"Grassland Raider", "Sands Raider", "Shiverpeak Raider",
+	"Grassland Raider", "Sands Raider", "Shiverpeak Raider", "Undead Raider",
 }
 
 local function getAllAchievementNames()
@@ -2560,6 +2817,63 @@ function WaveBot.waveCondMatches(condStr, curWave)
 	return false
 end
 
+function WaveBot.ensureWaveProfile(key)
+	if type(Config.waveProfiles) ~= "table" then Config.waveProfiles = {} end
+	local p = Config.waveProfiles[key]
+	if type(p) ~= "table" then
+		p = { enabled = false, s1 = 0, s2 = 0, s3 = 0, s4 = 0, s5 = 0, boss = 0 }
+		Config.waveProfiles[key] = p
+	end
+	return p
+end
+
+function WaveBot.getActiveProfileKeyForWave(wNum)
+	local w = tonumber(wNum) or 1
+	local wp = Config.waveProfiles
+	if type(wp) ~= "table" then return "default" end
+	if w < 0 then
+		if wp.boss and wp.boss.enabled then return "boss" end
+		return "default"
+	end
+	if w >= 1 and w <= 5 then
+		local k = "w" .. tostring(math.floor(w))
+		if wp[k] and wp[k].enabled then return k end
+	elseif w >= 6 then
+		if wp.w6p and wp.w6p.enabled then return "w6p" end
+	end
+	return "default"
+end
+
+function WaveBot.getActiveProfileForWave(wNum)
+	local k = WaveBot.getActiveProfileKeyForWave(wNum)
+	if k == "default" then return nil end
+	return Config.waveProfiles and Config.waveProfiles[k] or nil
+end
+
+function WaveBot.describeAllProfiles()
+	local activeK = WaveBot.getActiveProfileKeyForWave(WaveBot.waveNum)
+	local lines = { WaveBot.describeStatus() .. " [Active=" .. activeK .. "]" }
+	local order = { { "w1", "W1" }, { "w2", "W2" }, { "w3", "W3" }, { "w4", "W4" }, { "w5", "W5" }, { "w6p", "W6+" }, { "boss", "Boss" } }
+	for _, pair in ipairs(order) do
+		local p = Config.waveProfiles and Config.waveProfiles[pair[1]]
+		if p and p.enabled then
+			local segs = {}
+			for i = 1, 5 do
+				local q = tonumber(p["s" .. i]) or 0
+				if q > 0 then
+					local u = WaveBot.equippedSlots[i] or ("S" .. i)
+					segs[#segs + 1] = u .. "=" .. (q >= 16 and "∞" or tostring(q))
+				end
+			end
+			if (tonumber(p.boss) or 0) > 0 then
+				segs[#segs + 1] = (WaveBot.bossSlotUnit or "Boss") .. "=" .. (p.boss >= 16 and "∞" or tostring(p.boss))
+			end
+			lines[#lines + 1] = pair[2] .. ": " .. (#segs > 0 and table.concat(segs, ", ") or "0")
+		end
+	end
+	return table.concat(lines, " | ")
+end
+
 function WaveBot.buildActiveWavePlan()
 	local plan = {}
 	local seen = {}
@@ -2622,17 +2936,33 @@ function WaveBot.buildActiveWavePlan()
 			end
 		end
 	else
-		local slotKeys = { "waveSlot1", "waveSlot2", "waveSlot3", "waveSlot4", "waveSlot5" }
-		for i = 1, 5 do
-			local q = tonumber(Config[slotKeys[i]]) or 0
-			local u = WaveBot.equippedSlots[i]
-			if u and q > 0 then
-				pushUnit(u, q)
+		local prof = WaveBot.getActiveProfileForWave(WaveBot.waveNum)
+		if prof then
+			local keys = { "s1", "s2", "s3", "s4", "s5" }
+			for i = 1, 5 do
+				local q = tonumber(prof[keys[i]]) or 0
+				local u = WaveBot.equippedSlots[i]
+				if u and q > 0 then
+					pushUnit(u, q)
+				end
 			end
-		end
-		local bq = tonumber(Config.waveBossSlot) or 0
-		if WaveBot.bossSlotUnit and bq > 0 then
-			pushUnit(WaveBot.bossSlotUnit, bq)
+			local bq = tonumber(prof.boss) or 0
+			if WaveBot.bossSlotUnit and bq > 0 then
+				pushUnit(WaveBot.bossSlotUnit, bq)
+			end
+		else
+			local slotKeys = { "waveSlot1", "waveSlot2", "waveSlot3", "waveSlot4", "waveSlot5" }
+			for i = 1, 5 do
+				local q = tonumber(Config[slotKeys[i]]) or 0
+				local u = WaveBot.equippedSlots[i]
+				if u and q > 0 then
+					pushUnit(u, q)
+				end
+			end
+			local bq = tonumber(Config.waveBossSlot) or 0
+			if WaveBot.bossSlotUnit and bq > 0 then
+				pushUnit(WaveBot.bossSlotUnit, bq)
+			end
 		end
 	end
 	return plan
@@ -2668,7 +2998,8 @@ function WaveBot.describeStatus()
 		if u then
 			local cVal, tier = WaveBot.getUnitCost(u)
 			local cost = (cVal ~= nil) and tostring(cVal) or "?"
-			local q = tonumber(Config["waveSlot" .. i]) or 0
+			local actProf = WaveBot.getActiveProfileForWave(WaveBot.waveNum)
+			local q = actProf and (tonumber(actProf["s" .. i]) or 0) or (tonumber(Config["waveSlot" .. i]) or 0)
 			local qs = q == 0 and "Off" or (q >= 16 and "∞" or tostring(q))
 			local sp = WaveBot.waveSpawned[u] or 0
 			parts[#parts + 1] = string.format("S%d:%s(E=%s[%s],%d/%s)", i, u, cost, tier:sub(1, 1), sp, qs)
@@ -2678,7 +3009,8 @@ function WaveBot.describeStatus()
 		local u = WaveBot.bossSlotUnit
 		local cVal, tier = WaveBot.getUnitCost(u)
 		local cost = (cVal ~= nil) and tostring(cVal) or "?"
-		local q = tonumber(Config.waveBossSlot) or 0
+		local actProfB = WaveBot.getActiveProfileForWave(WaveBot.waveNum)
+		local q = actProfB and (tonumber(actProfB.boss) or 0) or (tonumber(Config.waveBossSlot) or 0)
 		local qs = q == 0 and "Off" or (q >= 16 and "∞" or tostring(q))
 		local sp = WaveBot.waveSpawned[u] or 0
 		parts[#parts + 1] = string.format("Boss:%s(E=%s[%s],%d/%s)", u, cost, tier:sub(1, 1), sp, qs)
@@ -2816,13 +3148,17 @@ function WaveBot.tick()
 		end
 	end
 
-	-- 2. Spawn paid Filler (∞) units using surplus energy above reservedEnergy
+	-- 2. Spawn paid Filler (∞) units ONLY after finite quotas finish (if waveStrictQuotaFirst) OR with surplus above reservedEnergy
+	local hasUnfinishedPaidQuota = (#quotaList > 0)
+	local allowFillerNow = (not Config.waveStrictQuotaFirst) or (not hasUnfinishedPaidQuota)
 	local effReserve = Config.waveReserveEnergy and math.min(reservedEnergy, maxEnergy) or 0
-	for _, entry in ipairs(fillerList) do
-		if WaveBot.isUnitOffCooldown(entry.unit, now) then
-			if simEnergy >= entry.cost and (simEnergy - entry.cost) >= effReserve then
-				fireSpawn(entry, false)
-				simEnergy = math.max(0, simEnergy - entry.cost)
+	if allowFillerNow then
+		for _, entry in ipairs(fillerList) do
+			if WaveBot.isUnitOffCooldown(entry.unit, now) then
+				if simEnergy >= entry.cost and (simEnergy - entry.cost) >= effReserve then
+					fireSpawn(entry, false)
+					simEnergy = math.max(0, simEnergy - entry.cost)
+				end
 			end
 		end
 	end
@@ -3047,6 +3383,13 @@ do
 				end
 			end))
 		end
+
+		addConn(Workspace.ChildAdded:Connect(function(ch)
+			if State.unloaded or not Config.skipVictoryAutoRetry or not isInMatch() then return end
+			if ch and ch.Name == "UnitWipeEffect" then
+				task.defer(WaveBot.triggerInstantVictoryRetry, "UnitWipeEffect")
+			end
+		end))
 
 		local endDecEv = ev:FindFirstChild("EndVoteDecided")
 		if endDecEv and endDecEv:IsA("RemoteEvent") then
@@ -3322,12 +3665,22 @@ function MerchantBot.buySelectedOffers()
 								break
 							end
 							local okThis = false
-							for _, keyArg in ipairs(keysToTry) do
-								local okB, resB = pcall(function() return buyOff:InvokeServer(keyArg) end)
-								if okB and MerchantBot.isBuySuccess(resB) then
+							-- Exact 5-arg protocol verified from live log: BuyMerchantOffer(offerIdx, itemName, period, 1, cost)
+							if rawOffers.Period ~= nil then
+								local idxArg = tonumber(offer.Index or offer.Id or k) or k
+								local ok5, res5 = pcall(function() return buyOff:InvokeServer(idxArg, itemName, rawOffers.Period, 1, price) end)
+								if ok5 and MerchantBot.isBuySuccess(res5) then
 									okThis = true
-									keysToTry = { keyArg }
-									break
+								end
+							end
+							if not okThis then
+								for _, keyArg in ipairs(keysToTry) do
+									local okB, resB = pcall(function() return buyOff:InvokeServer(keyArg) end)
+									if okB and MerchantBot.isBuySuccess(resB) then
+										okThis = true
+										keysToTry = { keyArg }
+										break
+									end
 								end
 							end
 							if okThis then
@@ -3589,6 +3942,726 @@ task.spawn(function()
 	end
 end)
 
+
+-- === FEATURE 11: LOBBY TELEPORTS (DYNAMIC FLOOR-SAFE RAYCAST + EXACT VERIFIED POINTS) ===
+local LobbyTP = {}
+
+function LobbyTP.getFloorPos(x, refY, z)
+	local lobby = Workspace:FindFirstChild("Lobby")
+	local rp = RaycastParams.new()
+	rp.FilterType = Enum.RaycastFilterType.Include
+	rp.FilterDescendantsInstances = lobby and { lobby } or { Workspace }
+	local origin = Vector3.new(x, math.max(refY or 25, 28), z)
+	local hit = Workspace:Raycast(origin, Vector3.new(0, -90, 0), rp)
+	if hit and hit.Position then
+		return Vector3.new(x, hit.Position.Y + 3.2, z)
+	end
+	return Vector3.new(x, math.clamp((refY or 8) - 2, 4, 18), z)
+end
+
+function LobbyTP.pivotSafe(pos)
+	local char = localPlayer and localPlayer.Character
+	local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
+	if not (char and hrp) then return false end
+	pcall(function()
+		hrp.AssemblyLinearVelocity = Vector3.zero
+		hrp.AssemblyAngularVelocity = Vector3.zero
+		char:PivotTo(CFrame.new(pos))
+		hrp.CFrame = CFrame.new(pos)
+	end)
+	return true
+end
+
+function LobbyTP.findBillboardPos(keyword, fallbackVec)
+	local lobby = Workspace:FindFirstChild("Lobby")
+	local mb = lobby and lobby:FindFirstChild("MainBillboards")
+	local kw = string.lower(keyword)
+	if mb then
+		for _, d in ipairs(mb:GetDescendants()) do
+			if d:IsA("TextLabel") and string.lower(tostring(d.Text or "")):find(kw, 1, true) then
+				local bp = d:FindFirstAncestorWhichIsA("BasePart")
+				if bp then return bp.Position end
+				local bg = d:FindFirstAncestorOfClass("BillboardGui")
+				if bg and bg.Adornee and bg.Adornee:IsA("BasePart") then return bg.Adornee.Position end
+			end
+		end
+	end
+	return fallbackVec
+end
+
+function LobbyTP.findEmptyJoinArea()
+	local lobby = Workspace:FindFirstChild("Lobby")
+	local pi = lobby and lobby:FindFirstChild("PlayIsland")
+	local ja = pi and pi:FindFirstChild("JoinAreas")
+	if not ja then return nil, nil end
+	local emptyPads, anyPads = {}, {}
+	for _, area in ipairs(ja:GetChildren()) do
+		local isEmpty = false
+		local padPos = nil
+		local touchPart = nil
+		for _, d in ipairs(area:GetDescendants()) do
+			if d:IsA("TextLabel") then
+				local txt = tostring(d.Text or ""):gsub("%s+", "")
+				if txt == "0/4" then isEmpty = true end
+			elseif d:IsA("TouchTransmitter") and d.Parent and d.Parent:IsA("BasePart") then
+				touchPart = d.Parent
+			end
+		end
+		if touchPart then
+			padPos = touchPart.Position + Vector3.new(0, 3.0, 0)
+		else
+			local bp = area:FindFirstChild("BillboardPart") or area:FindFirstChildWhichIsA("BasePart", true)
+			if bp then
+				padPos = LobbyTP.getFloorPos(bp.Position.X, bp.Position.Y, bp.Position.Z)
+			end
+		end
+		if padPos then
+			local rec = { area = area, pos = padPos, touchPart = touchPart }
+			anyPads[#anyPads + 1] = rec
+			if isEmpty then emptyPads[#emptyPads + 1] = rec end
+		end
+	end
+	if #emptyPads > 0 then
+		return emptyPads[math.random(1, #emptyPads)], emptyPads
+	end
+	if #anyPads > 0 then
+		return anyPads[1], anyPads
+	end
+	return nil, nil
+end
+
+function LobbyTP.toTarget(kind)
+	if not isInLobby() then return false, T("tp_not_lobby") end
+	if kind == "play_pad" then
+		local rec = LobbyTP.findEmptyJoinArea()
+		if rec then
+			LobbyTP.pivotSafe(rec.pos)
+			if rec.touchPart and firetouchinterest then
+				local char = localPlayer and localPlayer.Character
+				local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
+				if hrp then
+					pcall(firetouchinterest, hrp, rec.touchPart, 0)
+					task.delay(0.1, function() pcall(firetouchinterest, hrp, rec.touchPart, 1) end)
+				end
+			end
+			return true, T("tp_ok") .. "Play (0/4)"
+		end
+		LobbyTP.pivotSafe(LobbyTP.getFloorPos(-0.4, 8.1, 123.8))
+		return true, T("tp_ok") .. "Play"
+	elseif kind == "play_near" then
+		LobbyTP.pivotSafe(LobbyTP.getFloorPos(-0.4, 15, 82.0))
+		return true, T("tp_ok") .. "Play Island"
+	elseif kind == "merchant" then
+		local bp = LobbyTP.findBillboardPos("merchant", Vector3.new(101.8, 10.2, -22.5))
+		LobbyTP.pivotSafe(LobbyTP.getFloorPos(bp.X, bp.Y, bp.Z))
+		return true, T("tp_ok") .. "Merchant"
+	elseif kind == "craft" then
+		local bp = LobbyTP.findBillboardPos("craft", Vector3.new(-103.5, 10.2, -22.5))
+		LobbyTP.pivotSafe(LobbyTP.getFloorPos(bp.X, bp.Y, bp.Z))
+		return true, T("tp_ok") .. "Craft"
+	elseif kind == "leaderboards" then
+		local bp = LobbyTP.findBillboardPos("leaderboard", Vector3.new(0, 10.2, -126.1))
+		LobbyTP.pivotSafe(LobbyTP.getFloorPos(bp.X, bp.Y, bp.Z))
+		return true, T("tp_ok") .. "Leaderboards"
+	elseif kind == "well" then
+		local lobby = Workspace:FindFirstChild("Lobby")
+		if lobby then
+			for _, d in ipairs(lobby:GetDescendants()) do
+				local dl = string.lower(d.Name)
+				if (d:IsA("Model") or d:IsA("BasePart")) and (dl:find("well", 1, true) or dl:find("wish", 1, true)) then
+					local p = d:IsA("BasePart") and d.Position or (d:IsA("Model") and d:GetPivot().Position)
+					if p then
+						LobbyTP.pivotSafe(LobbyTP.getFloorPos(p.X, p.Y + 6, p.Z))
+						return true, T("tp_ok") .. "Well of Wishes"
+					end
+				end
+			end
+		end
+		return false, "Well of Wishes not found in Lobby"
+	end
+	return false, "Unknown TP"
+end
+
+-- === FEATURE 12: TELEGRAM BOT NOTIFIER + FARM WATCHDOG + DEAD-MAN'S SWITCH (HEALTHCHECKS.IO) ===
+local FarmStats = {
+	sessionStartAt = os.clock(),
+	startGold = nil,
+	curGold = nil,
+	matchesDone = 0,
+	echoCounts = {},
+	lastActivityAt = os.clock(),
+	lastReportAt = os.clock(),
+	lastStallAlertAt = 0,
+	lastHcPingAt = 0,
+	lastGoldFetchAt = 0,
+}
+
+local TgBot = {
+	lastSendAt = 0,
+}
+
+function TgBot.getHttpFn()
+	if type(request) == "function" then return request end
+	if type(http_request) == "function" then return http_request end
+	if type(http) == "table" and type(http.request) == "function" then return http.request end
+	if type(syn) == "table" and type(syn.request) == "function" then return syn.request end
+	if type(fluxus) == "table" and type(fluxus.request) == "function" then return fluxus.request end
+	return nil
+end
+
+function TgBot.send(text, isAlert, bypassEnable)
+	if not bypassEnable and not Config.tgEnabled then return false, "Disabled" end
+	local tok = tostring(Config.tgBotToken or ""):gsub("%s+", "")
+	local cid = tostring(Config.tgChatId or ""):gsub("%s+", "")
+	if tok == "" or cid == "" then return false, T("tg_no_cfg") end
+	local reqFn = TgBot.getHttpFn()
+	if not reqFn then return false, "Executor has no HTTP request()" end
+
+	local now = os.clock()
+	if not bypassEnable and (now - TgBot.lastSendAt) < 2.0 then
+		return false, "Rate limited"
+	end
+	TgBot.lastSendAt = now
+
+	local url = "https://api.telegram.org/bot" .. tok .. "/sendMessage"
+	local body = HttpService:JSONEncode({
+		chat_id = cid,
+		text = tostring(text or ""),
+		disable_notification = (not isAlert) and (Config.tgQuietReports == true),
+	})
+	local ok, resp = pcall(reqFn, {
+		Url = url,
+		Method = "POST",
+		Headers = { ["Content-Type"] = "application/json" },
+		Body = body,
+	})
+	if not ok then return false, tostring(resp) end
+	local code = type(resp) == "table" and (resp.StatusCode or resp.Status) or 0
+	if code == 200 or code == 0 then
+		return true, "OK"
+	end
+	return false, "HTTP " .. tostring(code)
+end
+
+function TgBot.sendAsync(text, isAlert)
+	task.spawn(function()
+		pcall(TgBot.send, text, isAlert, false)
+	end)
+end
+
+function TgBot.pingHealthcheck()
+	local url = tostring(Config.hcPingUrl or ""):gsub("%s+", "")
+	if url == "" then return end
+	local reqFn = TgBot.getHttpFn()
+	if not reqFn then return end
+	task.spawn(function()
+		pcall(reqFn, { Url = url, Method = "GET" })
+	end)
+end
+
+function FarmStats.refreshGoldAsync()
+	local ev = getEvents()
+	local gRf = ev and ev:FindFirstChild("GetGoldInfo")
+	if not (gRf and gRf:IsA("RemoteFunction")) then return end
+	task.spawn(function()
+		local ok, raw = pcall(function() return gRf:InvokeServer() end)
+		if not ok then return end
+		local g = extractGoldAmount(raw)
+		if g ~= nil then
+			if FarmStats.startGold == nil then FarmStats.startGold = g end
+			if FarmStats.curGold ~= nil and g > FarmStats.curGold then
+				FarmStats.lastActivityAt = os.clock()
+			end
+			FarmStats.curGold = g
+		end
+	end)
+end
+
+function FarmStats.buildReportText(prefixTitle)
+	local mins = math.max(1, math.floor((os.clock() - FarmStats.sessionStartAt) / 60 + 0.5))
+	local modeStr = isInMatch() and ("Матч (" .. tostring(Config.autoFarmMap) .. " • " .. tostring(Config.autoFarmDifficulty) .. ")") or "Лобби"
+	local gained = (FarmStats.curGold ~= nil and FarmStats.startGold ~= nil) and (FarmStats.curGold - FarmStats.startGold) or 0
+	local goldLine = FarmStats.curGold ~= nil and string.format("%+d (Всего: %d)", gained, FarmStats.curGold) or "—"
+	local echoParts = {}
+	for k, v in pairs(FarmStats.echoCounts) do
+		echoParts[#echoParts + 1] = tostring(k) .. " x" .. tostring(v)
+	end
+	table.sort(echoParts)
+	local echoStr = #echoParts > 0 and table.concat(echoParts, ", ") or "0"
+	local idleMin = math.floor((os.clock() - FarmStats.lastActivityAt) / 60)
+	return string.format("%s\n⏱ Сессия: %d мин | Тишина: %d мин\n📍 %s | Волна: %d | Матчей: %d\n💰 Золото: %s\n✨ Эхо: %s",
+		tostring(prefixTitle or "📊 Reverse TD — Отчёт фарма"),
+		mins, idleMin, modeStr, WaveBot.waveNum or 1, FarmStats.matchesDone, goldLine, echoStr)
+end
+
+-- Hook live rewards & activity into FarmStats
+do
+	local ev = getEvents()
+	if ev then
+		local goldEv = ev:FindFirstChild("UpdatePlayerGold")
+		if goldEv and goldEv:IsA("RemoteEvent") then
+			addConn(goldEv.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					FarmStats.lastActivityAt = os.clock()
+					FarmStats.refreshGoldAsync()
+				end
+			end))
+		end
+		local echoEv = ev:FindFirstChild("EchoDropped")
+		if echoEv and echoEv:IsA("RemoteEvent") then
+			addConn(echoEv.OnClientEvent:Connect(function(_, echoName)
+				if State.unloaded then return end
+				FarmStats.lastActivityAt = os.clock()
+				local nm = tostring(echoName or "Echo")
+				FarmStats.echoCounts[nm] = (FarmStats.echoCounts[nm] or 0) + 1
+			end))
+		end
+		local swEv = ev:FindFirstChild("StartWave")
+		if swEv and swEv:IsA("RemoteEvent") then
+			addConn(swEv.OnClientEvent:Connect(function()
+				if not State.unloaded then FarmStats.lastActivityAt = os.clock() end
+			end))
+		end
+		local restEv = ev:FindFirstChild("MatchRestarted")
+		if restEv and restEv:IsA("RemoteEvent") then
+			addConn(restEv.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					FarmStats.matchesDone = FarmStats.matchesDone + 1
+					FarmStats.lastActivityAt = os.clock()
+					FarmStats.refreshGoldAsync()
+				end
+			end))
+		end
+		local mmEv = ev:FindFirstChild("OnOffMatchmakingGui")
+		if mmEv and mmEv:IsA("RemoteEvent") then
+			addConn(mmEv.OnClientEvent:Connect(function(action)
+				if State.unloaded then return end
+				if action == "Join" then State.mmGuiOpen = true
+				elseif action == "Leave" then State.mmGuiOpen = false
+				elseif action == "Start" then State.mmStartAck = true end
+			end))
+		end
+	end
+end
+
+-- === FEATURE 13: FULL AUTO-FARM (LOBBY STARTUP YES/NO PROMPT + AUTO MATCH JOIN + AUTO-REJOIN) ===
+local AutoFarm = {
+	DIFF_LIST = { "Chill", "Uneasy", "Intense", "Nightmare", "Endless" },
+	promptFrame = nil,
+	promptSub = nil,
+	promptTitle = nil,
+	promptSession = 0,
+}
+
+function AutoFarm.getMapList()
+	local out = {}
+	pcall(function()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local mu = mods and mods:FindFirstChild("MapUnlocksInfo")
+		if mu and mu:IsA("ModuleScript") then
+			local m = require(mu)
+			if type(m) == "table" and type(m.Config) == "table" and type(m.Config.MapOrder) == "table" then
+				for _, nm in ipairs(m.Config.MapOrder) do
+					out[#out + 1] = tostring(nm)
+				end
+			end
+		end
+	end)
+	if #out == 0 then
+		out = { "Grassland", "Sands Of Eternity", "Shiverpeak", "Undead Fields" }
+	end
+	return out
+end
+
+function AutoFarm.clickGuiButton(btn)
+	if not (btn and (btn:IsA("GuiButton"))) then return false end
+	local clicked = false
+	if firesignal then
+		pcall(function() firesignal(btn.MouseButton1Click) clicked = true end)
+		pcall(function() firesignal(btn.Activated) clicked = true end)
+	end
+	if not clicked and getconnections then
+		for _, sig in ipairs({ btn.MouseButton1Click, btn.Activated }) do
+			pcall(function()
+				for _, conn in ipairs(getconnections(sig)) do
+					if conn and conn.Function then
+						task.spawn(conn.Function)
+						clicked = true
+					elseif conn and conn.Fire then
+						conn:Fire()
+						clicked = true
+					end
+				end
+			end)
+		end
+	end
+	return clicked
+end
+
+function AutoFarm.getDifficultyIndex(diffName)
+	local low = string.lower(tostring(diffName or ""))
+	for i, nm in ipairs(AutoFarm.DIFF_LIST) do
+		if string.lower(nm) == low then return i end
+	end
+	return nil
+end
+
+function AutoFarm.readCurrentMatchmakingDiff(mmGui)
+	local all = mmGui and mmGui:FindFirstChild("All")
+	local dbg = all and all:FindFirstChild("DifficultyBg")
+	if not dbg then return nil end
+	for _, d in ipairs(dbg:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+			local idx = AutoFarm.getDifficultyIndex(d.Text:gsub("^%s+", ""):gsub("%s+$", ""))
+			if idx then return idx, d.Text end
+		end
+	end
+	return nil
+end
+
+function AutoFarm.hideStartupPrompt()
+	AutoFarm.promptSession = AutoFarm.promptSession + 1
+	if AutoFarm.promptFrame and AutoFarm.promptFrame.Parent then
+		AutoFarm.promptFrame.Visible = false
+	end
+end
+
+function AutoFarm.enterMatchNow()
+	if not isInLobby() or State.autoFarmJoining or State.unloaded then return false end
+	AutoFarm.hideStartupPrompt()
+	State.autoFarmJoining = true
+	State.mmStartAck = false
+	local success = false
+
+	task.spawn(function()
+		pcall(function()
+			-- Quick optional lobby maintenance before entering match
+			if Config.autoBuyMerchant then pcall(MerchantBot.buySelectedOffers) end
+			if Config.autoUpgradeUnits then pcall(upgradeAllReadyUnits) end
+			if Config.autoUpgradeRunes then pcall(RuneUpg.upgradeAllReadyRunes) end
+			if Config.autoUpgradeSkillTree then pcall(SkillBot.spendAllAvailableSP) end
+
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local targetMap = tostring(Config.autoFarmMap or "Undead Fields")
+			local targetDiff = tostring(Config.autoFarmDifficulty or "Intense")
+			local targetDiffIdx = AutoFarm.getDifficultyIndex(targetDiff) or 3
+
+			for attempt = 1, 4 do
+				if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then break end
+				State.mmGuiOpen = false
+				State.mmStartAck = false
+
+				-- Step 1: Teleport to an empty 0/4 JoinArea pad so MatchmakingGui opens
+				LobbyTP.toTarget("play_pad")
+				local tWait = os.clock()
+				local mmGui = nil
+				while (os.clock() - tWait) < 4.0 do
+					if State.unloaded or State.autoFarmCancelledLobby then break end
+					mmGui = pg and pg:FindFirstChild("MatchmakingGui")
+					local allF = mmGui and mmGui:FindFirstChild("All")
+					if State.mmGuiOpen or (mmGui and mmGui.Enabled and allF and allF.Visible) then
+						break
+					end
+					task.wait(0.12)
+				end
+
+				if mmGui and not State.autoFarmCancelledLobby then
+					local allF = mmGui:FindFirstChild("All")
+					local mapsBg = allF and allF:FindFirstChild("MapsBg")
+					local maps = mapsBg and mapsBg:FindFirstChild("Maps")
+					local sf = maps and maps:FindFirstChild("ScrollingFrame")
+					local mapNode = sf and sf:FindFirstChild(targetMap)
+					local mapBtn = mapNode and mapNode:FindFirstChild("MapButton")
+					if mapBtn then
+						AutoFarm.clickGuiButton(mapBtn)
+						task.wait(0.30)
+					end
+
+					-- Step 2: Select exact difficulty via ArrowUp / ArrowDown
+					local diffBg = allF and allF:FindFirstChild("DifficultyBg")
+					local upBtn = diffBg and diffBg:FindFirstChild("ArrowUp") and diffBg.ArrowUp:FindFirstChild("Button")
+					local dnBtn = diffBg and diffBg:FindFirstChild("ArrowDown") and diffBg.ArrowDown:FindFirstChild("Button")
+					for _ = 1, 6 do
+						local curIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						if not curIdx or curIdx == targetDiffIdx then break end
+						if curIdx < targetDiffIdx and upBtn then
+							AutoFarm.clickGuiButton(upBtn)
+						elseif curIdx > targetDiffIdx and dnBtn then
+							AutoFarm.clickGuiButton(dnBtn)
+						else
+							break
+						end
+						task.wait(0.22)
+					end
+
+					-- Step 3: Click Start!
+					local btns = mmGui:FindFirstChild("Buttons")
+					local startBtn = btns and btns:FindFirstChild("Start") and btns.Start:FindFirstChild("Button")
+					if startBtn then
+						task.wait(0.25)
+						AutoFarm.clickGuiButton(startBtn)
+						if Config.tgEnabled and Config.tgAlertOnLobby then
+							TgBot.sendAsync(string.format("🚀 Автофарм: захожу в матч %s (%s)...", targetMap, targetDiff), false)
+						end
+						notifyUser("Auto-Farm", string.format("Starting: %s (%s)", targetMap, targetDiff), "play", 4)
+						-- Wait for server ack / teleport
+						local tStart = os.clock()
+						while (os.clock() - tStart) < 12.0 do
+							if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then
+								success = true
+								break
+							end
+							if State.mmStartAck then
+								success = true
+								-- Keep waiting a little for Roblox teleport to complete
+								if (os.clock() - tStart) >= 8.0 then break end
+							end
+							task.wait(0.25)
+						end
+						if success then break end
+					end
+				end
+				task.wait(1.0)
+			end
+
+			if not success and not State.autoFarmCancelledLobby and not State.unloaded and isInLobby() then
+				notifyUser("Auto-Farm", "Failed to auto-join match! Check map unlock.", "alert-triangle", 5)
+				if Config.tgEnabled then
+					TgBot.sendAsync(string.format("🚨 АВТОФАРМ: не удалось зайти в %s (%s) из Лобби!", tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true)
+				end
+			end
+		end)
+		State.autoFarmJoining = false
+	end)
+	return true
+end
+
+function AutoFarm.ensurePromptUi()
+	if AutoFarm.promptFrame and AutoFarm.promptFrame.Parent then return AutoFarm.promptFrame end
+	local fr = Instance.new("Frame")
+	fr.Name = "RtdAutoFarmPrompt"
+	fr.Size = UDim2.fromOffset(330, 128)
+	fr.AnchorPoint = Vector2.new(0.5, 0)
+	fr.Position = UDim2.new(0.5, 0, 0, 74)
+	fr.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+	fr.BackgroundTransparency = 0.05
+	fr.BorderSizePixel = 0
+	fr.Active = true
+	fr.Visible = false
+	fr.ZIndex = 145
+	fr.Parent = screenGui
+	Instance.new("UICorner", fr).CornerRadius = UDim.new(0, 12)
+	local st = Instance.new("UIStroke", fr)
+	st.Color = Color3.fromRGB(70, 225, 145)
+	st.Thickness = 1.6
+
+	local title = Instance.new("TextLabel")
+	title.Size = UDim2.new(1, -20, 0, 24)
+	title.Position = UDim2.fromOffset(10, 10)
+	title.BackgroundTransparency = 1
+	title.Font = Enum.Font.GothamBlack
+	title.TextSize = 14
+	title.TextColor3 = Color3.fromRGB(245, 248, 255)
+	title.ZIndex = 146
+	title.Parent = fr
+
+	local sub = Instance.new("TextLabel")
+	sub.Size = UDim2.new(1, -20, 0, 22)
+	sub.Position = UDim2.fromOffset(10, 36)
+	sub.BackgroundTransparency = 1
+	sub.Font = Enum.Font.GothamBold
+	sub.TextSize = 12
+	sub.TextColor3 = Color3.fromRGB(155, 225, 195)
+	sub.ZIndex = 146
+	sub.Parent = fr
+
+	local btnYes = Instance.new("TextButton")
+	btnYes.Size = UDim2.new(0.47, 0, 0, 44)
+	btnYes.Position = UDim2.new(0.03, 0, 1, -54)
+	btnYes.BackgroundColor3 = Color3.fromRGB(36, 165, 90)
+	btnYes.BorderSizePixel = 0
+	btnYes.Font = Enum.Font.GothamBlack
+	btnYes.TextSize = 13
+	btnYes.TextColor3 = Color3.new(1, 1, 1)
+	btnYes.ZIndex = 147
+	btnYes.Parent = fr
+	Instance.new("UICorner", btnYes).CornerRadius = UDim.new(0, 8)
+
+	local btnNo = Instance.new("TextButton")
+	btnNo.Size = UDim2.new(0.47, 0, 0, 44)
+	btnNo.Position = UDim2.new(0.50, 0, 1, -54)
+	btnNo.BackgroundColor3 = Color3.fromRGB(185, 52, 58)
+	btnNo.BorderSizePixel = 0
+	btnNo.Font = Enum.Font.GothamBlack
+	btnNo.TextSize = 13
+	btnNo.TextColor3 = Color3.new(1, 1, 1)
+	btnNo.ZIndex = 147
+	btnNo.Parent = fr
+	Instance.new("UICorner", btnNo).CornerRadius = UDim.new(0, 8)
+
+	addConn(btnYes.MouseButton1Click:Connect(function()
+		State.autoFarmCancelledLobby = false
+		AutoFarm.enterMatchNow()
+	end))
+	addConn(btnNo.MouseButton1Click:Connect(function()
+		State.autoFarmCancelledLobby = true
+		AutoFarm.hideStartupPrompt()
+		notifyUser("Auto-Farm", T("prompt_cancelled"), "x", 3.5)
+	end))
+
+	AutoFarm.promptFrame = fr
+	AutoFarm.promptTitle = title
+	AutoFarm.promptSub = sub
+	AutoFarm.btnYes = btnYes
+	AutoFarm.btnNo = btnNo
+	return fr
+end
+
+function AutoFarm.showStartupPrompt()
+	if not isInLobby() or State.unloaded then return end
+	local fr = AutoFarm.ensurePromptUi()
+	AutoFarm.promptSession = AutoFarm.promptSession + 1
+	local mySess = AutoFarm.promptSession
+	State.autoFarmCancelledLobby = false
+
+	AutoFarm.promptTitle.Text = string.format("%s • %s (%s)", T("prompt_title"), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty))
+	AutoFarm.btnYes.Text = T("prompt_yes")
+	AutoFarm.btnNo.Text = T("prompt_no")
+	fr.Visible = true
+
+	local sec = math.clamp(math.floor(tonumber(Config.autoFarmPromptSec) or 12), 5, 30)
+	task.spawn(function()
+		for rem = sec, 1, -1 do
+			if State.unloaded or AutoFarm.promptSession ~= mySess or not isInLobby() or State.autoFarmCancelledLobby then
+				return
+			end
+			AutoFarm.promptSub.Text = string.format(T("prompt_wait"), rem)
+			task.wait(1.0)
+		end
+		if State.unloaded or AutoFarm.promptSession ~= mySess or not isInLobby() or State.autoFarmCancelledLobby then
+			return
+		end
+		AutoFarm.enterMatchNow()
+	end)
+end
+
+-- Auto-Rejoin on Roblox Kick / Disconnect (277 / 267 / 279 / ErrorPrompt)
+function AutoFarm.handleDisconnectError(errMsg)
+	if State.unloaded or State.autoRejoinTriggered then return end
+	State.autoRejoinTriggered = true
+	local cleanErr = tostring(errMsg or "Disconnected"):gsub("[\r\n]+", " ")
+	if Config.tgEnabled and Config.tgAlertOnDisconnect then
+		TgBot.sendAsync(string.format("🚨 ВЫЛЕТ / КИК ИЗ ROBLOX!\nПричина: %s\n%s", cleanErr,
+			Config.autoRejoinEnabled and "🔄 Пробую Auto-Rejoin в Лобби..." or "Auto-Rejoin выключен."), true)
+	end
+	if not Config.autoRejoinEnabled then return end
+	local targetPlace = tonumber(Config.lobbyPlaceId) or LOBBY_PLACE_ID
+	task.spawn(function()
+		task.wait(4.5)
+		for _ = 1, 6 do
+			if State.unloaded then break end
+			local ok = pcall(function()
+				TeleportService:Teleport(targetPlace, localPlayer)
+			end)
+			if ok then task.wait(10.0) else task.wait(6.0) end
+		end
+	end)
+end
+
+pcall(function()
+	addConn(GuiService.ErrorMessageChanged:Connect(function()
+		if State.unloaded then return end
+		local msg = ""
+		pcall(function() msg = GuiService:GetErrorMessage() end)
+		if type(msg) == "string" and msg ~= "" then
+			AutoFarm.handleDisconnectError(msg)
+		end
+	end))
+end)
+
+task.spawn(function()
+	pcall(function()
+		local pgPrompt = CoreGui:FindFirstChild("RobloxPromptGui") or CoreGui:WaitForChild("RobloxPromptGui", 10)
+		local overlay = pgPrompt and (pgPrompt:FindFirstChild("promptOverlay") or pgPrompt:WaitForChild("promptOverlay", 10))
+		if overlay and not State.unloaded then
+			addConn(overlay.ChildAdded:Connect(function(ch)
+				if State.unloaded or not ch then return end
+				if ch.Name == "ErrorPrompt" then
+					task.delay(0.3, function()
+						local txt = "ErrorPrompt"
+						for _, d in ipairs(ch:GetDescendants()) do
+							if d:IsA("TextLabel") and d.Name == "ErrorMessage" and d.Text ~= "" then
+								txt = d.Text
+								break
+							end
+						end
+						AutoFarm.handleDisconnectError(txt)
+					end)
+				end
+			end))
+		end
+	end)
+end)
+
+-- Watchdog + Periodic Telegram Reports + Healthchecks.io Pulse + Match Auto-Speed/AutoReady
+task.spawn(function()
+	task.wait(2.5)
+	FarmStats.refreshGoldAsync()
+	while not State.unloaded do
+		local now = os.clock()
+		-- Update saved Lobby PlaceId whenever in Lobby
+		if isInLobby() and game.PlaceId > 0 then
+			Config.lobbyPlaceId = game.PlaceId
+		end
+
+		-- Ensure AutoReady & 2x TimeSpeed in match if enabled
+		if isInMatch() and Config.autoMatchTimeSpeed and localPlayer then
+			local ev = getEvents()
+			local cs = ev and ev:FindFirstChild("ChangeSetting")
+			if cs and cs:IsA("RemoteEvent") then
+				if localPlayer:GetAttribute("Setting_AutoReady") == false then
+					pcall(function() cs:FireServer("AutoReady", true) end)
+				end
+				if localPlayer:GetAttribute("Gamepass_x2TimeSpeed") == true and localPlayer:GetAttribute("Setting_AutoTimeSpeed") == false then
+					pcall(function() cs:FireServer("AutoTimeSpeed", true) end)
+				end
+			end
+		end
+
+		-- Healthchecks.io Dead-Man's Switch ping every 120s
+		if tostring(Config.hcPingUrl or ""):gsub("%s+", "") ~= "" and (now - FarmStats.lastHcPingAt) >= 120 then
+			FarmStats.lastHcPingAt = now
+			TgBot.pingHealthcheck()
+		end
+
+		-- Telegram Watchdog & Periodic Reports
+		if Config.tgEnabled then
+			local stallMin = tonumber(Config.tgStallAlertMin) or 0
+			local monitoringActive = isInMatch() or (Config.fullAutoFarm and not State.autoFarmCancelledLobby)
+			if stallMin > 0 and monitoringActive then
+				local idleSec = now - (FarmStats.lastActivityAt or now)
+				if idleSec >= (stallMin * 60) and (now - FarmStats.lastStallAlertAt) >= 300 then
+					FarmStats.lastStallAlertAt = now
+					TgBot.sendAsync(FarmStats.buildReportText("🚨 ТРЕВОГА: ФАРМ ВСТАЛ (нет прогресса)!"), true)
+				end
+			end
+
+			local repMin = tonumber(Config.tgReportIntervalMin) or 0
+			if repMin > 0 and (now - FarmStats.lastReportAt) >= (repMin * 60) then
+				FarmStats.lastReportAt = now
+				FarmStats.refreshGoldAsync()
+				task.delay(0.8, function()
+					if not State.unloaded and Config.tgEnabled then
+						TgBot.sendAsync(FarmStats.buildReportText("📊 Reverse TD — Отчёт фарма"), false)
+					end
+				end)
+			end
+		end
+
+		task.wait(10.0)
+	end
+end)
+
 -- === TD-ORIENTED STATIC SNAPSHOT (SKIP EndStats + INSPECT LOBBY NOTES & TOWER HP!) ===
 local DATA_MODULE_KEYWORDS = {
 	"unit", "tower", "enemy", "mob", "wave", "map", "stage", "level", "shop", "banner",
@@ -3657,7 +4730,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v2.6 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.0 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -3826,7 +4899,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v2.6] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.0] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -4319,15 +5392,25 @@ local CfgSys = (function()
 		return out
 	end
 
+	local function deepCopyPlain(tbl)
+		local copy = {}
+		for tk, tv in pairs(tbl) do
+			if type(tv) == "table" then
+				copy[tk] = deepCopyPlain(tv)
+			elseif type(tv) == "boolean" or type(tv) == "number" or type(tv) == "string" then
+				copy[tk] = tv
+			end
+		end
+		return copy
+	end
+
 	local function serialize()
 		local payload = { __lang = CurrentLang, hud = captureHudLayout(), data = {} }
 		for k, v in pairs(Config) do
 			if typeof(v) == "EnumItem" then
 				payload.data[k] = { __key = v.Name }
 			elseif type(v) == "table" then
-				local copy = {}
-				for tk, tv in pairs(v) do copy[tk] = tv end
-				payload.data[k] = copy
+				payload.data[k] = deepCopyPlain(v)
 			elseif type(v) == "boolean" or type(v) == "number" or type(v) == "string" then
 				payload.data[k] = v
 			end
@@ -4387,6 +5470,16 @@ local CfgSys = (function()
 						elseif type(mv) == "string" then map[mv] = true end
 					end
 					Config.merchantWhitelist = map
+				elseif k == "waveProfiles" and type(v) == "table" then
+					for pk, pv in pairs(v) do
+						if type(pv) == "table" then
+							local dst = WaveBot.ensureWaveProfile(pk)
+							dst.enabled = pv.enabled == true
+							for _, fk in ipairs({ "s1", "s2", "s3", "s4", "s5", "boss" }) do
+								if type(pv[fk]) == "number" then dst[fk] = pv[fk] end
+							end
+						end
+					end
 				elseif type(v) == type(Config[k]) then
 					Config[k] = v
 				end
@@ -4569,10 +5662,142 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v2.6 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.0 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
-	-- 1. COMBAT & ABILITIES
+	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
+	local tabAutoFarm = Window:Tab({ Title = T("tab_autofarm"), Icon = "bot" })
+	do
+		local secAf = tabAutoFarm:Section({ Title = T("sec_autofarm"), Opened = true })
+		FnUI.bindToggle(secAf, T("opt_full_autofarm"), "fullAutoFarm", function(v)
+			if v then
+				Config.waveSpawnerEnabled = true
+				Config.skipVictoryAutoRetry = true
+				Config.antiAfk = true
+				syncWindUIFromConfig()
+			else
+				AutoFarm.hideStartupPrompt()
+			end
+		end)
+		FnUI.bindDropdown(secAf, { Title = T("opt_af_map"), Values = AutoFarm.getMapList() },
+			function() return Config.autoFarmMap or "Undead Fields" end,
+			function(val) Config.autoFarmMap = tostring(val or "Undead Fields") end)
+		FnUI.bindDropdown(secAf, { Title = T("opt_af_diff"), Values = AutoFarm.DIFF_LIST },
+			function() return Config.autoFarmDifficulty or "Intense" end,
+			function(val) Config.autoFarmDifficulty = tostring(val or "Intense") end)
+		FnUI.bindSlider(secAf, T("opt_af_prompt_sec"), 1, 5, 30, "autoFarmPromptSec")
+		FnUI.bindToggle(secAf, T("opt_af_rejoin"), "autoRejoinEnabled")
+		FnUI.bindToggle(secAf, T("opt_af_speed"), "autoMatchTimeSpeed")
+		secAf:Button({
+			Title = T("opt_af_enter_now"),
+			Icon = "play",
+			Callback = function()
+				State.autoFarmCancelledLobby = false
+				if not isInLobby() then
+					notifyUser("Auto-Farm", T("tp_not_lobby"), "alert-triangle", 3)
+					return
+				end
+				AutoFarm.enterMatchNow()
+			end,
+		})
+		secAf:Button({
+			Title = T("opt_af_show_prompt"),
+			Icon = "bell",
+			Callback = function()
+				if not isInLobby() then
+					notifyUser("Auto-Farm", T("tp_not_lobby"), "alert-triangle", 3)
+					return
+				end
+				AutoFarm.showStartupPrompt()
+			end,
+		})
+
+		local secTp = tabAutoFarm:Section({ Title = T("sec_teleports"), Opened = true })
+		local function addTpBtn(titleKey, icon, targetKind)
+			secTp:Button({
+				Title = T(titleKey),
+				Icon = icon,
+				Callback = function()
+					local ok, msg = LobbyTP.toTarget(targetKind)
+					notifyUser("Teleport", msg, ok and "map-pin" or "alert-triangle", 2.5)
+				end,
+			})
+		end
+		addTpBtn("opt_tp_play", "swords", "play_pad")
+		addTpBtn("opt_tp_play_near", "compass", "play_near")
+		addTpBtn("opt_tp_merchant", "shopping-bag", "merchant")
+		addTpBtn("opt_tp_craft", "hammer", "craft")
+		addTpBtn("opt_tp_lb", "trophy", "leaderboards")
+		addTpBtn("opt_tp_well", "sparkles", "well")
+
+		local secTg = tabAutoFarm:Section({ Title = T("sec_telegram"), Opened = false })
+		FnUI.bindToggle(secTg, T("opt_tg_enable"), "tgEnabled")
+		local inpTok = secTg:Input({
+			Title = T("opt_tg_token"),
+			Value = tostring(Config.tgBotToken or ""),
+			Placeholder = T("opt_tg_token_ph"),
+			Callback = function(txt)
+				if isUiSyncGuarded() then return end
+				Config.tgBotToken = tostring(txt or "")
+			end,
+		})
+		FnUI.regSync(function()
+			if inpTok and type(inpTok.Set) == "function" then inpTok:Set(tostring(Config.tgBotToken or "")) end
+		end)
+		local inpCid = secTg:Input({
+			Title = T("opt_tg_chatid"),
+			Value = tostring(Config.tgChatId or ""),
+			Placeholder = T("opt_tg_chatid_ph"),
+			Callback = function(txt)
+				if isUiSyncGuarded() then return end
+				Config.tgChatId = tostring(txt or "")
+			end,
+		})
+		FnUI.regSync(function()
+			if inpCid and type(inpCid.Set) == "function" then inpCid:Set(tostring(Config.tgChatId or "")) end
+		end)
+		FnUI.bindToggle(secTg, T("opt_tg_quiet"), "tgQuietReports")
+		FnUI.bindSlider(secTg, T("opt_tg_stall"), 1, 0, 30, "tgStallAlertMin")
+		FnUI.bindSlider(secTg, T("opt_tg_report"), 5, 0, 120, "tgReportIntervalMin")
+		FnUI.bindToggle(secTg, T("opt_tg_disc"), "tgAlertOnDisconnect")
+		FnUI.bindToggle(secTg, T("opt_tg_lobby"), "tgAlertOnLobby")
+		local inpHc = secTg:Input({
+			Title = T("opt_hc_url"),
+			Value = tostring(Config.hcPingUrl or ""),
+			Placeholder = T("opt_hc_url_ph"),
+			Callback = function(txt)
+				if isUiSyncGuarded() then return end
+				Config.hcPingUrl = tostring(txt or "")
+			end,
+		})
+		FnUI.regSync(function()
+			if inpHc and type(inpHc.Set) == "function" then inpHc:Set(tostring(Config.hcPingUrl or "")) end
+		end)
+		secTg:Button({
+			Title = T("opt_tg_test"),
+			Icon = "send",
+			Callback = function()
+				task.spawn(function()
+					local ok, info = TgBot.send("🔔 Reverse TD v3.0 — Тест уведомления со звуком! Бот на связи.", true, true)
+					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
+				end)
+			end,
+		})
+		secTg:Button({
+			Title = T("opt_tg_report_now"),
+			Icon = "bar-chart-2",
+			Callback = function()
+				task.spawn(function()
+					FarmStats.refreshGoldAsync()
+					task.wait(0.4)
+					local ok, info = TgBot.send(FarmStats.buildReportText("📊 Reverse TD — Ручной отчёт"), true, true)
+					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
+				end)
+			end,
+		})
+	end
+
+	-- 1. COMBAT & ABILITIES (PER-WAVE AUTOPILOT!)
 	local tabCombat = Window:Tab({ Title = T("tab_combat"), Icon = "swords" })
 	do
 		local secWave = tabCombat:Section({ Title = T("sec_wave_spawner"), Opened = true })
@@ -4582,13 +5807,156 @@ rebuildWindUI = function(silent)
 				WaveBot.disableNativeAutoSpawnIfNeeded()
 			end
 		end)
+		FnUI.bindToggle(secWave, T("opt_wave_strict_first"), "waveStrictQuotaFirst")
 		FnUI.bindToggle(secWave, T("opt_wave_reserve"), "waveReserveEnergy")
 		FnUI.bindToggle(secWave, T("opt_wave_no_native"), "waveDisableNativeAuto")
 		FnUI.bindToggle(secWave, T("opt_skip_victory"), "skipVictoryAutoRetry")
-		for si = 1, 5 do
-			FnUI.bindSlider(secWave, string.format(T("opt_wave_slot"), si), 1, 0, 16, "waveSlot" .. si)
+
+		local waveChoices = {
+			{ key = "default", lbl = T("wf_def") },
+			{ key = "w1",      lbl = T("wf_w1") },
+			{ key = "w2",      lbl = T("wf_w2") },
+			{ key = "w3",      lbl = T("wf_w3") },
+			{ key = "w4",      lbl = T("wf_w4") },
+			{ key = "w5",      lbl = T("wf_w5") },
+			{ key = "w6p",     lbl = T("wf_w6p") },
+			{ key = "boss",    lbl = T("wf_boss") },
+		}
+		local waveLbls = {}
+		local function lblForWaveKey(k)
+			for _, it in ipairs(waveChoices) do if it.key == k then return it.lbl end end
+			return waveChoices[1].lbl
 		end
-		FnUI.bindSlider(secWave, T("opt_wave_boss"), 1, 0, 16, "waveBossSlot")
+		local function keyForWaveLbl(lbl)
+			for _, it in ipairs(waveChoices) do if it.lbl == lbl then return it.key end end
+			return "default"
+		end
+		for _, it in ipairs(waveChoices) do waveLbls[#waveLbls + 1] = it.lbl end
+
+		local waveUiGuard = false
+		local togWaveProfEn = nil
+		local waveSliders = {}
+
+		local function readCurWaveVal(slotField)
+			local k = State.waveEditKey or "default"
+			if k == "default" then
+				if slotField == "boss" then return tonumber(Config.waveBossSlot) or 0 end
+				return tonumber(Config["waveSlot" .. slotField:sub(2)]) or 0
+			end
+			local p = WaveBot.ensureWaveProfile(k)
+			return tonumber(p[slotField]) or 0
+		end
+
+		local function writeCurWaveVal(slotField, num)
+			local k = State.waveEditKey or "default"
+			if k == "default" then
+				if slotField == "boss" then Config.waveBossSlot = num
+				else Config["waveSlot" .. slotField:sub(2)] = num end
+			else
+				local p = WaveBot.ensureWaveProfile(k)
+				p[slotField] = num
+				if not p.enabled and num > 0 then
+					p.enabled = true
+					if togWaveProfEn and type(togWaveProfEn.Set) == "function" then
+						waveUiGuard = true
+						pcall(function() togWaveProfEn:Set(true) end)
+						waveUiGuard = false
+					end
+				end
+			end
+		end
+
+		local function syncWaveEditorSliders()
+			waveUiGuard = true
+			local k = State.waveEditKey or "default"
+			if togWaveProfEn and type(togWaveProfEn.Set) == "function" then
+				local en = (k == "default") and true or (WaveBot.ensureWaveProfile(k).enabled == true)
+				pcall(function() togWaveProfEn:Set(en) end)
+			end
+			for field, sl in pairs(waveSliders) do
+				if sl and type(sl.Set) == "function" then
+					pcall(function() sl:Set(readCurWaveVal(field)) end)
+				end
+			end
+			waveUiGuard = false
+		end
+
+		FnUI.bindDropdown(secWave, { Title = T("opt_wave_profile"), Values = waveLbls },
+			function() return lblForWaveKey(State.waveEditKey or "default") end,
+			function(val)
+				State.waveEditKey = keyForWaveLbl(val)
+				syncWaveEditorSliders()
+			end)
+
+		togWaveProfEn = secWave:Toggle({
+			Title = T("opt_wave_prof_en"),
+			Value = true,
+			Callback = function(v)
+				if isUiSyncGuarded() or waveUiGuard then return end
+				local k = State.waveEditKey or "default"
+				if k ~= "default" then
+					WaveBot.ensureWaveProfile(k).enabled = v == true
+				end
+			end,
+		})
+
+		for si = 1, 5 do
+			local fld = "s" .. si
+			waveSliders[fld] = secWave:Slider({
+				Title = string.format(T("opt_wave_slot"), si),
+				Step = 1,
+				Value = { Min = 0, Max = 16, Default = readCurWaveVal(fld) },
+				Callback = function(v)
+					if isUiSyncGuarded() or waveUiGuard then return end
+					local num = tonumber(v)
+					if num then writeCurWaveVal(fld, num) end
+				end,
+			})
+		end
+		waveSliders.boss = secWave:Slider({
+			Title = T("opt_wave_boss"),
+			Step = 1,
+			Value = { Min = 0, Max = 16, Default = readCurWaveVal("boss") },
+			Callback = function(v)
+				if isUiSyncGuarded() or waveUiGuard then return end
+				local num = tonumber(v)
+				if num then writeCurWaveVal("boss", num) end
+			end,
+		})
+		FnUI.regSync(syncWaveEditorSliders)
+
+		secWave:Button({
+			Title = T("opt_wave_copy_def"),
+			Icon = "copy",
+			Callback = function()
+				local k = State.waveEditKey or "default"
+				if k == "default" then return end
+				local p = WaveBot.ensureWaveProfile(k)
+				p.enabled = true
+				for i = 1, 5 do p["s" .. i] = tonumber(Config["waveSlot" .. i]) or 0 end
+				p.boss = tonumber(Config.waveBossSlot) or 0
+				syncWaveEditorSliders()
+				notifyUser("Wave Setup", lblForWaveKey(k) .. " ← Default", "copy", 2.5)
+			end,
+		})
+		secWave:Button({
+			Title = T("opt_wave_reset_prof"),
+			Icon = "rotate-ccw",
+			Callback = function()
+				local k = State.waveEditKey or "default"
+				if k == "default" then
+					for i = 1, 5 do Config["waveSlot" .. i] = 0 end
+					Config.waveBossSlot = 0
+				else
+					local p = WaveBot.ensureWaveProfile(k)
+					p.enabled = false
+					p.s1, p.s2, p.s3, p.s4, p.s5, p.boss = 0, 0, 0, 0, 0, 0
+				end
+				syncWaveEditorSliders()
+				notifyUser("Wave Setup", lblForWaveKey(k) .. " = 0", "rotate-ccw", 2.5)
+			end,
+		})
+
 		local inpWaveRules = secWave:Input({
 			Title = T("opt_wave_custom"),
 			Value = tostring(Config.waveCustomRules or ""),
@@ -4608,7 +5976,7 @@ rebuildWindUI = function(silent)
 			Icon = "list",
 			Callback = function()
 				task.spawn(function()
-					notifyUser("Wave Plan", WaveBot.describeStatus(), "list", 6)
+					notifyUser("Wave Plan", WaveBot.describeAllProfiles(), "list", 7)
 				end)
 			end,
 		})
@@ -5024,7 +6392,7 @@ rebuildWindUI = function(silent)
 		})
 	end
 
-	pcall(function() tabCombat:Select() end)
+	pcall(function() if isInLobby() then tabAutoFarm:Select() else tabCombat:Select() end end)
 	if keepClosed then
 		task.defer(function() setMenuOpen(false) end)
 	end
@@ -5041,6 +6409,7 @@ ENV.__CsRtdCleanup = function()
 	ENV.__CsRtdFnHandler = nil
 	stopLiveScanner()
 	clearTowerHpLabels()
+	AutoFarm.hideStartupPrompt()
 	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
 		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
 	end
@@ -5071,6 +6440,7 @@ ENV.__CsRtdCleanup = function()
 	table.clear(State.mutedSpamRemotes)
 	table.clear(State.unitHpMap)
 	table.clear(State.abilityCdUntil)
+	table.clear(State.unitSoulsMap)
 end
 
 -- === STARTUP ===
@@ -5091,8 +6461,25 @@ do
 			if Config.skipCrateAnim then syncSkipCrateAnim(true) end
 			if Config.skipUpgradeCutscene then syncSkipUpgradeCutscene(true) end
 			syncShiftLockGuard()
+			if Config.fullAutoFarm then
+				if isInLobby() then
+					if Config.tgEnabled and Config.tgAlertOnLobby then
+						TgBot.sendAsync(string.format("🏠 Загрузился в Лобби. Авто-вход в %s (%s) через %dс...",
+							tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty), tonumber(Config.autoFarmPromptSec) or 12), false)
+					end
+					AutoFarm.showStartupPrompt()
+				elseif isInMatch() then
+					Config.waveSpawnerEnabled = true
+					Config.skipVictoryAutoRetry = true
+					syncWindUIFromConfig()
+					if Config.tgEnabled and Config.tgAlertOnLobby then
+						TgBot.sendAsync(string.format("⚔️ В матче! Авто-фарм активен (%s • %s)",
+							tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), false)
+					end
+				end
+			end
 		end
 	end)
 end
 
-print("[Reverse TD v2.6 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
