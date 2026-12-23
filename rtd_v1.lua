@@ -252,7 +252,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.10 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.11 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -448,7 +448,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.10 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.11 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -644,7 +644,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.10 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.11 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -1121,7 +1121,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.10] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.11] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1150,7 +1150,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.10] Ready."
+ScanUI.box.Text = "[Reverse TD v3.11] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -4726,7 +4726,12 @@ function AutoFarm.getScreenCenter(guiObj, insetMode)
 	local sz = guiObj.AbsoluteSize
 	if sz.X <= 1 or sz.Y <= 1 then return nil, nil end
 	local ix, iy = 0, 0
-	if insetMode ~= "none" then
+	if insetMode == "force_inset" then
+		local okI, ins = pcall(function() return GuiService:GetGuiInset() end)
+		if okI and typeof(ins) == "Vector2" then
+			ix, iy = ins.X, ins.Y
+		end
+	elseif insetMode ~= "none" then
 		local sg = guiObj:FindFirstAncestorOfClass("ScreenGui")
 		if not (sg and sg.IgnoreGuiInset) then
 			local okI, ins = pcall(function() return GuiService:GetGuiInset() end)
@@ -4735,28 +4740,48 @@ function AutoFarm.getScreenCenter(guiObj, insetMode)
 			end
 		end
 	end
-	local cx = math.floor(pos.X + sz.X * 0.5 + ix)
-	local cy = math.floor(pos.Y + sz.Y * 0.5 + iy)
-	local cam = Workspace.CurrentCamera
-	local vp = cam and cam.ViewportSize
-	if vp and vp.X > 10 and vp.Y > 10 then
-		cx = math.clamp(cx, 2, math.floor(vp.X) - 2)
-		cy = math.clamp(cy, 2, math.floor(vp.Y) - 2)
-	end
+	local cx = math.max(2, math.floor(pos.X + sz.X * 0.5 + ix))
+	local cy = math.max(2, math.floor(pos.Y + sz.Y * 0.5 + iy))
 	return cx, cy
 end
 
-function AutoFarm.clickViaVim(btn, insetMode)
+function AutoFarm.clickViaVim(btn, insetMode, repeatCnt, useGuiTarget)
 	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
 	AutoFarm.scrollIntoView(btn)
-	local cx, cy = AutoFarm.getScreenCenter(btn, insetMode or "full")
+	local cx, cy = AutoFarm.getScreenCenter(btn, insetMode or "force_inset")
 	if not (cx and cy) then return false end
+	local targetObj = (useGuiTarget and btn:FindFirstAncestorOfClass("ScreenGui")) or game
+	local rep = (repeatCnt ~= nil) and repeatCnt or 1
 	local ok = pcall(function()
-		VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
+		VirtualInputManager:SendMouseMoveEvent(math.max(1, cx - 2), math.max(1, cy - 2), targetObj)
 		task.wait(0.03)
-		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
+		VirtualInputManager:SendMouseMoveEvent(cx, cy, targetObj)
 		task.wait(0.06)
-		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, targetObj, rep)
+		task.wait(0.08)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, targetObj, rep)
+	end)
+	return ok
+end
+
+-- Zero-cursor engine-level activation via GuiService.SelectedObject + Return/ButtonA (replicates MouseButton1Click to Server Scripts!)
+function AutoFarm.clickViaSelectedKey(btn, keyCode)
+	if not (VirtualInputManager and btn and btn:IsA("GuiButton")) then return false end
+	local prevNav = true
+	pcall(function() prevNav = GuiService.GuiNavigationEnabled end)
+	local ok = pcall(function()
+		btn.Selectable = true
+		GuiService.GuiNavigationEnabled = true
+		GuiService.SelectedObject = btn
+		task.wait(0.06)
+		VirtualInputManager:SendKeyEvent(true, keyCode or Enum.KeyCode.Return, false, game)
+		task.wait(0.06)
+		VirtualInputManager:SendKeyEvent(false, keyCode or Enum.KeyCode.Return, false, game)
+		task.wait(0.05)
+	end)
+	pcall(function()
+		GuiService.SelectedObject = nil
+		GuiService.GuiNavigationEnabled = prevNav
 	end)
 	return ok
 end
@@ -4774,13 +4799,29 @@ function AutoFarm.getRealSignalConns(sig)
 	return out
 end
 
--- Clean zero-cursor direct button clicker: MatchmakingGui buttons all use 1 MouseButton1Click connection (clk=1)!
+-- Supports both client-local clicks (conn_fire / firesig) AND server-replicated engine clicks (replicatesig / gui_enter / vim_inset_1)!
 function AutoFarm.clickGuiButton(btn, mode)
 	if not (btn and btn:IsA("GuiObject")) then return false end
 	local targetBtn = btn:IsA("GuiButton") and btn or btn:FindFirstChildWhichIsA("GuiButton", true) or btn
 	mode = mode or "conn_fire"
 
-	if mode == "conn_fire" and targetBtn:IsA("GuiButton") and getconnections then
+	if mode == "replicatesig" and targetBtn:IsA("GuiButton") then
+		if type(replicatesignal) == "function" then
+			local ok = pcall(replicatesignal, targetBtn.MouseButton1Click)
+			return ok
+		end
+		return false
+	elseif mode == "gui_enter" and targetBtn:IsA("GuiButton") then
+		return AutoFarm.clickViaSelectedKey(targetBtn, Enum.KeyCode.Return)
+	elseif mode == "gui_gamepad" and targetBtn:IsA("GuiButton") then
+		return AutoFarm.clickViaSelectedKey(targetBtn, Enum.KeyCode.ButtonA)
+	elseif mode == "vim_inset_1" then
+		return AutoFarm.clickViaVim(targetBtn, "force_inset", 1, false)
+	elseif mode == "vim_raw_1" then
+		return AutoFarm.clickViaVim(targetBtn, "none", 1, false)
+	elseif mode == "vim_inset_gui" then
+		return AutoFarm.clickViaVim(targetBtn, "force_inset", 0, true)
+	elseif mode == "conn_fire" and targetBtn:IsA("GuiButton") and getconnections then
 		local conns = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Click)
 		if #conns == 0 then conns = AutoFarm.getRealSignalConns(targetBtn.Activated) end
 		if #conns > 0 then
@@ -4811,9 +4852,9 @@ function AutoFarm.clickGuiButton(btn, mode)
 		local ok = pcall(firesignal, targetBtn.MouseButton1Click)
 		return ok
 	elseif mode == "vim_full" then
-		return AutoFarm.clickViaVim(targetBtn, "full")
+		return AutoFarm.clickViaVim(targetBtn, "full", 1, false)
 	elseif mode == "vim_none" then
-		return AutoFarm.clickViaVim(targetBtn, "none")
+		return AutoFarm.clickViaVim(targetBtn, "none", 1, false)
 	end
 	return false
 end
@@ -5267,7 +5308,10 @@ function AutoFarm.enterMatchNow()
 				addTrace(string.format("Attempt %d: target=%s(%s,%d) priv=%s alreadyOpen=%s mmStartAck=%s",
 					attempt, targetMap, targetDiff, targetDiffIdx, wantPrivacy, tostring(alreadyOpen), tostring(State.mmStartAck)))
 
-				if not alreadyOpen and not State.mmStartAck then
+				local preBtns = mmGui and mmGui:FindFirstChild("Buttons")
+				local preStartTxt = preBtns and preBtns:FindFirstChild("Start") and AutoFarm.readBtnHolderText(preBtns.Start, mmGui) or ""
+				local roomAlreadyCreated = State.mmStartAck or (string.lower(preStartTxt) == "start")
+				if not alreadyOpen and not roomAlreadyCreated then
 					State.mmGuiOpen = false
 					-- Step 1: Teleport to an empty 0/4 JoinArea pad and WAIT strictly for OnOffMatchmakingGui("Join")!
 					LobbyTP.toTarget("play_pad")
@@ -5396,17 +5440,26 @@ function AutoFarm.enterMatchNow()
 					end
 					addTrace(string.format("Step4 Priv: %s('%s') want=%s ok=%s", tostring(curPriv), tostring(curPrivTxt), wantPrivacy, tostring(privOk)))
 
-					-- HARD SAFETY GUARD: NEVER click Create/Start if Map, Difficulty, or Privacy didn't match!
-					if not mapOk or not diffOk or not privOk then
+					-- HARD SAFETY GUARD: NEVER click Create/Start if Map, Difficulty, or Privacy didn't match (unless room already created)!
+					if not roomAlreadyCreated and (not mapOk or not diffOk or not privOk) then
 						local diagStr = string.format("map=%s diff=%s/%s priv=%s('%s') [%d/3]",
 							tostring(mapOk), tostring(finalDiffTxt or finalDiffIdx), targetDiff, tostring(curPriv), tostring(curPrivTxt or ""), attempt)
 						AutoFarm.dumpMmDebug(mmGui, diagStr, traceLines)
 						notifyUser("Auto-Farm", "Check failed: " .. diagStr, "alert-triangle", 5)
 						task.wait(0.9)
 					else
-						-- Step 5: Click Create -> (if needed) Start, cycling modes until OnOffMatchmakingGui("Start") -> GameStarting!
+						-- Step 5: Buttons.Start.Button's Create/Start listener is SERVER-SIDE (verified from decompile)!
+						-- Client-only firesignal/conn:Fire CANNOT reach server; use replicatesignal / GuiService.SelectedObject+Return / VIM!
 						local startBtn, startTxt = AutoFarm.findStartOrCreateButton(mmGui)
-						addTrace(string.format("Step5 Enter: startBtn=%s txt='%s'", tostring(startBtn ~= nil), tostring(startTxt)))
+						local okIns, insV = pcall(function() return GuiService:GetGuiInset() end)
+						local vpV = Workspace.CurrentCamera and Workspace.CurrentCamera.ViewportSize
+						addTrace(string.format("Step5 Enter: startBtn=%s txt='%s' repSig=%s vim=%s mmIgn=%s vp=%s ins=%s pos=%s sz=%s",
+							tostring(startBtn ~= nil), tostring(startTxt), tostring(type(replicatesignal) == "function"),
+							tostring(VirtualInputManager ~= nil), tostring(mmGui.IgnoreGuiInset),
+							vpV and string.format("%.0fx%.0f", vpV.X, vpV.Y) or "?",
+							(okIns and typeof(insV) == "Vector2") and string.format("%.0f,%.0f", insV.X, insV.Y) or "?",
+							startBtn and string.format("%.0f,%.0f", startBtn.AbsolutePosition.X, startBtn.AbsolutePosition.Y) or "?",
+							startBtn and string.format("%.0f,%.0f", startBtn.AbsoluteSize.X, startBtn.AbsoluteSize.Y) or "?"))
 						if startBtn then
 							task.wait(0.20)
 							if Config.tgEnabled and Config.tgAlertOnLobby then
@@ -5416,53 +5469,88 @@ function AutoFarm.enterMatchNow()
 							notifyUser("Auto-Farm", string.format("%s • %s (%s)",
 								wantPrivacy == "private" and "Private" or "Public", targetMap, targetDiff), "play", 4)
 
-							local startModes = orderedModes()
-							local modeIdx = 1
-							local postModeIdx = 1
-							local tStart = os.clock()
-							local nextTryAt = 0
-							local startAckAt = nil
-							local nextPostStartAt = 0
+							local serverClickModes = {}
+							if type(replicatesignal) == "function" then
+								serverClickModes[#serverClickModes + 1] = "replicatesig"
+							end
+							for _, sm in ipairs({ "gui_enter", "vim_inset_1", "vim_raw_1", "gui_gamepad", "vim_inset_gui" }) do
+								serverClickModes[#serverClickModes + 1] = sm
+							end
 
-							while (os.clock() - tStart) < 18.0 do
-								if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then
-									success = true
-									break
-								end
-								if State.gameStartingAck then
-									addTrace("Step5: GameStarting ACK received!")
-									if (os.clock() - tStart) >= 14.0 then
+							local function isRoomCreatedNow()
+								if State.mmStartAck or State.gameStartingAck then return true end
+								local _, curTxt = AutoFarm.findStartOrCreateButton(mmGui)
+								if string.lower(tostring(curTxt or "")) == "start" then return true end
+								local allObj = mmGui:FindFirstChild("All")
+								if allObj and not allObj.Visible then return true end
+								return false
+							end
+
+							local startWorkingMode = nil
+							-- Phase 5A: Click "Create" until room is created (OnOffMatchmakingGui("Start") / StartText == "Start")
+							if not isRoomCreatedNow() then
+								for ci = 1, #serverClickModes * 2 do
+									if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then
 										success = true
 										break
 									end
-								elseif State.mmStartAck then
-									if not startAckAt then
-										startAckAt = os.clock()
-										nextPostStartAt = startAckAt + 2.2
-										addTrace("Step5: OnOffMatchmakingGui('Start') ACK received (room created!)")
+									if isRoomCreatedNow() then break end
+									local liveBtn, liveTxt = AutoFarm.findStartOrCreateButton(mmGui)
+									liveBtn = liveBtn or startBtn
+									local m = serverClickModes[((ci - 1) % #serverClickModes) + 1]
+									local okC = AutoFarm.clickGuiButton(liveBtn, m)
+									addTrace(string.format("Step5A Create #%d: txt='%s' mode=%s ok=%s", ci, tostring(liveTxt), m, tostring(okC)))
+									local created = AutoFarm.waitForCond(function()
+										return (not isInLobby()) or isRoomCreatedNow()
+									end, 1.05, 0.05)
+									if created then
+										startWorkingMode = m
+										addTrace("Step5A Room CREATED via mode=" .. m .. "!")
+										break
 									end
-									-- If room created but GameStarting didn't fire automatically within 2.2s, click any visible Start button!
-									if os.clock() >= nextPostStartAt then
-										local postBtn, postTxt = AutoFarm.findAnyVisibleStartButton(pg, mmGui)
-										if postBtn then
-											local pm = startModes[((postModeIdx - 1) % #startModes) + 1]
-											postModeIdx = postModeIdx + 1
-											local okP = AutoFarm.clickGuiButton(postBtn, pm)
-											addTrace(string.format("Step5 Post-Create Start click: txt='%s' mode=%s ok=%s", tostring(postTxt), pm, tostring(okP)))
-										end
-										nextPostStartAt = os.clock() + 1.5
-									end
-								elseif os.clock() >= nextTryAt then
-									local liveStart, liveTxt = AutoFarm.findStartOrCreateButton(mmGui)
-									liveStart = liveStart or startBtn
-									local m = startModes[((modeIdx - 1) % #startModes) + 1]
-									modeIdx = modeIdx + 1
-									local okC = AutoFarm.clickGuiButton(liveStart, m)
-									addTrace(string.format("Step5 Create/Start click #%d: txt='%s' mode=%s ok=%s", modeIdx - 1, tostring(liveTxt), m, tostring(okC)))
-									nextTryAt = os.clock() + 1.15
 								end
-								task.wait(0.20)
 							end
+
+							-- Phase 5B: Room created (StartText == "Start") -> click "Start" to launch portal & teleport!
+							if not success and isRoomCreatedNow() and isInLobby() and not State.autoFarmCancelledLobby then
+								task.wait(0.65)
+								local orderedSrv = {}
+								if startWorkingMode then orderedSrv[#orderedSrv + 1] = startWorkingMode end
+								for _, sm in ipairs(serverClickModes) do
+									if sm ~= startWorkingMode then orderedSrv[#orderedSrv + 1] = sm end
+								end
+
+								for si = 1, #orderedSrv * 2 do
+									if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby or State.gameStartingAck then
+										success = true
+										break
+									end
+									local postBtn, postTxt = AutoFarm.findAnyVisibleStartButton(pg, mmGui)
+									postBtn = postBtn or AutoFarm.findStartOrCreateButton(mmGui) or startBtn
+									local pm = orderedSrv[((si - 1) % #orderedSrv) + 1]
+									local okS = AutoFarm.clickGuiButton(postBtn, pm)
+									addTrace(string.format("Step5B Start #%d: txt='%s' mode=%s ok=%s", si, tostring(postTxt), pm, tostring(okS)))
+									local started = AutoFarm.waitForCond(function()
+										return (not isInLobby()) or State.gameStartingAck
+									end, 1.30, 0.05)
+									if started then
+										addTrace("Step5B GameStarting CONFIRMED via mode=" .. pm .. "!")
+										success = true
+										break
+									end
+								end
+							end
+
+							-- If GameStarting fired, wait cleanly for teleport to complete
+							if State.gameStartingAck then
+								success = true
+								local tTp = os.clock()
+								while (os.clock() - tTp) < 12.0 do
+									if State.unloaded or not isInLobby() then break end
+									task.wait(0.25)
+								end
+							end
+
 							if success then break end
 							AutoFarm.dumpMmDebug(mmGui, string.format("Step5 timeout (mmStartAck=%s gameStartingAck=%s) [%d/3]",
 								tostring(State.mmStartAck), tostring(State.gameStartingAck), attempt), traceLines)
@@ -5690,8 +5778,8 @@ task.spawn(function()
 			end
 		end
 
-		-- Healthchecks.io Dead-Man's Switch ping every 120s
-		if tostring(Config.hcPingUrl or ""):gsub("%s+", "") ~= "" and (now - FarmStats.lastHcPingAt) >= 120 then
+		-- Healthchecks.io Dead-Man's Switch ping every 55s (safe margin for 2-minute Period checks!)
+		if tostring(Config.hcPingUrl or ""):gsub("%s+", "") ~= "" and (now - FarmStats.lastHcPingAt) >= 55 then
 			FarmStats.lastHcPingAt = now
 			TgBot.pingHealthcheck()
 		end
@@ -5827,7 +5915,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.10 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.11 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -6023,7 +6111,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.10] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.11] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -6832,7 +6920,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.10 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.11 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -6959,7 +7047,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.10 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.11 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -7707,4 +7795,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.10 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.11 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
