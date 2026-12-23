@@ -249,7 +249,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.3 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.4 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -442,7 +442,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.3 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.4 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -635,7 +635,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.3 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.4 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -1106,7 +1106,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.3] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.4] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1135,7 +1135,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.3] Ready."
+ScanUI.box.Text = "[Reverse TD v3.4] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -4330,31 +4330,73 @@ function AutoFarm.scrollIntoView(btn)
 	task.wait(0.08)
 end
 
-function AutoFarm.getScreenCenter(guiObj)
+function AutoFarm.getScreenCenter(guiObj, insetMode)
 	if not (guiObj and guiObj:IsA("GuiObject")) then return nil, nil end
-	local sg = guiObj:FindFirstAncestorOfClass("ScreenGui")
-	local inset = (sg and sg.IgnoreGuiInset) and Vector2.zero or GuiService:GetGuiInset()
 	local pos = guiObj.AbsolutePosition
 	local sz = guiObj.AbsoluteSize
 	if sz.X <= 1 or sz.Y <= 1 then return nil, nil end
-	return math.floor(pos.X + sz.X * 0.5 + inset.X), math.floor(pos.Y + sz.Y * 0.5 + inset.Y)
-end
-
-function AutoFarm.clickViaVim(btn)
-	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
-	AutoFarm.scrollIntoView(btn)
-	local cx, cy = AutoFarm.getScreenCenter(btn)
-	if not (cx and cy) then return false end
+	local ix, iy = 0, 0
+	if insetMode ~= "none" then
+		local sg = guiObj:FindFirstAncestorOfClass("ScreenGui")
+		if not (sg and sg.IgnoreGuiInset) then
+			local okI, ins = pcall(function() return GuiService:GetGuiInset() end)
+			if okI and typeof(ins) == "Vector2" then
+				if insetMode == "half" then
+					ix, iy = ins.X * 0.5, ins.Y * 0.5
+				else
+					ix, iy = ins.X, ins.Y
+				end
+			end
+		end
+	end
+	local cx = math.floor(pos.X + sz.X * 0.5 + ix)
+	local cy = math.floor(pos.Y + sz.Y * 0.5 + iy)
 	local cam = Workspace.CurrentCamera
 	local vp = cam and cam.ViewportSize
-	if vp and (cx < 0 or cy < 0 or cx > vp.X or cy > vp.Y) then return false end
+	if vp and vp.X > 10 and vp.Y > 10 then
+		-- NEVER abort bottom-edge buttons like Create/Start when inset pushes cy past vp.Y — clamp cleanly!
+		if cx < -40 or cx > (vp.X + 40) or cy < -40 or cy > (vp.Y + 90) then
+			return nil, nil
+		end
+		cx = math.clamp(cx, 2, math.floor(vp.X) - 2)
+		cy = math.clamp(cy, 2, math.floor(vp.Y) - 2)
+	end
+	return cx, cy
+end
+
+function AutoFarm.clickViaVim(btn, insetMode)
+	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
+	AutoFarm.scrollIntoView(btn)
+	local cx, cy = AutoFarm.getScreenCenter(btn, insetMode or "full")
+	if not (cx and cy) then return false end
 	local ok = pcall(function()
+		-- Small 1px jiggle before target ensures Roblox always fires MouseEnter even on repeated clicks of the same arrow!
+		VirtualInputManager:SendMouseMoveEvent(math.max(1, cx - 2), math.max(1, cy - 2), game)
+		task.wait(0.02)
 		VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
 		task.wait(0.03)
-		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 0)
 		task.wait(0.06)
-		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 0)
 	end)
+	return ok
+end
+
+function AutoFarm.clickViaNavReturn(btn)
+	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
+	local targetBtn = btn:IsA("GuiButton") and btn or btn:FindFirstChildWhichIsA("GuiButton", true)
+	if not targetBtn then return false end
+	local ok = pcall(function()
+		local prevSel = GuiService.SelectedObject
+		GuiService.SelectedObject = targetBtn
+		task.wait(0.04)
+		VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Return, false, game)
+		task.wait(0.05)
+		VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Return, false, game)
+		task.wait(0.03)
+		GuiService.SelectedObject = prevSel
+	end)
+	pcall(function() GuiService.SelectedObject = nil end)
 	return ok
 end
 
@@ -4375,12 +4417,12 @@ function AutoFarm.fireSignalConns(sig, conns, ...)
 	local fired = false
 	for _, c in ipairs(conns) do
 		local ok = false
-		if c.Fire then
-			ok = pcall(c.Fire, c, ...)
-		end
-		if not ok and c.Function then
+		if c.Function then
 			local args = { ... }
 			ok = pcall(function() task.spawn(c.Function, table.unpack(args)) end)
+		end
+		if not ok and c.Fire then
+			ok = pcall(c.Fire, c, ...)
 		end
 		if ok then fired = true end
 	end
@@ -4393,48 +4435,44 @@ end
 
 function AutoFarm.clickGuiButton(btn, forceVim)
 	if not (btn and btn:IsA("GuiObject")) then return false end
-	if forceVim then
-		return AutoFarm.clickViaVim(btn)
+	if forceVim == true or forceVim == "vim_full" then
+		return AutoFarm.clickViaVim(btn, "full")
+	elseif forceVim == "vim_none" then
+		return AutoFarm.clickViaVim(btn, "none")
+	elseif forceVim == "vim_half" then
+		return AutoFarm.clickViaVim(btn, "half")
+	elseif forceVim == "nav" then
+		return AutoFarm.clickViaNavReturn(btn)
 	end
 	AutoFarm.scrollIntoView(btn)
-	local cx, cy = AutoFarm.getScreenCenter(btn)
+	local cx, cy = AutoFarm.getScreenCenter(btn, "none")
 	local xArg, yArg = cx or 0, cy or 0
-
-	-- Collect real game connections on btn (and parent if btn is a transparent overlay)
 	local targetBtn = btn:IsA("GuiButton") and btn or btn:FindFirstChildWhichIsA("GuiButton", true) or btn
 	local firedAny = false
 
-	if targetBtn:IsA("GuiButton") and getconnections then
-		local downC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Down)
-		local upC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Up)
-		local clickC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Click)
-		local actC = AutoFarm.getRealSignalConns(targetBtn.Activated)
-
-		if #downC > 0 then
-			if AutoFarm.fireSignalConns(targetBtn.MouseButton1Down, downC, xArg, yArg) then firedAny = true end
-			task.wait(0.03)
-		end
-		if #upC > 0 then
-			if AutoFarm.fireSignalConns(targetBtn.MouseButton1Up, upC, xArg, yArg) then firedAny = true end
-		end
-		if #clickC > 0 then
-			if AutoFarm.fireSignalConns(targetBtn.MouseButton1Click, clickC) then firedAny = true end
-		elseif #actC > 0 then
-			if AutoFarm.fireSignalConns(targetBtn.Activated, actC, nil, 1) then firedAny = true end
+	if targetBtn:IsA("GuiButton") then
+		if firesignal then
+			pcall(function() firesignal(targetBtn.MouseButton1Down, xArg, yArg) end)
+			task.wait(0.02)
+			pcall(function() firesignal(targetBtn.MouseButton1Up, xArg, yArg) end)
+			pcall(function() firesignal(targetBtn.MouseButton1Click) firedAny = true end)
+			pcall(function() firesignal(targetBtn.Activated) end)
+		elseif getconnections then
+			local downC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Down)
+			local upC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Up)
+			local clickC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Click)
+			local actC = AutoFarm.getRealSignalConns(targetBtn.Activated)
+			if #downC > 0 then AutoFarm.fireSignalConns(targetBtn.MouseButton1Down, downC, xArg, yArg) task.wait(0.02) end
+			if #upC > 0 then AutoFarm.fireSignalConns(targetBtn.MouseButton1Up, upC, xArg, yArg) end
+			if #clickC > 0 then
+				if AutoFarm.fireSignalConns(targetBtn.MouseButton1Click, clickC) then firedAny = true end
+			elseif #actC > 0 then
+				if AutoFarm.fireSignalConns(targetBtn.Activated, actC, nil, 1) then firedAny = true end
+			end
 		end
 	end
-
-	-- Fallback 1: direct firesignal if getconnections unavailable or found 0 connections
-	if not firedAny and targetBtn:IsA("GuiButton") and firesignal then
-		pcall(function() firesignal(targetBtn.MouseButton1Down, xArg, yArg) end)
-		task.wait(0.03)
-		pcall(function() firesignal(targetBtn.MouseButton1Up, xArg, yArg) end)
-		pcall(function() firesignal(targetBtn.MouseButton1Click) firedAny = true end)
-	end
-
-	-- Fallback 2: real synthetic mouse/tap click at the button's exact viewport coordinates
 	if not firedAny then
-		firedAny = AutoFarm.clickViaVim(targetBtn)
+		firedAny = AutoFarm.clickViaVim(targetBtn, "none")
 	end
 	return firedAny
 end
@@ -4464,7 +4502,6 @@ function AutoFarm.readCurrentMatchmakingDiff(mmGui)
 			end
 		end
 	end
-	-- Fallback: search all visible TextLabels in MatchmakingGui (outside MapsBg)
 	local mapsBg = all and all:FindFirstChild("MapsBg")
 	for _, d in ipairs(mmGui:GetDescendants()) do
 		if d:IsA("TextLabel") and d.Visible and d.Text ~= "" and (not mapsBg or not d:IsDescendantOf(mapsBg)) then
@@ -4473,6 +4510,24 @@ function AutoFarm.readCurrentMatchmakingDiff(mmGui)
 		end
 	end
 	return nil
+end
+
+function AutoFarm.readChosenMapName(mmGui)
+	if not mmGui then return "" end
+	local all = mmGui:FindFirstChild("All")
+	local mapsBg = all and all:FindFirstChild("MapsBg")
+	if not mapsBg then return "" end
+	local mapsF = mapsBg:FindFirstChild("Maps")
+	for _, d in ipairs(mapsBg:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Visible and d.Text ~= "" and (not mapsF or not d:IsDescendantOf(mapsF)) then
+			local clean = tostring(d.Text):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+			local low = string.lower(clean)
+			if low ~= "" and low ~= "chosen map:" and not low:find("choose", 1, true) then
+				return clean
+			end
+		end
+	end
+	return ""
 end
 
 function AutoFarm.isMatchmakingGuiOnScreen(mmGui)
@@ -4496,10 +4551,8 @@ function AutoFarm.findMapButton(mmGui, targetMap)
 	local sf = (maps and maps:FindFirstChild("ScrollingFrame")) or (mapsBg and mapsBg:FindFirstChildWhichIsA("ScrollingFrame", true))
 	if not sf then return nil, nil end
 	local lowTarget = string.lower(tostring(targetMap or ""))
-	-- 1. Exact child name
 	local node = sf:FindFirstChild(targetMap)
 	if not node then
-		-- 2. Case-insensitive / substring match on child name or TextLabel inside
 		for _, ch in ipairs(sf:GetChildren()) do
 			if ch:IsA("GuiObject") then
 				if string.lower(ch.Name) == lowTarget or string.lower(ch.Name):find(lowTarget, 1, true) then
@@ -4521,6 +4574,42 @@ function AutoFarm.findMapButton(mmGui, targetMap)
 	return btn, sf
 end
 
+function AutoFarm.findStartOrCreateButton(mmGui)
+	if not mmGui then return nil end
+	local btns = mmGui:FindFirstChild("Buttons")
+	if not btns then return nil end
+	-- 1. Check visible Create or Start container directly
+	for _, holderName in ipairs({ "Create", "Start" }) do
+		local h = btns:FindFirstChild(holderName)
+		if h and (not h:IsA("GuiObject") or h.Visible) then
+			local b = h:FindFirstChild("Button") or (h:IsA("GuiButton") and h) or h:FindFirstChildWhichIsA("GuiButton", true)
+			if b and b.Visible and b.AbsoluteSize.X > 10 and b.AbsoluteSize.Y > 10 then
+				return b
+			end
+		end
+	end
+	-- 2. Fallback: find any visible GuiButton inside Buttons whose text says Create or Start
+	for _, ch in ipairs(btns:GetChildren()) do
+		if ch:IsA("GuiObject") and ch.Visible then
+			local nl = string.lower(ch.Name)
+			if nl ~= "leave" and nl ~= "public" and nl ~= "private" then
+				local txt = ""
+				for _, d in ipairs(ch:GetDescendants()) do
+					if d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+						txt = txt .. " " .. string.lower(d.Text)
+					end
+				end
+				if txt:find("create", 1, true) or txt:find("start", 1, true) or nl:find("start", 1, true) or nl:find("create", 1, true) then
+					local b = ch:FindFirstChild("Button") or (ch:IsA("GuiButton") and ch) or ch:FindFirstChildWhichIsA("GuiButton", true)
+					if b and b.Visible then return b end
+				end
+			end
+		end
+	end
+	local st = btns:FindFirstChild("Start")
+	return st and (st:FindFirstChild("Button") or st:FindFirstChildWhichIsA("GuiButton", true)) or nil
+end
+
 function AutoFarm.hideStartupPrompt()
 	AutoFarm.promptSession = AutoFarm.promptSession + 1
 	if AutoFarm.promptFrame and AutoFarm.promptFrame.Parent then
@@ -4537,7 +4626,7 @@ function AutoFarm.enterMatchNow()
 
 	task.spawn(function()
 		pcall(function()
-			-- Close WindUI menu briefly so VIM fallback clicks can NEVER be blocked by our own window!
+			-- Close WindUI menu briefly so synthetic clicks can NEVER be blocked by our own window!
 			if State.setMenuOpenFn then pcall(State.setMenuOpenFn, false) end
 
 			-- Quick optional lobby maintenance before entering match
@@ -4548,8 +4637,20 @@ function AutoFarm.enterMatchNow()
 
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			local targetMap = tostring(Config.autoFarmMap or "Undead Fields")
+			local lowTargetMap = string.lower(targetMap)
 			local targetDiff = tostring(Config.autoFarmDifficulty or "Intense")
 			local targetDiffIdx = AutoFarm.getDifficultyIndex(targetDiff) or 3
+			local workingMode = "vim_none"
+			local fallbackModes = { "vim_none", "vim_full", "sig", "vim_half", "nav" }
+
+			local function getArrowBtns(mmGuiObj)
+				local allF = mmGuiObj and mmGuiObj:FindFirstChild("All")
+				local diffBg = allF and allF:FindFirstChild("DifficultyBg")
+				if not diffBg then return nil, nil end
+				local u = diffBg:FindFirstChild("ArrowUp") and (diffBg.ArrowUp:FindFirstChild("Button") or diffBg.ArrowUp:FindFirstChildWhichIsA("GuiButton", true))
+				local d = diffBg:FindFirstChild("ArrowDown") and (diffBg.ArrowDown:FindFirstChild("Button") or diffBg.ArrowDown:FindFirstChildWhichIsA("GuiButton", true))
+				return u, d
+			end
 
 			for attempt = 1, 4 do
 				if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then break end
@@ -4567,92 +4668,108 @@ function AutoFarm.enterMatchNow()
 						if State.unloaded or State.autoFarmCancelledLobby then break end
 						mmGui = pg and pg:FindFirstChild("MatchmakingGui")
 						if State.mmGuiOpen then break end
-						-- Secondary fallback only after 1.6s (in case player was already standing on a pad and Join didn't re-fire)
 						if (os.clock() - tWait) >= 1.6 and AutoFarm.isMatchmakingGuiOnScreen(mmGui) then
 							break
 						end
 						task.wait(0.12)
 					end
-					-- Crucial: let MatchmakingGui finish its open tween + GetBestClearTimes / GetUnlockedDifficulties!
-					task.wait(0.75)
+					-- Let MatchmakingGui finish opening & populating maps
+					task.wait(0.70)
 				end
 
 				mmGui = pg and pg:FindFirstChild("MatchmakingGui")
 				if mmGui and not State.autoFarmCancelledLobby then
-					local allF = mmGui:FindFirstChild("All")
-					-- Step 2: Select Target Map (try signal click; verify/backup with real VIM click!)
+					-- Step 2: Select Target Map with LIVE verification ("Chosen map:" label)!
 					local mapBtn = AutoFarm.findMapButton(mmGui, targetMap)
 					if mapBtn then
-						local diffBeforeMap = AutoFarm.readCurrentMatchmakingDiff(mmGui)
-						AutoFarm.clickGuiButton(mapBtn, false)
-						task.wait(0.35)
-						-- Also send real VIM tap on the map button so even InputBegan/tween-locked handlers register it cleanly!
-						AutoFarm.clickViaVim(mapBtn)
-						task.wait(0.35)
-						local _ = diffBeforeMap
+						for _, mode in ipairs(fallbackModes) do
+							if State.unloaded or State.autoFarmCancelledLobby then break end
+							local chosenNow = string.lower(AutoFarm.readChosenMapName(mmGui))
+							if chosenNow:find(lowTargetMap, 1, true) and AutoFarm.readCurrentMatchmakingDiff(mmGui) ~= nil then
+								break
+							end
+							AutoFarm.clickGuiButton(mapBtn, mode == "sig" and false or mode)
+							task.wait(0.32)
+							local chosenAfter = string.lower(AutoFarm.readChosenMapName(mmGui))
+							if chosenAfter:find(lowTargetMap, 1, true) and AutoFarm.readCurrentMatchmakingDiff(mmGui) ~= nil then
+								workingMode = mode
+								break
+							end
+						end
 					end
 
-					-- Step 3: Select exact difficulty via ArrowUp / ArrowDown with LIVE verification & VIM fallback!
-					local diffBg = allF and allF:FindFirstChild("DifficultyBg")
-					local upBtn = diffBg and diffBg:FindFirstChild("ArrowUp") and (diffBg.ArrowUp:FindFirstChild("Button") or diffBg.ArrowUp:FindFirstChildWhichIsA("GuiButton", true))
-					local dnBtn = diffBg and diffBg:FindFirstChild("ArrowDown") and (diffBg.ArrowDown:FindFirstChild("Button") or diffBg.ArrowDown:FindFirstChildWhichIsA("GuiButton", true))
-					local useVimForArrows = false
-
-					for _ = 1, 8 do
+					-- Step 3: Select exact Difficulty with LIVE auto-calibrating click mode (handles inset & tween debounce!)
+					local arrowsInverted = false
+					for step = 1, 10 do
 						if State.unloaded or State.autoFarmCancelledLobby then break end
 						local curIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
 						if not curIdx or curIdx == targetDiffIdx then break end
+						local upBtn, dnBtn = getArrowBtns(mmGui)
+						if arrowsInverted then upBtn, dnBtn = dnBtn, upBtn end
 						local wantUp = (curIdx < targetDiffIdx)
 						local arrowBtn = wantUp and upBtn or dnBtn
 						if not arrowBtn then break end
 
-						AutoFarm.clickGuiButton(arrowBtn, useVimForArrows)
-						task.wait(0.24)
-						local afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
-						if afterIdx == curIdx and not useVimForArrows then
-							-- Signal click didn't change difficulty -> switch to real VIM click immediately!
-							useVimForArrows = true
-							AutoFarm.clickViaVim(arrowBtn)
-							task.wait(0.26)
-							afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						-- Try the proven workingMode first; if unchanged, auto-calibrate across all click modes!
+						local afterIdx = curIdx
+						local modeOrder = { workingMode }
+						for _, m in ipairs(fallbackModes) do
+							if m ~= workingMode then modeOrder[#modeOrder + 1] = m end
 						end
-						-- Self-correct if ArrowUp/ArrowDown directions were inverted!
-						if afterIdx and ((wantUp and afterIdx < curIdx) or ((not wantUp) and afterIdx > curIdx)) then
-							upBtn, dnBtn = dnBtn, upBtn
+						for _, m in ipairs(modeOrder) do
+							if State.unloaded or State.autoFarmCancelledLobby then break end
+							AutoFarm.clickGuiButton(arrowBtn, m == "sig" and false or m)
+							task.wait(0.30)
+							afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui) or curIdx
+							if afterIdx ~= curIdx then
+								workingMode = m
+								break
+							end
+						end
+						if afterIdx == curIdx then
+							break
+						end
+						if (wantUp and afterIdx < curIdx) or ((not wantUp) and afterIdx > curIdx) then
+							arrowsInverted = not arrowsInverted
 						end
 					end
 
-					-- Step 4: Click Start with live State.mmStartAck verification + VIM backup!
-					local btns = mmGui:FindFirstChild("Buttons")
-					local startBtn = btns and btns:FindFirstChild("Start") and (btns.Start:FindFirstChild("Button") or btns.Start:FindFirstChildWhichIsA("GuiButton", true))
+					-- Step 4: Click Create / Start button with LIVE ack check & multi-mode fallback (supports 1-click OR Create->Start!)
+					local startBtn = AutoFarm.findStartOrCreateButton(mmGui)
 					if startBtn then
-						task.wait(0.30)
-						AutoFarm.clickGuiButton(startBtn, false)
-						task.wait(0.70)
-						if not State.mmStartAck and isInLobby() and not State.autoFarmCancelledLobby then
-							AutoFarm.clickViaVim(startBtn)
-						end
+						task.wait(0.25)
 						if Config.tgEnabled and Config.tgAlertOnLobby then
 							TgBot.sendAsync(string.format("🚀 Автофарм: захожу в матч %s (%s)...", targetMap, targetDiff), false)
 						end
 						notifyUser("Auto-Farm", string.format("Starting: %s (%s)", targetMap, targetDiff), "play", 4)
 
+						local startModes = { workingMode }
+						for _, m in ipairs(fallbackModes) do
+							if m ~= workingMode then startModes[#startModes + 1] = m end
+						end
+
 						local tStart = os.clock()
-						local retriedVim = false
-						while (os.clock() - tStart) < 14.0 do
+						local modeIdx = 1
+						local nextClickAt = 0
+						while (os.clock() - tStart) < 15.0 do
 							if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then
 								success = true
 								break
 							end
-							if not State.mmStartAck and not retriedVim and (os.clock() - tStart) >= 2.2 then
-								retriedVim = true
-								AutoFarm.clickViaVim(startBtn)
+							if State.mmStartAck then
+								-- Server acknowledged Start! If a second Start button appears (after Create), click it once more after 1.5s
+								if (os.clock() - tStart) >= 9.0 then
+									success = true
+									break
+								end
+							elseif os.clock() >= nextClickAt then
+								local liveStart = AutoFarm.findStartOrCreateButton(mmGui) or startBtn
+								local m = startModes[((modeIdx - 1) % #startModes) + 1]
+								modeIdx = modeIdx + 1
+								AutoFarm.clickGuiButton(liveStart, m == "sig" and false or m)
+								nextClickAt = os.clock() + 1.15
 							end
-							if State.mmStartAck and (os.clock() - tStart) >= 9.0 then
-								success = true
-								break
-							end
-							task.wait(0.25)
+							task.wait(0.20)
 						end
 						if success then break end
 					end
@@ -4671,7 +4788,6 @@ function AutoFarm.enterMatchNow()
 	end)
 	return true
 end
-
 function AutoFarm.ensurePromptUi()
 	if AutoFarm.promptFrame and AutoFarm.promptFrame.Parent then return AutoFarm.promptFrame end
 	local fr = Instance.new("Frame")
@@ -5007,7 +5123,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.3 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.4 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -5194,7 +5310,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.3] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.4] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -6003,7 +6119,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.3 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.4 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -6015,8 +6131,14 @@ rebuildWindUI = function(silent)
 				Config.waveSpawnerEnabled = true
 				Config.skipVictoryAutoRetry = true
 				Config.antiAfk = true
+				State.autoFarmCancelledLobby = false
+				FarmStats.markActivity()
 				syncWindUIFromConfig()
+				if isInLobby() and not State.autoFarmJoining then
+					AutoFarm.showStartupPrompt()
+				end
 			else
+				State.autoFarmCancelledLobby = true
 				AutoFarm.hideStartupPrompt()
 			end
 		end)
@@ -6049,6 +6171,8 @@ rebuildWindUI = function(silent)
 					notifyUser("Auto-Farm", T("tp_not_lobby"), "alert-triangle", 3)
 					return
 				end
+				State.autoFarmCancelledLobby = false
+				State.autoFarmJoining = false
 				AutoFarm.showStartupPrompt()
 			end,
 		})
@@ -6121,7 +6245,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.3 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.4 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -6867,4 +6991,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.4 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
