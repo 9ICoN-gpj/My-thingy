@@ -252,7 +252,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.9 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.10 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -448,7 +448,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.9 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.10 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -644,7 +644,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.9 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.10 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -1121,7 +1121,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.9] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.10] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1150,7 +1150,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.9] Ready."
+ScanUI.box.Text = "[Reverse TD v3.10] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -4940,6 +4940,7 @@ function AutoFarm.readCurrentMatchmakingDiff(mmGui)
 					txt = d.Text,
 					inBox = inBox,
 					dist = dist,
+					distBucket = math.floor(dist / 24),
 					infoMatch = infoMatch,
 					z = math.max(card.ZIndex or 0, d.ZIndex or 0),
 					h = math.max(ls.Y, d.TextSize or 0),
@@ -4949,10 +4950,12 @@ function AutoFarm.readCurrentMatchmakingDiff(mmGui)
 	end
 
 	if #cands > 0 then
+		-- Strictly transitive lexicographical comparator (mathematically cannot throw "invalid order function")!
 		table.sort(cands, function(a, b)
 			if a.inBox ~= b.inBox then return a.inBox end
-			if math.abs(a.dist - b.dist) >= 12 then return a.dist < b.dist end
+			if a.distBucket ~= b.distBucket then return a.distBucket < b.distBucket end
 			if a.infoMatch ~= b.infoMatch then return a.infoMatch > b.infoMatch end
+			if a.dist ~= b.dist then return a.dist < b.dist end
 			if a.z ~= b.z then return a.z > b.z end
 			if a.h ~= b.h then return a.h > b.h end
 			return a.idx > b.idx
@@ -5077,50 +5080,119 @@ function AutoFarm.readPrivacyMode(mmGui)
 	return "unknown", combined
 end
 
-function AutoFarm.findStartOrCreateButton(mmGui)
-	local btns = mmGui and mmGui:FindFirstChild("Buttons")
-	if not btns then return nil end
-	local st = btns:FindFirstChild("Start")
-	if st then
-		local b = st:FindFirstChild("Button") or (st:IsA("GuiButton") and st) or st:FindFirstChildWhichIsA("GuiButton", true)
-		if b then return b end
+function AutoFarm.readBtnHolderText(holder, stopAt)
+	if not holder then return "" end
+	local chunks = {}
+	if holder:IsA("TextButton") and holder.Text ~= "" then
+		chunks[#chunks + 1] = tostring(holder.Text):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
 	end
-	local cr = btns:FindFirstChild("Create")
-	if cr then
-		local b = cr:FindFirstChild("Button") or (cr:IsA("GuiButton") and cr) or cr:FindFirstChildWhichIsA("GuiButton", true)
-		if b then return b end
+	for _, d in ipairs(holder:GetDescendants()) do
+		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" and AutoFarm.isEffectivelyVisible(d, stopAt or holder) then
+			local clean = tostring(d.Text):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+			if clean ~= "" then chunks[#chunks + 1] = clean end
+		end
 	end
-	return nil
+	return table.concat(chunks, " ")
 end
 
-function AutoFarm.dumpMmDebug(mmGui, reasonStr)
-	if not mmGui then return end
-	local allF = mmGui:FindFirstChild("All")
-	local dbgF = allF and allF:FindFirstChild("DifficultyBg")
-	local btnsF = mmGui:FindFirstChild("Buttons")
-	local pubF = btnsF and btnsF:FindFirstChild("Public")
-	local stF = btnsF and btnsF:FindFirstChild("Start")
-	local out = {
-		"=== MM_DEBUG: " .. tostring(reasonStr) .. " ===",
-		string.format("  Panels: mmEn=%s allVis=%s diffBgVis=%s pubVis=%s startVis=%s",
-			tostring(mmGui.Enabled), tostring(allF and allF.Visible), tostring(dbgF and dbgF.Visible),
-			tostring(pubF and pubF.Visible), tostring(stF and stF.Visible)),
-	}
-	local diffClip = dbgF and dbgF:FindFirstChild("Difficulty")
-	if diffClip and diffClip:IsA("GuiObject") then
-		out[#out + 1] = string.format("  DiffClip: pos=(%.0f,%.0f) sz=(%.0f,%.0f) clips=%s",
-			diffClip.AbsolutePosition.X, diffClip.AbsolutePosition.Y, diffClip.AbsoluteSize.X, diffClip.AbsoluteSize.Y, tostring(diffClip.ClipsDescendants))
+function AutoFarm.findStartOrCreateButton(mmGui)
+	local btns = mmGui and mmGui:FindFirstChild("Buttons")
+	if not btns then return nil, "" end
+	-- Pass 1: visibly shown Create or Start holder
+	for _, name in ipairs({ "Create", "Start" }) do
+		local h = btns:FindFirstChild(name)
+		if h and AutoFarm.isEffectivelyVisible(h, mmGui) then
+			local b = h:FindFirstChild("Button") or (h:IsA("GuiButton") and h) or h:FindFirstChildWhichIsA("GuiButton", true)
+			if b then return b, AutoFarm.readBtnHolderText(h, mmGui) end
+		end
 	end
-	for _, d in ipairs(mmGui:GetDescendants()) do
-		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
-			local effVis = AutoFarm.isEffectivelyVisible(d, mmGui)
-			if effVis then
-				local p = d:GetFullName():gsub("^Players%.[^%.]+%.PlayerGui%.MatchmakingGui%.", "")
-				local posStr = ""
-				if dbgF and d:IsDescendantOf(dbgF) then
-					posStr = string.format(" pos=(%.0f,%.0f) tr=%.1f z=%d", d.AbsolutePosition.X, d.AbsolutePosition.Y, d.TextTransparency or 0, d.ZIndex or 0)
+	-- Pass 2: any visible button in Buttons whose label says Create or Start (excluding Leave / Public / Private)
+	for _, ch in ipairs(btns:GetChildren()) do
+		local nl = string.lower(ch.Name)
+		if nl ~= "leave" and nl ~= "public" and nl ~= "private" and AutoFarm.isEffectivelyVisible(ch, mmGui) then
+			local txt = AutoFarm.readBtnHolderText(ch, mmGui)
+			local tl = string.lower(txt)
+			if tl:find("create", 1, true) or tl:find("start", 1, true) then
+				local b = ch:FindFirstChild("Button") or (ch:IsA("GuiButton") and ch) or ch:FindFirstChildWhichIsA("GuiButton", true)
+				if b then return b, txt end
+			end
+		end
+	end
+	-- Pass 3: direct fallback to Start or Create even if tweening in
+	for _, name in ipairs({ "Start", "Create" }) do
+		local h = btns:FindFirstChild(name)
+		if h then
+			local b = h:FindFirstChild("Button") or (h:IsA("GuiButton") and h) or h:FindFirstChildWhichIsA("GuiButton", true)
+			if b then return b, AutoFarm.readBtnHolderText(h, mmGui) end
+		end
+	end
+	return nil, ""
+end
+
+-- Finds any visible "Start" / "Start Now" / "Start Game" button across MatchmakingGui or other Lobby ScreenGuis after Create
+function AutoFarm.findAnyVisibleStartButton(pg, mmGui)
+	if mmGui then
+		local b, txt = AutoFarm.findStartOrCreateButton(mmGui)
+		if b and AutoFarm.isEffectivelyVisible(b, mmGui) then
+			local tl = string.lower(txt or "")
+			if tl == "" or tl:find("start", 1, true) then
+				return b, txt
+			end
+		end
+	end
+	if not pg then return nil, "" end
+	for _, g in ipairs(pg:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" then
+			local gl = string.lower(g.Name)
+			if gl:find("match", 1, true) or gl:find("party", 1, true) or gl:find("lobby", 1, true) or gl:find("queue", 1, true) or gl:find("room", 1, true) then
+				for _, d in ipairs(g:GetDescendants()) do
+					if d:IsA("GuiButton") and AutoFarm.isEffectivelyVisible(d, g) then
+						local holder = (d.Parent and d.Parent ~= g and d.Parent:IsA("GuiObject") and d.Parent.AbsoluteSize.Y <= 120) and d.Parent or d
+						local txt = AutoFarm.readBtnHolderText(holder, g)
+						local tl = string.lower(txt)
+						if (tl == "start" or tl == "start now" or tl == "start game" or tl == "start match" or tl == "play")
+							and not tl:find("leave", 1, true) and not tl:find("cancel", 1, true) then
+							return d, txt
+						end
+					end
 				end
-				out[#out + 1] = string.format("  [VIS] %s = %q (H=%.0f)%s", p, tostring(d.Text):gsub("[\r\n]+", " "), d.AbsoluteSize.Y, posStr)
+			end
+		end
+	end
+	return nil, ""
+end
+
+function AutoFarm.dumpMmDebug(mmGui, reasonStr, traceLines)
+	local out = { "=== MM_DEBUG: " .. tostring(reasonStr) .. " ===" }
+	if type(traceLines) == "table" and #traceLines > 0 then
+		out[#out + 1] = "--- TRACE ---"
+		for _, tl in ipairs(traceLines) do out[#out + 1] = "  " .. tostring(tl) end
+	end
+	if mmGui then
+		local allF = mmGui:FindFirstChild("All")
+		local dbgF = allF and allF:FindFirstChild("DifficultyBg")
+		local btnsF = mmGui:FindFirstChild("Buttons")
+		local pubF = btnsF and btnsF:FindFirstChild("Public")
+		local stF = btnsF and btnsF:FindFirstChild("Start")
+		out[#out + 1] = string.format("  Panels: mmEn=%s allVis=%s diffBgVis=%s pubVis=%s startVis=%s",
+			tostring(mmGui.Enabled), tostring(allF and allF.Visible), tostring(dbgF and dbgF.Visible),
+			tostring(pubF and pubF.Visible), tostring(stF and stF.Visible))
+		local diffClip = dbgF and dbgF:FindFirstChild("Difficulty")
+		if diffClip and diffClip:IsA("GuiObject") then
+			out[#out + 1] = string.format("  DiffClip: pos=(%.0f,%.0f) sz=(%.0f,%.0f) clips=%s",
+				diffClip.AbsolutePosition.X, diffClip.AbsolutePosition.Y, diffClip.AbsoluteSize.X, diffClip.AbsoluteSize.Y, tostring(diffClip.ClipsDescendants))
+		end
+		for _, d in ipairs(mmGui:GetDescendants()) do
+			if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
+				local effVis = AutoFarm.isEffectivelyVisible(d, mmGui)
+				if effVis then
+					local p = d:GetFullName():gsub("^Players%.[^%.]+%.PlayerGui%.MatchmakingGui%.", "")
+					local posStr = ""
+					if dbgF and d:IsDescendantOf(dbgF) then
+						posStr = string.format(" pos=(%.0f,%.0f) tr=%.1f z=%d", d.AbsolutePosition.X, d.AbsolutePosition.Y, d.TextTransparency or 0, d.ZIndex or 0)
+					end
+					out[#out + 1] = string.format("  [VIS] %s = %q (H=%.0f)%s", p, tostring(d.Text):gsub("[\r\n]+", " "), d.AbsoluteSize.Y, posStr)
+				end
 			end
 		end
 	end
@@ -5143,9 +5215,14 @@ function AutoFarm.enterMatchNow()
 	State.mmStartAck = false
 	State.gameStartingAck = false
 	local success = false
+	local traceLines = {}
+	local function addTrace(s)
+		traceLines[#traceLines + 1] = string.format("[%.1fs] %s", os.clock() % 1000, tostring(s))
+	end
 
 	task.spawn(function()
-		pcall(function()
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local okRun, errRun = pcall(function()
 			-- Close WindUI menu briefly so nothing interferes with MatchmakingGui
 			if State.setMenuOpenFn then pcall(State.setMenuOpenFn, false) end
 
@@ -5155,7 +5232,7 @@ function AutoFarm.enterMatchNow()
 			if Config.autoUpgradeRunes then pcall(RuneUpg.upgradeAllReadyRunes) end
 			if Config.autoUpgradeSkillTree then pcall(SkillBot.spendAllAvailableSP) end
 
-			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			local targetMap = tostring(Config.autoFarmMap or "Undead Fields")
 			local targetDiff = tostring(Config.autoFarmDifficulty or "Intense")
 			local targetDiffIdx = AutoFarm.getDifficultyIndex(targetDiff, true) or 3
@@ -5183,13 +5260,14 @@ function AutoFarm.enterMatchNow()
 
 			for attempt = 1, 3 do
 				if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then break end
-				State.mmStartAck = false
-				State.gameStartingAck = false
+				if State.gameStartingAck then success = true break end
 
 				local mmGui = pg and pg:FindFirstChild("MatchmakingGui")
 				local alreadyOpen = AutoFarm.isMatchmakingGuiOnScreen(mmGui)
+				addTrace(string.format("Attempt %d: target=%s(%s,%d) priv=%s alreadyOpen=%s mmStartAck=%s",
+					attempt, targetMap, targetDiff, targetDiffIdx, wantPrivacy, tostring(alreadyOpen), tostring(State.mmStartAck)))
 
-				if not alreadyOpen then
+				if not alreadyOpen and not State.mmStartAck then
 					State.mmGuiOpen = false
 					-- Step 1: Teleport to an empty 0/4 JoinArea pad and WAIT strictly for OnOffMatchmakingGui("Join")!
 					LobbyTP.toTarget("play_pad")
@@ -5205,11 +5283,12 @@ function AutoFarm.enterMatchNow()
 					end
 					-- Let server GetUnlockedDifficulties & GetBestClearTimes finish cleanly!
 					task.wait(0.85)
+					addTrace("Step1 done: mmGuiOpen=" .. tostring(State.mmGuiOpen))
 				end
 
 				mmGui = pg and pg:FindFirstChild("MatchmakingGui")
 				if mmGui and not State.autoFarmCancelledLobby then
-					-- Step 2: Select Target Map via direct MouseButton1Click signal & WAIT FOR CHANGE (no double clicks!)
+					-- Step 2: Select Target Map via direct MouseButton1Click signal & WAIT FOR CHANGE
 					local mapBtn = AutoFarm.findMapButton(mmGui, targetMap)
 					local mapOk = AutoFarm.isMapSelected(mmGui, targetMap)
 					if mapBtn and not mapOk then
@@ -5222,18 +5301,18 @@ function AutoFarm.enterMatchNow()
 							if changed then
 								workingMode = m
 								mapOk = true
-								-- Wait briefly for GetUnlockedDifficulties after map switch
 								task.wait(0.35)
 								break
 							end
 						end
 					end
+					addTrace(string.format("Step2 Map: ok=%s mode=%s", tostring(mapOk), workingMode))
 
 					-- Step 3: Set EXACT Difficulty (ArrowUp/ArrowDown) with carousel-aware polling & tween settle delay!
 					local arrowsInverted = false
-					for _ = 1, 10 do
+					for stepD = 1, 10 do
 						if State.unloaded or State.autoFarmCancelledLobby then break end
-						local curIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						local curIdx, curTxt = AutoFarm.readCurrentMatchmakingDiff(mmGui)
 						if not curIdx or curIdx == targetDiffIdx then break end
 						local upBtn, dnBtn = getArrowBtns(mmGui)
 						if arrowsInverted then upBtn, dnBtn = dnBtn, upBtn end
@@ -5252,11 +5331,11 @@ function AutoFarm.enterMatchNow()
 							afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui) or curIdx
 							if changed and afterIdx ~= curIdx then
 								workingMode = m
-								-- Wait for carousel slide tween & button debounce to settle completely before next click!
 								task.wait(0.28)
 								break
 							end
 						end
+						addTrace(string.format("Step3[%d]: %s(%d) -> %d (wantUp=%s mode=%s)", stepD, tostring(curTxt), curIdx, afterIdx, tostring(wantUp), workingMode))
 						if afterIdx == curIdx then break end
 						if (wantUp and afterIdx < curIdx) or ((not wantUp) and afterIdx > curIdx) then
 							arrowsInverted = not arrowsInverted
@@ -5264,6 +5343,7 @@ function AutoFarm.enterMatchNow()
 					end
 					local finalDiffIdx, finalDiffTxt = AutoFarm.readCurrentMatchmakingDiff(mmGui)
 					local diffOk = (finalDiffIdx == targetDiffIdx)
+					addTrace(string.format("Step3 Final: diff=%s(%s)/%s ok=%s", tostring(finalDiffTxt), tostring(finalDiffIdx), targetDiff, tostring(diffOk)))
 
 					-- Step 4: Set Privacy to PRIVATE (or Public) via MatchmakingGui.Buttons.Public.Button & VERIFY!
 					local privBtn = AutoFarm.findPrivacyButton(mmGui)
@@ -5272,7 +5352,7 @@ function AutoFarm.enterMatchNow()
 					if privBtn and not privOk then
 						if curPriv ~= "unknown" then
 							local seenPrivStates = { [curPrivTxt] = true }
-							for stepP = 1, 4 do
+							for _ = 1, 4 do
 								if State.unloaded or State.autoFarmCancelledLobby then break end
 								local beforeP = curPriv
 								local beforeTxt = curPrivTxt
@@ -5296,7 +5376,6 @@ function AutoFarm.enterMatchNow()
 									privOk = true
 									break
 								end
-								-- If 3rd state has an unexpected label (neither public nor friends) after cycling past public/friends -> treat as Private!
 								if wantPrivacy == "private" and clickedChanged and curPriv == "unknown" and curPrivTxt ~= "" and not seenPrivStates[curPrivTxt] then
 									privOk = true
 									break
@@ -5305,7 +5384,6 @@ function AutoFarm.enterMatchNow()
 								if not clickedChanged then break end
 							end
 						else
-							-- Fallback only if Privacy button had no readable TextLabel at all: click 2x for Private (Public->Friends->Private)
 							local clicksNeeded = (wantPrivacy == "private") and 2 or 0
 							for _ = 1, clicksNeeded do
 								AutoFarm.clickGuiButton(privBtn, workingMode)
@@ -5316,17 +5394,19 @@ function AutoFarm.enterMatchNow()
 					elseif not privBtn then
 						privOk = true
 					end
+					addTrace(string.format("Step4 Priv: %s('%s') want=%s ok=%s", tostring(curPriv), tostring(curPrivTxt), wantPrivacy, tostring(privOk)))
 
-					-- HARD SAFETY GUARD: NEVER click Start if Map, Difficulty, or Privacy didn't match!
+					-- HARD SAFETY GUARD: NEVER click Create/Start if Map, Difficulty, or Privacy didn't match!
 					if not mapOk or not diffOk or not privOk then
 						local diagStr = string.format("map=%s diff=%s/%s priv=%s('%s') [%d/3]",
 							tostring(mapOk), tostring(finalDiffTxt or finalDiffIdx), targetDiff, tostring(curPriv), tostring(curPrivTxt or ""), attempt)
-						AutoFarm.dumpMmDebug(mmGui, diagStr)
+						AutoFarm.dumpMmDebug(mmGui, diagStr, traceLines)
 						notifyUser("Auto-Farm", "Check failed: " .. diagStr, "alert-triangle", 5)
 						task.wait(0.9)
 					else
-						-- Step 5: Click Create/Start ONCE and wait for OnOffMatchmakingGui("Start") -> GameStarting -> Teleport!
-						local startBtn = AutoFarm.findStartOrCreateButton(mmGui)
+						-- Step 5: Click Create -> (if needed) Start, cycling modes until OnOffMatchmakingGui("Start") -> GameStarting!
+						local startBtn, startTxt = AutoFarm.findStartOrCreateButton(mmGui)
+						addTrace(string.format("Step5 Enter: startBtn=%s txt='%s'", tostring(startBtn ~= nil), tostring(startTxt)))
 						if startBtn then
 							task.wait(0.20)
 							if Config.tgEnabled and Config.tgAlertOnLobby then
@@ -5338,41 +5418,56 @@ function AutoFarm.enterMatchNow()
 
 							local startModes = orderedModes()
 							local modeIdx = 1
+							local postModeIdx = 1
 							local tStart = os.clock()
 							local nextTryAt = 0
 							local startAckAt = nil
-							local secondStartClicked = false
+							local nextPostStartAt = 0
 
-							while (os.clock() - tStart) < 16.0 do
+							while (os.clock() - tStart) < 18.0 do
 								if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then
 									success = true
 									break
 								end
 								if State.gameStartingAck then
-									if (os.clock() - tStart) >= 12.0 then
+									addTrace("Step5: GameStarting ACK received!")
+									if (os.clock() - tStart) >= 14.0 then
 										success = true
 										break
 									end
 								elseif State.mmStartAck then
-									if not startAckAt then startAckAt = os.clock() end
-									-- If room created (mmStartAck) but didn't auto-start within 2.5s, click Start once more!
-									if not secondStartClicked and (os.clock() - startAckAt) >= 2.5 then
-										secondStartClicked = true
-										local liveStart = AutoFarm.findStartOrCreateButton(mmGui)
-										if liveStart and AutoFarm.isEffectivelyVisible(liveStart, mmGui) then
-											AutoFarm.clickGuiButton(liveStart, workingMode)
+									if not startAckAt then
+										startAckAt = os.clock()
+										nextPostStartAt = startAckAt + 2.2
+										addTrace("Step5: OnOffMatchmakingGui('Start') ACK received (room created!)")
+									end
+									-- If room created but GameStarting didn't fire automatically within 2.2s, click any visible Start button!
+									if os.clock() >= nextPostStartAt then
+										local postBtn, postTxt = AutoFarm.findAnyVisibleStartButton(pg, mmGui)
+										if postBtn then
+											local pm = startModes[((postModeIdx - 1) % #startModes) + 1]
+											postModeIdx = postModeIdx + 1
+											local okP = AutoFarm.clickGuiButton(postBtn, pm)
+											addTrace(string.format("Step5 Post-Create Start click: txt='%s' mode=%s ok=%s", tostring(postTxt), pm, tostring(okP)))
 										end
+										nextPostStartAt = os.clock() + 1.5
 									end
 								elseif os.clock() >= nextTryAt then
-									local liveStart = AutoFarm.findStartOrCreateButton(mmGui) or startBtn
+									local liveStart, liveTxt = AutoFarm.findStartOrCreateButton(mmGui)
+									liveStart = liveStart or startBtn
 									local m = startModes[((modeIdx - 1) % #startModes) + 1]
 									modeIdx = modeIdx + 1
-									AutoFarm.clickGuiButton(liveStart, m)
-									nextTryAt = os.clock() + 1.35
+									local okC = AutoFarm.clickGuiButton(liveStart, m)
+									addTrace(string.format("Step5 Create/Start click #%d: txt='%s' mode=%s ok=%s", modeIdx - 1, tostring(liveTxt), m, tostring(okC)))
+									nextTryAt = os.clock() + 1.15
 								end
 								task.wait(0.20)
 							end
 							if success then break end
+							AutoFarm.dumpMmDebug(mmGui, string.format("Step5 timeout (mmStartAck=%s gameStartingAck=%s) [%d/3]",
+								tostring(State.mmStartAck), tostring(State.gameStartingAck), attempt), traceLines)
+						else
+							AutoFarm.dumpMmDebug(mmGui, "Step5: startBtn NOT FOUND", traceLines)
 						end
 					end
 				end
@@ -5380,12 +5475,19 @@ function AutoFarm.enterMatchNow()
 			end
 
 			if not success and not State.autoFarmCancelledLobby and not State.unloaded and isInLobby() then
+				AutoFarm.dumpMmDebug(pg and pg:FindFirstChild("MatchmakingGui"), "Final failure", traceLines)
 				notifyUser("Auto-Farm", "Failed to auto-join! See workspace/rtd_mm_debug.txt", "alert-triangle", 5)
 				if Config.tgEnabled then
 					TgBot.sendAsync(string.format("🚨 АВТОФАРМ: не удалось запустить %s (%s) из Лобби!", tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true)
 				end
 			end
 		end)
+		if not okRun then
+			addTrace("RUNTIME ERROR: " .. tostring(errRun))
+			AutoFarm.dumpMmDebug(pg and pg:FindFirstChild("MatchmakingGui"), "RUNTIME_ERROR: " .. tostring(errRun), traceLines)
+			notifyUser("Auto-Farm Error", tostring(errRun), "alert-triangle", 6)
+			warn("[Reverse TD AutoFarm]", errRun)
+		end
 		State.autoFarmJoining = false
 	end)
 	return true
@@ -5725,7 +5827,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.9 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.10 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -5921,7 +6023,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.9] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.10] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -6730,7 +6832,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.9 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.10 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -6857,7 +6959,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.9 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.10 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -7605,4 +7707,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.10 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
