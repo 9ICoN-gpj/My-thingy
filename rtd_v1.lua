@@ -29,6 +29,8 @@ local LOBBY_PLACE_ID = 97517793711454
 
 local VirtualUser = nil
 pcall(function() VirtualUser = game:GetService("VirtualUser") end)
+local VirtualInputManager = nil
+pcall(function() VirtualInputManager = game:GetService("VirtualInputManager") end)
 
 local GUI_NAME = "CsRtdPublicHud"
 local PUBLIC_DIR = "CsRtdPublic"
@@ -231,7 +233,12 @@ local LangData = {
 		cfg_import_ph = "Вставь JSON сетапа сюда...",
 		cfg_import = "Импорт JSON (применить и сохранить)",
 		cfg_imported = "JSON сетап импортирован: ",
-		cfg_del = "Удалить",
+		sec_cfg_danger = "Опасная зона (Удаление / Бэкап сетапа)",
+		cfg_del = "Удалить выбранный сетап (2 клика)",
+		cfg_del_confirm = "Точно удалить «%s»? Нажми ещё раз в течение 4 сек!",
+		cfg_restore_last = "Восстановить последний удалённый сетап",
+		cfg_restored = "Восстановлено из бэкапа: ",
+		cfg_no_backup = "Нет сохранённого бэкапа удалённого сетапа",
 		cfg_copied = "Конфиг скопирован в буфер!",
 		cfg_empty = "Пока нет сохранённых сетапов",
 		cfg_nofs = "Экзекутор не поддерживает файлы",
@@ -242,7 +249,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.1 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.3 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -419,7 +426,12 @@ local LangData = {
 		cfg_import_ph = "Paste setup JSON here...",
 		cfg_import = "Import JSON (Apply & Save)",
 		cfg_imported = "JSON setup imported: ",
-		cfg_del = "Delete",
+		sec_cfg_danger = "Danger Zone (Delete / Restore Backup)",
+		cfg_del = "Delete Selected Setup (2 Clicks)",
+		cfg_del_confirm = "Delete '%s'? Click Delete again within 4s to confirm!",
+		cfg_restore_last = "Restore Last Deleted Setup",
+		cfg_restored = "Restored from backup: ",
+		cfg_no_backup = "No deleted setup backup found",
 		cfg_copied = "Config copied to clipboard!",
 		cfg_empty = "No saved setups yet",
 		cfg_nofs = "Executor does not support file saving",
@@ -430,7 +442,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.1 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.3 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -607,7 +619,12 @@ local LangData = {
 		cfg_import_ph = "Встав JSON сетапу сюди...",
 		cfg_import = "Імпорт JSON (застосувати й зберегти)",
 		cfg_imported = "JSON сетап імпортовано: ",
-		cfg_del = "Видалити",
+		sec_cfg_danger = "Небезпечна зона (Видалення / Бекап сетапу)",
+		cfg_del = "Видалити обраний сетап (2 кліки)",
+		cfg_del_confirm = "Точно видалити «%s»? Натисни ще раз протягом 4 сек!",
+		cfg_restore_last = "Відновити останній видалений сетап",
+		cfg_restored = "Відновлено з бекапу: ",
+		cfg_no_backup = "Немає збереженого бекапу видаленого сетапу",
 		cfg_copied = "Конфіг скопійовано в буфер!",
 		cfg_empty = "Поки немає збережених сетапів",
 		cfg_nofs = "Екзекутор не підтримує файли",
@@ -618,7 +635,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.1 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.3 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -1089,7 +1106,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.1] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.3] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1118,7 +1135,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.1] Ready."
+ScanUI.box.Text = "[Reverse TD v3.3] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -4300,50 +4317,208 @@ function AutoFarm.getMapList()
 	return out
 end
 
-function AutoFarm.clickGuiButton(btn)
-	if not (btn and (btn:IsA("GuiButton"))) then return false end
-	local clicked = false
-	if firesignal then
-		pcall(function() firesignal(btn.MouseButton1Click) clicked = true end)
-		pcall(function() firesignal(btn.Activated) clicked = true end)
+function AutoFarm.scrollIntoView(btn)
+	if not (btn and btn.Parent) then return end
+	local sf = btn:FindFirstAncestorOfClass("ScrollingFrame")
+	if not sf then return end
+	pcall(function()
+		local relY = (btn.AbsolutePosition.Y - sf.AbsolutePosition.Y) + sf.CanvasPosition.Y
+		local winH = math.max(sf.AbsoluteWindowSize.Y, 60)
+		local targetY = math.max(0, relY - (winH * 0.35))
+		sf.CanvasPosition = Vector2.new(sf.CanvasPosition.X, targetY)
+	end)
+	task.wait(0.08)
+end
+
+function AutoFarm.getScreenCenter(guiObj)
+	if not (guiObj and guiObj:IsA("GuiObject")) then return nil, nil end
+	local sg = guiObj:FindFirstAncestorOfClass("ScreenGui")
+	local inset = (sg and sg.IgnoreGuiInset) and Vector2.zero or GuiService:GetGuiInset()
+	local pos = guiObj.AbsolutePosition
+	local sz = guiObj.AbsoluteSize
+	if sz.X <= 1 or sz.Y <= 1 then return nil, nil end
+	return math.floor(pos.X + sz.X * 0.5 + inset.X), math.floor(pos.Y + sz.Y * 0.5 + inset.Y)
+end
+
+function AutoFarm.clickViaVim(btn)
+	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
+	AutoFarm.scrollIntoView(btn)
+	local cx, cy = AutoFarm.getScreenCenter(btn)
+	if not (cx and cy) then return false end
+	local cam = Workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize
+	if vp and (cx < 0 or cy < 0 or cx > vp.X or cy > vp.Y) then return false end
+	local ok = pcall(function()
+		VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
+		task.wait(0.03)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+		task.wait(0.06)
+		VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+	end)
+	return ok
+end
+
+function AutoFarm.getRealSignalConns(sig)
+	local out = {}
+	if not (getconnections and sig) then return out end
+	pcall(function()
+		for _, c in ipairs(getconnections(sig)) do
+			if c and c.Enabled ~= false and not isProtectedCallback(c) then
+				out[#out + 1] = c
+			end
+		end
+	end)
+	return out
+end
+
+function AutoFarm.fireSignalConns(sig, conns, ...)
+	local fired = false
+	for _, c in ipairs(conns) do
+		local ok = false
+		if c.Fire then
+			ok = pcall(c.Fire, c, ...)
+		end
+		if not ok and c.Function then
+			local args = { ... }
+			ok = pcall(function() task.spawn(c.Function, table.unpack(args)) end)
+		end
+		if ok then fired = true end
 	end
-	if not clicked and getconnections then
-		for _, sig in ipairs({ btn.MouseButton1Click, btn.Activated }) do
-			pcall(function()
-				for _, conn in ipairs(getconnections(sig)) do
-					if conn and conn.Function then
-						task.spawn(conn.Function)
-						clicked = true
-					elseif conn and conn.Fire then
-						conn:Fire()
-						clicked = true
-					end
-				end
-			end)
+	if not fired and firesignal and sig then
+		local ok = pcall(firesignal, sig, ...)
+		if ok then fired = true end
+	end
+	return fired
+end
+
+function AutoFarm.clickGuiButton(btn, forceVim)
+	if not (btn and btn:IsA("GuiObject")) then return false end
+	if forceVim then
+		return AutoFarm.clickViaVim(btn)
+	end
+	AutoFarm.scrollIntoView(btn)
+	local cx, cy = AutoFarm.getScreenCenter(btn)
+	local xArg, yArg = cx or 0, cy or 0
+
+	-- Collect real game connections on btn (and parent if btn is a transparent overlay)
+	local targetBtn = btn:IsA("GuiButton") and btn or btn:FindFirstChildWhichIsA("GuiButton", true) or btn
+	local firedAny = false
+
+	if targetBtn:IsA("GuiButton") and getconnections then
+		local downC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Down)
+		local upC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Up)
+		local clickC = AutoFarm.getRealSignalConns(targetBtn.MouseButton1Click)
+		local actC = AutoFarm.getRealSignalConns(targetBtn.Activated)
+
+		if #downC > 0 then
+			if AutoFarm.fireSignalConns(targetBtn.MouseButton1Down, downC, xArg, yArg) then firedAny = true end
+			task.wait(0.03)
+		end
+		if #upC > 0 then
+			if AutoFarm.fireSignalConns(targetBtn.MouseButton1Up, upC, xArg, yArg) then firedAny = true end
+		end
+		if #clickC > 0 then
+			if AutoFarm.fireSignalConns(targetBtn.MouseButton1Click, clickC) then firedAny = true end
+		elseif #actC > 0 then
+			if AutoFarm.fireSignalConns(targetBtn.Activated, actC, nil, 1) then firedAny = true end
 		end
 	end
-	return clicked
+
+	-- Fallback 1: direct firesignal if getconnections unavailable or found 0 connections
+	if not firedAny and targetBtn:IsA("GuiButton") and firesignal then
+		pcall(function() firesignal(targetBtn.MouseButton1Down, xArg, yArg) end)
+		task.wait(0.03)
+		pcall(function() firesignal(targetBtn.MouseButton1Up, xArg, yArg) end)
+		pcall(function() firesignal(targetBtn.MouseButton1Click) firedAny = true end)
+	end
+
+	-- Fallback 2: real synthetic mouse/tap click at the button's exact viewport coordinates
+	if not firedAny then
+		firedAny = AutoFarm.clickViaVim(targetBtn)
+	end
+	return firedAny
 end
 
 function AutoFarm.getDifficultyIndex(diffName)
-	local low = string.lower(tostring(diffName or ""))
+	local clean = tostring(diffName or ""):gsub("<[^>]+>", ""):gsub("^%s+", ""):gsub("%s+$", "")
+	local low = string.lower(clean)
+	if low == "" then return nil end
 	for i, nm in ipairs(AutoFarm.DIFF_LIST) do
 		if string.lower(nm) == low then return i end
+	end
+	for i, nm in ipairs(AutoFarm.DIFF_LIST) do
+		if low:find(string.lower(nm), 1, true) then return i end
 	end
 	return nil
 end
 
 function AutoFarm.readCurrentMatchmakingDiff(mmGui)
-	local all = mmGui and mmGui:FindFirstChild("All")
+	if not mmGui then return nil end
+	local all = mmGui:FindFirstChild("All")
 	local dbg = all and all:FindFirstChild("DifficultyBg")
-	if not dbg then return nil end
-	for _, d in ipairs(dbg:GetDescendants()) do
-		if d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
-			local idx = AutoFarm.getDifficultyIndex(d.Text:gsub("^%s+", ""):gsub("%s+$", ""))
+	if dbg then
+		for _, d in ipairs(dbg:GetDescendants()) do
+			if d:IsA("TextLabel") and d.Visible and d.Text ~= "" then
+				local idx = AutoFarm.getDifficultyIndex(d.Text)
+				if idx then return idx, d.Text end
+			end
+		end
+	end
+	-- Fallback: search all visible TextLabels in MatchmakingGui (outside MapsBg)
+	local mapsBg = all and all:FindFirstChild("MapsBg")
+	for _, d in ipairs(mmGui:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Visible and d.Text ~= "" and (not mapsBg or not d:IsDescendantOf(mapsBg)) then
+			local idx = AutoFarm.getDifficultyIndex(d.Text)
 			if idx then return idx, d.Text end
 		end
 	end
 	return nil
+end
+
+function AutoFarm.isMatchmakingGuiOnScreen(mmGui)
+	if not (mmGui and mmGui.Enabled) then return false end
+	local allF = mmGui:FindFirstChild("All")
+	if not (allF and allF.Visible) then return false end
+	local sz = allF.AbsoluteSize
+	if sz.X < 50 or sz.Y < 50 then return false end
+	local cam = Workspace.CurrentCamera
+	local vp = cam and cam.ViewportSize
+	if not vp then return true end
+	local p = allF.AbsolutePosition
+	local cx, cy = p.X + sz.X * 0.5, p.Y + sz.Y * 0.5
+	return cx > 0 and cx < vp.X and cy > 0 and cy < vp.Y
+end
+
+function AutoFarm.findMapButton(mmGui, targetMap)
+	local allF = mmGui and mmGui:FindFirstChild("All")
+	local mapsBg = allF and allF:FindFirstChild("MapsBg")
+	local maps = mapsBg and mapsBg:FindFirstChild("Maps")
+	local sf = (maps and maps:FindFirstChild("ScrollingFrame")) or (mapsBg and mapsBg:FindFirstChildWhichIsA("ScrollingFrame", true))
+	if not sf then return nil, nil end
+	local lowTarget = string.lower(tostring(targetMap or ""))
+	-- 1. Exact child name
+	local node = sf:FindFirstChild(targetMap)
+	if not node then
+		-- 2. Case-insensitive / substring match on child name or TextLabel inside
+		for _, ch in ipairs(sf:GetChildren()) do
+			if ch:IsA("GuiObject") then
+				if string.lower(ch.Name) == lowTarget or string.lower(ch.Name):find(lowTarget, 1, true) then
+					node = ch
+					break
+				end
+				for _, d in ipairs(ch:GetDescendants()) do
+					if d:IsA("TextLabel") and string.lower(tostring(d.Text or "")):find(lowTarget, 1, true) then
+						node = ch
+						break
+					end
+				end
+				if node then break end
+			end
+		end
+	end
+	if not node then return nil, sf end
+	local btn = node:FindFirstChild("MapButton") or (node:IsA("GuiButton") and node) or node:FindFirstChildWhichIsA("GuiButton", true)
+	return btn, sf
 end
 
 function AutoFarm.hideStartupPrompt()
@@ -4362,6 +4537,9 @@ function AutoFarm.enterMatchNow()
 
 	task.spawn(function()
 		pcall(function()
+			-- Close WindUI menu briefly so VIM fallback clicks can NEVER be blocked by our own window!
+			if State.setMenuOpenFn then pcall(State.setMenuOpenFn, false) end
+
 			-- Quick optional lobby maintenance before entering match
 			if Config.autoBuyMerchant then pcall(MerchantBot.buySelectedOffers) end
 			if Config.autoUpgradeUnits then pcall(upgradeAllReadyUnits) end
@@ -4375,73 +4553,104 @@ function AutoFarm.enterMatchNow()
 
 			for attempt = 1, 4 do
 				if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then break end
-				State.mmGuiOpen = false
 				State.mmStartAck = false
 
-				-- Step 1: Teleport to an empty 0/4 JoinArea pad so MatchmakingGui opens
-				LobbyTP.toTarget("play_pad")
-				local tWait = os.clock()
-				local mmGui = nil
-				while (os.clock() - tWait) < 4.0 do
-					if State.unloaded or State.autoFarmCancelledLobby then break end
-					mmGui = pg and pg:FindFirstChild("MatchmakingGui")
-					local allF = mmGui and mmGui:FindFirstChild("All")
-					if State.mmGuiOpen or (mmGui and mmGui.Enabled and allF and allF.Visible) then
-						break
-					end
-					task.wait(0.12)
-				end
+				local mmGui = pg and pg:FindFirstChild("MatchmakingGui")
+				local alreadyOpen = (attempt == 1) and State.mmGuiOpen and AutoFarm.isMatchmakingGuiOnScreen(mmGui)
 
-				if mmGui and not State.autoFarmCancelledLobby then
-					local allF = mmGui:FindFirstChild("All")
-					local mapsBg = allF and allF:FindFirstChild("MapsBg")
-					local maps = mapsBg and mapsBg:FindFirstChild("Maps")
-					local sf = maps and maps:FindFirstChild("ScrollingFrame")
-					local mapNode = sf and sf:FindFirstChild(targetMap)
-					local mapBtn = mapNode and mapNode:FindFirstChild("MapButton")
-					if mapBtn then
-						AutoFarm.clickGuiButton(mapBtn)
-						task.wait(0.30)
-					end
-
-					-- Step 2: Select exact difficulty via ArrowUp / ArrowDown
-					local diffBg = allF and allF:FindFirstChild("DifficultyBg")
-					local upBtn = diffBg and diffBg:FindFirstChild("ArrowUp") and diffBg.ArrowUp:FindFirstChild("Button")
-					local dnBtn = diffBg and diffBg:FindFirstChild("ArrowDown") and diffBg.ArrowDown:FindFirstChild("Button")
-					for _ = 1, 6 do
-						local curIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
-						if not curIdx or curIdx == targetDiffIdx then break end
-						if curIdx < targetDiffIdx and upBtn then
-							AutoFarm.clickGuiButton(upBtn)
-						elseif curIdx > targetDiffIdx and dnBtn then
-							AutoFarm.clickGuiButton(dnBtn)
-						else
+				if not alreadyOpen then
+					State.mmGuiOpen = false
+					-- Step 1: Teleport to an empty 0/4 JoinArea pad and WAIT strictly for server OnOffMatchmakingGui("Join")!
+					LobbyTP.toTarget("play_pad")
+					local tWait = os.clock()
+					while (os.clock() - tWait) < 5.0 do
+						if State.unloaded or State.autoFarmCancelledLobby then break end
+						mmGui = pg and pg:FindFirstChild("MatchmakingGui")
+						if State.mmGuiOpen then break end
+						-- Secondary fallback only after 1.6s (in case player was already standing on a pad and Join didn't re-fire)
+						if (os.clock() - tWait) >= 1.6 and AutoFarm.isMatchmakingGuiOnScreen(mmGui) then
 							break
 						end
-						task.wait(0.22)
+						task.wait(0.12)
+					end
+					-- Crucial: let MatchmakingGui finish its open tween + GetBestClearTimes / GetUnlockedDifficulties!
+					task.wait(0.75)
+				end
+
+				mmGui = pg and pg:FindFirstChild("MatchmakingGui")
+				if mmGui and not State.autoFarmCancelledLobby then
+					local allF = mmGui:FindFirstChild("All")
+					-- Step 2: Select Target Map (try signal click; verify/backup with real VIM click!)
+					local mapBtn = AutoFarm.findMapButton(mmGui, targetMap)
+					if mapBtn then
+						local diffBeforeMap = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						AutoFarm.clickGuiButton(mapBtn, false)
+						task.wait(0.35)
+						-- Also send real VIM tap on the map button so even InputBegan/tween-locked handlers register it cleanly!
+						AutoFarm.clickViaVim(mapBtn)
+						task.wait(0.35)
+						local _ = diffBeforeMap
 					end
 
-					-- Step 3: Click Start!
+					-- Step 3: Select exact difficulty via ArrowUp / ArrowDown with LIVE verification & VIM fallback!
+					local diffBg = allF and allF:FindFirstChild("DifficultyBg")
+					local upBtn = diffBg and diffBg:FindFirstChild("ArrowUp") and (diffBg.ArrowUp:FindFirstChild("Button") or diffBg.ArrowUp:FindFirstChildWhichIsA("GuiButton", true))
+					local dnBtn = diffBg and diffBg:FindFirstChild("ArrowDown") and (diffBg.ArrowDown:FindFirstChild("Button") or diffBg.ArrowDown:FindFirstChildWhichIsA("GuiButton", true))
+					local useVimForArrows = false
+
+					for _ = 1, 8 do
+						if State.unloaded or State.autoFarmCancelledLobby then break end
+						local curIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						if not curIdx or curIdx == targetDiffIdx then break end
+						local wantUp = (curIdx < targetDiffIdx)
+						local arrowBtn = wantUp and upBtn or dnBtn
+						if not arrowBtn then break end
+
+						AutoFarm.clickGuiButton(arrowBtn, useVimForArrows)
+						task.wait(0.24)
+						local afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						if afterIdx == curIdx and not useVimForArrows then
+							-- Signal click didn't change difficulty -> switch to real VIM click immediately!
+							useVimForArrows = true
+							AutoFarm.clickViaVim(arrowBtn)
+							task.wait(0.26)
+							afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
+						end
+						-- Self-correct if ArrowUp/ArrowDown directions were inverted!
+						if afterIdx and ((wantUp and afterIdx < curIdx) or ((not wantUp) and afterIdx > curIdx)) then
+							upBtn, dnBtn = dnBtn, upBtn
+						end
+					end
+
+					-- Step 4: Click Start with live State.mmStartAck verification + VIM backup!
 					local btns = mmGui:FindFirstChild("Buttons")
-					local startBtn = btns and btns:FindFirstChild("Start") and btns.Start:FindFirstChild("Button")
+					local startBtn = btns and btns:FindFirstChild("Start") and (btns.Start:FindFirstChild("Button") or btns.Start:FindFirstChildWhichIsA("GuiButton", true))
 					if startBtn then
-						task.wait(0.25)
-						AutoFarm.clickGuiButton(startBtn)
+						task.wait(0.30)
+						AutoFarm.clickGuiButton(startBtn, false)
+						task.wait(0.70)
+						if not State.mmStartAck and isInLobby() and not State.autoFarmCancelledLobby then
+							AutoFarm.clickViaVim(startBtn)
+						end
 						if Config.tgEnabled and Config.tgAlertOnLobby then
 							TgBot.sendAsync(string.format("🚀 Автофарм: захожу в матч %s (%s)...", targetMap, targetDiff), false)
 						end
 						notifyUser("Auto-Farm", string.format("Starting: %s (%s)", targetMap, targetDiff), "play", 4)
-						-- Wait for server ack / teleport
+
 						local tStart = os.clock()
-						while (os.clock() - tStart) < 12.0 do
+						local retriedVim = false
+						while (os.clock() - tStart) < 14.0 do
 							if State.unloaded or not isInLobby() or State.autoFarmCancelledLobby then
 								success = true
 								break
 							end
-							if State.mmStartAck then
+							if not State.mmStartAck and not retriedVim and (os.clock() - tStart) >= 2.2 then
+								retriedVim = true
+								AutoFarm.clickViaVim(startBtn)
+							end
+							if State.mmStartAck and (os.clock() - tStart) >= 9.0 then
 								success = true
-								-- Keep waiting a little for Roblox teleport to complete
-								if (os.clock() - tStart) >= 8.0 then break end
+								break
 							end
 							task.wait(0.25)
 						end
@@ -4798,7 +5007,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.1 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.3 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -4941,6 +5150,24 @@ local function runTdSnapshotAsync(onDone)
 				if ok then add("  GetSPInfo() = " .. serializeVal(r, 0)) end
 			end
 		end)
+		if isInLobby() and pg then
+			local mm = pg:FindFirstChild("MatchmakingGui")
+			if mm then
+				local allF = mm:FindFirstChild("All")
+				local mb = AutoFarm.findMapButton(mm, Config.autoFarmMap or "Undead Fields")
+				local dIdx, dTxt = AutoFarm.readCurrentMatchmakingDiff(mm)
+				local stBtn = mm:FindFirstChild("Buttons") and mm.Buttons:FindFirstChild("Start") and mm.Buttons.Start:FindFirstChild("Button")
+				local function cntC(b)
+					if not (b and b:IsA("GuiButton") and getconnections) then return "?" end
+					return string.format("clk=%d,act=%d,dn=%d,up=%d",
+						#AutoFarm.getRealSignalConns(b.MouseButton1Click), #AutoFarm.getRealSignalConns(b.Activated),
+						#AutoFarm.getRealSignalConns(b.MouseButton1Down), #AutoFarm.getRealSignalConns(b.MouseButton1Up))
+				end
+				add(string.format("  MatchmakingGui: en=%s onScr=%s allVis=%s diff=%s('%s') mapBtn=%s(%s) startBtn=%s(%s)",
+					tostring(mm.Enabled), tostring(AutoFarm.isMatchmakingGuiOnScreen(mm)), tostring(allF and allF.Visible),
+					tostring(dIdx), tostring(dTxt), tostring(mb ~= nil), cntC(mb), tostring(stBtn ~= nil), cntC(stBtn)))
+			end
+		end
 		local notes = findLobbyMusicNotes()
 		add("  Lobby MusicNotes Found: " .. tostring(#notes))
 		if #notes > 0 then
@@ -4967,7 +5194,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.1] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.3] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -5109,6 +5336,7 @@ local function setMenuOpen(open)
 		elseif type(activeWindow.Toggle) == "function" and isWindWindowOpen() then pcall(function() activeWindow:Toggle() end) end
 	end
 end
+State.setMenuOpenFn = setMenuOpen
 
 -- Instant Crate Loot Toast (shows rolled drops cleanly when crate animation is skipped!)
 do
@@ -5274,7 +5502,7 @@ local function startLiveScanner()
 		local anc = btn:FindFirstAncestorOfClass("ScreenGui")
 		if anc and (anc.Name == "WindUI" or anc.Name == GUI_NAME) then return end
 		hookedBtns[btn] = true
-		table.insert(State.liveConns, btn.MouseButton1Click:Connect(function()
+		local uiSpyCb = function()
 			if not (State.liveActive and Config.spyUiClicks) then return end
 			local txt = btn:IsA("TextButton") and btn.Text or ""
 			if txt == "" then
@@ -5284,7 +5512,9 @@ local function startLiveScanner()
 			txt = txt:gsub("[\r\n]+", " ")
 			local full = btn:GetFullName():gsub("^Players%.[^%.]+%.PlayerGui%.", "PG.")
 			liveLog(string.format("[UI_CLICK] %s (txt='%s')", full, string.sub(txt, 1, 32)), "UICLICK|" .. full)
-		end))
+		end
+		State.ourProtectedFns[uiSpyCb] = true
+		table.insert(State.liveConns, btn.MouseButton1Click:Connect(uiSpyCb))
 	end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if pg and Config.spyUiClicks then
@@ -5417,6 +5647,8 @@ end))
 local CfgSys = (function()
 	local CFG_DIR = PUBLIC_DIR .. "/configs"
 	local AUTO_FILE = PUBLIC_DIR .. "/_autoload.txt"
+	local BACKUP_FILE = PUBLIC_DIR .. "/_last_deleted.json"
+	local BACKUP_NAME_FILE = PUBLIC_DIR .. "/_last_deleted_name.txt"
 	local hasFS = (writefile ~= nil and readfile ~= nil and listfiles ~= nil and isfile ~= nil)
 
 	local function ensureDirs()
@@ -5575,11 +5807,38 @@ local CfgSys = (function()
 		if not hasFS then return false, T("cfg_nofs") end
 		local name = cleanName(rawName)
 		if name == "" then return false, T("cfg_empty") end
-		if delfile then pcall(delfile, CFG_DIR .. "/" .. name .. ".json") end
+		local path = CFG_DIR .. "/" .. name .. ".json"
+		local okE, ex = pcall(isfile, path)
+		if okE and ex then
+			local okR, raw = pcall(readfile, path)
+			if okR and type(raw) == "string" and raw ~= "" and ensureDirs() then
+				pcall(writefile, BACKUP_FILE, raw)
+				pcall(writefile, BACKUP_NAME_FILE, name)
+			end
+		end
+		if delfile then pcall(delfile, path) end
 		if getAuto() == name then
 			if delfile then pcall(delfile, AUTO_FILE) else pcall(writefile, AUTO_FILE, "") end
 		end
 		return true, T("cfg_deleted") .. name
+	end
+
+	local function restoreLastDeleted(rebuildFn)
+		if not hasFS then return false, T("cfg_nofs") end
+		local okE, ex = pcall(isfile, BACKUP_FILE)
+		if not (okE and ex) then return false, T("cfg_no_backup") end
+		local okR, raw = pcall(readfile, BACKUP_FILE)
+		if not (okR and type(raw) == "string" and raw ~= "") then return false, T("cfg_no_backup") end
+		local name = "restored"
+		local okNE, nex = pcall(isfile, BACKUP_NAME_FILE)
+		if okNE and nex then
+			local okNR, nr = pcall(readfile, BACKUP_NAME_FILE)
+			if okNR and type(nr) == "string" and cleanName(nr) ~= "" then name = cleanName(nr) end
+		end
+		if ensureDirs() then pcall(writefile, CFG_DIR .. "/" .. name .. ".json", raw) end
+		local okL, msgL = load(name, false, rebuildFn, false)
+		if okL then return true, T("cfg_restored") .. name, name end
+		return false, msgL
 	end
 
 	local function toggleAuto(rawName)
@@ -5614,6 +5873,7 @@ local CfgSys = (function()
 		load = load,
 		importJson = importJson,
 		delete = delete,
+		restoreLastDeleted = restoreLastDeleted,
 		toggleAuto = toggleAuto,
 		getAuto = getAuto,
 		applyAll = applyAll,
@@ -5743,7 +6003,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.1 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.3 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -5861,7 +6121,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.1 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.3 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -6435,15 +6695,40 @@ rebuildWindUI = function(silent)
 				notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 3.5)
 			end,
 		})
-		secCfg:Button({
+		local secDanger = tabSet:Section({ Title = T("sec_cfg_danger"), Opened = false })
+		local delConfirmTarget, delConfirmUntil = nil, 0
+		secDanger:Button({
 			Title = T("cfg_del"),
 			Icon = "trash-2",
 			Callback = function()
 				local target = stripStar(selCfg)
 				if target == "" or target == T("lbl_none") then target = stripStar(typedName) end
+				if target == "" or target == T("lbl_none") then
+					notifyUser(T("cfg_title"), T("cfg_empty"), "alert-triangle", 2.5)
+					return
+				end
+				local now = os.clock()
+				if delConfirmTarget ~= target or now > delConfirmUntil then
+					delConfirmTarget = target
+					delConfirmUntil = now + 4.0
+					notifyUser(T("cfg_title"), string.format(T("cfg_del_confirm"), target), "alert-triangle", 4)
+					return
+				end
+				delConfirmTarget = nil
+				delConfirmUntil = 0
 				local ok, msg = CfgSys.delete(target)
 				refreshDd()
 				notifyUser(T("cfg_title"), msg, "trash-2", 3)
+			end,
+		})
+		secDanger:Button({
+			Title = T("cfg_restore_last"),
+			Icon = "rotate-ccw",
+			Callback = function()
+				local ok, msg, rn = CfgSys.restoreLastDeleted(function() rebuildWindUI(true) end)
+				if ok and rn then selCfg = rn typedName = rn end
+				refreshDd()
+				notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 3.5)
 			end,
 		})
 
@@ -6582,4 +6867,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.3 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
