@@ -253,7 +253,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.13 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.14 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -450,7 +450,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.13 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.14 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -647,7 +647,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.13 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.14 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -824,6 +824,10 @@ local State = {
 	endlessLastRound = 1,
 	endlessRoundChangedAt = os.clock(),
 	endlessLastIntermissionPulseAt = 0,
+	resultsLastPulseAt = 0,
+	gameFinishedAt = 0,
+	resultsPreWaitSkippedAt = 0,
+	endlessModCache = nil,
 	endBtnCooldowns = {},
 	isMenuOpenFn = nil,
 	rejoinLobbyFn = nil,
@@ -1135,7 +1139,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.13] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.14] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1164,7 +1168,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.13] Ready."
+ScanUI.box.Text = "[Reverse TD v3.14] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -3354,7 +3358,7 @@ do
 			end))
 		end
 
-		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.13) ===
+		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.14) ===
 		-- Normal difficulties (Chill..Nightmare): NEVER clicks "Next" / "Next Difficulty" / "Continue"! Only skips cutscene & fires Retry (strict repeat!).
 		-- Endless mode: NEVER fires Retry on round clears! Skips 10s wait via server+client Skip/Continue + safe screen clicks, stops on Curse GUI, and auto-restarts / re-enters via Lobby on true Defeat!
 		local function isGuiDeepVisible(guiObj, stopAt)
@@ -3913,27 +3917,145 @@ do
 			return math.max(1, State.endlessLastRound or 1)
 		end
 
+		function WaveBot.isGameStarted()
+			local gs = ReplicatedStorage:FindFirstChild("GameStarted")
+			return gs ~= nil and gs:IsA("BoolValue") and gs.Value == true
+		end
+
+		function WaveBot.getGameFinished()
+			local gf = ReplicatedStorage:FindFirstChild("GameFinished")
+			return (gf and gf:IsA("StringValue")) and tostring(gf.Value or "") or ""
+		end
+
+		function WaveBot.isPlayerRetreated()
+			local pv = localPlayer and localPlayer:FindFirstChild("PlayerValues")
+			local pr = pv and pv:FindFirstChild("PlayerRetreated")
+			return pr ~= nil and pr:IsA("BoolValue") and pr.Value == true
+		end
+
+		-- Exact mirror of InvasionGui/Waves u442.Allowed()!
+		function WaveBot.isRetreatAllowedNow()
+			if not WaveBot.isGameStarted() then return false end
+			local gf = WaveBot.getGameFinished()
+			if gf == "Victory" or gf == "Defeat" then return false end
+			if WaveBot.isPlayerRetreated() then return false end
+			return true
+		end
+
+		-- Authoritative check! EndlessLocal.Close() NEVER sets EndlessGui.Enabled = false; MUST check EndlessLocal.IsOpen() or Background transparency!
 		function WaveBot.isEndlessIntermissionOpen()
+			if State.endlessModCache == nil then
+				State.endlessModCache = false
+				pcall(function()
+					local ps = localPlayer and localPlayer:FindFirstChildOfClass("PlayerScripts")
+					local cm = ps and ps:FindFirstChild("ClientModules")
+					local gm = cm and cm:FindFirstChild("Gui")
+					local em = gm and gm:FindFirstChild("EndlessLocal")
+					if em and em:IsA("ModuleScript") then
+						local mod = require(em)
+						if type(mod) == "table" and type(mod.IsOpen) == "function" then
+							State.endlessModCache = mod
+						end
+					end
+				end)
+			end
+			if type(State.endlessModCache) == "table" and type(State.endlessModCache.IsOpen) == "function" then
+				local ok, open = pcall(State.endlessModCache.IsOpen)
+				if ok then return open == true end
+			end
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			local eg = pg and pg:FindFirstChild("EndlessGui")
-			return eg ~= nil and eg:IsA("ScreenGui") and eg.Enabled == true
+			if not (eg and eg:IsA("ScreenGui") and eg.Enabled) then return false end
+			local bg = eg:FindFirstChild("Background")
+			if bg and bg:IsA("GuiObject") then
+				if not bg.Visible then return false end
+				if bg:IsA("CanvasGroup") and (bg.GroupTransparency or 0) >= 0.85 then return false end
+				return true
+			end
+			return false
+		end
+
+		-- Exact native ResultsGui skipper: calls ResultsGui's UIS.InputBegan -> u612.SkipStep() (zero cursor, skips ALL Victory/Defeat/Rewards animations!)
+		function WaveBot.pulseResultsGuiSkip(allowShortenPreWait)
+			if State.unloaded or not isInMatch() then return false end
+			if not (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) then return false end
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local rg = pg and pg:FindFirstChild("ResultsGui")
+			local rgOpen = rg ~= nil and rg:IsA("ScreenGui") and rg.Enabled == true
+			local gf = WaveBot.getGameFinished()
+			local isFinishing = rgOpen or (gf == "Victory" or gf == "Defeat") or WaveBot.isPlayerRetreated()
+			if not isFinishing then return false end
+
+			-- Stop pulsing once End Buttons are already on screen (u612.Listening is already false)
+			if rgOpen then
+				local btns = rg:FindFirstChild("Buttons")
+				if btns and btns:IsA("GuiObject") and btns.Visible then return false end
+			end
+
+			local now = os.clock()
+			if (now - (State.resultsLastPulseAt or 0)) < 0.12 then return false end
+			State.resultsLastPulseAt = now
+
+			local pulsed = false
+			if getconnections then
+				local okC, conns = pcall(getconnections, UIS.InputBegan)
+				if okC and type(conns) == "table" then
+					local fakeInp = { UserInputType = Enum.UserInputType.MouseButton1, KeyCode = Enum.KeyCode.ButtonA }
+					local getUpv = (debug and debug.getupvalues) or getupvalues
+					for _, c in ipairs(conns) do
+						local fn = c and c.Enabled ~= false and c.Function
+						if fn and not isProtectedCallback(c) then
+							local srcName = (debug and debug.info) and tostring(debug.info(fn, "s") or "") or ""
+							if srcName:find("ResultsGui", 1, true) then
+								if rgOpen then
+									if pcall(fn, fakeInp, false) then pulsed = true end
+								elseif allowShortenPreWait and type(getUpv) == "function"
+									and (State.gameFinishedAt or 0) > 0 and (now - State.gameFinishedAt) >= 0.70
+									and (now - (State.resultsPreWaitSkippedAt or 0)) >= 3.0 then
+									-- Shorten the initial 3.25s Victory fanfare wait (u612.Wait before u612.Reset(true)) down to 0.70s!
+									local okU, ups = pcall(getUpv, fn)
+									if okU and type(ups) == "table" then
+										for _, u in pairs(ups) do
+											if type(u) == "table" and type(u.SkipStep) == "function" and u.Listening == false and u.Active == false then
+												State.resultsPreWaitSkippedAt = now
+												if pcall(u.SkipStep) then pulsed = true end
+												break
+											end
+										end
+									end
+								end
+							end
+						end
+					end
+				end
+			end
+
+			if not pulsed and rgOpen and VirtualInputManager and GuiService.SelectedObject == nil then
+				local okK = pcall(function()
+					VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonA, false, game)
+					task.wait(0.02)
+					VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.ButtonA, false, game)
+				end)
+				if okK then pulsed = true end
+			end
+			return pulsed
 		end
 
 		-- Exact native EndlessLocal skipper: calls EndlessLocal's UIS.InputBegan -> u337.SkipStep() with ZERO mouse movement!
 		function WaveBot.pulseEndlessIntermissionSkip()
 			if State.unloaded or not isInMatch() then return false end
 			if not (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) then return false end
+			if not WaveBot.isEndlessIntermissionOpen() then return false end
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			local eg = pg and pg:FindFirstChild("EndlessGui")
-			if not (eg and eg:IsA("ScreenGui") and eg.Enabled) then return false end
 
 			local now = os.clock()
-			if (now - (State.endlessLastIntermissionPulseAt or 0)) < 0.20 then return false end
+			if (now - (State.endlessLastIntermissionPulseAt or 0)) < 0.14 then return false end
 			State.endlessLastIntermissionPulseAt = now
 
 			-- If player disabled game's auto-curse (SkipEndlessVote=false) AND ModifierCards are currently shown -> let player pick manually!
 			local skipVoteOn = localPlayer and (localPlayer:GetAttribute("Setting_SkipEndlessVote") == true)
-			if not skipVoteOn then
+			if not skipVoteOn and eg then
 				local mc = eg:FindFirstChild("ModifierCards")
 				if mc then
 					for _, ch in ipairs(mc:GetChildren()) do
@@ -3945,7 +4067,6 @@ do
 			end
 
 			local pulsed = false
-			-- Method 1 (Cleanest, zero cursor, zero focus side-effects): invoke EndlessLocal's UIS.InputBegan listener directly!
 			if getconnections then
 				local okC, conns = pcall(getconnections, UIS.InputBegan)
 				if okC and type(conns) == "table" then
@@ -3964,7 +4085,6 @@ do
 				end
 			end
 
-			-- Method 2 (Engine fallback): ButtonA key event triggers EndlessLocal line 262 without touching mouse cursor!
 			if not pulsed and VirtualInputManager and GuiService.SelectedObject == nil then
 				local okK = pcall(function()
 					VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonA, false, game)
@@ -3976,87 +4096,69 @@ do
 			return pulsed
 		end
 
-		-- Fast-forwards the ~10s round-clear wait in Endless WITHOUT EVER firing Retry or touching Curse cards!
+		-- Fast-forwards the ~10s round-clear wait (BOTH ResultsGui & EndlessGui) WITHOUT EVER firing Retry or touching Curse cards!
 		function WaveBot.runEndlessSkipBurst()
 			if State.unloaded or State.endlessSkipBurstActive or not isInMatch() then return end
 			if not (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) then return end
 			local now = os.clock()
-			if (now - (State.endlessLastSkipBurstAt or 0)) < 3.0 then return end
+			if (now - (State.endlessLastSkipBurstAt or 0)) < 2.5 then return end
 
 			State.endlessSkipBurstActive = true
 			State.endlessLastSkipBurstAt = now
+			if (State.gameFinishedAt or 0) <= 0 or (now - State.gameFinishedAt) > 15 then
+				State.gameFinishedAt = now
+			end
 			task.spawn(function()
-				task.wait(0.20)
 				fireSafeCutsceneSkipRemotes()
 				local t0 = os.clock()
-				local tapCount = 0
 				while (os.clock() - t0) < 12.0 do
 					if State.unloaded or not isInMatch() or not State.endlessSkipBurstActive then break end
-					if WaveBot.isEndlessIntermissionOpen() then
+					local rgPulsed = WaveBot.pulseResultsGuiSkip(true)
+					local egOpen = WaveBot.isEndlessIntermissionOpen()
+					if egOpen then
 						WaveBot.pulseEndlessIntermissionSkip()
-					else
-						if WaveBot.isMainBaseAlive() and (os.clock() - t0) >= 1.2 then break end
-						local clickedBtns = WaveBot.clickEndUiButtons({
-							allowRetry = false,
-							allowEndlessContinue = true,
-							allowOverlayTap = true,
-							allowServerAndVim = true,
-						})
-						if clickedBtns == 0 and tapCount < 4 then
-							if trySafeScreenSkipTap() then
-								tapCount = tapCount + 1
-							end
-						end
 					end
-					task.wait(0.24)
+					-- Stop burst cleanly once next round has actually started
+					if (not rgPulsed) and (not egOpen) and WaveBot.isGameStarted() and WaveBot.getGameFinished() ~= "Victory" and (os.clock() - t0) >= 1.5 then
+						break
+					end
+					task.wait(0.14)
 				end
 				State.endlessSkipBurstActive = false
 			end)
 		end
 
-		local function findAndClickSurrenderGui()
+		local function clickExactInvasionRetreatGui()
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-			if not pg then return false end
-			local clicked = false
-			for _, g in ipairs(pg:GetChildren()) do
-				if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "EndlessGui" then
-					for _, d in ipairs(g:GetDescendants()) do
-						if d:IsA("GuiButton") and isGuiDeepVisible(d, g) then
-							local b = getBtnTextBundle(d, g)
-							if (b:find("surrender", 1, true) or b:find("retreat", 1, true) or b:find("сдать", 1, true))
-								and (not b:find("cancel", 1, true)) and (not b:find("no", 1, true)) then
-								if clickEndBtnDirect(d, true) then clicked = true end
-							end
-						end
-					end
-				end
+			local ig = pg and pg:FindFirstChild("InvasionGui")
+			if not ig then return false end
+			local retF = ig:FindFirstChild("Retreat")
+			local retBtn = retF and retF:FindFirstChild("Button")
+			if retBtn and retBtn:IsA("GuiButton") then
+				clickEndBtnDirect(retBtn, false)
+				task.wait(0.15)
 			end
-			if clicked then
-				task.wait(0.30)
-				-- Also confirm if a "Yes / Confirm Surrender" popup opened
-				for _, g in ipairs(pg:GetChildren()) do
-					if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "EndlessGui" then
-						for _, d in ipairs(g:GetDescendants()) do
-							if d:IsA("GuiButton") and isGuiDeepVisible(d, g) then
-								local b = getBtnTextBundle(d, g)
-								if b == "yes" or b:find("confirm", 1, true) or b:find("yes", 1, true) or b:find("surrender", 1, true) then
-									if not b:find("cancel", 1, true) and not b:find("no", 1, true) then
-										local p = d.Parent
-										local pn = p and string.lower(p.Name) or ""
-										if pn:find("retreat", 1, true) or pn:find("surr", 1, true) or pn:find("confirm", 1, true) or pn:find("yes", 1, true) then
-											pcall(clickEndBtnDirect, d, true)
-										end
-									end
-								end
-							end
-						end
-					end
-				end
+			local conf = ig:FindFirstChild("ConfirmRetreatFrame")
+			local yesBtn = conf and conf:FindFirstChild("YesButton")
+			if yesBtn and yesBtn:IsA("GuiButton") then
+				return clickEndBtnDirect(yesBtn, false)
 			end
-			return clicked
+			return false
 		end
 
-		-- Smart Endless: after clearing Config.endlessTargetRounds full rounds, auto-surrender at start of next round & restart loop!
+		local function clickExactResultsButton(btnName)
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local rg = pg and pg:FindFirstChild("ResultsGui")
+			local btns = rg and rg:FindFirstChild("Buttons")
+			local holder = btns and btns:FindFirstChild(btnName)
+			local btn = holder and (holder:FindFirstChild("Button") or holder:FindFirstChildWhichIsA("GuiButton", true))
+			if btn and btn:IsA("GuiButton") then
+				return clickEndBtnDirect(btn, false)
+			end
+			return false
+		end
+
+		-- Smart Endless: after clearing Config.endlessTargetRounds full rounds, instantly Retreat on Round (N+1) Wave 1 -> Skip Defeat -> In-Place Retry(0)!
 		function WaveBot.triggerEndlessSurrender(curRound)
 			if State.unloaded or not isInMatch() or State.endlessSurrenderActive then return end
 			local myMatchId = State.matchId
@@ -4065,9 +4167,10 @@ do
 			State.endlessSurrenderMatchId = myMatchId
 			State.endlessSurrenderActive = true
 			State.retryPulseActive = true
+			State.gameFinishedAt = os.clock()
 
 			local clearedRounds = math.max(1, (curRound or 2) - 1)
-			notifyUser("Smart Endless", string.format("Cleared %d rounds → Surrender & Restart!", clearedRounds), "flag", 4)
+			notifyUser("Smart Endless", string.format("Cleared %d rounds → Retreat & Instant Retry!", clearedRounds), "flag", 4)
 
 			task.spawn(function()
 				local retreatRem = ev:FindFirstChild("RetreatRemote")
@@ -4075,43 +4178,61 @@ do
 				local retryEv = ev:FindFirstChild("Retry")
 				local leaveEv = ev:FindFirstChild("Leave")
 
-				-- Step 1: Fire RetreatRemote (and GUI Surrender fallback if needed) to claim rewards & end run cleanly
+				-- Step 1: Wait briefly if GameStarted is still transitioning, then fire exact InvasionGui Retreat sequence!
+				local tWaitStart = os.clock()
+				while (os.clock() - tWaitStart) < 4.0 do
+					if State.unloaded or not isInMatch() or State.matchId ~= myMatchId then break end
+					if WaveBot.isRetreatAllowedNow() or WaveBot.isPlayerRetreated() then break end
+					task.wait(0.10)
+				end
+
 				for sTry = 1, 3 do
 					if State.unloaded or not isInMatch() or State.matchId ~= myMatchId or State.retryDecided then break end
-					if retreatRem and retreatRem:IsA("RemoteEvent") then
-						pcall(function() retreatRem:FireServer() end)
+					if WaveBot.isPlayerRetreated() or WaveBot.getGameFinished() == "Defeat" then break end
+					if sTry == 1 then
+						-- Exact client protocol from InvasionGui/Waves L891-892
+						if retreatRem and retreatRem:IsA("RemoteEvent") then
+							pcall(function() retreatRem:FireServer() end)
+						end
+						if retreatBind and retreatBind:IsA("BindableEvent") then
+							pcall(function() retreatBind:Fire() end)
+						end
+					else
+						clickExactInvasionRetreatGui()
+						if retreatRem and retreatRem:IsA("RemoteEvent") then
+							pcall(function() retreatRem:FireServer() end)
+						end
 					end
-					if sTry == 2 and retreatBind and retreatBind:IsA("BindableEvent") then
-						pcall(function() retreatBind:Fire() end)
+					local tWaitRet = os.clock()
+					while (os.clock() - tWaitRet) < 0.90 do
+						if WaveBot.isPlayerRetreated() or WaveBot.getGameFinished() == "Defeat" then break end
+						task.wait(0.08)
 					end
-					task.wait(0.85)
-					local isDef = WaveBot.hasVisibleDefeatGui()
-					if isDef or (not WaveBot.isMainBaseAlive()) then break end
-					findAndClickSurrenderGui()
-					task.wait(0.65)
 				end
 
-				-- Step 2: Try instant Retry (restarts Endless from Round 1 in-place if game allows Retry after Surrender!)
-				for attempt = 1, 5 do
+				-- Step 2: Zip through Defeat ResultsGui AND fire Retry:FireServer(0) (exact ResultsGui L1283 protocol — restarts Round 1 IN-PLACE!)
+				State.gameFinishedAt = os.clock()
+				for attempt = 1, 10 do
 					if State.unloaded or not isInMatch() or State.matchId ~= myMatchId or State.retryDecided then break end
-					local _, liveRetry = WaveBot.hasVisibleDefeatGui()
-					if liveRetry then pcall(clickEndBtnDirect, liveRetry, true) end
-					if retryEv and retryEv:IsA("RemoteEvent") then
-						pcall(function() retryEv:FireServer() end)
+					WaveBot.pulseResultsGuiSkip(true)
+					if attempt >= 2 then
+						if retryEv and retryEv:IsA("RemoteEvent") then
+							pcall(function() retryEv:FireServer(0) end)
+						end
+						clickExactResultsButton("Retry")
 					end
-					task.wait(0.75)
+					task.wait(attempt <= 4 and 0.35 or 0.65)
 				end
 
-				-- Step 3: If Endless only allows returning to Lobby, fire Leave / click Lobby so Full Auto-Farm starts a new Endless run!
+				-- Step 3: Fallback ONLY if server rejected in-place Retry -> Leave to Lobby so Full Auto-Farm re-enters Endless!
 				if not State.unloaded and isInMatch() and State.matchId == myMatchId and not State.retryDecided then
 					for _ = 1, 4 do
 						if State.unloaded or not isInMatch() or State.matchId ~= myMatchId then break end
-						local _, _, liveLobby = WaveBot.hasVisibleDefeatGui()
-						if liveLobby then pcall(clickEndBtnDirect, liveLobby, true) end
+						clickExactResultsButton("Leave")
 						if leaveEv and leaveEv:IsA("RemoteEvent") then
 							pcall(function() leaveEv:FireServer() end)
 						end
-						task.wait(0.95)
+						task.wait(0.90)
 					end
 					if not State.unloaded and isInMatch() and State.matchId == myMatchId and Config.fullAutoFarm and State.rejoinLobbyFn then
 						State.rejoinLobbyFn(0.5)
@@ -4120,8 +4241,7 @@ do
 
 				State.retryPulseActive = false
 				if State.matchId == myMatchId then
-					-- Allow retry later if somehow still stuck
-					task.delay(6.0, function()
+					task.delay(5.0, function()
 						if State.matchId == myMatchId then
 							State.endlessSurrenderActive = false
 							State.endlessSurrenderMatchId = 0
@@ -4162,9 +4282,11 @@ do
 					for attempt = 1, 4 do
 						if State.unloaded or not isInMatch() or State.matchId ~= myMatchId or State.retryDecided then break end
 						if not Config.endlessAutoRetryOnDefeat or WaveBot.hasCurseGuiOpen() or not WaveBot.isMainBaseAlive() then break end
+						pcall(WaveBot.pulseResultsGuiSkip, true)
+						clickExactResultsButton("Retry")
 						local _, liveRetry = WaveBot.hasVisibleDefeatGui()
 						if liveRetry then pcall(clickEndBtnDirect, liveRetry, true) end
-						if retryEv and retryEv:IsA("RemoteEvent") then pcall(function() retryEv:FireServer() end) end
+						if retryEv and retryEv:IsA("RemoteEvent") then pcall(function() retryEv:FireServer(0) end) end
 						task.wait(0.75)
 					end
 					-- Phase 2: If still on Endless Defeat (no Retry in Endless -> only Return to Lobby), fire Leave / click Lobby so Full Auto-Farm starts a new Endless run!
@@ -4221,8 +4343,10 @@ do
 					if State.unloaded or not isInMatch() or not Config.skipVictoryAutoRetry then break end
 					if State.matchId ~= myMatchId or State.retryDecided then break end
 					if WaveBot.isEndlessMatch() or WaveBot.hasCurseGuiOpen() then break end
-					-- Fire Retry FIRST so server votes strictly for REPEAT (never Next Difficulty!)
-					pcall(function() retryEv:FireServer() end)
+					-- Skip ResultsGui animation + Fire Retry(0) FIRST so server votes strictly for REPEAT (never Next Difficulty!)
+					pcall(WaveBot.pulseResultsGuiSkip, true)
+					pcall(function() retryEv:FireServer(0) end)
+					clickExactResultsButton("Retry")
 					pcall(WaveBot.clickEndUiButtons, {
 						allowRetry = true,
 						allowEndlessContinue = false,
@@ -4255,10 +4379,44 @@ do
 
 		local endDecEv = ev:FindFirstChild("EndVoteDecided")
 		if endDecEv and endDecEv:IsA("RemoteEvent") then
-			addConn(endDecEv.OnClientEvent:Connect(function()
+			addConn(endDecEv.OnClientEvent:Connect(function(decision)
 				if not State.unloaded then
-					State.retryDecided = true
-					State.retryPulseActive = false
+					if decision == "Failed" then
+						State.retryDecided = false
+						State.retryPulseActive = false
+					else
+						State.retryDecided = true
+						State.retryPulseActive = false
+					end
+				end
+			end))
+		end
+		local gfVal = ReplicatedStorage:FindFirstChild("GameFinished")
+		if gfVal and gfVal:IsA("StringValue") then
+			addConn(gfVal.Changed:Connect(function(v)
+				if State.unloaded or not isInMatch() then return end
+				if v == "Victory" or v == "Defeat" then
+					State.gameFinishedAt = os.clock()
+					if WaveBot.isEndlessMatch() then
+						if v == "Victory" then
+							if Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry then
+								task.defer(WaveBot.runEndlessSkipBurst)
+							end
+						elseif v == "Defeat" then
+							if Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry then
+								task.defer(WaveBot.pulseResultsGuiSkip, true)
+							end
+							if Config.endlessAutoRetryOnDefeat and not State.endlessSurrenderActive then
+								task.defer(WaveBot.triggerInstantVictoryRetry, "EndlessDefeat")
+							end
+						end
+					else
+						if Config.skipVictoryAutoRetry then
+							task.defer(WaveBot.triggerInstantVictoryRetry, v)
+						elseif Config.autoSkipEndPrompts then
+							task.defer(WaveBot.pulseResultsGuiSkip, true)
+						end
+					end
 				end
 			end))
 		end
@@ -4732,16 +4890,18 @@ task.spawn(function()
 			end
 
 			if isInMatch() then
+				-- Native ResultsGui Skip works in ALL modes (Endless + Normal + Retreat) with zero cursor impact!
+				if (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) and WaveBot.pulseResultsGuiSkip then
+					pcall(WaveBot.pulseResultsGuiSkip, true)
+				end
+
 				local isEndless = WaveBot.isEndlessMatch and WaveBot.isEndlessMatch() or false
 				if isEndless then
-					-- ENDLESS MODE: Native EndlessLocal skip (kills 10s wait!) + Smart Endless Auto-Surrender on Target Round + Defeat restart!
+					-- ENDLESS MODE: Native ResultsGui + EndlessLocal skip + Smart Endless Auto-Retreat -> In-Place Retry(0)!
 					local endReason = State.pendingEndMatchReason
 					State.pendingEndMatchReason = nil
 					local curRound = WaveBot.getCurrentRound and WaveBot.getCurrentRound() or 1
-					if curRound > (State.endlessLastRound or 1) then
-						State.endlessLastRound = curRound
-						State.endlessRoundChangedAt = now
-					elseif curRound < (State.endlessLastRound or 1) then
+					if curRound ~= (State.endlessLastRound or 1) then
 						State.endlessLastRound = curRound
 						State.endlessRoundChangedAt = now
 					end
@@ -4753,18 +4913,22 @@ task.spawn(function()
 						end
 					end
 
+					-- Smart Endless: fire Retreat the EXACT instant Round (N+1) becomes active (GameStarted == true)!
+					local tgtRounds = math.floor(tonumber(Config.endlessTargetRounds) or 0)
+					if tgtRounds > 0 and curRound >= (tgtRounds + 1) and (not intermissionOpen)
+						and (not State.endlessSurrenderActive) and (not State.retryDecided) then
+						if WaveBot.isRetreatAllowedNow and WaveBot.isRetreatAllowedNow() then
+							WaveBot.triggerEndlessSurrender(curRound)
+						end
+					end
+
 					local baseAlive = WaveBot.isMainBaseAlive and WaveBot.isMainBaseAlive() or false
 					if baseAlive then
 						State.sawMainBaseAlive = true
-						-- Smart Endless: auto-surrender at the start of round (endlessTargetRounds + 1) once intermission finished!
-						local tgtRounds = math.floor(tonumber(Config.endlessTargetRounds) or 0)
-						if tgtRounds > 0 and curRound >= (tgtRounds + 1) and (not intermissionOpen)
-							and (not State.endlessSurrenderActive) and (not State.retryDecided)
-							and (now - (State.endlessRoundChangedAt or 0)) >= 1.2 then
-							WaveBot.triggerEndlessSurrender(curRound)
-						elseif Config.endlessAutoRetryOnDefeat and not State.retryDecided and not State.retryPulseActive
+						if Config.endlessAutoRetryOnDefeat and not State.endlessSurrenderActive and not State.retryDecided and not State.retryPulseActive
 							and (now - (State.matchStartedAt or 0)) >= 8.0 then
-							local isDef = WaveBot.hasVisibleDefeatGui and WaveBot.hasVisibleDefeatGui()
+							local gfNow = WaveBot.getGameFinished and WaveBot.getGameFinished() or ""
+							local isDef = (gfNow == "Defeat") or (WaveBot.hasVisibleDefeatGui and WaveBot.hasVisibleDefeatGui())
 							if isDef or endReason == "EndStatsScreen" then
 								WaveBot.triggerInstantVictoryRetry(isDef and "EndlessDefeat" or endReason)
 							end
@@ -4776,13 +4940,6 @@ task.spawn(function()
 							if (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) and WaveBot.runEndlessSkipBurst then
 								WaveBot.runEndlessSkipBurst()
 							end
-						elseif (Config.autoSkipEndPrompts or Config.skipVictoryAutoRetry) and (not intermissionOpen) and WaveBot.clickEndUiButtons then
-							pcall(WaveBot.clickEndUiButtons, {
-								allowRetry = false,
-								allowEndlessContinue = true,
-								allowOverlayTap = true,
-								allowServerAndVim = true,
-							})
 						end
 					end
 				else
@@ -6491,7 +6648,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.13 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.14 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -6687,7 +6844,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.13] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.14] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -7497,7 +7654,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.13 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.14 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -7624,7 +7781,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.13 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.14 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -8373,4 +8530,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.13 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.14 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
