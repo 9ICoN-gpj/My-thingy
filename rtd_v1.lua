@@ -107,6 +107,8 @@ local LangData = {
 		opt_tg_chatid_ph = "Например: 123456789",
 		opt_tg_quiet = "Тихие отчёты (звук ТОЛЬКО на тревоги и вылеты)",
 		opt_tg_stall = "Тревога, если нет наград/волн (мин, 0=Выкл)",
+		opt_tg_stall_max = "Анти-спам: макс. тревог за 1 застой (шт.)",
+		opt_stall_rejoin = "Анти-столб: авто-перезаход при застое (мин, 0=Выкл)",
 		opt_tg_report = "Отчёт фарма каждые (мин, 0=Выкл)",
 		opt_tg_disc = "Тревога при кике / вылете Roblox",
 		opt_tg_lobby = "Уведомлять при входе в Лобби / старте матча",
@@ -226,6 +228,9 @@ local LangData = {
 		cfg_load = "Загрузить",
 		cfg_autoload = "Переключить автозагрузку (★)",
 		cfg_copy = "Копировать JSON",
+		cfg_import_ph = "Вставь JSON сетапа сюда...",
+		cfg_import = "Импорт JSON (применить и сохранить)",
+		cfg_imported = "JSON сетап импортирован: ",
 		cfg_del = "Удалить",
 		cfg_copied = "Конфиг скопирован в буфер!",
 		cfg_empty = "Пока нет сохранённых сетапов",
@@ -237,7 +242,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.0 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.1 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -290,6 +295,8 @@ local LangData = {
 		opt_tg_chatid_ph = "Example: 123456789",
 		opt_tg_quiet = "Silent Reports (Sound ONLY on Alerts & Kicks)",
 		opt_tg_stall = "Stall Alert If No Rewards/Waves (min, 0=Off)",
+		opt_tg_stall_max = "Anti-Spam: Max Alerts per Stall Incident",
+		opt_stall_rejoin = "Anti-Stall: Auto-Rejoin After Idle (min, 0=Off)",
 		opt_tg_report = "Farm Report Every (min, 0=Off)",
 		opt_tg_disc = "Alert on Roblox Kick / Disconnect",
 		opt_tg_lobby = "Notify on Lobby Return / Match Start",
@@ -409,6 +416,9 @@ local LangData = {
 		cfg_load = "Load",
 		cfg_autoload = "Toggle Auto-Load (★)",
 		cfg_copy = "Copy JSON",
+		cfg_import_ph = "Paste setup JSON here...",
+		cfg_import = "Import JSON (Apply & Save)",
+		cfg_imported = "JSON setup imported: ",
 		cfg_del = "Delete",
 		cfg_copied = "Config copied to clipboard!",
 		cfg_empty = "No saved setups yet",
@@ -420,7 +430,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.0 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.1 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -473,6 +483,8 @@ local LangData = {
 		opt_tg_chatid_ph = "Наприклад: 123456789",
 		opt_tg_quiet = "Тихі звіти (звук ЛИШЕ на тривоги й вильоти)",
 		opt_tg_stall = "Тривога, якщо немає нагород/хвиль (хв, 0=Вимк)",
+		opt_tg_stall_max = "Анти-спам: макс. тривог за 1 застій (шт.)",
+		opt_stall_rejoin = "Анти-стовп: авто-перезахід при застої (хв, 0=Вимк)",
 		opt_tg_report = "Звіт фарму кожні (хв, 0=Вимк)",
 		opt_tg_disc = "Тривога при кіку / вильоті Roblox",
 		opt_tg_lobby = "Сповіщати при вході в Лобі / старті матчу",
@@ -592,6 +604,9 @@ local LangData = {
 		cfg_load = "Завантажити",
 		cfg_autoload = "Автозавантаження (★)",
 		cfg_copy = "Копіювати JSON",
+		cfg_import_ph = "Встав JSON сетапу сюди...",
+		cfg_import = "Імпорт JSON (застосувати й зберегти)",
+		cfg_imported = "JSON сетап імпортовано: ",
 		cfg_del = "Видалити",
 		cfg_copied = "Конфіг скопійовано в буфер!",
 		cfg_empty = "Поки немає збережених сетапів",
@@ -603,7 +618,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.0 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.1 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -649,6 +664,8 @@ local Config = {
 	tgChatId = "",
 	tgQuietReports = true,
 	tgStallAlertMin = 5,
+	tgStallMaxAlerts = 2,
+	stallAutoRejoinMin = 10,
 	tgReportIntervalMin = 20,
 	tgAlertOnDisconnect = true,
 	tgAlertOnLobby = true,
@@ -1072,7 +1089,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.0] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.1] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1101,7 +1118,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.0] Ready."
+ScanUI.box.Text = "[Reverse TD v3.1] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1876,7 +1893,7 @@ local function shouldCastOffenseSmart(casters, abName, radius, towersInfo)
 	local isDetonate = lowAb:find("detonate", 1, true) ~= nil
 	local isCursedGaze = lowAb:find("cursed", 1, true) ~= nil or lowAb:find("gaze", 1, true) ~= nil
 	local isSoulRelease = lowAb:find("soul", 1, true) ~= nil and lowAb:find("release", 1, true) ~= nil
-	local isRestlessGrave = lowAb:find("restless", 1, true) ~= nil or lowAb:find("grave", 1, true) ~= nil
+	local isRestlessGrave = lowAb:find("restless", 1, true) ~= nil or lowAb:find("grave", 1, true) ~= nil or lowAb:find("tombstone", 1, true) ~= nil
 	-- Add 2.5 studs for tower footprint radius so edge-contact triggers cleanly
 	local effR = radius + 2.5
 	local minStacks = math.max(1, tonumber(Config.minStatusStacks) or 15)
@@ -4092,9 +4109,19 @@ local FarmStats = {
 	lastActivityAt = os.clock(),
 	lastReportAt = os.clock(),
 	lastStallAlertAt = 0,
+	stallAlertsSent = 0,
+	stallRejoinTriggered = false,
+	stallLobbyRetried = false,
 	lastHcPingAt = 0,
 	lastGoldFetchAt = 0,
 }
+
+function FarmStats.markActivity()
+	FarmStats.lastActivityAt = os.clock()
+	FarmStats.stallAlertsSent = 0
+	FarmStats.stallRejoinTriggered = false
+	FarmStats.stallLobbyRetried = false
+end
 
 local TgBot = {
 	lastSendAt = 0,
@@ -4170,7 +4197,7 @@ function FarmStats.refreshGoldAsync()
 		if g ~= nil then
 			if FarmStats.startGold == nil then FarmStats.startGold = g end
 			if FarmStats.curGold ~= nil and g > FarmStats.curGold then
-				FarmStats.lastActivityAt = os.clock()
+				FarmStats.markActivity()
 			end
 			FarmStats.curGold = g
 		end
@@ -4202,7 +4229,7 @@ do
 		if goldEv and goldEv:IsA("RemoteEvent") then
 			addConn(goldEv.OnClientEvent:Connect(function()
 				if not State.unloaded then
-					FarmStats.lastActivityAt = os.clock()
+					FarmStats.markActivity()
 					FarmStats.refreshGoldAsync()
 				end
 			end))
@@ -4211,7 +4238,7 @@ do
 		if echoEv and echoEv:IsA("RemoteEvent") then
 			addConn(echoEv.OnClientEvent:Connect(function(_, echoName)
 				if State.unloaded then return end
-				FarmStats.lastActivityAt = os.clock()
+				FarmStats.markActivity()
 				local nm = tostring(echoName or "Echo")
 				FarmStats.echoCounts[nm] = (FarmStats.echoCounts[nm] or 0) + 1
 			end))
@@ -4219,7 +4246,7 @@ do
 		local swEv = ev:FindFirstChild("StartWave")
 		if swEv and swEv:IsA("RemoteEvent") then
 			addConn(swEv.OnClientEvent:Connect(function()
-				if not State.unloaded then FarmStats.lastActivityAt = os.clock() end
+				if not State.unloaded then FarmStats.markActivity() end
 			end))
 		end
 		local restEv = ev:FindFirstChild("MatchRestarted")
@@ -4227,7 +4254,7 @@ do
 			addConn(restEv.OnClientEvent:Connect(function()
 				if not State.unloaded then
 					FarmStats.matchesDone = FarmStats.matchesDone + 1
-					FarmStats.lastActivityAt = os.clock()
+					FarmStats.markActivity()
 					FarmStats.refreshGoldAsync()
 				end
 			end))
@@ -4545,19 +4572,11 @@ function AutoFarm.showStartupPrompt()
 	end)
 end
 
--- Auto-Rejoin on Roblox Kick / Disconnect (277 / 267 / 279 / ErrorPrompt)
-function AutoFarm.handleDisconnectError(errMsg)
-	if State.unloaded or State.autoRejoinTriggered then return end
-	State.autoRejoinTriggered = true
-	local cleanErr = tostring(errMsg or "Disconnected"):gsub("[\r\n]+", " ")
-	if Config.tgEnabled and Config.tgAlertOnDisconnect then
-		TgBot.sendAsync(string.format("🚨 ВЫЛЕТ / КИК ИЗ ROBLOX!\nПричина: %s\n%s", cleanErr,
-			Config.autoRejoinEnabled and "🔄 Пробую Auto-Rejoin в Лобби..." or "Auto-Rejoin выключен."), true)
-	end
-	if not Config.autoRejoinEnabled then return end
+-- Shared Lobby Rejoin helper (used by Kick/Disconnect AND Anti-Stall!)
+function AutoFarm.rejoinLobbyNow(delaySec)
 	local targetPlace = tonumber(Config.lobbyPlaceId) or LOBBY_PLACE_ID
 	task.spawn(function()
-		task.wait(4.5)
+		if (delaySec or 0) > 0 then task.wait(delaySec) end
 		for _ = 1, 6 do
 			if State.unloaded then break end
 			local ok = pcall(function()
@@ -4566,6 +4585,20 @@ function AutoFarm.handleDisconnectError(errMsg)
 			if ok then task.wait(10.0) else task.wait(6.0) end
 		end
 	end)
+end
+
+-- Auto-Rejoin on Roblox Kick / Disconnect (277 / 267 / 279 / ErrorPrompt — ignores manual Leave!)
+function AutoFarm.handleDisconnectError(errMsg)
+	if State.unloaded or State.autoRejoinTriggered then return end
+	local cleanErr = tostring(errMsg or "Disconnected"):gsub("[\r\n]+", " ")
+	if string.lower(cleanErr):find("disconnectclientinitiated", 1, true) then return end
+	State.autoRejoinTriggered = true
+	if Config.tgEnabled and Config.tgAlertOnDisconnect then
+		TgBot.sendAsync(string.format("🚨 ВЫЛЕТ / КИК ИЗ ROBLOX!\nПричина: %s\n%s", cleanErr,
+			Config.autoRejoinEnabled and "🔄 Пробую Auto-Rejoin в Лобби..." or "Auto-Rejoin выключен."), true)
+	end
+	if not Config.autoRejoinEnabled then return end
+	AutoFarm.rejoinLobbyNow(4.5)
 end
 
 pcall(function()
@@ -4634,18 +4667,53 @@ task.spawn(function()
 			TgBot.pingHealthcheck()
 		end
 
-		-- Telegram Watchdog & Periodic Reports
-		if Config.tgEnabled then
+		-- Anti-Stall ("Анти-столб"): capped Telegram alerts + automatic rejoin back into match!
+		local farmExpected = (isInMatch() and (Config.fullAutoFarm or Config.waveSpawnerEnabled or Config.skipVictoryAutoRetry))
+			or (isInLobby() and Config.fullAutoFarm and not State.autoFarmCancelledLobby)
+		local idleSec = now - (FarmStats.lastActivityAt or now)
+
+		if farmExpected then
+			-- 1. Capped Stall Alerts in Telegram (never spams infinitely!)
 			local stallMin = tonumber(Config.tgStallAlertMin) or 0
-			local monitoringActive = isInMatch() or (Config.fullAutoFarm and not State.autoFarmCancelledLobby)
-			if stallMin > 0 and monitoringActive then
-				local idleSec = now - (FarmStats.lastActivityAt or now)
-				if idleSec >= (stallMin * 60) and (now - FarmStats.lastStallAlertAt) >= 300 then
+			local maxAlerts = math.clamp(tonumber(Config.tgStallMaxAlerts) or 2, 1, 5)
+			if Config.tgEnabled and stallMin > 0 and FarmStats.stallAlertsSent < maxAlerts then
+				if idleSec >= (stallMin * 60) and (now - FarmStats.lastStallAlertAt) >= math.max(180, stallMin * 60) then
 					FarmStats.lastStallAlertAt = now
-					TgBot.sendAsync(FarmStats.buildReportText("🚨 ТРЕВОГА: ФАРМ ВСТАЛ (нет прогресса)!"), true)
+					FarmStats.stallAlertsSent = FarmStats.stallAlertsSent + 1
+					local rejMinInfo = tonumber(Config.stallAutoRejoinMin) or 0
+					local hdr = string.format("🚨 ФАРМ СТОИТ (%d/%d)%s",
+						FarmStats.stallAlertsSent, maxAlerts,
+						rejMinInfo > 0 and (" • Авто-реконнект на " .. tostring(rejMinInfo) .. "м") or "")
+					TgBot.sendAsync(FarmStats.buildReportText(hdr), true)
 				end
 			end
 
+			-- 2. Anti-Stall Auto-Rejoin: if stalled >= stallAutoRejoinMin, rejoin Lobby -> auto-enter same Map & Difficulty!
+			local rejoinMin = tonumber(Config.stallAutoRejoinMin) or 0
+			if rejoinMin > 0 and not FarmStats.stallRejoinTriggered and idleSec >= (rejoinMin * 60) then
+				if isInLobby() and not FarmStats.stallLobbyRetried and not State.autoFarmJoining then
+					-- Already in Lobby: try entering the match once more before server-hopping!
+					FarmStats.stallLobbyRetried = true
+					FarmStats.lastActivityAt = now - math.max(0, (rejoinMin - 2) * 60)
+					if Config.tgEnabled then
+						TgBot.sendAsync(string.format("🔄 Анти-столб: застрял в Лобби (%d мин) — пробую снова зайти в %s (%s)...",
+							math.floor(idleSec / 60), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), false)
+					end
+					AutoFarm.enterMatchNow()
+				else
+					FarmStats.stallRejoinTriggered = true
+					if Config.tgEnabled then
+						TgBot.sendAsync(string.format("🔄 АНТИ-СТОЛБ: фарм стоит %d мин — перезахожу в игру (→ %s • %s)!",
+							math.floor(idleSec / 60), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true)
+					end
+					notifyUser("Anti-Stall", "Stalled " .. tostring(math.floor(idleSec / 60)) .. "m -> Rejoining Lobby...", "refresh-cw", 4)
+					AutoFarm.rejoinLobbyNow(2.0)
+				end
+			end
+		end
+
+		-- Periodic Quiet Farm Reports in Telegram
+		if Config.tgEnabled then
 			local repMin = tonumber(Config.tgReportIntervalMin) or 0
 			if repMin > 0 and (now - FarmStats.lastReportAt) >= (repMin * 60) then
 				FarmStats.lastReportAt = now
@@ -4730,7 +4798,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.0 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.1 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -4899,7 +4967,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.0] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.1] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -5527,11 +5595,24 @@ local CfgSys = (function()
 		end
 	end
 
+	local function importJson(rawJson, rawName, rebuildFn)
+		if type(rawJson) ~= "string" or rawJson:gsub("%s+", "") == "" then return false, "Empty JSON" end
+		local okD, dec = pcall(function() return HttpService:JSONDecode(rawJson) end)
+		if not okD or type(dec) ~= "table" then return false, "Invalid JSON" end
+		local name = cleanName(rawName)
+		if name == "" then name = "imported" end
+		if ensureDirs() then pcall(writefile, CFG_DIR .. "/" .. name .. ".json", rawJson) end
+		local okL, msgL = load(name, false, rebuildFn, false)
+		if okL then return true, T("cfg_imported") .. name, name end
+		return false, msgL
+	end
+
 	return {
 		list = list,
 		serialize = serialize,
 		save = save,
 		load = load,
+		importJson = importJson,
 		delete = delete,
 		toggleAuto = toggleAuto,
 		getAuto = getAuto,
@@ -5662,7 +5743,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.0 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.1 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -5758,6 +5839,8 @@ rebuildWindUI = function(silent)
 		end)
 		FnUI.bindToggle(secTg, T("opt_tg_quiet"), "tgQuietReports")
 		FnUI.bindSlider(secTg, T("opt_tg_stall"), 1, 0, 30, "tgStallAlertMin")
+		FnUI.bindSlider(secTg, T("opt_tg_stall_max"), 1, 1, 5, "tgStallMaxAlerts")
+		FnUI.bindSlider(secTg, T("opt_stall_rejoin"), 1, 0, 30, "stallAutoRejoinMin")
 		FnUI.bindSlider(secTg, T("opt_tg_report"), 5, 0, 120, "tgReportIntervalMin")
 		FnUI.bindToggle(secTg, T("opt_tg_disc"), "tgAlertOnDisconnect")
 		FnUI.bindToggle(secTg, T("opt_tg_lobby"), "tgAlertOnLobby")
@@ -5778,7 +5861,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.0 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.1 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -6335,6 +6418,23 @@ rebuildWindUI = function(silent)
 				end
 			end,
 		})
+		local importJsonTxt = ""
+		secCfg:Input({
+			Title = T("cfg_import"),
+			Value = "",
+			Placeholder = T("cfg_import_ph"),
+			Callback = function(txt) importJsonTxt = tostring(txt or "") end,
+		})
+		secCfg:Button({
+			Title = T("cfg_import"),
+			Icon = "download",
+			Callback = function()
+				local ok, msg, sn = CfgSys.importJson(importJsonTxt, stripStar(typedName), function() rebuildWindUI(true) end)
+				if ok and sn then selCfg = sn end
+				refreshDd()
+				notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 3.5)
+			end,
+		})
 		secCfg:Button({
 			Title = T("cfg_del"),
 			Icon = "trash-2",
@@ -6482,4 +6582,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
