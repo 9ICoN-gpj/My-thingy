@@ -252,7 +252,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.8 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.9 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -448,7 +448,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.8 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.9 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -644,7 +644,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.8 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.9 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -1121,7 +1121,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.8] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.9] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1150,7 +1150,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.8] Ready."
+ScanUI.box.Text = "[Reverse TD v3.9] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -4864,45 +4864,105 @@ function AutoFarm.getDifficultyIndex(diffName, exactOnly)
 	return nil
 end
 
+function AutoFarm.isTextOpaque(guiObj, stopAt)
+	if not (guiObj and guiObj:IsA("GuiObject")) then return false end
+	if (guiObj:IsA("TextLabel") or guiObj:IsA("TextButton")) and (guiObj.TextTransparency or 0) >= 0.85 then
+		return false
+	end
+	local cur = guiObj
+	while cur and cur ~= stopAt do
+		if cur:IsA("CanvasGroup") and (cur.GroupTransparency or 0) >= 0.85 then
+			return false
+		end
+		cur = cur.Parent
+	end
+	return true
+end
+
+-- Carousel-aware difficulty reader: All.DifficultyBg.Difficulty keeps off-screen cards Visible=true behind ClipsDescendants!
+-- Picks the card actually centered/inside All.DifficultyBg.Difficulty (with NightmareInfoFrame tie-breaker for 4 vs 5).
 function AutoFarm.readCurrentMatchmakingDiff(mmGui)
 	if not mmGui then return nil end
 	local all = mmGui:FindFirstChild("All")
 	local dbg = all and all:FindFirstChild("DifficultyBg")
+	if not (dbg and AutoFarm.isEffectivelyVisible(dbg, mmGui)) then return nil end
 
-	-- Pass 1: EXACT match on effectively-visible TextLabels inside DifficultyBg (prefer largest header text!)
-	if dbg then
-		local bestIdx, bestTxt, bestH = nil, nil, -1
-		for _, d in ipairs(dbg:GetDescendants()) do
-			if d:IsA("TextLabel") and d.Text ~= "" and AutoFarm.isEffectivelyVisible(d, mmGui) then
-				local idx = AutoFarm.getDifficultyIndex(d.Text, true)
-				if idx then
-					local h = math.max(d.AbsoluteSize.Y, d.TextSize or 0)
-					if h > bestH then
-						bestIdx, bestTxt, bestH = idx, d.Text, h
-					end
-				end
-			end
-		end
-		if bestIdx then return bestIdx, bestTxt end
+	local diffClip = dbg:FindFirstChild("Difficulty") or dbg
+	local nmInfo = dbg:FindFirstChild("NightmareInfoFrame")
+	local nmEndlessNode = nmInfo and nmInfo:FindFirstChild("Endless")
+	local nmEndlessShown = nmEndlessNode and AutoFarm.isEffectivelyVisible(nmEndlessNode, mmGui) and nmEndlessNode.AbsoluteSize.Y > 8
+	local nmInfoShown = nmInfo and AutoFarm.isEffectivelyVisible(nmInfo, mmGui) and nmInfo.AbsoluteSize.Y > 8
 
-		-- Pass 2: clean non-lock substring inside DifficultyBg
-		for _, d in ipairs(dbg:GetDescendants()) do
-			if d:IsA("TextLabel") and d.Text ~= "" and AutoFarm.isEffectivelyVisible(d, mmGui) then
-				local idx = AutoFarm.getDifficultyIndex(d.Text, false)
-				if idx then return idx, d.Text end
-			end
+	local clipPos = diffClip.AbsolutePosition
+	local clipSz = diffClip.AbsoluteSize
+	local hasClipGeo = (clipSz.X > 20 and clipSz.Y > 20)
+	local clipCx = clipPos.X + clipSz.X * 0.5
+	local clipCy = clipPos.Y + clipSz.Y * 0.5
+
+	local function getCardContainer(lbl)
+		local cur = lbl
+		while cur and cur.Parent and cur.Parent ~= diffClip do
+			cur = cur.Parent
 		end
+		if cur and cur.Parent == diffClip and cur:IsA("GuiObject") then
+			return cur
+		end
+		return lbl
 	end
 
-	-- Pass 3: exact match anywhere visible in mmGui outside MapsBg
-	local mapsBg = all and all:FindFirstChild("MapsBg")
-	for _, d in ipairs(mmGui:GetDescendants()) do
-		if d:IsA("TextLabel") and d.Text ~= "" and (not mapsBg or not d:IsDescendantOf(mapsBg))
-			and AutoFarm.isEffectivelyVisible(d, mmGui) then
+	local cands = {}
+	for _, d in ipairs(diffClip:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Text ~= "" and (not nmInfo or not d:IsDescendantOf(nmInfo))
+			and AutoFarm.isEffectivelyVisible(d, mmGui) and AutoFarm.isTextOpaque(d, mmGui) then
 			local idx = AutoFarm.getDifficultyIndex(d.Text, true)
-			if idx then return idx, d.Text end
+			if idx then
+				local card = getCardContainer(d)
+				local lp, ls = d.AbsolutePosition, d.AbsoluteSize
+				local lcx, lcy = lp.X + ls.X * 0.5, lp.Y + ls.Y * 0.5
+				local cp, cs = card.AbsolutePosition, card.AbsoluteSize
+				local ccx, ccy = cp.X + cs.X * 0.5, cp.Y + cs.Y * 0.5
+				local inBox = true
+				local dist = 0
+				if hasClipGeo then
+					inBox = (lcx >= clipPos.X - 8) and (lcx <= clipPos.X + clipSz.X + 8)
+						and (lcy >= clipPos.Y - 8) and (lcy <= clipPos.Y + clipSz.Y + 8)
+					dist = math.abs(ccx - clipCx) + math.abs(ccy - clipCy)
+				end
+				-- Exact NightmareInfoFrame bonus only when Nightmare(4) & Endless(5) overlap geometrically
+				local infoMatch = 0
+				if nmEndlessShown and idx == 5 then
+					infoMatch = 2
+				elseif nmInfoShown and (not nmEndlessShown) and idx == 4 then
+					infoMatch = 2
+				end
+				cands[#cands + 1] = {
+					idx = idx,
+					txt = d.Text,
+					inBox = inBox,
+					dist = dist,
+					infoMatch = infoMatch,
+					z = math.max(card.ZIndex or 0, d.ZIndex or 0),
+					h = math.max(ls.Y, d.TextSize or 0),
+				}
+			end
 		end
 	end
+
+	if #cands > 0 then
+		table.sort(cands, function(a, b)
+			if a.inBox ~= b.inBox then return a.inBox end
+			if math.abs(a.dist - b.dist) >= 12 then return a.dist < b.dist end
+			if a.infoMatch ~= b.infoMatch then return a.infoMatch > b.infoMatch end
+			if a.z ~= b.z then return a.z > b.z end
+			if a.h ~= b.h then return a.h > b.h end
+			return a.idx > b.idx
+		end)
+		return cands[1].idx, cands[1].txt
+	end
+
+	-- Fallback: NightmareInfoFrame alone if Difficulty labels weren't matched
+	if nmEndlessShown then return 5, "Endless" end
+	if nmInfoShown then return 4, "Nightmare" end
 	return nil
 end
 
@@ -5046,12 +5106,21 @@ function AutoFarm.dumpMmDebug(mmGui, reasonStr)
 			tostring(mmGui.Enabled), tostring(allF and allF.Visible), tostring(dbgF and dbgF.Visible),
 			tostring(pubF and pubF.Visible), tostring(stF and stF.Visible)),
 	}
+	local diffClip = dbgF and dbgF:FindFirstChild("Difficulty")
+	if diffClip and diffClip:IsA("GuiObject") then
+		out[#out + 1] = string.format("  DiffClip: pos=(%.0f,%.0f) sz=(%.0f,%.0f) clips=%s",
+			diffClip.AbsolutePosition.X, diffClip.AbsolutePosition.Y, diffClip.AbsoluteSize.X, diffClip.AbsoluteSize.Y, tostring(diffClip.ClipsDescendants))
+	end
 	for _, d in ipairs(mmGui:GetDescendants()) do
 		if (d:IsA("TextLabel") or d:IsA("TextButton")) and d.Text ~= "" then
 			local effVis = AutoFarm.isEffectivelyVisible(d, mmGui)
 			if effVis then
 				local p = d:GetFullName():gsub("^Players%.[^%.]+%.PlayerGui%.MatchmakingGui%.", "")
-				out[#out + 1] = string.format("  [VIS] %s = %q (H=%.0f)", p, tostring(d.Text):gsub("[\r\n]+", " "), d.AbsoluteSize.Y)
+				local posStr = ""
+				if dbgF and d:IsDescendantOf(dbgF) then
+					posStr = string.format(" pos=(%.0f,%.0f) tr=%.1f z=%d", d.AbsolutePosition.X, d.AbsolutePosition.Y, d.TextTransparency or 0, d.ZIndex or 0)
+				end
+				out[#out + 1] = string.format("  [VIS] %s = %q (H=%.0f)%s", p, tostring(d.Text):gsub("[\r\n]+", " "), d.AbsoluteSize.Y, posStr)
 			end
 		end
 	end
@@ -5160,9 +5229,9 @@ function AutoFarm.enterMatchNow()
 						end
 					end
 
-					-- Step 3: Set EXACT Difficulty (ArrowUp/ArrowDown) with polling wait so server RTT NEVER causes double clicks!
+					-- Step 3: Set EXACT Difficulty (ArrowUp/ArrowDown) with carousel-aware polling & tween settle delay!
 					local arrowsInverted = false
-					for _ = 1, 8 do
+					for _ = 1, 10 do
 						if State.unloaded or State.autoFarmCancelledLobby then break end
 						local curIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui)
 						if not curIdx or curIdx == targetDiffIdx then break end
@@ -5179,12 +5248,12 @@ function AutoFarm.enterMatchNow()
 							local changed = AutoFarm.waitForCond(function()
 								local ni = AutoFarm.readCurrentMatchmakingDiff(mmGui)
 								return ni ~= nil and ni ~= curIdx
-							end, 0.90, 0.05)
+							end, 0.95, 0.05)
 							afterIdx = AutoFarm.readCurrentMatchmakingDiff(mmGui) or curIdx
 							if changed and afterIdx ~= curIdx then
 								workingMode = m
-								-- Small settle delay so button debounce resets before next arrow click
-								task.wait(0.12)
+								-- Wait for carousel slide tween & button debounce to settle completely before next click!
+								task.wait(0.28)
 								break
 							end
 						end
@@ -5656,7 +5725,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.8 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.9 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -5852,7 +5921,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.8] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.9] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -6661,7 +6730,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.8 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.9 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -6788,7 +6857,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.8 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.9 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -7536,4 +7605,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.8 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
