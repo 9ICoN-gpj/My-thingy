@@ -253,7 +253,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.14 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.15 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -450,7 +450,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.14 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.15 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -647,7 +647,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.14 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.15 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -865,6 +865,44 @@ local function getEvents()
 	if Events and Events.Parent then return Events end
 	Events = ReplicatedStorage:FindFirstChild("Events")
 	return Events
+end
+
+-- Detects Android / iOS touch devices so we NEVER send Keyboard/Mouse/Gamepad VIM events that disable TouchGui!
+local function isMobileTouchDevice()
+	if not UIS.TouchEnabled then return false end
+	if not UIS.MouseEnabled then return true end
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	return pg ~= nil and pg:FindFirstChild("TouchGui") ~= nil
+end
+
+local function sendTouchTapAt(cx, cy)
+	if not VirtualInputManager then return false end
+	local ok = pcall(function()
+		VirtualInputManager:SendTouchEvent(9101, 0, cx, cy)
+		task.wait(0.06)
+		VirtualInputManager:SendTouchEvent(9101, 2, cx, cy)
+	end)
+	return ok
+end
+
+local function restoreMobileTouchControls()
+	pcall(function()
+		if GuiService.SelectedObject ~= nil then
+			GuiService.SelectedObject = nil
+		end
+	end)
+	if not isMobileTouchDevice() then return end
+	pcall(function()
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		local tg = pg and pg:FindFirstChild("TouchGui")
+		if tg and tg:IsA("ScreenGui") then
+			if not tg.Enabled then tg.Enabled = true end
+			local tcf = tg:FindFirstChild("TouchControlFrame")
+			if tcf and tcf:IsA("GuiObject") and not tcf.Visible then
+				tcf.Visible = true
+			end
+		end
+	end)
 end
 
 local function attachGuiSafely(gui)
@@ -1139,7 +1177,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.14] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.15] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1168,7 +1206,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.14] Ready."
+ScanUI.box.Text = "[Reverse TD v3.15] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -3358,7 +3396,7 @@ do
 			end))
 		end
 
-		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.14) ===
+		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.15) ===
 		-- Normal difficulties (Chill..Nightmare): NEVER clicks "Next" / "Next Difficulty" / "Continue"! Only skips cutscene & fires Retry (strict repeat!).
 		-- Endless mode: NEVER fires Retry on round clears! Skips 10s wait via server+client Skip/Continue + safe screen clicks, stops on Curse GUI, and auto-restarts / re-enters via Lobby on true Defeat!
 		local function isGuiDeepVisible(guiObj, stopAt)
@@ -3414,13 +3452,18 @@ do
 					end
 					local cx = math.max(4, math.floor(pos.X + sz.X * 0.5 + ix))
 					local cy = math.max(4, math.floor(pos.Y + sz.Y * 0.5 + iy))
-					local okV = pcall(function()
-						VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
-						task.wait(0.02)
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
-						task.wait(0.04)
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
-					end)
+					local okV = false
+					if isMobileTouchDevice() then
+						okV = sendTouchTapAt(cx, cy)
+					else
+						okV = pcall(function()
+							VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
+							task.wait(0.02)
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+							task.wait(0.04)
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+						end)
+					end
 					if okV then fired = true end
 				end
 			end
@@ -3881,13 +3924,17 @@ do
 					end
 				end
 				if safe then
-					pcall(function()
-						VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
-						task.wait(0.02)
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
-						task.wait(0.04)
-						VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
-					end)
+					if isMobileTouchDevice() then
+						sendTouchTapAt(cx, cy)
+					else
+						pcall(function()
+							VirtualInputManager:SendMouseMoveEvent(cx, cy, game)
+							task.wait(0.02)
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, true, game, 1)
+							task.wait(0.04)
+							VirtualInputManager:SendMouseButtonEvent(cx, cy, 0, false, game, 1)
+						end)
+					end
 					return true
 				end
 			end
@@ -4031,12 +4078,20 @@ do
 			end
 
 			if not pulsed and rgOpen and VirtualInputManager and GuiService.SelectedObject == nil then
-				local okK = pcall(function()
-					VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonA, false, game)
-					task.wait(0.02)
-					VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.ButtonA, false, game)
-				end)
-				if okK then pulsed = true end
+				if isMobileTouchDevice() then
+					local cam = Workspace.CurrentCamera
+					local vp = cam and cam.ViewportSize
+					if vp and vp.X > 100 and vp.Y > 100 then
+						if sendTouchTapAt(math.floor(vp.X * 0.12), math.floor(vp.Y * 0.16)) then pulsed = true end
+					end
+				else
+					local okK = pcall(function()
+						VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonA, false, game)
+						task.wait(0.02)
+						VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.ButtonA, false, game)
+					end)
+					if okK then pulsed = true end
+				end
 			end
 			return pulsed
 		end
@@ -4086,12 +4141,20 @@ do
 			end
 
 			if not pulsed and VirtualInputManager and GuiService.SelectedObject == nil then
-				local okK = pcall(function()
-					VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonA, false, game)
-					task.wait(0.02)
-					VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.ButtonA, false, game)
-				end)
-				if okK then pulsed = true end
+				if isMobileTouchDevice() then
+					local cam = Workspace.CurrentCamera
+					local vp = cam and cam.ViewportSize
+					if vp and vp.X > 100 and vp.Y > 100 then
+						if sendTouchTapAt(math.floor(vp.X * 0.12), math.floor(vp.Y * 0.16)) then pulsed = true end
+					end
+				else
+					local okK = pcall(function()
+						VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.ButtonA, false, game)
+						task.wait(0.02)
+						VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.ButtonA, false, game)
+					end)
+					if okK then pulsed = true end
+				end
 			end
 			return pulsed
 		end
@@ -5121,20 +5184,91 @@ function LobbyTP.findEmptyJoinArea()
 	return nil, nil
 end
 
+function LobbyTP.getApproachPosForPad(padPos)
+	-- Step ~8.5 studs inward toward PlayIsland center (0, y, 88) so we always start on solid floor just OUTSIDE the dome!
+	local anchor = Vector3.new(-0.4, padPos.Y, 88.0)
+	local toIn = Vector3.new(anchor.X - padPos.X, 0, anchor.Z - padPos.Z)
+	local dir = toIn.Magnitude > 1.0 and toIn.Unit or Vector3.new(0, 0, -1)
+	local rawOut = padPos + dir * 8.5
+	return LobbyTP.getFloorPos(rawOut.X, padPos.Y + 6, rawOut.Z)
+end
+
+function LobbyTP.pulsePadTouch(rec)
+	if not (rec and rec.touchPart and firetouchinterest) then return end
+	local char = localPlayer and localPlayer.Character
+	local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
+	if not hrp then return end
+	pcall(firetouchinterest, hrp, rec.touchPart, 0)
+	task.delay(0.08, function()
+		if hrp and hrp.Parent and rec.touchPart and rec.touchPart.Parent then
+			pcall(firetouchinterest, hrp, rec.touchPart, 1)
+		end
+	end)
+end
+
+-- Physically crosses the JoinArea dome boundary (pivot just outside -> MoveTo inside + micro-hop), guaranteeing server .Touched even on Android!
+function LobbyTP.walkIntoPlayPad(rec, stopWhenFn)
+	if not rec or not rec.pos then return false end
+	local char = localPlayer and localPlayer.Character
+	local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
+	local hum = char and char:FindFirstChildOfClass("Humanoid")
+	if not (char and hrp) then return false end
+
+	local padPos = rec.pos
+	local approachPos = LobbyTP.getApproachPosForPad(padPos)
+	-- Step A: Land cleanly just outside the dome first so server sees a real outside -> inside crossing
+	LobbyTP.pivotSafe(approachPos)
+	task.wait(0.16)
+	if State.unloaded or (stopWhenFn and stopWhenFn()) then return true end
+
+	-- Step B: Physically walk straight into the dome center!
+	if hum and hum.Health > 0 then
+		pcall(function() hum:MoveTo(padPos) end)
+	else
+		LobbyTP.pivotSafe(padPos)
+	end
+	LobbyTP.pulsePadTouch(rec)
+
+	local tWalk = os.clock()
+	local nudgedJump = false
+	while (os.clock() - tWalk) < 1.35 do
+		if State.unloaded or (stopWhenFn and stopWhenFn()) then
+			if hum and hrp and hrp.Parent then pcall(function() hum:MoveTo(hrp.Position) end) end
+			return true
+		end
+		if (hrp.Position - padPos).Magnitude <= 3.2 and not nudgedJump then
+			nudgedJump = true
+			LobbyTP.pulsePadTouch(rec)
+			if hum and hum.Health > 0 then pcall(function() hum.Jump = true end) end
+		end
+		task.wait(0.08)
+	end
+
+	-- Step C: If character was blocked by geometry while walking in, step directly onto pad + active walk/jump nudge
+	if not (stopWhenFn and stopWhenFn()) then
+		if (hrp.Position - padPos).Magnitude > 4.5 then
+			LobbyTP.pivotSafe(padPos + Vector3.new(0, 1.0, 0))
+			task.wait(0.08)
+		end
+		LobbyTP.pulsePadTouch(rec)
+		if hum and hum.Health > 0 then
+			pcall(function()
+				hum.Jump = true
+				hum:MoveTo(padPos + Vector3.new(2.2, 0, 0))
+			end)
+		end
+	end
+	return true
+end
+
 function LobbyTP.toTarget(kind)
 	if not isInLobby() then return false, T("tp_not_lobby") end
 	if kind == "play_pad" then
 		local rec = LobbyTP.findEmptyJoinArea()
 		if rec then
-			LobbyTP.pivotSafe(rec.pos)
-			if rec.touchPart and firetouchinterest then
-				local char = localPlayer and localPlayer.Character
-				local hrp = char and (char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart)
-				if hrp then
-					pcall(firetouchinterest, hrp, rec.touchPart, 0)
-					task.delay(0.1, function() pcall(firetouchinterest, hrp, rec.touchPart, 1) end)
-				end
-			end
+			task.spawn(function()
+				LobbyTP.walkIntoPlayPad(rec, function() return State.mmGuiOpen == true end)
+			end)
 			return true, T("tp_ok") .. "Play (0/4)"
 		end
 		LobbyTP.pivotSafe(LobbyTP.getFloorPos(-0.4, 8.1, 123.8))
@@ -5477,8 +5611,21 @@ function AutoFarm.getScreenCenter(guiObj, insetMode)
 	return cx, cy
 end
 
+-- Mobile-safe physical tap: uses SendTouchEvent so Android TouchGui (joystick + jump) NEVER gets disabled!
+function AutoFarm.clickViaTouch(btn, insetMode)
+	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
+	AutoFarm.scrollIntoView(btn)
+	local cx, cy = AutoFarm.getScreenCenter(btn, insetMode or "force_inset")
+	if not (cx and cy) then return false end
+	return sendTouchTapAt(cx, cy)
+end
+
 function AutoFarm.clickViaVim(btn, insetMode, repeatCnt, useGuiTarget)
 	if not (VirtualInputManager and btn and btn:IsA("GuiObject")) then return false end
+	-- CRITICAL ANDROID GUARD: SendMouse* switches ControlModule out of Touch mode and hides joystick/jump!
+	if isMobileTouchDevice() then
+		return AutoFarm.clickViaTouch(btn, insetMode or "force_inset")
+	end
 	AutoFarm.scrollIntoView(btn)
 	local cx, cy = AutoFarm.getScreenCenter(btn, insetMode or "force_inset")
 	if not (cx and cy) then return false end
@@ -5496,8 +5643,11 @@ function AutoFarm.clickViaVim(btn, insetMode, repeatCnt, useGuiTarget)
 	return ok
 end
 
--- Zero-cursor engine-level activation via GuiService.SelectedObject + Return/ButtonA (replicates MouseButton1Click to Server Scripts!)
+-- Zero-cursor engine-level activation via GuiService.SelectedObject + Return/ButtonA (PC ONLY — NEVER run on Android!)
 function AutoFarm.clickViaSelectedKey(btn, keyCode)
+	if isMobileTouchDevice() then
+		return AutoFarm.clickViaTouch(btn, "force_inset")
+	end
 	if not (VirtualInputManager and btn and btn:IsA("GuiButton")) then return false end
 	local prevNav = true
 	pcall(function() prevNav = GuiService.GuiNavigationEnabled end)
@@ -5545,6 +5695,10 @@ function AutoFarm.clickGuiButton(btn, mode)
 		return false
 	elseif mode == "gui_enter" and targetBtn:IsA("GuiButton") then
 		return AutoFarm.clickViaSelectedKey(targetBtn, Enum.KeyCode.Return)
+	elseif mode == "vim_touch_inset" then
+		return AutoFarm.clickViaTouch(targetBtn, "force_inset")
+	elseif mode == "vim_touch_raw" then
+		return AutoFarm.clickViaTouch(targetBtn, "none")
 	elseif mode == "gui_gamepad" and targetBtn:IsA("GuiButton") then
 		return AutoFarm.clickViaSelectedKey(targetBtn, Enum.KeyCode.ButtonA)
 	elseif mode == "vim_inset_1" then
@@ -6010,9 +6164,13 @@ function AutoFarm.enterMatchNow()
 			local targetDiff = tostring(Config.autoFarmDifficulty or "Intense")
 			local targetDiffIdx = AutoFarm.getDifficultyIndex(targetDiff, true) or 3
 			local wantPrivacy = (Config.autoFarmPrivate ~= false) and "private" or "public"
-			-- Signal-first! Zero cursor movement unless all direct signal methods somehow fail.
-			local clickModes = { "conn_fire", "conn_fn", "firesig", "vim_full", "vim_none" }
+			local isMob = isMobileTouchDevice()
+			-- Signal-first! On Android, NEVER use Mouse/Keyboard/Gamepad VIM (keeps TouchGui joystick + jump 100% intact!).
+			local clickModes = isMob
+				and { "conn_fire", "conn_fn", "firesig", "vim_touch_inset", "vim_touch_raw" }
+				or { "conn_fire", "conn_fn", "firesig", "vim_full", "vim_none" }
 			local workingMode = "conn_fire"
+			local triedPads = {}
 
 			local function orderedModes()
 				local out = { workingMode }
@@ -6045,25 +6203,78 @@ function AutoFarm.enterMatchNow()
 				local roomAlreadyCreated = State.mmStartAck or (string.lower(preStartTxt) == "start")
 				if not alreadyOpen and not roomAlreadyCreated then
 					State.mmGuiOpen = false
-					-- Step 1: Teleport to an empty 0/4 JoinArea pad and WAIT strictly for OnOffMatchmakingGui("Join")!
-					LobbyTP.toTarget("play_pad")
-					local tWait = os.clock()
-					while (os.clock() - tWait) < 5.0 do
-						if State.unloaded or State.autoFarmCancelledLobby then break end
+					-- Step 1: Pick an empty 0/4 JoinArea pad (prefer one we haven't tried yet) & physically WALK + HOP into the dome!
+					local chosenRec, emptyPads = LobbyTP.findEmptyJoinArea()
+					if type(emptyPads) == "table" and #emptyPads > 1 then
+						local fresh = {}
+						for _, pRec in ipairs(emptyPads) do
+							if not triedPads[pRec.area] then fresh[#fresh + 1] = pRec end
+						end
+						if #fresh > 0 then
+							chosenRec = fresh[math.random(1, #fresh)]
+						end
+					end
+					if chosenRec and chosenRec.area then triedPads[chosenRec.area] = true end
+
+					local function isDomeOpenedNow()
+						if State.mmGuiOpen then return true end
 						mmGui = pg and pg:FindFirstChild("MatchmakingGui")
-						if State.mmGuiOpen then break end
-						if (os.clock() - tWait) >= 1.6 and AutoFarm.isMatchmakingGuiOnScreen(mmGui) then
-							break
+						return AutoFarm.isMatchmakingGuiOnScreen(mmGui)
+					end
+
+					if chosenRec then
+						LobbyTP.walkIntoPlayPad(chosenRec, isDomeOpenedNow)
+					else
+						LobbyTP.pivotSafe(LobbyTP.getFloorPos(-0.4, 8.1, 123.8))
+					end
+
+					-- Active walk+jump nudge loop while waiting for OnOffMatchmakingGui("Join") (never stands dead-still inside dome!)
+					local tWait = os.clock()
+					local nudgeStage = 0
+					local nudgeDirs = { Vector3.new(3.2, 0, 0), Vector3.new(-3.2, 0, 0), Vector3.new(0, 0, 3.2) }
+					while (os.clock() - tWait) < 4.8 do
+						if State.unloaded or State.autoFarmCancelledLobby then break end
+						if isDomeOpenedNow() then break end
+						local elapsed = os.clock() - tWait
+						if chosenRec and elapsed >= (1.1 + nudgeStage * 1.15) and nudgeStage < 3 then
+							nudgeStage = nudgeStage + 1
+							local charN = localPlayer and localPlayer.Character
+							local humN = charN and charN:FindFirstChildOfClass("Humanoid")
+							if nudgeStage == 2 then
+								-- Re-cross boundary cleanly from outside -> inside
+								LobbyTP.walkIntoPlayPad(chosenRec, isDomeOpenedNow)
+							else
+								LobbyTP.pulsePadTouch(chosenRec)
+								if humN and humN.Health > 0 then
+									pcall(function()
+										humN.Jump = true
+										humN:MoveTo(chosenRec.pos + nudgeDirs[nudgeStage])
+									end)
+								end
+							end
 						end
 						task.wait(0.12)
 					end
+
+					-- Stop any residual MoveTo once inside
+					local charStop = localPlayer and localPlayer.Character
+					local hrpStop = charStop and (charStop:FindFirstChild("HumanoidRootPart") or charStop.PrimaryPart)
+					local humStop = charStop and charStop:FindFirstChildOfClass("Humanoid")
+					if humStop and hrpStop then pcall(function() humStop:MoveTo(hrpStop.Position) end) end
+
 					-- Let server GetUnlockedDifficulties & GetBestClearTimes finish cleanly!
-					task.wait(0.85)
-					addTrace("Step1 done: mmGuiOpen=" .. tostring(State.mmGuiOpen))
+					if isDomeOpenedNow() then
+						task.wait(0.85)
+					end
+					addTrace("Step1 done: mmGuiOpen=" .. tostring(State.mmGuiOpen) .. " onScr=" .. tostring(AutoFarm.isMatchmakingGuiOnScreen(pg and pg:FindFirstChild("MatchmakingGui"))))
 				end
 
 				mmGui = pg and pg:FindFirstChild("MatchmakingGui")
-				if mmGui and not State.autoFarmCancelledLobby then
+				local domeReady = roomAlreadyCreated or State.mmGuiOpen or AutoFarm.isMatchmakingGuiOnScreen(mmGui)
+				if not domeReady and not State.autoFarmCancelledLobby then
+					addTrace(string.format("Step1: MatchmakingGui not open yet [%d/3] — retrying another dome...", attempt))
+					task.wait(0.5)
+				elseif mmGui and not State.autoFarmCancelledLobby then
 					-- Step 2: Select Target Map via direct MouseButton1Click signal & WAIT FOR CHANGE
 					local mapBtn = AutoFarm.findMapButton(mmGui, targetMap)
 					local mapOk = AutoFarm.isMapSelected(mmGui, targetMap)
@@ -6205,8 +6416,15 @@ function AutoFarm.enterMatchNow()
 							if type(replicatesignal) == "function" then
 								serverClickModes[#serverClickModes + 1] = "replicatesig"
 							end
-							for _, sm in ipairs({ "gui_enter", "vim_inset_1", "vim_raw_1", "gui_gamepad", "vim_inset_gui" }) do
-								serverClickModes[#serverClickModes + 1] = sm
+							if isMob then
+								-- Android/Mobile: ONLY Touch events (NEVER Return/ButtonA/Mouse which hide TouchGui joystick & jump!)
+								for _, sm in ipairs({ "vim_touch_inset", "vim_touch_raw" }) do
+									serverClickModes[#serverClickModes + 1] = sm
+								end
+							else
+								for _, sm in ipairs({ "gui_enter", "vim_inset_1", "vim_raw_1", "gui_gamepad", "vim_inset_gui" }) do
+									serverClickModes[#serverClickModes + 1] = sm
+								end
 							end
 
 							local function isRoomCreatedNow()
@@ -6308,6 +6526,7 @@ function AutoFarm.enterMatchNow()
 			notifyUser("Auto-Farm Error", tostring(errRun), "alert-triangle", 6)
 			warn("[Reverse TD AutoFarm]", errRun)
 		end
+		restoreMobileTouchControls()
 		State.autoFarmJoining = false
 	end)
 	return true
@@ -6648,7 +6867,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.14 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.15 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -6844,7 +7063,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.14] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.15] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -7654,7 +7873,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.14 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.15 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -7781,7 +8000,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.14 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send("🔔 Reverse TD v3.15 — Тест уведомления со звуком! Бот на связи.", true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -8530,5 +8749,4 @@ do
 	end)
 end
 
-
-print("[Reverse TD v3.14 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.15 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
