@@ -306,6 +306,7 @@ local LangData = {
 		esp_cat_research = "Валюта (Research $)",
 		esp_cat_documents = "Документы (Себастьяна / Лор)",
 		esp_cat_items = "Предметы и Батарейки",
+		esp_cat_gifts = "Подарки и Ивент (Gifts / Xmas)",
 		esp_cat_keychains = "Keychains / Keycharms (Лобби ESP — работает сразу)",
 		opt_lobby_all_pickups = "Также подсвечивать неизвестные находки (Prompt/Click) в лобби",
 		opt_lobby_tp_keychain = "Телепорт к ближайшему Keychain / находке",
@@ -425,7 +426,15 @@ local LangData = {
 		cfg_load = "Загрузить",
 		cfg_autoload = "Переключить автозагрузку (★)",
 		cfg_copy = "Копировать JSON",
-		cfg_del = "Удалить",
+		cfg_import_ph = "Вставь JSON сетапа (или оставь пустым -> из буфера)...",
+		cfg_import = "Импорт JSON (применить и сохранить)",
+		cfg_imported = "JSON сетап импортирован: ",
+		sec_cfg_danger = "Опасная зона (Удаление / Бэкап сетапа)",
+		cfg_del = "Удалить выбранный сетап (2 клика)",
+		cfg_del_confirm = "Точно удалить «%s»? Нажми ещё раз в течение 4 сек!",
+		cfg_restore_last = "Восстановить последний удалённый сетап",
+		cfg_restored = "Восстановлено из бэкапа: ",
+		cfg_no_backup = "Нет сохранённого бэкапа удалённого сетапа",
 		cfg_copied = "Конфиг скопирован в буфер!",
 		cfg_empty = "Пока нет сохранённых сетапов",
 		cfg_nofs = "Экзекутор не поддерживает файлы",
@@ -445,7 +454,7 @@ local LangData = {
 		col_white = "Белый",
 
 		lbl_none = "Нет",
-		wind_loaded = "Hadal Pressure v4.7.8 загружен! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.9 загружен! Меню: ",
 		hud_room = "КОМНАТА",
 		hud_monster = "УГРОЗА",
 		hud_locker = "ШКАФ",
@@ -520,6 +529,7 @@ local LangData = {
 		esp_cat_research = "Currency (Research $)",
 		esp_cat_documents = "Documents (Lore / Unique)",
 		esp_cat_items = "Items & Batteries",
+		esp_cat_gifts = "Christmas Gifts & Event Loot",
 		esp_cat_keychains = "Keychains / Keycharms (Lobby ESP — Active Immediately)",
 		opt_lobby_all_pickups = "Also Highlight Unknown Collectible Prompts/Clicks in Lobby",
 		opt_lobby_tp_keychain = "Teleport to Nearest Keychain / Collectible",
@@ -639,7 +649,15 @@ local LangData = {
 		cfg_load = "Load",
 		cfg_autoload = "Toggle Auto-Load (★)",
 		cfg_copy = "Copy JSON",
-		cfg_del = "Delete",
+		cfg_import_ph = "Paste setup JSON here (or leave blank -> from clipboard)...",
+		cfg_import = "Import JSON (Apply & Save)",
+		cfg_imported = "JSON setup imported: ",
+		sec_cfg_danger = "Danger Zone (Delete / Restore Backup)",
+		cfg_del = "Delete Selected Setup (2 Clicks)",
+		cfg_del_confirm = "Delete '%s'? Click Delete again within 4s to confirm!",
+		cfg_restore_last = "Restore Last Deleted Setup",
+		cfg_restored = "Restored from backup: ",
+		cfg_no_backup = "No deleted setup backup found",
 		cfg_copied = "Config copied to clipboard!",
 		cfg_empty = "No saved setups yet",
 		cfg_nofs = "Executor does not support file saving",
@@ -659,7 +677,7 @@ local LangData = {
 		col_white = "White",
 
 		lbl_none = "None",
-		wind_loaded = "Hadal Pressure v4.7.8 loaded! Menu: ",
+		wind_loaded = "Hadal Pressure v4.7.9 loaded! Menu: ",
 		hud_room = "ROOM",
 		hud_monster = "THREAT",
 		hud_locker = "LOCKER",
@@ -734,6 +752,7 @@ local LangData = {
 		esp_cat_research = "Валюта (Research $)",
 		esp_cat_documents = "Документи (Лор / Унікальні)",
 		esp_cat_items = "Предмети та Батарейки",
+		esp_cat_gifts = "Подарунки та Івент (Gifts / Xmas)",
 		esp_cat_keychains = "Keychains / Keycharms (Лобі ESP — працює одразу)",
 		opt_lobby_all_pickups = "Також підсвічувати невідомі знахідки (Prompt/Click) у лобі",
 		opt_lobby_tp_keychain = "Телепорт до найближчого Keychain / знахідки",
@@ -853,7 +872,15 @@ local LangData = {
 		cfg_load = "Завантажити",
 		cfg_autoload = "Автозавантаження (★)",
 		cfg_copy = "Копіювати JSON",
-		cfg_del = "Видалити",
+		cfg_import_ph = "Встав JSON сетапу сюди (або порожньо -> з буфера)...",
+		cfg_import = "Імпорт JSON (застосувати й зберегти)",
+		cfg_imported = "JSON сетап імпортовано: ",
+		sec_cfg_danger = "Небезпечна зона (Видалення / Бекап сетапу)",
+		cfg_del = "Видалити обраний сетап (2 кліки)",
+		cfg_del_confirm = "Точно видалити «%s»? Натисни ще раз протягом 4 сек!",
+		cfg_restore_last = "Відновити останній видалений сетап",
+		cfg_restored = "Відновлено з бекапу: ",
+		cfg_no_backup = "Немає збереженого бекапу видаленого сетапу",
 		cfg_copied = "Конфіг скопійовано в буфер!",
 		cfg_empty = "Поки немає збережених сетапів",
 		cfg_nofs = "Екзекутор не підтримує файли",
@@ -873,7 +900,7 @@ local LangData = {
 		col_white = "Білий",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Hadal Pressure v4.7.8 завантажено! Меню: ",
+		wind_loaded = "Hadal Pressure v4.7.9 завантажено! Меню: ",
 		hud_room = "КІМНАТА",
 		hud_monster = "ЗАГРОЗА",
 		hud_locker = "ШАФА",
@@ -1006,6 +1033,7 @@ local Config = {
 	espResearchEnabled = false, espResearchDot = true, espResearchName = false, espResearchDist = true, espResearchChams = false, espResearchColor = 4,
 	espDocumentsEnabled = true, espDocumentsDot = true, espDocumentsName = true, espDocumentsDist = true, espDocumentsChams = true, espDocumentsColor = 3,
 	espItemsEnabled = false, espItemsDot = true, espItemsName = true, espItemsDist = true, espItemsChams = false, espItemsColor = 7,
+	espGiftsEnabled = true, espGiftsDot = true, espGiftsName = true, espGiftsDist = true, espGiftsChams = true, espGiftsColor = 1,
 	espKeychainsEnabled = true, espKeychainsDot = true, espKeychainsName = true, espKeychainsDist = true, espKeychainsChams = true, espKeychainsColor = 4,
 	espLobbyAllPickups = true,
 
@@ -1154,6 +1182,9 @@ local State = {
 	mutedLocalSounds = setmetatable({}, { __mode = "k" }),
 	monOrigAudio = setmetatable({}, { __mode = "k" }),
 	endingCutsceneUntil = 0,
+	abomEventUntil = 0,
+	origSwimSpeed = nil,
+	flyPausedMovers = {},
 	normalCamType = nil,
 	thirdPersonWasOn = false,
 	ncHookActive = false,
@@ -1475,7 +1506,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Hadal Pressure v4.7.8] Camera stays unlocked. Press START LIVE or SCAN NOW."
+ScanUI.status.Text = "[Hadal Pressure v4.7.9] Camera stays unlocked. Press START LIVE or SCAN NOW."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1504,7 +1535,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Hadal Pressure v4.7.8] Click START LIVE before playing, then RightShift -> COPY LOG."
+ScanUI.box.Text = "[Hadal Pressure v4.7.9] Click START LIVE before playing, then RightShift -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1656,7 +1687,7 @@ local function buildSnapshotLines()
 	local char, hrp = getRoot()
 	local posStr = hrp and string.format("(%.1f, %.1f, %.1f)", hrp.Position.X, hrp.Position.Y, hrp.Position.Z) or "nil"
 	local out = {
-		"=== HADAL PRESSURE v4.7.8 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
+		"=== HADAL PRESSURE v4.7.9 DIAGNOSTIC (LOBBY KEYCHAINS + RUN SCANNER) ===",
 		string.format("Mode=%s | PlaceId=%d | InRun=%s | MainClient=%s | NcHook=%s | Pos=%s | KillY=%.0f",
 			isInLobby() and "LOBBY" or "RUN", game.PlaceId, tostring(isInRun()), tostring(mc ~= nil), tostring(State.ncHookActive), posStr, Workspace.FallenPartsDestroyHeight),
 	}
@@ -2650,25 +2681,69 @@ local function restoreLandPhysics(hrp, hum, mc)
 	end
 end
 
+local function restorePausedFlyMovers(stillSwimmingOrGlider)
+	for mover, saved in pairs(State.flyPausedMovers) do
+		if mover and mover.Parent then
+			pcall(function()
+				if saved.kind == "enabled" then
+					mover.Enabled = stillSwimmingOrGlider == true
+				elseif saved.kind == "maxforce" then
+					mover.MaxForce = stillSwimmingOrGlider and saved.val or Vector3.zero
+				elseif saved.kind == "maxtorque" then
+					mover.MaxTorque = stillSwimmingOrGlider and saved.val or Vector3.zero
+				end
+			end)
+		end
+	end
+	table.clear(State.flyPausedMovers)
+end
+
+local function pauseMoverForFly(mover)
+	if not (mover and mover.Parent) then return end
+	if mover == State.flyBV or mover == State.botBV or mover == State.safeZeroVel then return end
+	if mover:IsA("LinearVelocity") or mover:IsA("AlignOrientation") or mover:IsA("AlignPosition") or mover:IsA("VectorForce") then
+		if mover.Enabled then
+			if not State.flyPausedMovers[mover] then
+				State.flyPausedMovers[mover] = { kind = "enabled" }
+			end
+			mover.Enabled = false
+		end
+	elseif mover:IsA("BodyVelocity") then
+		if mover.MaxForce.Magnitude > 0 then
+			if not State.flyPausedMovers[mover] then
+				State.flyPausedMovers[mover] = { kind = "maxforce", val = mover.MaxForce }
+			end
+			mover.MaxForce = Vector3.zero
+		end
+	elseif mover:IsA("BodyGyro") then
+		if mover.MaxTorque.Magnitude > 0 then
+			if not State.flyPausedMovers[mover] then
+				State.flyPausedMovers[mover] = { kind = "maxtorque", val = mover.MaxTorque }
+			end
+			mover.MaxTorque = Vector3.zero
+		end
+	end
+end
+
 local function stopFly()
 	State.flyPos = nil
 	if State.flyBV and State.flyBV.Parent then pcall(function() State.flyBV:Destroy() end) end
 	if State.flyBG and State.flyBG.Parent then pcall(function() State.flyBG:Destroy() end) end
 	State.flyBV, State.flyBG = nil, nil
 	local mc = resolveMainClient()
-	local stillSwimming = mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)
+	local char, hrp, hum = getRoot()
+	local hasGliderObj = false
+	if char then
+		for _, ch in ipairs(char:GetChildren()) do
+			if string.lower(ch.Name):find("glider", 1, true) then hasGliderObj = true break end
+		end
+	end
+	local stillSwimming = hasGliderObj or (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true))
 	if State.flyPausedSwimVel and State.flyPausedSwimVel.Parent then
-		pcall(function()
-			-- Only re-enable Pressure's Swimming LinearVelocity if actually still swimming!
-			if stillSwimming then
-				State.flyPausedSwimVel.Enabled = true
-			else
-				State.flyPausedSwimVel.Enabled = false
-			end
-		end)
+		pcall(function() State.flyPausedSwimVel.Enabled = stillSwimming end)
 	end
 	State.flyPausedSwimVel = nil
-	local _, hrp, hum = getRoot()
+	restorePausedFlyMovers(stillSwimming)
 	restoreLandPhysics(hrp, hum, mc)
 end
 
@@ -2704,19 +2779,20 @@ do
 		if not (char and hrp and cam) then State.flyPos = nil return end
 
 		local mc = resolveMainClient()
-		local hasGlider = (char:FindFirstChild("Glider") ~= nil) or (mc and type(mc.Swimming) == "table" and (mc.Swimming.Glider == true or mc.Swimming.GliderActive == true))
-		if (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) or State.isAvoiding or State.isReturning or hasGlider or (mc and (mc.LockerState or mc.IsTeleporting)) or FnSafe.isEffectivelyDead(mc) then
+		if (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) or State.isAvoiding or State.isReturning or (mc and (mc.LockerState or mc.IsTeleporting)) or FnSafe.isEffectivelyDead(mc) then
 			State.flyPos = nil
 			if State.flyBV and State.flyBV.Parent then State.flyBV.Velocity = Vector3.zero end
 			return
 		end
 
-		-- Override Pressure's Swimming LinearVelocity while Fly is active
+		-- Non-destructively pause Pressure's Swimming & Glider movers while Fly is active (cleanly restored when Fly turns OFF!)
 		if mc and type(mc.Swimming) == "table" then
-			local sv = mc.Swimming.BodyVel
-			if typeof(sv) == "Instance" and sv:IsA("LinearVelocity") and sv.Enabled then
-				State.flyPausedSwimVel = sv
-				sv.Enabled = false
+			if typeof(mc.Swimming.BodyVel) == "Instance" then pauseMoverForFly(mc.Swimming.BodyVel) end
+			if typeof(mc.Swimming.BodyGyro) == "Instance" then pauseMoverForFly(mc.Swimming.BodyGyro) end
+		end
+		for _, ch in ipairs(hrp:GetChildren()) do
+			if ch ~= State.flyBV and ch ~= State.botBV and ch ~= State.safeZeroVel then
+				pauseMoverForFly(ch)
 			end
 		end
 
@@ -3410,6 +3486,7 @@ local ESP_META = {
 	Research   = { en = "espResearchEnabled", dot = "espResearchDot", name = "espResearchName", dist = "espResearchDist", chams = "espResearchChams", col = "espResearchColor" },
 	Document   = { en = "espDocumentsEnabled", dot = "espDocumentsDot", name = "espDocumentsName", dist = "espDocumentsDist", chams = "espDocumentsChams", col = "espDocumentsColor" },
 	Item       = { en = "espItemsEnabled",    dot = "espItemsDot",    name = "espItemsName",    dist = "espItemsDist",    chams = "espItemsChams",    col = "espItemsColor" },
+	Gift       = { en = "espGiftsEnabled",    dot = "espGiftsDot",    name = "espGiftsName",    dist = "espGiftsDist",    chams = "espGiftsChams",    col = "espGiftsColor" },
 	Keychain   = { en = "espKeychainsEnabled", dot = "espKeychainsDot", name = "espKeychainsName", dist = "espKeychainsDist", chams = "espKeychainsChams", col = "espKeychainsColor" },
 }
 
@@ -3418,6 +3495,7 @@ local LOBBY_KC_DIRECT_KW = {
 	"keychain", "keycharm", "key_chain", "key_charm", "charm", "daily",
 	"trinket", "collectible", "collectable", "advent", "eventitem", "secretitem",
 	"badgeitem", "findable", "hiddenitem", "limiteditem", "limitedcharm",
+	"cassette", "snowman", "gift", "present", "christmas", "xmas", "polar", "ornament",
 }
 
 local LOBBY_KC_PICKUP_KW = {
@@ -3898,6 +3976,11 @@ function FnEsp.scanAndRefreshEsp()
 						mark(inst, "Bunny", "Deep Sea Bunny")
 					end
 				end
+			elseif Config.espGiftsEnabled and (lowAll:find("gift", 1, true) or lowAll:find("present", 1, true) or lowAll:find("christmas", 1, true) or lowAll:find("xmas", 1, true) or lowAll:find("polar", 1, true) or lowAll:find("festive", 1, true) or lowAll:find("snowglobe", 1, true) or lowAll:find("gingerbread", 1, true) or lowAll:find("ornament", 1, true) or lowAll:find("stocking", 1, true)) and it ~= "DoorBase" and it ~= "BoardPuzzle" and it ~= "LockerBase" and it ~= "DrawerBase" then
+				local pr = inst:FindFirstChildWhichIsA("ProximityPrompt", true)
+				if not pr or pr.Enabled then
+					mark(inst, "Gift", "🎁 " .. dName)
+				end
 			elseif it == "ItemBase" or it == "Battery" or it == "NeoStykPickup" or it == "OxygenTank" or it == "DwellerPickup" or it == "HealthCrate" then
 				if Config.espItemsEnabled and not FnLoot.isItemBlacklisted(inst) then
 					if it ~= "HealthCrate" then
@@ -3912,6 +3995,30 @@ function FnEsp.scanAndRefreshEsp()
 			elseif Config.espMonstersEnabled and (it == "Turret" or it == "CustomTurret" or it == "Searchlight" or it == "SearchlightBezier" or it == "Dweller" or it == "Fraud" or it == "FishSnake" or it == "StatueKiller") then
 				if it ~= "Turret" or inst:GetAttribute("Active") then
 					mark(inst, "Monster", tostring(it))
+				end
+			end
+		end
+	end
+
+	-- Christmas Gifts scan inside loaded rooms (catches gifts even if not tagged "Interact", strictly ignores pipes/doors/furniture!)
+	if Config.espGiftsEnabled then
+		local gfG = Workspace:FindFirstChild("GameplayFolder")
+		local roomsG = gfG and gfG:FindFirstChild("Rooms")
+		if roomsG then
+			for _, rm in ipairs(roomsG:GetChildren()) do
+				for _, sub in ipairs(rm:GetDescendants()) do
+					if (sub:IsA("Model") or sub:IsA("BasePart")) and not valid[sub] then
+						local sl = string.lower(sub.Name)
+						if (sl:find("gift", 1, true) or sl:find("present", 1, true) or sl:find("xmas", 1, true) or sl:find("christmas", 1, true))
+							and not sl:find("door", 1, true) and not sl:find("room", 1, true) and not sl:find("pipe", 1, true) then
+							local pr = sub:FindFirstChildWhichIsA("ProximityPrompt", true)
+							local cd = sub:FindFirstChildWhichIsA("ClickDetector", true)
+							if (pr and pr.Enabled) or cd then
+								local disp = (pr and pr.ObjectText ~= "" and pr.ObjectText) or tostring(sub:GetAttribute("DisplayName") or sub.Name)
+								mark(sub, "Gift", "🎁 " .. disp)
+							end
+						end
+					end
 				end
 			end
 		end
@@ -4183,7 +4290,7 @@ function FnSafe.isDamageRemoteName(nm)
 	local low = string.lower(tostring(nm or ""))
 	if low == "" then return false end
 	-- CRITICAL WHITELIST: NEVER block Abomination Chase, Dozer win remote, PlayAgain, Revive, ZoneChange, SyncedPivot, Shop, Equip, Crouch, or Interactions!
-	if low:find("chase", 1, true) or low == "dozerattack" or low == "dozercrouchingcheck"
+	if low:find("chase", 1, true) or low:find("glider", 1, true) or low == "dozerattack" or low == "dozercrouchingcheck"
 		or low == "playagain" or low == "revive" or low == "respawn" or low == "zonechange"
 		or low == "syncedpivot" or low == "preroundshop" or low == "equip" or low == "resetstatus"
 		or low == "crouchevent" or low == "squiddle" or low == "parasiteshakeoff" or low == "coagulate"
@@ -4776,7 +4883,7 @@ function FnSafe.syncAntiRagdollRemotes()
 			if rem:IsA("RemoteEvent") then
 				local rl = string.lower(rem.Name)
 				local isDwellerGrab = (rl:find("dweller", 1, true) ~= nil and not rl:find("chunk", 1, true) and not rl:find("pickup", 1, true))
-					or (rl:find("grab", 1, true) ~= nil and not rl:find("item", 1, true) and not rl:find("chase", 1, true))
+					or (rl:find("grab", 1, true) ~= nil and not rl:find("item", 1, true) and not rl:find("chase", 1, true) and not rl:find("glider", 1, true) and not rl:find("abom", 1, true))
 				if fixedNames[rem.Name] or isDwellerGrab then
 					pcall(function()
 						for _, conn in ipairs(getconnections(rem.OnClientEvent)) do
@@ -6883,7 +6990,7 @@ function FnLoot.tryActivateSwitchesAndValves(rootPos, maxDist)
 					and it ~= "ChaseFan" and it ~= "ChaseSteam" and it ~= "RepairSystem" and it ~= "Generator" then
 					local low = string.lower(it .. " " .. inst.Name)
 					-- NEVER let autoSwitches touch door locks, keypads, or CodeBreacher readers!
-					if not low:find("lock", 1, true) and not low:find("keypad", 1, true) and not low:find("keycard", 1, true) and not low:find("breacher", 1, true) and not low:find("door", 1, true) then
+					if not low:find("lock", 1, true) and not low:find("keypad", 1, true) and not low:find("keycard", 1, true) and not low:find("breacher", 1, true) and not low:find("door", 1, true) and not low:find("glider", 1, true) and not low:find("abom", 1, true) then
 						if it == "TurretControls" or it == "Vent" or it == "Lever" or it == "Valve"
 							or low:find("turret") or low:find("valve") or low:find("vent") or low:find("grate")
 							or low:find("hatch") or low:find("gas") or low:find("breaker") or low:find("lever")
@@ -7530,7 +7637,7 @@ function FnLoot.findNearbyPipePuzzle(rootPos, maxDist, ignoreCooldown)
 end
 
 
--- === FULL AFK AUTO-FARM BOT (v4.7.8: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
+-- === FULL AFK AUTO-FARM BOT (v4.7.9: ZERO-FREEZE START + CHAIN-GRAPH ROOMS + SMART KEYCARD SWEEP + NON-CANCEL PLAYAGAIN) ===
 function FnBot.registerRoom(rm, isDynamic)
 	if not (rm and rm.Parent) then return end
 	if not State.roomSpawnSeq[rm] then
@@ -9531,11 +9638,19 @@ function FnSafe.isInFirewallSequence(mc)
 	return false
 end
 
--- Rock-solid Abomination / HydroGlide Detector (checks char.Glider + Swimming.Glider + ChaseLocal + Workspace.Abomination + ChaseRooms!)
+-- Rock-solid Abomination / HydroGlide Detector (covers intro mount window, case-insensitive Glider, NEVER sticks true after chase ends!)
 function FnSafe.isInAbominationChase(mc)
-	local char = localPlayer and localPlayer.Character
-	if char and char:FindFirstChild("Glider") then
+	if os.clock() < (State.abomEventUntil or 0) then
 		return true
+	end
+	local char = localPlayer and localPlayer.Character
+	if char then
+		if char:FindFirstChild("Glider") then return true end
+		for _, ch in ipairs(char:GetChildren()) do
+			if string.lower(ch.Name):find("glider", 1, true) then
+				return true
+			end
+		end
 	end
 	if Workspace:FindFirstChild("Abomination") ~= nil then return true end
 	if not mc then return false end
@@ -9545,8 +9660,7 @@ function FnSafe.isInAbominationChase(mc)
 		end
 	end
 	if type(mc.ChaseLocal) == "table" then
-		if mc.ChaseLocal.Active == true or mc.ChaseLocal.Playing == true or mc.ChaseLocal.InChase == true
-			or (tonumber(mc.ChaseLocal.RoomNumber) or 0) > 0 then
+		if mc.ChaseLocal.Active == true or mc.ChaseLocal.Playing == true or mc.ChaseLocal.InChase == true then
 			return true
 		end
 		local mon = mc.ChaseLocal.Monster
@@ -9825,18 +9939,17 @@ do
 	end)
 end
 
--- Listen to Chase cutscene events so EndingCutscene finishes its teleport cleanly & Show/Cutscene1 can be skipped!
+-- Listen to Chase events: protect Abomination glider mount & EndingCutscene so camera/glider NEVER get corrupted!
 if Events and Events:FindFirstChild("Chase") then
 	addConn(Events.Chase.OnClientEvent:Connect(function(a1)
 		if State.unloaded then return end
-		if a1 == "EndingCutscene" then
+		local s = string.lower(tostring(a1 or ""))
+		if a1 == "EndingCutscene" or s:find("end", 1, true) or s:find("finish", 1, true) or s:find("stop", 1, true) then
+			State.abomEventUntil = 0
 			State.endingCutsceneUntil = os.clock() + 14
-		elseif Config.skipBossCutscenes and (a1 == "Show" or a1 == "Cutscene1") then
-			task.delay(0.15, function()
-				if not State.unloaded and Config.skipBossCutscenes then
-					FnSafe.skipBossCutsceneNow(true)
-				end
-			end)
+		else
+			-- Protect the Abomination intro/glider mount window (prevents skipBossCutscenes / autoFixCamera / GodMode from breaking glider!)
+			State.abomEventUntil = os.clock() + 18
 		end
 	end))
 end
@@ -9860,8 +9973,8 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 	end
 
-	-- Auto-skip boss intro cutscenes ONLY when actually in a cutscene (NEVER triggers on normal Scriptable first-person camera!)
-	if Config.skipBossCutscenes and mc and not FnSafe.isEffectivelyDead(mc) and not mc.LockerState and os.clock() >= State.endingCutsceneUntil then
+	-- Auto-skip boss intro cutscenes ONLY when actually in a cutscene (NEVER runs during Abomination Glider chase!)
+	if Config.skipBossCutscenes and mc and not inAbom and not FnSafe.isEffectivelyDead(mc) and not mc.LockerState and os.clock() >= State.endingCutsceneUntil then
 		local inActualCutscene = (Workspace:FindFirstChild("EntrySubmarine") ~= nil)
 			or (localPlayer and localPlayer:GetAttribute("IsInCutscene") == true)
 			or (mc.CameraModule and (mc.CameraModule.CanControl == false or mc.CameraModule.LockTween == true))
@@ -9887,6 +10000,9 @@ bindStep("CsPressureFastLoop", Enum.RenderPriority.Last.Value + 150, function()
 		end
 		if mc and type(mc.Swimming) == "table" and not mc.Swimming.Glider and not mc.Swimming.GliderActive then
 			if Config.swimSpeedBoost then
+				if State.origSwimSpeed == nil and type(mc.Swimming.SwimmingSpeed) == "number" and mc.Swimming.SwimmingSpeed > 0 and mc.Swimming.SwimmingSpeed < 30 then
+					State.origSwimSpeed = mc.Swimming.SwimmingSpeed
+				end
 				if mc.Swimming.SwimmingSpeed ~= Config.swimSpeedVal then
 					mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
 				end
@@ -10043,8 +10159,11 @@ addConn(RunService.Stepped:Connect(function()
 			hrpA.CFrame = State.avoidSavedCF + Vector3.new(0, th, 0)
 		end
 	else
-		local holdTarget = (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding) and State.botHoldPos or (Config.flyEnabled and State.flyPos or nil)
-		if holdTarget and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) and not FnSafe.isInAbominationChase(mc) then
+		local inAbomNow = FnSafe.isInAbominationChase(mc)
+		local isBotHold = (Config.afkBotEnabled and State.botHoldPos and not State.botSuiciding and not inAbomNow)
+		local isManualFlyHold = (Config.flyEnabled and State.flyPos ~= nil)
+		local holdTarget = isBotHold and State.botHoldPos or (isManualFlyHold and State.flyPos or nil)
+		if holdTarget and isInRun() and not State.isAvoiding and not State.isReturning and not (mc and mc.LockerState) then
 			local hrpS = char:FindFirstChild("HumanoidRootPart") or char.PrimaryPart
 			if hrpS and not hrpS.Anchored then
 				hrpS.AssemblyLinearVelocity = Vector3.zero
@@ -10053,7 +10172,10 @@ addConn(RunService.Stepped:Connect(function()
 			end
 		end
 	end
-	local allowNoClip = isInRun() and (Config.noClip or (Config.afkBotEnabled and not State.botSuiciding)) and (os.clock() >= (State.noClipPauseUntil or 0)) and not FnSafe.isInAbominationChase(mc)
+	local inAbomClip = FnSafe.isInAbominationChase(mc)
+	-- Normal Abomination Glider ride pauses NoClip so water/tunnel triggers never break; toggling Fly+NoClip ON lets you fly straight through!
+	local allowNoClip = isInRun() and (os.clock() >= (State.noClipPauseUntil or 0))
+		and ((not inAbomClip and (Config.noClip or (Config.afkBotEnabled and not State.botSuiciding))) or (inAbomClip and Config.noClip and Config.flyEnabled))
 	if allowNoClip then
 		for _, p in ipairs(char:GetChildren()) do
 			if p:IsA("BasePart") and p.CanCollide then
@@ -10200,13 +10322,19 @@ do
 		if not State.botSuiciding and (Config.godMode or Config.enemyImmunity) and localPlayer and not CollectionService:HasTag(localPlayer, "GodMode") then
 			pcall(function() CollectionService:AddTag(localPlayer, "GodMode") end)
 		end
-		-- Strip any foreign pull forces (SKYCRASH / CementShoes) on HRP while GodMode is active (even while in Sky Safe Zone!)
-		if Config.godMode and not State.botSuiciding and hrp and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
+		-- Strip any foreign pull forces (SKYCRASH / CementShoes) on HRP while GodMode is active — NEVER touches Glider/Swim/Abomination/Firewall movers!
+		if Config.godMode and not State.botSuiciding and hrp
+			and not FnSafe.isInAbominationChase(mc) and not FnSafe.isInFirewallSequence(mc)
+			and not (mc and type(mc.Swimming) == "table" and (mc.Swimming.State == true or mc.Swimming.Glider == true or mc.Swimming.GliderActive == true)) then
 			local swimBV = mc and type(mc.Swimming) == "table" and mc.Swimming.BodyVel
+			local swimBG = mc and type(mc.Swimming) == "table" and mc.Swimming.BodyGyro
 			for _, ch in ipairs(hrp:GetChildren()) do
 				if (ch:IsA("BodyVelocity") or ch:IsA("LinearVelocity") or ch:IsA("VectorForce") or ch:IsA("AlignPosition") or ch:IsA("BodyForce"))
-					and ch ~= State.flyBV and ch ~= State.botBV and ch ~= State.safeZeroVel and ch ~= swimBV then
-					pcall(function() ch:Destroy() end)
+					and ch ~= State.flyBV and ch ~= State.botBV and ch ~= State.safeZeroVel and ch ~= swimBV and ch ~= swimBG then
+					local cn = string.lower(ch.Name)
+					if not (cn:find("swim", 1, true) or cn:find("glider", 1, true) or cn:find("chase", 1, true) or cn:find("jet", 1, true) or cn:find("water", 1, true) or cn:find("abom", 1, true)) then
+						pcall(function() ch:Destroy() end)
+					end
 				end
 			end
 		end
@@ -10231,9 +10359,19 @@ do
 		if Config.infOxygen and mc and mc.OxygenTank and mc.OxygenTank.TankValue and mc.OxygenTank.TankValue.Value < 100 then
 			mc.OxygenTank.TankValue.Value = 100
 		end
-		if mc and Config.swimSpeedBoost and type(mc.Swimming) == "table" and not FnSafe.isInAbominationChase(mc) then
-			mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
-			mc.Swimming.CurrentSwimSpeed = Config.swimSpeedVal
+		if mc and type(mc.Swimming) == "table" then
+			if FnSafe.isInAbominationChase(mc) then
+				if State.origSwimSpeed ~= nil and mc.Swimming.SwimmingSpeed == Config.swimSpeedVal then
+					mc.Swimming.SwimmingSpeed = State.origSwimSpeed
+					mc.Swimming.CurrentSwimSpeed = State.origSwimSpeed
+				end
+			elseif Config.swimSpeedBoost then
+				if State.origSwimSpeed == nil and type(mc.Swimming.SwimmingSpeed) == "number" and mc.Swimming.SwimmingSpeed > 0 and mc.Swimming.SwimmingSpeed < 30 then
+					State.origSwimSpeed = mc.Swimming.SwimmingSpeed
+				end
+				mc.Swimming.SwimmingSpeed = Config.swimSpeedVal
+				mc.Swimming.CurrentSwimSpeed = Config.swimSpeedVal
+			end
 		end
 
 		-- Remove / Hide Imaginary Friends safely (NEVER touch PlayerGui.Main, LocalPlayer, WindUI, or mc.ImaginaryFriend back-refs!)
@@ -10834,6 +10972,8 @@ end)
 local CfgSys = (function()
 	local CFG_DIR = PUBLIC_DIR .. "/configs"
 	local AUTO_FILE = PUBLIC_DIR .. "/_autoload.txt"
+	local BACKUP_FILE = PUBLIC_DIR .. "/_last_deleted.json"
+	local BACKUP_NAME_FILE = PUBLIC_DIR .. "/_last_deleted_name.txt"
 	local hasFS = (writefile ~= nil and readfile ~= nil and listfiles ~= nil and isfile ~= nil)
 
 	local function ensureDirs()
@@ -11011,11 +11151,82 @@ local CfgSys = (function()
 		if not hasFS then return false, T("cfg_nofs") end
 		local name = cleanName(rawName)
 		if name == "" then return false, T("cfg_empty") end
-		if delfile then pcall(delfile, CFG_DIR .. "/" .. name .. ".json") end
+		local path = CFG_DIR .. "/" .. name .. ".json"
+		local okE, ex = pcall(isfile, path)
+		if okE and ex then
+			local okR, raw = pcall(readfile, path)
+			if okR and type(raw) == "string" and raw ~= "" and ensureDirs() then
+				pcall(writefile, BACKUP_FILE, raw)
+				pcall(writefile, BACKUP_NAME_FILE, name)
+			end
+		end
+		if delfile then pcall(delfile, path) end
 		if getAuto() == name then
 			if delfile then pcall(delfile, AUTO_FILE) else pcall(writefile, AUTO_FILE, "") end
 		end
 		return true, T("cfg_deleted") .. name
+	end
+
+	local function restoreLastDeleted(rebuildFn)
+		if not hasFS then return false, T("cfg_nofs") end
+		local okE, ex = pcall(isfile, BACKUP_FILE)
+		if not (okE and ex) then return false, T("cfg_no_backup") end
+		local okR, raw = pcall(readfile, BACKUP_FILE)
+		if not (okR and type(raw) == "string" and raw ~= "") then return false, T("cfg_no_backup") end
+		local name = "restored"
+		local okNE, nex = pcall(isfile, BACKUP_NAME_FILE)
+		if okNE and nex then
+			local okNR, nr = pcall(readfile, BACKUP_NAME_FILE)
+			if okNR and type(nr) == "string" and cleanName(nr) ~= "" then name = cleanName(nr) end
+		end
+		if ensureDirs() then pcall(writefile, CFG_DIR .. "/" .. name .. ".json", raw) end
+		local okL, msgL = load(name, false, rebuildFn, false)
+		if okL then return true, T("cfg_restored") .. name, name end
+		return false, msgL
+	end
+
+	local function importJson(rawJson, rawName, rebuildFn)
+		local payload = type(rawJson) == "string" and rawJson or ""
+		if payload:gsub("%s+", "") == "" and type(getclipboard) == "function" then
+			local okC, clipTxt = pcall(getclipboard)
+			if okC and type(clipTxt) == "string" then payload = clipTxt end
+		end
+		if payload:gsub("%s+", "") == "" then return false, "Empty JSON" end
+		local okD, dec = pcall(function() return HttpService:JSONDecode(payload) end)
+		if not okD or type(dec) ~= "table" then return false, "Invalid JSON" end
+		local name = cleanName(rawName)
+		if name == "" then name = "imported" end
+		if ensureDirs() then
+			pcall(writefile, CFG_DIR .. "/" .. name .. ".json", payload)
+			local okL, msgL = load(name, false, rebuildFn, false)
+			if okL then return true, T("cfg_imported") .. name, name end
+			return false, msgL
+		end
+		-- Fallback even if executor has no filesystem: apply directly in memory!
+		local prevLang = CurrentLang
+		local data = type(dec.data) == "table" and dec.data or dec
+		for k, v in pairs(data) do
+			if Config[k] ~= nil then
+				if type(v) == "table" and v.__key then
+					local okK, kc = pcall(function() return Enum.KeyCode[v.__key] end)
+					if okK and kc then Config[k] = kc end
+				elseif k == "itemBlacklist" and type(v) == "table" then
+					local map = {}
+					for bk, bv in pairs(v) do
+						if bv == true then map[bk] = true
+						elseif type(bv) == "string" then map[bv] = true end
+					end
+					Config.itemBlacklist = map
+				elseif type(v) == type(Config[k]) then
+					Config[k] = v
+				end
+			end
+		end
+		if type(dec.__lang) == "string" and LangData[dec.__lang] then CurrentLang = dec.__lang end
+		if type(dec.hud) == "table" then applyHudLayout(dec.hud) end
+		applyAll()
+		if CurrentLang ~= prevLang and rebuildFn then task.defer(rebuildFn) else syncWindUIFromConfig() end
+		return true, T("cfg_imported") .. name, name
 	end
 
 	local function toggleAuto(rawName)
@@ -11036,7 +11247,9 @@ local CfgSys = (function()
 		serialize = serialize,
 		save = save,
 		load = load,
+		importJson = importJson,
 		delete = delete,
+		restoreLastDeleted = restoreLastDeleted,
 		toggleAuto = toggleAuto,
 		getAuto = getAuto,
 		applyAll = applyAll,
@@ -11197,7 +11410,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = isInLobby() and "v4.7.8 • LOBBY" or "v4.7.8 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = isInLobby() and "v4.7.9 • LOBBY" or "v4.7.9 • RUN", Color = isInLobby() and Color3.fromHex("#ffdc41") or Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 1. VISUALS (ESP)
@@ -11275,6 +11488,7 @@ rebuildWindUI = function(silent)
 		addEspBlock(secObjs, "esp_cat_lockers", ESP_META.Locker)
 		addEspBlock(secObjs, "esp_cat_documents", ESP_META.Document)
 		addEspBlock(secObjs, "esp_cat_research", ESP_META.Research)
+		addEspBlock(secObjs, "esp_cat_gifts", ESP_META.Gift)
 		addEspBlock(secObjs, "esp_cat_items", ESP_META.Item)
 	end
 
@@ -11685,15 +11899,57 @@ rebuildWindUI = function(silent)
 				end
 			end,
 		})
+		local importJsonTxt = ""
+		secCfg:Input({
+			Title = T("cfg_import"),
+			Value = "",
+			Placeholder = T("cfg_import_ph"),
+			Callback = function(txt) importJsonTxt = tostring(txt or "") end,
+		})
 		secCfg:Button({
+			Title = T("cfg_import"),
+			Icon = "download",
+			Callback = function()
+				local ok, msg, sn = CfgSys.importJson(importJsonTxt, stripStar(typedName), function() rebuildWindUI(true) end)
+				if ok and sn then selCfg = sn end
+				refreshDd()
+				notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 3.5)
+			end,
+		})
+		local secDanger = tabSet:Section({ Title = T("sec_cfg_danger"), Opened = false })
+		local delConfirmTarget, delConfirmUntil = nil, 0
+		secDanger:Button({
 			Title = T("cfg_del"),
 			Icon = "trash-2",
 			Callback = function()
 				local target = stripStar(selCfg)
 				if target == "" or target == T("lbl_none") then target = stripStar(typedName) end
+				if target == "" or target == T("lbl_none") then
+					notifyUser(T("cfg_title"), T("cfg_empty"), "alert-triangle", 2.5)
+					return
+				end
+				local now = os.clock()
+				if delConfirmTarget ~= target or now > delConfirmUntil then
+					delConfirmTarget = target
+					delConfirmUntil = now + 4.0
+					notifyUser(T("cfg_title"), string.format(T("cfg_del_confirm"), target), "alert-triangle", 4)
+					return
+				end
+				delConfirmTarget = nil
+				delConfirmUntil = 0
 				local ok, msg = CfgSys.delete(target)
 				refreshDd()
 				notifyUser(T("cfg_title"), msg, "trash-2", 3)
+			end,
+		})
+		secDanger:Button({
+			Title = T("cfg_restore_last"),
+			Icon = "rotate-ccw",
+			Callback = function()
+				local ok, msg, rn = CfgSys.restoreLastDeleted(function() rebuildWindUI(true) end)
+				if ok and rn then selCfg = rn typedName = rn end
+				refreshDd()
+				notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 3.5)
 			end,
 		})
 
@@ -11939,4 +12195,4 @@ if isInRun() and Workspace.CurrentCamera and Workspace.CurrentCamera.CameraType 
 	pcall(function() Workspace.CurrentCamera.CameraType = Enum.CameraType.Scriptable end)
 end
 
-print("[Hadal Pressure v4.7.8 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Hadal Pressure v4.7.9 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
