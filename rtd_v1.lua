@@ -108,17 +108,58 @@ local LangData = {
 		opt_tg_token_ph = "123456789:AAH...",
 		opt_tg_chatid = "Твой Chat ID (цифрами)",
 		opt_tg_chatid_ph = "Например: 123456789",
-		opt_tg_quiet = "Тихие отчёты (звук ТОЛЬКО на тревоги и вылеты)",
+		opt_tg_quiet = "Тихие обычные сообщения (звук ТОЛЬКО на тревоги, кики и итог)",
+		opt_tg_notify_reports = "Показывать: периодические отчёты фарма (раз в N мин)",
+		opt_tg_notify_stall = "Показывать: тревоги застоя (Фарм стоит / Анти-столб)",
+		opt_tg_notify_disc = "Показывать: кик / вылет Roblox",
+		opt_tg_notify_match = "Показывать: вход в Лобби и старт матча",
+		opt_tg_notify_merchant = "Показывать: покупки у Торговца",
+		opt_tg_notify_end = "Показывать: итоговый отчёт при выходе из игры / выгрузке",
 		opt_tg_stall = "Тревога, если нет наград/волн (мин, 0=Выкл)",
 		opt_tg_stall_max = "Анти-спам: макс. тревог за 1 застой (шт.)",
 		opt_stall_rejoin = "Анти-столб: авто-перезаход при застое (мин, 0=Выкл)",
 		opt_tg_report = "Отчёт фарма каждые (мин, 0=Выкл)",
-		opt_tg_disc = "Тревога при кике / вылете Roblox",
-		opt_tg_lobby = "Уведомлять при входе в Лобби / старте матча",
-		opt_hc_url = "Healthchecks.io Ping URL (контроль краша/инета)",
+		opt_hc_url = "Healthchecks.io Ping URL (контроль краша — ставь Period 1м / Grace 1м)",
 		opt_hc_url_ph = "https://hc-ping.com/... (необязательно)",
 		opt_tg_test = "Отправить тест в Telegram (проверить звук)",
-		opt_tg_report_now = "Отправить отчёт фарма сейчас",
+		opt_tg_report_now = "Отправить точный отчёт фарма сейчас",
+		opt_tg_reset_session = "Сбросить счётчик сессии (начать подсчёт с 0)",
+		tg_session_reset = "Счётчик сессии фарма сброшен!",
+		tg_test_msg = "🔔 Reverse TD v3.16 — Тест уведомления со звуком! Бот на связи.",
+		tg_rep_title = "📊 Reverse TD — Отчёт фарма",
+		tg_rep_manual = "📊 Reverse TD — Текущий отчёт",
+		tg_rep_end = "🏁 Reverse TD — Итоги сессии",
+		tg_lbl_match = "Матч",
+		tg_lbl_lobby = "Лобби",
+		tg_lbl_session = "Сессия",
+		tg_lbl_idle = "Тишина",
+		tg_lbl_min = "мин",
+		tg_lbl_wave = "Волна",
+		tg_lbl_matches = "Матчей",
+		tg_lbl_endless_round = "Раунд",
+		tg_lbl_rounds_cleared = "Пройдено кругов",
+		tg_lbl_best = "рекорд",
+		tg_lbl_gold = "Монеты",
+		tg_lbl_total = "Всего",
+		tg_lbl_crates = "Ящики локаций",
+		tg_lbl_rune_crates = "Ящики рун",
+		tg_lbl_echoes = "Эхо",
+		tg_lbl_evo = "Эволюции",
+		tg_kick_title = "🚨 ВЫЛЕТ / КИК ИЗ ROBLOX!",
+		tg_kick_reason = "Причина",
+		tg_kick_rejoin_on = "🔄 Пробую Auto-Rejoin в Лобби...",
+		tg_kick_rejoin_off = "Auto-Rejoin выключен.",
+		tg_stall_title = "🚨 ФАРМ СТОИТ",
+		tg_stall_rejoin_at = "Авто-реконнект на",
+		tg_stall_lobby_retry = "🔄 Анти-столб: застрял в Лобби (%d мин) — пробую снова зайти в %s (%s)...",
+		tg_stall_rejoining = "🔄 АНТИ-СТОЛБ: фарм стоит %d мин — перезахожу в игру (→ %s • %s)!",
+		tg_lobby_loaded = "🏠 Загрузился в Лобби. Авто-вход в %s (%s) через %dс...",
+		tg_match_active = "⚔️ В матче! Авто-фарм активен (%s • %s)",
+		tg_launching = "🚀 Автофарм: запускаю %s → %s (%s)...",
+		tg_launch_fail = "🚨 АВТОФАРМ: не удалось запустить %s (%s) из Лобби!",
+		tg_priv_room = "приватную комнату",
+		tg_pub_room = "публичную комнату",
+		tg_merch_msg = "🛍️ Торговец: куплено %s",
 
 		opt_wave_strict_first = "Сначала квота, потом добив (танки выходят первыми!)",
 		opt_wave_profile = "Настраиваемая волна (Per-Wave автопилот)",
@@ -141,10 +182,10 @@ local LangData = {
 		prompt_cancelled = "Авто-вход отменён на этот заход в Лобби.",
 		tp_ok = "Телепорт выполнен: ",
 		tp_not_lobby = "Телепорты работают только в Лобби.",
-		tg_test_ok = "Тест отправлен в Telegram!",
+		tg_test_ok = "Отправлено в Telegram!",
 		tg_no_cfg = "Сначала введи Bot Token и Chat ID!",
 		tab_combat = "Бой и Абилки",
-		tab_lobby = "Лобби и Ящики",
+		tab_lobby = "Лобби и Торговец",
 		tab_scanner = "Сканер и Spy",
 		tab_settings = "Настройки",
 		tab_credits = "Авторы",
@@ -153,10 +194,8 @@ local LangData = {
 		sec_abilities = "Умные авто-абилки юнитов и босса",
 		sec_tower_hp = "Точное HP башен и Anti-AFK",
 		sec_notes = "Секретные ноты (Лобби)",
-		sec_crates = "Анимация ящиков",
 		sec_upgrades = "Авто-улучшение юнитов и рун",
-		sec_merchant = "Торговец (Авто-покупка по выбору)",
-		sec_skilltree = "Древо навыков (Авто-вложение SP)",
+		sec_merchant = "Торговец (Быстрая авто-скупка)",
 		sec_achiev = "Достижения",
 		sec_scan_ctrl = "TD Сканер и Remote Spy",
 		sec_spy_filters = "Фильтры LIVE-записи",
@@ -185,26 +224,26 @@ local LangData = {
 		opt_anti_afk = "Anti-AFK (защита от кика за 20 мин)",
 
 		opt_collect_notes = "Собрать все 10 музыкальных нот (1 клик)",
-		opt_crate_skip_anim = "Скрывать анимацию открытия ящиков (показ дропа в уведомлении)",
 		opt_upg_skip_cutscene = "Пропуск катсцены улучшения (без UpgradeScene)",
 		opt_upg_equipped_only = "Улучшать только экипированных юнитов и босса",
 		opt_upg_now = "Улучшить всех готовых юнитов сейчас",
 		opt_upg_key = "Клавиша быстрого улучшения юнитов",
-		opt_upg_auto = "Авто-улучшение юнитов в лобби (и после ящиков)",
+		opt_upg_auto = "Авто-улучшение юнитов в Лобби",
 		opt_upg_runes_eq = "Улучшать только экипированные руны",
 		opt_upg_runes_now = "Улучшить все готовые руны сейчас",
 		opt_upg_runes_key = "Клавиша быстрого улучшения рун",
-		opt_upg_runes_auto = "Авто-улучшение рун в лобби (и после ящиков)",
+		opt_upg_runes_auto = "Авто-улучшение рун в Лобби",
 		opt_merch_items = "Что покупать у Торговца (точный выбор)",
 		opt_merch_mingold = "Не тратить ниже запаса золота",
-		opt_merch_buy_now = "Купить выбранное у Торговца сейчас",
-		opt_merch_auto = "Авто-покупка у Торговца (в лобби и при рестоке)",
-		opt_skill_target = "Основной навык для авто-прокачки",
-		opt_skill_backup = "Запасной навык (когда основной макс.)",
-		opt_skill_remember = "Автоматически запоминать последний прокачанный навык",
-		opt_skill_now = "Вложить SP в выбранный навык сейчас",
-		opt_skill_auto = "Авто-вложение SP при появлении очков",
-		opt_claim_achiev = "Забрать все готовые достижения",
+		opt_merch_buy_now = "Скупить выбранное у Торговца сейчас",
+		opt_merch_auto = "Авто-скупка у Торговца (Лобби + Матч/Endless)",
+		merch_all_items = "Все товары (Скупать всё)",
+		merch_all_runes = "Все руны",
+		merch_all_echoes = "Все эхо",
+		merch_all_potions = "Все зелья",
+		merch_all_evo = "Все материалы эволюций",
+		merch_all_crates = "Все ящики",
+		opt_auto_achiev_lobby = "Авто-забор достижений при входе в Лобби",
 
 		opt_open_scanner = "Показать / скрыть окно сканера",
 		opt_scan_now = "Сделать полный снимок сейчас (SCAN NOW)",
@@ -234,7 +273,7 @@ local LangData = {
 		cfg_load = "Загрузить",
 		cfg_autoload = "Переключить автозагрузку (★)",
 		cfg_copy = "Копировать JSON",
-		cfg_import_ph = "Вставь JSON сетапа сюда...",
+		cfg_import_ph = "Вставь JSON (или пусто → из буфера)...",
 		cfg_import = "Импорт JSON (применить и сохранить)",
 		cfg_imported = "JSON сетап импортирован: ",
 		sec_cfg_danger = "Опасная зона (Удаление / Бэкап сетапа)",
@@ -253,12 +292,12 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.15 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.16 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
 		notes_done = "Сбор нот завершён! Обработано: ",
-		achiev_done = "Проверены достижения. Забрано: ",
+		achiev_done = "Авто-забрано достижений: ",
 		upg_done = "Улучшение завершено. Прокачано: ",
 		upg_none = "Нет юнитов, готовых к улучшению (или не хватает золота).",
 		upg_upgraded = "Улучшено: ",
@@ -267,13 +306,10 @@ local LangData = {
 		merch_bought = "Куплено у Торговца: ",
 		merch_none = "У Торговца нет выбранных товаров в наличии (или не хватает золота).",
 		merch_empty = "Сначала выбери нужные товары в списке Торговца.",
-		skill_done = "Навык прокачан! Вложено SP: ",
-		skill_none = "Нет доступных SP или навык уже максимальный.",
-		skill_rem_msg = "Запомнен целевой навык: ",
 
 		cred_by = "Разработчик",
 		cred_l1 = "Скрипт и TD-сканер для Reverse Tower Defense от 9icon.",
-		cred_l2 = "Сетапы спавна по волнам, умные авто-абилки, точное HP башен, авто-улучшения, Торговец и Remote Spy.",
+		cred_l2 = "Умный Endless, сетапы спавна по волнам, авто-абилки, авто-скупка у Торговца, точные отчёты в Telegram и Remote Spy.",
 		cred_copy_tg = "Скопировать Telegram (@mi_sonik)",
 		cred_copied = "Скопировано: ",
 	},
@@ -305,17 +341,58 @@ local LangData = {
 		opt_tg_token_ph = "123456789:AAH...",
 		opt_tg_chatid = "Your Chat ID (numbers)",
 		opt_tg_chatid_ph = "Example: 123456789",
-		opt_tg_quiet = "Silent Reports (Sound ONLY on Alerts & Kicks)",
+		opt_tg_quiet = "Silent Routine Messages (Sound ONLY on Alerts, Kicks & Summary)",
+		opt_tg_notify_reports = "Send: Periodic Farm Reports (Every N min)",
+		opt_tg_notify_stall = "Send: Stall Alerts (Farm Stuck / Anti-Stall)",
+		opt_tg_notify_disc = "Send: Roblox Kick / Disconnect Alerts",
+		opt_tg_notify_match = "Send: Lobby Return & Match Start Notices",
+		opt_tg_notify_merchant = "Send: Merchant Purchase Notices",
+		opt_tg_notify_end = "Send: Final Session Summary on Game Leave / Unload",
 		opt_tg_stall = "Stall Alert If No Rewards/Waves (min, 0=Off)",
 		opt_tg_stall_max = "Anti-Spam: Max Alerts per Stall Incident",
 		opt_stall_rejoin = "Anti-Stall: Auto-Rejoin After Idle (min, 0=Off)",
 		opt_tg_report = "Farm Report Every (min, 0=Off)",
-		opt_tg_disc = "Alert on Roblox Kick / Disconnect",
-		opt_tg_lobby = "Notify on Lobby Return / Match Start",
-		opt_hc_url = "Healthchecks.io Ping URL (Crash/Wi-Fi Watch)",
+		opt_hc_url = "Healthchecks.io Ping URL (Crash Watch — set Period 1m / Grace 1m)",
 		opt_hc_url_ph = "https://hc-ping.com/... (optional)",
 		opt_tg_test = "Send Test Message to Telegram (Check Sound)",
-		opt_tg_report_now = "Send Farm Report Now",
+		opt_tg_report_now = "Send Exact Farm Report Now",
+		opt_tg_reset_session = "Reset Session Counter (Start From 0)",
+		tg_session_reset = "Farm session counter reset!",
+		tg_test_msg = "🔔 Reverse TD v3.16 — Sound test notification! Bot is online.",
+		tg_rep_title = "📊 Reverse TD — Farm Report",
+		tg_rep_manual = "📊 Reverse TD — Live Report",
+		tg_rep_end = "🏁 Reverse TD — Session Summary",
+		tg_lbl_match = "Match",
+		tg_lbl_lobby = "Lobby",
+		tg_lbl_session = "Session",
+		tg_lbl_idle = "Idle",
+		tg_lbl_min = "min",
+		tg_lbl_wave = "Wave",
+		tg_lbl_matches = "Matches",
+		tg_lbl_endless_round = "Round",
+		tg_lbl_rounds_cleared = "Rounds cleared",
+		tg_lbl_best = "best",
+		tg_lbl_gold = "Gold",
+		tg_lbl_total = "Total",
+		tg_lbl_crates = "Map Crates",
+		tg_lbl_rune_crates = "Rune Crates",
+		tg_lbl_echoes = "Echoes",
+		tg_lbl_evo = "Evo Items",
+		tg_kick_title = "🚨 ROBLOX DISCONNECT / KICK!",
+		tg_kick_reason = "Reason",
+		tg_kick_rejoin_on = "🔄 Attempting Auto-Rejoin to Lobby...",
+		tg_kick_rejoin_off = "Auto-Rejoin is disabled.",
+		tg_stall_title = "🚨 FARM STALLED",
+		tg_stall_rejoin_at = "Auto-rejoin at",
+		tg_stall_lobby_retry = "🔄 Anti-Stall: stuck in Lobby (%d min) — retrying join to %s (%s)...",
+		tg_stall_rejoining = "🔄 ANTI-STALL: stalled for %d min — rejoining game (→ %s • %s)!",
+		tg_lobby_loaded = "🏠 Loaded in Lobby. Auto-joining %s (%s) in %ds...",
+		tg_match_active = "⚔️ In Match! Auto-Farm active (%s • %s)",
+		tg_launching = "🚀 Auto-Farm: launching %s → %s (%s)...",
+		tg_launch_fail = "🚨 AUTO-FARM: failed to start %s (%s) from Lobby!",
+		tg_priv_room = "private room",
+		tg_pub_room = "public room",
+		tg_merch_msg = "🛍️ Merchant: bought %s",
 
 		opt_wave_strict_first = "Strict Quota First (Tanks Always Spawn Before Fill!)",
 		opt_wave_profile = "Editing Wave Profile (Per-Wave Autopilot)",
@@ -338,10 +415,10 @@ local LangData = {
 		prompt_cancelled = "Auto-join cancelled for this Lobby visit.",
 		tp_ok = "Teleported to: ",
 		tp_not_lobby = "Teleports only work in the Lobby.",
-		tg_test_ok = "Test sent to Telegram!",
+		tg_test_ok = "Sent to Telegram!",
 		tg_no_cfg = "Enter Bot Token and Chat ID first!",
 		tab_combat = "Combat & Abilities",
-		tab_lobby = "Lobby & Crates",
+		tab_lobby = "Lobby & Merchant",
 		tab_scanner = "Scanner & Spy",
 		tab_settings = "Settings",
 		tab_credits = "Credits",
@@ -350,10 +427,8 @@ local LangData = {
 		sec_abilities = "Smart Unit & Boss Auto-Abilities",
 		sec_tower_hp = "Exact Tower HP & Anti-AFK",
 		sec_notes = "Secret Music Notes (Lobby)",
-		sec_crates = "Crate Animation",
 		sec_upgrades = "Auto-Upgrade Units & Runes",
-		sec_merchant = "Merchant Auto-Buy (Exact Filter)",
-		sec_skilltree = "Skill Tree Auto-Upgrade (SP)",
+		sec_merchant = "Merchant Fast Auto-Buy",
 		sec_achiev = "Achievements",
 		sec_scan_ctrl = "TD Scanner & Remote Spy",
 		sec_spy_filters = "LIVE Recording Filters",
@@ -382,26 +457,26 @@ local LangData = {
 		opt_anti_afk = "Anti-AFK (Prevent 20m Idle Kick)",
 
 		opt_collect_notes = "Collect All 10 Music Notes (1 Click)",
-		opt_crate_skip_anim = "Hide Crate Opening Animation (Show Drop Notification)",
 		opt_upg_skip_cutscene = "Skip Upgrade Cutscene (No UpgradeScene)",
 		opt_upg_equipped_only = "Only Upgrade Equipped Units & Boss",
 		opt_upg_now = "Upgrade All Ready Units Now",
 		opt_upg_key = "Hotkey: Upgrade Ready Units",
-		opt_upg_auto = "Auto-Upgrade Units in Lobby (and After Crates)",
+		opt_upg_auto = "Auto-Upgrade Units in Lobby",
 		opt_upg_runes_eq = "Only Upgrade Equipped Runes",
 		opt_upg_runes_now = "Upgrade All Ready Runes Now",
 		opt_upg_runes_key = "Hotkey: Upgrade Ready Runes",
-		opt_upg_runes_auto = "Auto-Upgrade Runes in Lobby (and After Crates)",
+		opt_upg_runes_auto = "Auto-Upgrade Runes in Lobby",
 		opt_merch_items = "Merchant Buy List (Exact Items)",
 		opt_merch_mingold = "Minimum Gold Reserve to Keep",
-		opt_merch_buy_now = "Buy Selected Merchant Offers Now",
-		opt_merch_auto = "Auto-Buy Merchant Offers (Lobby & Restock)",
-		opt_skill_target = "Primary Target Skill",
-		opt_skill_backup = "Backup Skill (Once Primary is Maxed)",
-		opt_skill_remember = "Auto-Remember Last Manually Upgraded Skill",
-		opt_skill_now = "Spend SP on Target Skill Now",
-		opt_skill_auto = "Auto-Spend SP Whenever Available",
-		opt_claim_achiev = "Claim All Ready Achievements",
+		opt_merch_buy_now = "Buy All Selected Merchant Offers Now",
+		opt_merch_auto = "Auto-Buy Merchant (Lobby + In-Match/Endless)",
+		merch_all_items = "All Items (Buy Everything)",
+		merch_all_runes = "All Runes",
+		merch_all_echoes = "All Echoes",
+		merch_all_potions = "All Potions",
+		merch_all_evo = "All Evo Items",
+		merch_all_crates = "All Crates",
+		opt_auto_achiev_lobby = "Auto-Claim Achievements on Lobby Join",
 
 		opt_open_scanner = "Show / Hide Floating Scanner",
 		opt_scan_now = "Run Full Snapshot Now (SCAN NOW)",
@@ -431,7 +506,7 @@ local LangData = {
 		cfg_load = "Load",
 		cfg_autoload = "Toggle Auto-Load (★)",
 		cfg_copy = "Copy JSON",
-		cfg_import_ph = "Paste setup JSON here...",
+		cfg_import_ph = "Paste JSON (or leave blank → clipboard)...",
 		cfg_import = "Import JSON (Apply & Save)",
 		cfg_imported = "JSON setup imported: ",
 		sec_cfg_danger = "Danger Zone (Delete / Restore Backup)",
@@ -450,12 +525,12 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.15 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.16 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
 		notes_done = "Music notes sweep finished! Touched: ",
-		achiev_done = "Checked achievements. Claimed: ",
+		achiev_done = "Auto-claimed achievements: ",
 		upg_done = "Unit upgrade sweep finished. Upgraded: ",
 		upg_none = "No units ready to upgrade (or not enough gold).",
 		upg_upgraded = "Upgraded: ",
@@ -464,13 +539,10 @@ local LangData = {
 		merch_bought = "Bought from Merchant: ",
 		merch_none = "No selected Merchant items in stock (or not enough gold).",
 		merch_empty = "Select at least one item in Merchant Buy List first.",
-		skill_done = "Skill upgraded! SP spent: ",
-		skill_none = "No SP available or skill already maxed.",
-		skill_rem_msg = "Remembered target skill: ",
 
 		cred_by = "Developer",
 		cred_l1 = "Script & TD Remote Spy for Reverse Tower Defense by 9icon.",
-		cred_l2 = "Wave spawn presets, smart auto-abilities, exact tower HP, auto-upgrades, Merchant & Remote Spy.",
+		cred_l2 = "Smart Endless, wave spawn presets, auto-abilities, fast Merchant auto-buy, exact Telegram reports & Remote Spy.",
 		cred_copy_tg = "Copy Telegram (@mi_sonik)",
 		cred_copied = "Copied: ",
 	},
@@ -502,17 +574,58 @@ local LangData = {
 		opt_tg_token_ph = "123456789:AAH...",
 		opt_tg_chatid = "Твій Chat ID (цифрами)",
 		opt_tg_chatid_ph = "Наприклад: 123456789",
-		opt_tg_quiet = "Тихі звіти (звук ЛИШЕ на тривоги й вильоти)",
+		opt_tg_quiet = "Тихі звичайні повідомлення (звук ЛИШЕ на тривоги, кіки й підсумок)",
+		opt_tg_notify_reports = "Показувати: періодичні звіти фарму (раз на N хв)",
+		opt_tg_notify_stall = "Показувати: тривоги застою (Фарм стоїть / Анти-стовп)",
+		opt_tg_notify_disc = "Показувати: кік / виліт Roblox",
+		opt_tg_notify_match = "Показувати: вхід у Лобі та старт матчу",
+		opt_tg_notify_merchant = "Показувати: покупки у Торговця",
+		opt_tg_notify_end = "Показувати: підсумковий звіт при виході з гри / вивантаженні",
 		opt_tg_stall = "Тривога, якщо немає нагород/хвиль (хв, 0=Вимк)",
 		opt_tg_stall_max = "Анти-спам: макс. тривог за 1 застій (шт.)",
 		opt_stall_rejoin = "Анти-стовп: авто-перезахід при застої (хв, 0=Вимк)",
 		opt_tg_report = "Звіт фарму кожні (хв, 0=Вимк)",
-		opt_tg_disc = "Тривога при кіку / вильоті Roblox",
-		opt_tg_lobby = "Сповіщати при вході в Лобі / старті матчу",
-		opt_hc_url = "Healthchecks.io Ping URL (контроль крашу/інету)",
+		opt_hc_url = "Healthchecks.io Ping URL (контроль крашу — став Period 1хв / Grace 1хв)",
 		opt_hc_url_ph = "https://hc-ping.com/... (необов'язково)",
 		opt_tg_test = "Надіслати тест у Telegram (перевірити звук)",
-		opt_tg_report_now = "Надіслати звіт фарму зараз",
+		opt_tg_report_now = "Надіслати точний звіт фарму зараз",
+		opt_tg_reset_session = "Скинути лічильник сесії (почати з 0)",
+		tg_session_reset = "Лічильник сесії фарму скинуто!",
+		tg_test_msg = "🔔 Reverse TD v3.16 — Тест сповіщення зі звуком! Бот на зв'язку.",
+		tg_rep_title = "📊 Reverse TD — Звіт фарму",
+		tg_rep_manual = "📊 Reverse TD — Поточний звіт",
+		tg_rep_end = "🏁 Reverse TD — Підсумки сесії",
+		tg_lbl_match = "Матч",
+		tg_lbl_lobby = "Лобі",
+		tg_lbl_session = "Сесія",
+		tg_lbl_idle = "Тиша",
+		tg_lbl_min = "хв",
+		tg_lbl_wave = "Хвиля",
+		tg_lbl_matches = "Матчів",
+		tg_lbl_endless_round = "Раунд",
+		tg_lbl_rounds_cleared = "Пройдено кіл",
+		tg_lbl_best = "рекорд",
+		tg_lbl_gold = "Монети",
+		tg_lbl_total = "Усього",
+		tg_lbl_crates = "Ящики локацій",
+		tg_lbl_rune_crates = "Ящики рун",
+		tg_lbl_echoes = "Ехо",
+		tg_lbl_evo = "Еволюції",
+		tg_kick_title = "🚨 ВИЛІТ / КІК ІЗ ROBLOX!",
+		tg_kick_reason = "Причина",
+		tg_kick_rejoin_on = "🔄 Пробую Auto-Rejoin у Лобі...",
+		tg_kick_rejoin_off = "Auto-Rejoin вимкнено.",
+		tg_stall_title = "🚨 ФАРМ СТОЇТЬ",
+		tg_stall_rejoin_at = "Авто-реконект на",
+		tg_stall_lobby_retry = "🔄 Анти-стовп: застряг у Лобі (%d хв) — пробую знову зайти в %s (%s)...",
+		tg_stall_rejoining = "🔄 АНТИ-СТОВП: фарм стоїть %d хв — перезаходжу в гру (→ %s • %s)!",
+		tg_lobby_loaded = "🏠 Завантажився в Лобі. Авто-вхід у %s (%s) через %dс...",
+		tg_match_active = "⚔️ У матчі! Авто-фарм активний (%s • %s)",
+		tg_launching = "🚀 Автофарм: запускаю %s → %s (%s)...",
+		tg_launch_fail = "🚨 АВТОФАРМ: не вдалося запустити %s (%s) із Лобі!",
+		tg_priv_room = "приватну кімнату",
+		tg_pub_room = "публічну кімнату",
+		tg_merch_msg = "🛍️ Торговець: куплено %s",
 
 		opt_wave_strict_first = "Спочатку квота, потім добів (танки виходять першими!)",
 		opt_wave_profile = "Хвиля для налаштування (Per-Wave автопілот)",
@@ -535,10 +648,10 @@ local LangData = {
 		prompt_cancelled = "Авто-вхід скасовано на цей захід у Лобі.",
 		tp_ok = "Телепорт виконано: ",
 		tp_not_lobby = "Телепорти працюють лише в Лобі.",
-		tg_test_ok = "Тест надіслано в Telegram!",
+		tg_test_ok = "Надіслано в Telegram!",
 		tg_no_cfg = "Спочатку введи Bot Token і Chat ID!",
 		tab_combat = "Бій і Здібності",
-		tab_lobby = "Лобі та Ящики",
+		tab_lobby = "Лобі й Торговець",
 		tab_scanner = "Сканер і Spy",
 		tab_settings = "Налаштування",
 		tab_credits = "Автори",
@@ -547,10 +660,8 @@ local LangData = {
 		sec_abilities = "Розумні авто-здібності юнітів і боса",
 		sec_tower_hp = "Точне HP веж і Anti-AFK",
 		sec_notes = "Секретні ноти (Лобі)",
-		sec_crates = "Анімація ящиків",
 		sec_upgrades = "Авто-покращення юнітів і рун",
-		sec_merchant = "Торговець (Авто-покупка за вибором)",
-		sec_skilltree = "Дерево навичок (Авто-вкладення SP)",
+		sec_merchant = "Торговець (Швидка авто-скупка)",
 		sec_achiev = "Досягнення",
 		sec_scan_ctrl = "TD Сканер і Remote Spy",
 		sec_spy_filters = "Фільтри LIVE-запису",
@@ -579,26 +690,26 @@ local LangData = {
 		opt_anti_afk = "Anti-AFK (захист від кіку за 20 хв)",
 
 		opt_collect_notes = "Зібрати всі 10 музичних нот (1 клік)",
-		opt_crate_skip_anim = "Ховати анімацію відкриття ящиків (показ дропу в сповіщенні)",
 		opt_upg_skip_cutscene = "Пропуск катсцени покращення (без UpgradeScene)",
 		opt_upg_equipped_only = "Покращувати лише екіпірованих юнітів і боса",
 		opt_upg_now = "Покращити всіх готових юнітів зараз",
 		opt_upg_key = "Клавіша швидкого покращення юнітів",
-		opt_upg_auto = "Авто-покращення юнітів у лобі (і після ящиків)",
+		opt_upg_auto = "Авто-покращення юнітів у Лобі",
 		opt_upg_runes_eq = "Покращувати лише екіпіровані руни",
 		opt_upg_runes_now = "Покращити всі готові руни зараз",
 		opt_upg_runes_key = "Клавіша швидкого покращення рун",
-		opt_upg_runes_auto = "Авто-покращення рун у лобі (і після ящиків)",
+		opt_upg_runes_auto = "Авто-покращення рун у Лобі",
 		opt_merch_items = "Що купувати у Торговця (точний вибір)",
 		opt_merch_mingold = "Не витрачати нижче запасу золота",
-		opt_merch_buy_now = "Купити обране у Торговця зараз",
-		opt_merch_auto = "Авто-покупка у Торговця (в лобі та при рестоку)",
-		opt_skill_target = "Основна навичка для авто-прокачки",
-		opt_skill_backup = "Запасна навичка (коли основна макс.)",
-		opt_skill_remember = "Автоматично запам'ятовувати останню прокачану навичку",
-		opt_skill_now = "Вкласти SP в обрану навичку зараз",
-		opt_skill_auto = "Авто-вкладення SP при появі очок",
-		opt_claim_achiev = "Забрати всі готові досягнення",
+		opt_merch_buy_now = "Скупити обране у Торговця зараз",
+		opt_merch_auto = "Авто-скупка у Торговця (Лобі + Матч/Endless)",
+		merch_all_items = "Усі товари (Скуповувати все)",
+		merch_all_runes = "Усі руни",
+		merch_all_echoes = "Усі ехо",
+		merch_all_potions = "Усі зілля",
+		merch_all_evo = "Усі матеріали еволюцій",
+		merch_all_crates = "Усі ящики",
+		opt_auto_achiev_lobby = "Авто-збір досягнень при вході в Лобі",
 
 		opt_open_scanner = "Показати / сховати вікно сканера",
 		opt_scan_now = "Зробити повний знімок зараз (SCAN NOW)",
@@ -628,7 +739,7 @@ local LangData = {
 		cfg_load = "Завантажити",
 		cfg_autoload = "Автозавантаження (★)",
 		cfg_copy = "Копіювати JSON",
-		cfg_import_ph = "Встав JSON сетапу сюди...",
+		cfg_import_ph = "Встав JSON (або пусто → з буфера)...",
 		cfg_import = "Імпорт JSON (застосувати й зберегти)",
 		cfg_imported = "JSON сетап імпортовано: ",
 		sec_cfg_danger = "Небезпечна зона (Видалення / Бекап сетапу)",
@@ -647,12 +758,12 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.15 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.16 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
 		notes_done = "Збір нот завершено! Оброблено: ",
-		achiev_done = "Перевірено досягнення. Забрано: ",
+		achiev_done = "Авто-зібрано досягнень: ",
 		upg_done = "Покращення завершено. Прокачано: ",
 		upg_none = "Немає юнітів, готових до покращення (або замало золота).",
 		upg_upgraded = "Покращено: ",
@@ -661,13 +772,10 @@ local LangData = {
 		merch_bought = "Куплено у Торговця: ",
 		merch_none = "У Торговця немає обраних товарів у наявності (або замало золота).",
 		merch_empty = "Спочатку обери потрібні товари у списку Торговця.",
-		skill_done = "Навичку прокачано! Вкладено SP: ",
-		skill_none = "Немає доступних SP або навичка вже максимальна.",
-		skill_rem_msg = "Запам'ятано цільову навичку: ",
 
 		cred_by = "Розробник",
 		cred_l1 = "Скрипт та TD-сканер для Reverse Tower Defense від 9icon.",
-		cred_l2 = "Сетапи спавну по хвилях, розумні авто-здібності, точне HP веж, авто-покращення, Торговець і Remote Spy.",
+		cred_l2 = "Розумний Endless, сетапи спавну по хвилях, авто-здібності, швидка авто-скупка у Торговця, точні звіти в Telegram і Remote Spy.",
 		cred_copy_tg = "Скопіювати Telegram (@mi_sonik)",
 		cred_copied = "Скопійовано: ",
 	},
@@ -692,13 +800,17 @@ local Config = {
 	tgEnabled = false,
 	tgBotToken = "",
 	tgChatId = "",
-	tgQuietReports = true,
+	tgQuietReports = false,
+	tgNotifyReports = true,
+	tgNotifyStall = true,
+	tgNotifyDisconnect = true,
+	tgNotifyMatch = true,
+	tgNotifyMerchant = false,
+	tgNotifySessionEnd = true,
 	tgStallAlertMin = 5,
 	tgStallMaxAlerts = 2,
 	stallAutoRejoinMin = 10,
 	tgReportIntervalMin = 20,
-	tgAlertOnDisconnect = true,
-	tgAlertOnLobby = true,
 	hcPingUrl = "",
 
 	waveSpawnerEnabled = false,
@@ -734,8 +846,6 @@ local Config = {
 	exactTowerHp = false,
 	antiAfk = true,
 
-	skipCrateAnim = true,
-
 	autoUpgradeUnits = false,
 	upgradeEquippedOnly = false,
 	skipUpgradeCutscene = true,
@@ -748,11 +858,7 @@ local Config = {
 	merchantWhitelist = {},
 	merchantMinGold = 0,
 	autoBuyMerchant = false,
-
-	skillTreeTarget = "None",
-	skillTreeBackup = "None",
-	skillTreeRememberLast = true,
-	autoUpgradeSkillTree = false,
+	autoClaimAchievementsLobby = false,
 
 	spyOutgoing = true,
 	spyIncoming = true,
@@ -794,21 +900,17 @@ local State = {
 	unitAbilityCatalog = nil,
 	measuredAbilityRange = {},
 	unitChargeMap = {},
-	disabledCrateConns = {},
 	disabledUpgradeConns = {},
 	ourProtectedFns = {},
-	ourCrateToastFn = nil,
 	ourUpgradeToastFn = nil,
 	upgradeAckCount = 0,
 	upgradeRunning = false,
 	runeUpgradeRunning = false,
 	merchantRunning = false,
-	skillUpgradeRunning = false,
-	skillAckCount = 0,
-	pendingUpgradeAfterCrateAt = 0,
-	pendingSkillSpendAt = 0,
+	achievClaimRunning = false,
 	pendingMerchantAt = 0,
-	pendingRememberedSkill = nil,
+	teleportingUntil = 0,
+	exitSummarySent = false,
 	matchId = 1,
 	matchStartedAt = os.clock(),
 	sawMainBaseAlive = false,
@@ -1177,7 +1279,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.15] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.16] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1206,7 +1308,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.15] Ready."
+ScanUI.box.Text = "[Reverse TD v3.16] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1331,13 +1433,6 @@ end
 -- === DUAL OUTGOING REMOTE SPY (__namecall + direct FireServer/InvokeServer hookfunction for pcall(rem.FireServer, ...)!) ===
 local function enqueueSpyCall(method, selfObj, ...)
 	if State.unloaded then return end
-	-- Remember manually upgraded Skill Tree skill even when LIVE Scanner is OFF (table-lookup only, zero C stack risk!)
-	if Config.skillTreeRememberLast and method == "FireServer" and selfObj == State.skillUpgradeRemote then
-		local a1 = ...
-		if type(a1) == "string" and a1 ~= "" then
-			State.pendingRememberedSkill = a1
-		end
-	end
 	if (Config.skipVictoryAutoRetry or Config.autoSkipEndPrompts) and method == "InvokeServer" and (selfObj == State.rewardsInfoRemote or selfObj == State.endStatsRemote) then
 		State.pendingEndMatchReason = "EndStatsScreen"
 	end
@@ -2215,58 +2310,11 @@ local function collectAllMusicNotes()
 	return true, T("notes_done") .. tostring(touched)
 end
 
--- === FEATURE 4: HIDE CRATE OPENING ANIMATION (COMPATIBLE WITH GAME'S NATIVE AUTO-OPEN & 2X SPEED) ===
 local function isProtectedCallback(conn)
 	if not conn then return false end
 	local okF, fn = pcall(function() return conn.Function end)
 	if okF and fn and State.ourProtectedFns[fn] then return true end
 	return false
-end
-
-local function ensureOurCrateToastConnected(crateEv)
-	if State.unloaded or not (crateEv and crateEv:IsA("RemoteEvent") and State.ourCrateToastFn) then return end
-	if State.ourCrateToastConn then
-		pcall(function() State.ourCrateToastConn:Disconnect() end)
-		State.ourCrateToastConn = nil
-	end
-	State.ourCrateToastConn = crateEv.OnClientEvent:Connect(State.ourCrateToastFn)
-end
-
-local function syncSkipCrateAnim(enable)
-	Config.skipCrateAnim = enable == true
-	local ev = getEvents()
-	local crateEv = ev and ev:FindFirstChild("CrateOpened")
-	if not (crateEv and crateEv:IsA("RemoteEvent")) then return end
-	if Config.skipCrateAnim then
-		-- Temporarily disconnect our own toast listener so getconnections proxy mismatches can NEVER disable it!
-		if State.ourCrateToastConn then
-			pcall(function() State.ourCrateToastConn:Disconnect() end)
-			State.ourCrateToastConn = nil
-		end
-		if getconnections then
-			pcall(function()
-				for _, conn in ipairs(getconnections(crateEv.OnClientEvent)) do
-					if conn and conn.Enabled and conn.Disable and not isProtectedCallback(conn) then
-						pcall(function() conn:Disable() end)
-						State.disabledCrateConns[#State.disabledCrateConns + 1] = conn
-					end
-				end
-			end)
-		end
-		ensureOurCrateToastConnected(crateEv)
-		if localPlayer then
-			pcall(function()
-				localPlayer:SetAttribute("CrateOpeningBusy", false)
-				localPlayer:SetAttribute("OwnCratesOpening", 0)
-			end)
-		end
-	else
-		for _, conn in ipairs(State.disabledCrateConns) do
-			pcall(function() if conn and conn.Enable then conn:Enable() end end)
-		end
-		table.clear(State.disabledCrateConns)
-		ensureOurCrateToastConnected(crateEv)
-	end
 end
 
 -- === FEATURE 5: AUTO-CLAIM ACHIEVEMENTS (USES AchievementsInfo.List + MULTI-TIER LOOP!) ===
@@ -3396,7 +3444,7 @@ do
 			end))
 		end
 
-		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.15) ===
+		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.16) ===
 		-- Normal difficulties (Chill..Nightmare): NEVER clicks "Next" / "Next Difficulty" / "Continue"! Only skips cutscene & fires Retry (strict repeat!).
 		-- Endless mode: NEVER fires Retry on round clears! Skips 10s wait via server+client Skip/Continue + safe screen clicks, stops on Curse GUI, and auto-restarts / re-enters via Lobby on true Defeat!
 		local function isGuiDeepVisible(guiObj, stopAt)
@@ -4293,6 +4341,7 @@ do
 						if State.unloaded or not isInMatch() or State.matchId ~= myMatchId then break end
 						clickExactResultsButton("Leave")
 						if leaveEv and leaveEv:IsA("RemoteEvent") then
+							State.teleportingUntil = os.clock() + 25
 							pcall(function() leaveEv:FireServer() end)
 						end
 						task.wait(0.90)
@@ -4363,6 +4412,7 @@ do
 								pcall(clickEndBtnDirect, liveLobby, true)
 							end
 							if leaveEv and leaveEv:IsA("RemoteEvent") then
+								State.teleportingUntil = os.clock() + 25
 								pcall(function() leaveEv:FireServer() end)
 							elseif not isDef2 then
 								break
@@ -4608,48 +4658,135 @@ function RuneUpg.upgradeAllReadyRunes()
 	return totalUpgraded
 end
 
--- === FEATURE 9: AUTO-BUY MERCHANT (EXACT ITEM FILTER — E.G. ONLY ATTACK RUNE!) ===
+-- === FEATURE 9: FAST AUTO-BUY MERCHANT (LOBBY + IN-MATCH/ENDLESS + BULK PARALLEL BUY + LOCALIZED CATEGORIES!) ===
 local MerchantBot = {
-	ALL_RUNES = "All Runes (Все руны)",
-	ALL_POTIONS = "All Potions (Все зелья)",
-	ALL_ECHOES = "All Echoes (Все эхо)",
+	ID_ALL_ITEMS = "__ALL_ITEMS__",
+	ID_ALL_RUNES = "__ALL_RUNES__",
+	ID_ALL_ECHOES = "__ALL_ECHOES__",
+	ID_ALL_POTIONS = "__ALL_POTIONS__",
+	ID_ALL_EVO = "__ALL_EVO__",
+	ID_ALL_CRATES = "__ALL_CRATES__",
 	itemTypes = nil,
+	evoSet = nil,
+	lastBuyAttemptAt = 0,
 }
+
+MerchantBot.LEGACY_MAP = {
+	["All Runes (Все руны)"] = MerchantBot.ID_ALL_RUNES,
+	["All Potions (Все зелья)"] = MerchantBot.ID_ALL_POTIONS,
+	["All Echoes (Все эхо)"] = MerchantBot.ID_ALL_ECHOES,
+	["Все руны"] = MerchantBot.ID_ALL_RUNES,
+	["Все эхо"] = MerchantBot.ID_ALL_ECHOES,
+	["Все зелья"] = MerchantBot.ID_ALL_POTIONS,
+	["All Runes"] = MerchantBot.ID_ALL_RUNES,
+	["All Echoes"] = MerchantBot.ID_ALL_ECHOES,
+	["All Potions"] = MerchantBot.ID_ALL_POTIONS,
+	["All Items"] = MerchantBot.ID_ALL_ITEMS,
+	["All Evo Items"] = MerchantBot.ID_ALL_EVO,
+	["All Crates"] = MerchantBot.ID_ALL_CRATES,
+}
+
+function MerchantBot.getSpecialList()
+	return {
+		{ id = MerchantBot.ID_ALL_ITEMS,   label = T("merch_all_items") },
+		{ id = MerchantBot.ID_ALL_RUNES,   label = T("merch_all_runes") },
+		{ id = MerchantBot.ID_ALL_ECHOES,  label = T("merch_all_echoes") },
+		{ id = MerchantBot.ID_ALL_POTIONS, label = T("merch_all_potions") },
+		{ id = MerchantBot.ID_ALL_EVO,     label = T("merch_all_evo") },
+		{ id = MerchantBot.ID_ALL_CRATES,  label = T("merch_all_crates") },
+	}
+end
+
+function MerchantBot.labelToId(lbl)
+	if type(lbl) ~= "string" then return nil end
+	if MerchantBot.LEGACY_MAP[lbl] then return MerchantBot.LEGACY_MAP[lbl] end
+	for _, sp in ipairs(MerchantBot.getSpecialList()) do
+		if sp.label == lbl or sp.id == lbl then return sp.id end
+	end
+	return lbl
+end
+
+function MerchantBot.idToLabel(id)
+	if type(id) ~= "string" then return nil end
+	local norm = MerchantBot.LEGACY_MAP[id] or id
+	for _, sp in ipairs(MerchantBot.getSpecialList()) do
+		if sp.id == norm then return sp.label end
+	end
+	return norm
+end
 
 function MerchantBot.loadCatalog()
 	local types = {}
-	local runes, echoes, potions, others = {}, {}, {}, {}
+	local evoSet = {}
+	local seen = {}
+	local runes, echoes, potions, evos, crates, others = {}, {}, {}, {}, {}, {}
+
 	pcall(function()
 		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		local evoMod = mods and mods:FindFirstChild("EvolutionsInfo")
+		if evoMod and evoMod:IsA("ModuleScript") then
+			local evo = require(evoMod)
+			if type(evo) == "table" and type(evo.BaseOfItem) == "table" then
+				for itemNm in pairs(evo.BaseOfItem) do
+					evoSet[tostring(itemNm)] = true
+				end
+			end
+		end
 		local iiMod = mods and mods:FindFirstChild("ItemsInfo")
 		if not (iiMod and iiMod:IsA("ModuleScript")) then return end
 		local ii = require(iiMod)
 		if type(ii) ~= "table" or type(ii.Info) ~= "table" then return end
 		for name, info in pairs(ii.Info) do
 			if type(info) == "table" then
+				local nm = tostring(name)
 				local it = tostring(info.ItemType or "")
-				types[tostring(name)] = it
-				if it == "Rune" then
-					runes[#runes + 1] = tostring(name)
-				elseif it == "Echo" then
-					echoes[#echoes + 1] = tostring(name)
-				elseif it == "Potion" then
-					potions[#potions + 1] = tostring(name)
-				elseif info.Merchant ~= nil and it ~= "MusicNote" then
-					others[#others + 1] = tostring(name)
+				types[nm] = it
+				if it ~= "MusicNote" and not seen[nm] then
+					seen[nm] = true
+					local low = string.lower(nm)
+					if it == "Rune" then
+						runes[#runes + 1] = nm
+					elseif it == "Echo" then
+						echoes[#echoes + 1] = nm
+					elseif it == "Potion" then
+						potions[#potions + 1] = nm
+					elseif evoSet[nm] or it == "Evo" or it == "EvoItem" or it == "Evolution" then
+						evoSet[nm] = true
+						evos[#evos + 1] = nm
+					elseif it == "Crate" or low:find("crate", 1, true) then
+						crates[#crates + 1] = nm
+					else
+						others[#others + 1] = nm
+					end
 				end
 			end
 		end
 	end)
+	for evoNm in pairs(evoSet) do
+		if not seen[evoNm] then
+			seen[evoNm] = true
+			evos[#evos + 1] = evoNm
+		end
+	end
+
 	table.sort(runes)
 	table.sort(echoes)
 	table.sort(potions)
+	table.sort(evos)
+	table.sort(crates)
 	table.sort(others)
 	MerchantBot.itemTypes = types
-	local values = { MerchantBot.ALL_RUNES, MerchantBot.ALL_ECHOES, MerchantBot.ALL_POTIONS }
+	MerchantBot.evoSet = evoSet
+
+	local values = {}
+	for _, sp in ipairs(MerchantBot.getSpecialList()) do
+		values[#values + 1] = sp.label
+	end
 	for _, n in ipairs(runes) do values[#values + 1] = n end
 	for _, n in ipairs(echoes) do values[#values + 1] = n end
 	for _, n in ipairs(potions) do values[#values + 1] = n end
+	for _, n in ipairs(evos) do values[#values + 1] = n end
+	for _, n in ipairs(crates) do values[#values + 1] = n end
 	for _, n in ipairs(others) do values[#values + 1] = n end
 	return values
 end
@@ -4658,16 +4795,27 @@ function MerchantBot.isItemWanted(itemName)
 	if type(itemName) ~= "string" or itemName == "" then return false end
 	local wl = Config.merchantWhitelist
 	if type(wl) ~= "table" or next(wl) == nil then return false end
+	if wl[MerchantBot.ID_ALL_ITEMS] == true then return true end
 	if wl[itemName] == true then return true end
 	if not MerchantBot.itemTypes then MerchantBot.loadCatalog() end
 	local it = MerchantBot.itemTypes and MerchantBot.itemTypes[itemName] or ""
+	local isEvo = (MerchantBot.evoSet and MerchantBot.evoSet[itemName] == true) or it == "Evo" or it == "EvoItem" or it == "Evolution"
 	local low = string.lower(itemName)
-	if wl[MerchantBot.ALL_RUNES] and (it == "Rune" or low:find("rune", 1, true)) then return true end
-	if wl[MerchantBot.ALL_POTIONS] and (it == "Potion" or low:find("potion", 1, true)) then return true end
-	if wl[MerchantBot.ALL_ECHOES] and (it == "Echo" or low:find("echo", 1, true)) then return true end
+	if wl[MerchantBot.ID_ALL_RUNES] and (it == "Rune" or (low:find("rune", 1, true) and not low:find("crate", 1, true))) then return true end
+	if wl[MerchantBot.ID_ALL_POTIONS] and (it == "Potion" or (low:find("potion", 1, true) and not low:find("crate", 1, true))) then return true end
+	if wl[MerchantBot.ID_ALL_ECHOES] and (it == "Echo" or low:find("echo", 1, true)) then return true end
+	if wl[MerchantBot.ID_ALL_EVO] and isEvo then return true end
+	if wl[MerchantBot.ID_ALL_CRATES] and (it == "Crate" or low:find("crate", 1, true)) then return true end
 	for k, active in pairs(wl) do
-		if active == true and type(k) == "string" and string.lower(k) == low then
-			return true
+		if active == true and type(k) == "string" then
+			local norm = MerchantBot.LEGACY_MAP[k] or k
+			if norm == MerchantBot.ID_ALL_ITEMS then return true
+			elseif norm == MerchantBot.ID_ALL_RUNES and (it == "Rune" or (low:find("rune", 1, true) and not low:find("crate", 1, true))) then return true
+			elseif norm == MerchantBot.ID_ALL_POTIONS and (it == "Potion" or (low:find("potion", 1, true) and not low:find("crate", 1, true))) then return true
+			elseif norm == MerchantBot.ID_ALL_ECHOES and (it == "Echo" or low:find("echo", 1, true)) then return true
+			elseif norm == MerchantBot.ID_ALL_EVO and isEvo then return true
+			elseif norm == MerchantBot.ID_ALL_CRATES and (it == "Crate" or low:find("crate", 1, true)) then return true
+			elseif string.lower(k) == low then return true end
 		end
 	end
 	return false
@@ -4688,21 +4836,56 @@ function MerchantBot.isBuySuccess(res)
 	return false
 end
 
+function MerchantBot.isMerchantAvailableNow()
+	if isInLobby() then return true end
+	if isInMatch() then
+		local mi = ReplicatedStorage:FindFirstChild("MapInfo")
+		if mi and mi:GetAttribute("MerchantHere") == true then return true end
+		if Workspace:FindFirstChild("MerchantVisit") ~= nil then return true end
+	end
+	return false
+end
+
+function MerchantBot.formatBoughtSummary(countsMap, orderList)
+	local parts = {}
+	for _, nm in ipairs(orderList) do
+		local c = countsMap[nm] or 0
+		if c > 0 then
+			parts[#parts + 1] = c > 1 and (tostring(c) .. "x " .. nm) or nm
+		end
+	end
+	return table.concat(parts, ", ")
+end
+
+-- High-speed bulk + parallel-burst Merchant buyer (eats ALL wanted stock in <0.5s, works in Lobby AND brief Endless visits!)
 function MerchantBot.buySelectedOffers()
-	if State.merchantRunning then return 0, {} end
+	if State.merchantRunning then return 0, "" end
 	if type(Config.merchantWhitelist) ~= "table" or next(Config.merchantWhitelist) == nil then
-		return -1, {}
+		return -1, ""
 	end
 	local ev = getEvents()
 	local getOff = ev and ev:FindFirstChild("GetMerchantOffers")
 	local buyOff = ev and ev:FindFirstChild("BuyMerchantOffer")
 	if not (getOff and getOff:IsA("RemoteFunction") and buyOff and buyOff:IsA("RemoteFunction")) then
-		return 0, {}
+		return 0, ""
 	end
 
 	State.merchantRunning = true
-	local boughtCount = 0
-	local boughtNames = {}
+	MerchantBot.lastBuyAttemptAt = os.clock()
+	local totalBought = 0
+	local boughtCounts = {}
+	local boughtOrder = {}
+
+	local function recordBuy(itemName, qty)
+		qty = math.max(1, math.floor(tonumber(qty) or 1))
+		totalBought = totalBought + qty
+		if not boughtCounts[itemName] then
+			boughtCounts[itemName] = qty
+			boughtOrder[#boughtOrder + 1] = itemName
+		else
+			boughtCounts[itemName] = boughtCounts[itemName] + qty
+		end
+	end
 
 	pcall(function()
 		local okO, rawOffers = pcall(function() return getOff:InvokeServer() end)
@@ -4715,13 +4898,15 @@ function MerchantBot.buySelectedOffers()
 			if okG then currentGold = extractGoldAmount(rG) end
 		end
 		local minReserve = tonumber(Config.merchantMinGold) or 0
-
 		local offerList = type(rawOffers.Offers) == "table" and rawOffers.Offers or rawOffers
+
+		-- Gather all wanted & in-stock offers
+		local plan = {}
+		local allOffersWanted = true
 		for k, offer in pairs(offerList) do
-			if State.unloaded then break end
 			if type(offer) == "table" then
 				local itemName = offer.Item or offer.ItemName or offer.Name or offer.Reward or (type(k) == "string" and k or nil)
-				if type(itemName) == "string" and MerchantBot.isItemWanted(itemName) then
+				if type(itemName) == "string" and itemName ~= "" then
 					local soldOut = (offer.SoldOut == true) or (offer.Purchased == true) or (offer.Bought == true)
 					local stock = tonumber(offer.Stock or offer.Remaining or offer.Left or offer.AmountLeft or offer.MaxPurchases)
 					local boughtAlready = tonumber(offer.PurchasedCount or offer.BoughtCount) or 0
@@ -4729,186 +4914,181 @@ function MerchantBot.buySelectedOffers()
 						stock = stock - boughtAlready
 					end
 					if not soldOut and (stock == nil or stock > 0) then
-						local price = tonumber(offer.Price or offer.Cost or offer.Gold or offer.GoldCost) or 0
-						local attempts = math.clamp(stock or 1, 1, 10)
-						local keysToTry = {}
-						local seenK = {}
-						local function addK(v)
-							if v ~= nil and not seenK[v] then seenK[v] = true keysToTry[#keysToTry + 1] = v end
-						end
-						addK(offer.Id)
-						addK(offer.OfferId)
-						addK(offer.Index)
-						addK(k)
-						addK(itemName)
-
-						for _ = 1, attempts do
-							if State.unloaded then break end
-							if currentGold ~= nil and price > 0 and (currentGold - price) < minReserve then
-								break
-							end
-							local okThis = false
-							-- Exact 5-arg protocol verified from live log: BuyMerchantOffer(offerIdx, itemName, period, 1, cost)
-							if rawOffers.Period ~= nil then
-								local idxArg = tonumber(offer.Index or offer.Id or k) or k
-								local ok5, res5 = pcall(function() return buyOff:InvokeServer(idxArg, itemName, rawOffers.Period, 1, price) end)
-								if ok5 and MerchantBot.isBuySuccess(res5) then
-									okThis = true
-								end
-							end
-							if not okThis then
-								for _, keyArg in ipairs(keysToTry) do
-									local okB, resB = pcall(function() return buyOff:InvokeServer(keyArg) end)
-									if okB and MerchantBot.isBuySuccess(resB) then
-										okThis = true
-										keysToTry = { keyArg }
-										break
-									end
-								end
-							end
-							if okThis then
-								boughtCount = boughtCount + 1
-								boughtNames[#boughtNames + 1] = itemName
-								if currentGold ~= nil and price > 0 then currentGold = currentGold - price end
-								task.wait(0.12)
-							else
-								break
-							end
+						if MerchantBot.isItemWanted(itemName) then
+							local price = tonumber(offer.Price or offer.Cost or offer.Gold or offer.GoldCost) or 0
+							plan[#plan + 1] = {
+								k = k,
+								offer = offer,
+								itemName = itemName,
+								idxArg = tonumber(offer.Index or offer.Id or k) or k,
+								stock = math.clamp(stock or 1, 1, 250),
+								price = price,
+							}
+						else
+							allOffersWanted = false
 						end
 					end
 				end
 			end
 		end
+		if #plan == 0 then return end
+
+		-- Fast-path 1: If user wants ALL in-stock offers & has no gold reserve floor, try BuyAllMerchant first!
+		local buyAllRf = ev:FindFirstChild("BuyAllMerchant")
+		if allOffersWanted and minReserve <= 0 and buyAllRf and buyAllRf:IsA("RemoteFunction") then
+			local okAll, resAll = pcall(function()
+				if rawOffers.Period ~= nil then return buyAllRf:InvokeServer(rawOffers.Period) end
+				return buyAllRf:InvokeServer()
+			end)
+			if okAll and MerchantBot.isBuySuccess(resAll) then
+				for _, p in ipairs(plan) do
+					recordBuy(p.itemName, p.stock)
+				end
+				return
+			end
+		end
+
+		-- Fast-path 2: Per-offer bulk quantity invoke, with parallel batch-8 burst fallback!
+		local singleJobs = {}
+		for _, p in ipairs(plan) do
+			if State.unloaded then break end
+			local availGold = currentGold ~= nil and math.max(0, currentGold - minReserve) or nil
+			local qty = p.stock
+			if availGold ~= nil and p.price > 0 then
+				qty = math.min(qty, math.floor(availGold / p.price))
+			end
+			if qty > 0 then
+				local boughtBulk = false
+				if rawOffers.Period ~= nil and qty > 1 then
+					-- Try native bulk qty call (total price first, then unit price)
+					local okB1, resB1 = pcall(function()
+						return buyOff:InvokeServer(p.idxArg, p.itemName, rawOffers.Period, qty, p.price * qty)
+					end)
+					if okB1 and MerchantBot.isBuySuccess(resB1) then
+						boughtBulk = true
+					else
+						local okB2, resB2 = pcall(function()
+							return buyOff:InvokeServer(p.idxArg, p.itemName, rawOffers.Period, qty, p.price)
+						end)
+						if okB2 and MerchantBot.isBuySuccess(resB2) then
+							boughtBulk = true
+						end
+					end
+					if boughtBulk then
+						recordBuy(p.itemName, qty)
+						if currentGold ~= nil and p.price > 0 then
+							currentGold = math.max(0, currentGold - p.price * qty)
+						end
+					end
+				end
+				if not boughtBulk then
+					-- Reserve gold budget and enqueue parallel qty=1 invokes
+					if currentGold ~= nil and p.price > 0 then
+						currentGold = math.max(0, currentGold - p.price * qty)
+					end
+					for _ = 1, qty do
+						singleJobs[#singleJobs + 1] = p
+					end
+				end
+			end
+		end
+
+		-- Execute queued single buys in fast parallel waves (8 concurrent invokes per wave -> ~0.3s for 20+ items!)
+		if #singleJobs > 0 then
+			local BATCH = 8
+			local periodVal = rawOffers.Period
+			local i = 1
+			while i <= #singleJobs and not State.unloaded do
+				local waveEnd = math.min(#singleJobs, i + BATCH - 1)
+				local pending = waveEnd - i + 1
+				for j = i, waveEnd do
+					local job = singleJobs[j]
+					task.spawn(function()
+						local okThis = false
+						if periodVal ~= nil then
+							local ok5, res5 = pcall(function()
+								return buyOff:InvokeServer(job.idxArg, job.itemName, periodVal, 1, job.price)
+							end)
+							if ok5 and MerchantBot.isBuySuccess(res5) then
+								okThis = true
+							end
+						end
+						if not okThis then
+							for _, keyArg in ipairs({ job.offer.Id, job.offer.OfferId, job.offer.Index, job.k, job.itemName }) do
+								if keyArg ~= nil then
+									local okB, resB = pcall(function() return buyOff:InvokeServer(keyArg) end)
+									if okB and MerchantBot.isBuySuccess(resB) then
+										okThis = true
+										break
+									end
+								end
+							end
+						end
+						if okThis then
+							recordBuy(job.itemName, 1)
+						end
+						pending = pending - 1
+					end)
+				end
+				local tW = os.clock()
+				while pending > 0 and (os.clock() - tW) < 2.2 and not State.unloaded do
+					task.wait(0.02)
+				end
+				i = waveEnd + 1
+			end
+		end
 	end)
 
 	State.merchantRunning = false
-	return boughtCount, boughtNames
+	local summaryStr = MerchantBot.formatBoughtSummary(boughtCounts, boughtOrder)
+	return totalBought, summaryStr
 end
 
--- === FEATURE 10: AUTO-UPGRADE SKILL TREE (REMEMBERS TARGET/LAST SKILL & AUTO-SPENDS SP!) ===
-local SkillBot = {}
-
-function SkillBot.loadSkillList()
-	local list = {}
-	local seen = {}
-	local function addS(nm)
-		if type(nm) == "string" and nm ~= "" and not seen[nm] then
-			seen[nm] = true
-			list[#list + 1] = nm
-		end
-	end
-	pcall(function()
-		local mods = ReplicatedStorage:FindFirstChild("Modules")
-		local stMod = mods and mods:FindFirstChild("SkillTreeInfo")
-		if not (stMod and stMod:IsA("ModuleScript")) then return end
-		local st = require(stMod)
-		if type(st) ~= "table" then return end
-		if type(st.Info) == "table" then
-			for k, v in pairs(st.Info) do
-				if type(k) == "string" then addS(k)
-				elseif type(v) == "table" and type(v.Name) == "string" then addS(v.Name) end
+local function runAutoMerchantPurchase(fromMatchVisit)
+	if State.unloaded or not Config.autoBuyMerchant or State.merchantRunning then return end
+	if not MerchantBot.isMerchantAvailableNow() then return end
+	task.spawn(function()
+		local cnt, summary = MerchantBot.buySelectedOffers()
+		if cnt > 0 and summary ~= "" then
+			notifyUser("Merchant", T("merch_bought") .. summary, "shopping-bag", 4)
+			if Config.tgEnabled and Config.tgNotifyMerchant and State.tgSendFn then
+				State.tgSendFn(string.format(T("tg_merch_msg"), summary), false, false, false)
 			end
-		end
-		if type(st.Config) == "table" then
-			if type(st.Config.MaxEnergyUpgrade) == "string" then addS(st.Config.MaxEnergyUpgrade) end
-			if type(st.Config.SlotUpgrades) == "table" then
-				for _, v in pairs(st.Config.SlotUpgrades) do addS(v) end
-			end
-			if type(st.Config.SlotBoosts) == "table" then
-				for k in pairs(st.Config.SlotBoosts) do addS(k) end
-			end
-		end
-	end)
-	table.sort(list)
-	table.insert(list, 1, "None")
-	return list
-end
-
-function SkillBot.getAvailableSP()
-	local ev = getEvents()
-	local spRf = ev and ev:FindFirstChild("GetSPInfo")
-	if spRf and spRf:IsA("RemoteFunction") then
-		local ok, r = pcall(function() return spRf:InvokeServer() end)
-		if ok then
-			if type(r) == "number" then return r end
-			if type(r) == "table" then return tonumber(r.SP or r.Sp or r.Points or r.Amount or r[1]) or 0 end
-		end
-	end
-	return nil
-end
-
-function SkillBot.trySpendOnce(skillName)
-	if type(skillName) ~= "string" or skillName == "" or skillName == "None" then return false end
-	local ev = getEvents()
-	local upgSt = ev and ev:FindFirstChild("UpgradeSkillTreeUpgrade")
-	if not (upgSt and upgSt:IsA("RemoteEvent")) then return false end
-	local beforeAck = State.skillAckCount
-	pcall(function() upgSt:FireServer(skillName) end)
-	local t0 = os.clock()
-	while (os.clock() - t0) < 0.35 do
-		if State.skillAckCount > beforeAck then
-			return true
-		end
-		task.wait(0.03)
-	end
-	return false
-end
-
-function SkillBot.spendAllAvailableSP()
-	if State.skillUpgradeRunning then return 0 end
-	local targets = {}
-	if type(Config.skillTreeTarget) == "string" and Config.skillTreeTarget ~= "" and Config.skillTreeTarget ~= "None" then
-		targets[#targets + 1] = Config.skillTreeTarget
-	end
-	if type(Config.skillTreeBackup) == "string" and Config.skillTreeBackup ~= "" and Config.skillTreeBackup ~= "None" and Config.skillTreeBackup ~= Config.skillTreeTarget then
-		targets[#targets + 1] = Config.skillTreeBackup
-	end
-	if #targets == 0 then return 0 end
-
-	State.skillUpgradeRunning = true
-	local spent = 0
-	pcall(function()
-		local sp = SkillBot.getAvailableSP()
-		if sp ~= nil and sp <= 0 then return end
-		local maxTries = sp and math.min(sp, 10) or 5
-		for _, skillName in ipairs(targets) do
-			if State.unloaded then break end
-			for _ = 1, maxTries do
-				if State.unloaded then break end
-				if SkillBot.trySpendOnce(skillName) then
-					spent = spent + 1
-					task.wait(0.10)
-				else
-					break
+			if State.farmRefreshFn then State.farmRefreshFn() end
+		elseif fromMatchVisit and cnt == 0 then
+			-- Brief retry 0.45s later in case server populated match Merchant offers right after MerchantVisit spawned
+			task.wait(0.45)
+			if not State.unloaded and Config.autoBuyMerchant and MerchantBot.isMerchantAvailableNow() then
+				local cnt2, summary2 = MerchantBot.buySelectedOffers()
+				if cnt2 > 0 and summary2 ~= "" then
+					notifyUser("Merchant", T("merch_bought") .. summary2, "shopping-bag", 4)
+					if Config.tgEnabled and Config.tgNotifyMerchant and State.tgSendFn then
+						State.tgSendFn(string.format(T("tg_merch_msg"), summary2), false, false, false)
+					end
+					if State.farmRefreshFn then State.farmRefreshFn() end
 				end
 			end
 		end
 	end)
-	State.skillUpgradeRunning = false
-	return spent
 end
 
--- Hook SkillTree confirmation & SP gain + Merchant restock watcher!
+local function runAutoClaimAchievementsInLobby()
+	if State.unloaded or not Config.autoClaimAchievementsLobby or not isInLobby() or State.achievClaimRunning then return end
+	State.achievClaimRunning = true
+	task.spawn(function()
+		local cnt = claimAllReadyAchievements()
+		if cnt > 0 then
+			notifyUser(T("sec_achiev"), T("achiev_done") .. tostring(cnt), "award", 3.5)
+			if State.farmRefreshFn then State.farmRefreshFn() end
+		end
+		State.achievClaimRunning = false
+	end)
+end
+
+-- Hook upgrade confirmation, Lobby Merchant restock, In-Match MerchantVisit/MerchantHere, and Lobby Achievements auto-claim!
 do
 	local ev = getEvents()
 	if ev then
-		State.skillUpgradeRemote = ev:FindFirstChild("UpgradeSkillTreeUpgrade")
-		local upgStDone = ev:FindFirstChild("UpgradedSkillTreeUpgrade")
-		if upgStDone and upgStDone:IsA("RemoteEvent") then
-			addConn(upgStDone.OnClientEvent:Connect(function()
-				if not State.unloaded then
-					State.skillAckCount = State.skillAckCount + 1
-				end
-			end))
-		end
-		local spEv = ev:FindFirstChild("UpdatePlayerSP")
-		if spEv and spEv:IsA("RemoteEvent") then
-			addConn(spEv.OnClientEvent:Connect(function()
-				if not State.unloaded and Config.autoUpgradeSkillTree then
-					State.pendingSkillSpendAt = os.clock() + 0.5
-				end
-			end))
-		end
 		local invAfter = ev:FindFirstChild("UpdateInventoryAfterUpgrade")
 		if invAfter and invAfter:IsA("RemoteEvent") then
 			addConn(invAfter.OnClientEvent:Connect(function()
@@ -4919,23 +5099,44 @@ do
 	if localPlayer then
 		addConn(localPlayer:GetAttributeChangedSignal("MerchantRestockAt"):Connect(function()
 			if not State.unloaded and Config.autoBuyMerchant then
-				State.pendingMerchantAt = os.clock() + 1.0
+				State.pendingMerchantAt = os.clock() + 0.35
 			end
 		end))
 		addConn(localPlayer:GetAttributeChangedSignal("Alert_Merchant"):Connect(function()
 			if not State.unloaded and Config.autoBuyMerchant and localPlayer:GetAttribute("Alert_Merchant") == true then
-				State.pendingMerchantAt = os.clock() + 0.8
+				State.pendingMerchantAt = os.clock() + 0.25
+			end
+		end))
+		addConn(localPlayer:GetAttributeChangedSignal("AchievementsClaimable"):Connect(function()
+			if not State.unloaded and Config.autoClaimAchievementsLobby and isInLobby() then
+				local val = tonumber(localPlayer:GetAttribute("AchievementsClaimable")) or 0
+				if val > 0 then
+					task.delay(0.5, runAutoClaimAchievementsInLobby)
+				end
 			end
 		end))
 	end
+	-- Instant In-Match Merchant hooks (fires the millisecond Merchant appears between rounds even with AutoReady!)
+	local miMerch = ReplicatedStorage:FindFirstChild("MapInfo")
+	if miMerch then
+		addConn(miMerch:GetAttributeChangedSignal("MerchantHere"):Connect(function()
+			if not State.unloaded and Config.autoBuyMerchant and miMerch:GetAttribute("MerchantHere") == true then
+				runAutoMerchantPurchase(true)
+			end
+		end))
+	end
+	addConn(Workspace.ChildAdded:Connect(function(ch)
+		if not State.unloaded and Config.autoBuyMerchant and ch and ch.Name == "MerchantVisit" then
+			runAutoMerchantPurchase(true)
+		end
+	end))
 end
 
--- Periodic gameplay, wave-spawner, auto-crate, auto-upgrade, merchant & skill-tree loop
+-- Periodic gameplay, wave-spawner, auto-upgrade & merchant loop
 task.spawn(function()
 	local lastUpgradeAt = 0
 	local lastRuneAt = 0
 	local lastMerchantAt = 0
-	local lastSkillAt = 0
 	local lastHpTick = 0
 	while not State.unloaded do
 		local now = os.clock()
@@ -5046,48 +5247,27 @@ task.spawn(function()
 			end
 
 			if Config.autoUpgradeUnits and isInLobby() and not State.upgradeRunning then
-				local dueCrate = (State.pendingUpgradeAfterCrateAt > 0 and now >= State.pendingUpgradeAfterCrateAt)
-				if dueCrate or (now - lastUpgradeAt) >= 3.5 then
-					if not Config.autoUpgradeRunes then State.pendingUpgradeAfterCrateAt = 0 end
+				if (now - lastUpgradeAt) >= 3.5 then
 					lastUpgradeAt = now
 					task.spawn(upgradeAllReadyUnits)
 				end
 			end
 
 			if Config.autoUpgradeRunes and isInLobby() and not State.runeUpgradeRunning then
-				local dueCrate = (State.pendingUpgradeAfterCrateAt > 0 and now >= State.pendingUpgradeAfterCrateAt)
-				if dueCrate or (now - lastRuneAt) >= 4.0 then
-					State.pendingUpgradeAfterCrateAt = 0
+				if (now - lastRuneAt) >= 4.0 then
 					lastRuneAt = now
 					task.spawn(RuneUpg.upgradeAllReadyRunes)
 				end
 			end
 
-			if Config.autoBuyMerchant and isInLobby() and not State.merchantRunning then
+			-- Merchant Auto-Buy works in BOTH Lobby AND In-Match whenever MerchantHere / MerchantVisit is active!
+			if Config.autoBuyMerchant and not State.merchantRunning and MerchantBot.isMerchantAvailableNow() then
 				local dueMerch = (State.pendingMerchantAt > 0 and now >= State.pendingMerchantAt)
-				if dueMerch or (now - lastMerchantAt) >= 8.0 then
+				local minInterval = isInMatch() and 2.0 or 6.0
+				if dueMerch or (now - lastMerchantAt) >= minInterval then
 					State.pendingMerchantAt = 0
 					lastMerchantAt = now
-					task.spawn(function()
-						local cnt, names = MerchantBot.buySelectedOffers()
-						if cnt > 0 then
-							notifyUser("Merchant", T("merch_bought") .. table.concat(names, ", "), "shopping-bag", 4)
-						end
-					end)
-				end
-			end
-
-			if Config.autoUpgradeSkillTree and not State.skillUpgradeRunning then
-				local dueSp = (State.pendingSkillSpendAt > 0 and now >= State.pendingSkillSpendAt)
-				if dueSp or (now - lastSkillAt) >= 6.0 then
-					State.pendingSkillSpendAt = 0
-					lastSkillAt = now
-					task.spawn(function()
-						local spent = SkillBot.spendAllAvailableSP()
-						if spent > 0 then
-							notifyUser("Skill Tree", T("skill_done") .. tostring(spent), "sparkles", 3.5)
-						end
-					end)
+					runAutoMerchantPurchase(isInMatch())
 				end
 			end
 		end
@@ -5307,16 +5487,19 @@ function LobbyTP.toTarget(kind)
 	return false, "Unknown TP"
 end
 
--- === FEATURE 12: TELEGRAM BOT NOTIFIER + FARM WATCHDOG + DEAD-MAN'S SWITCH (HEALTHCHECKS.IO) ===
+-- === FEATURE 12: EXACT PERSISTENT FARM TRACKER + GRANULAR TELEGRAM BOT + HEALTHCHECKS.IO ===
+local SESSION_FILE = PUBLIC_DIR .. "/_farm_session.json"
+
 local FarmStats = {
-	sessionStartAt = os.clock(),
+	sessionStartUnix = os.time(),
 	startGold = nil,
 	curGold = nil,
+	startInv = nil,
+	curInv = {},
 	matchesDone = 0,
 	endlessRoundsCleared = 0,
 	endlessBestRound = 0,
 	lastTrackedRound = 1,
-	echoCounts = {},
 	lastActivityAt = os.clock(),
 	lastReportAt = os.clock(),
 	lastStallAlertAt = 0,
@@ -5324,8 +5507,36 @@ local FarmStats = {
 	stallRejoinTriggered = false,
 	stallLobbyRetried = false,
 	lastHcPingAt = 0,
-	lastGoldFetchAt = 0,
+	lastSaveAt = 0,
+	lastRefreshAt = 0,
+	refreshing = false,
+	itemCatCache = nil,
 }
+
+function FarmStats.formatNum(n)
+	local num = math.floor(tonumber(n) or 0)
+	local neg = num < 0
+	local s = tostring(math.abs(num))
+	local res = s:reverse():gsub("(%d%d%d)", "%1 "):reverse():gsub("^ ", "")
+	return neg and ("-" .. res) or res
+end
+
+function FarmStats.formatDelta(d)
+	local num = math.floor(tonumber(d) or 0)
+	if num > 0 then return "+" .. FarmStats.formatNum(num)
+	elseif num < 0 then return FarmStats.formatNum(num) end
+	return "0"
+end
+
+function FarmStats.copyNumMap(t)
+	local out = {}
+	if type(t) ~= "table" then return out end
+	for k, v in pairs(t) do
+		local n = tonumber(v)
+		if type(k) == "string" and n ~= nil then out[k] = math.floor(n) end
+	end
+	return out
+end
 
 function FarmStats.markActivity()
 	FarmStats.lastActivityAt = os.clock()
@@ -5333,6 +5544,200 @@ function FarmStats.markActivity()
 	FarmStats.stallRejoinTriggered = false
 	FarmStats.stallLobbyRetried = false
 end
+
+function FarmStats.classifyItem(name)
+	if type(name) ~= "string" or name == "" then return nil end
+	if not FarmStats.itemCatCache then
+		local cache = {}
+		pcall(function()
+			local mods = ReplicatedStorage:FindFirstChild("Modules")
+			local evoMod = mods and mods:FindFirstChild("EvolutionsInfo")
+			if evoMod and evoMod:IsA("ModuleScript") then
+				local evo = require(evoMod)
+				if type(evo) == "table" and type(evo.BaseOfItem) == "table" then
+					for itemNm in pairs(evo.BaseOfItem) do
+						cache[tostring(itemNm)] = "evo"
+					end
+				end
+			end
+			local iiMod = mods and mods:FindFirstChild("ItemsInfo")
+			if iiMod and iiMod:IsA("ModuleScript") then
+				local ii = require(iiMod)
+				if type(ii) == "table" and type(ii.Info) == "table" then
+					for nm, info in pairs(ii.Info) do
+						local nmStr = tostring(nm)
+						if not cache[nmStr] and type(info) == "table" then
+							local it = tostring(info.ItemType or "")
+							local low = string.lower(nmStr)
+							if it == "Echo" or low:find("echo", 1, true) then
+								cache[nmStr] = "echo"
+							elseif it == "Evo" or it == "EvoItem" or it == "Evolution" then
+								cache[nmStr] = "evo"
+							elseif low == "rune crate" or low:find("rune crate", 1, true) or low == "evo crate" or low == "potion crate" then
+								cache[nmStr] = "rune_crate"
+							elseif it == "Crate" or low:find("crate", 1, true) then
+								cache[nmStr] = "loc_crate"
+							end
+						end
+					end
+				end
+			end
+		end)
+		FarmStats.itemCatCache = cache
+	end
+	local known = FarmStats.itemCatCache[name]
+	if known then return known end
+	local low = string.lower(name)
+	if low:find("rune crate", 1, true) or low == "evo crate" or low == "potion crate" then return "rune_crate" end
+	if low:find("crate", 1, true) then return "loc_crate" end
+	if low:find("echo", 1, true) then return "echo" end
+	if low == "sapling" or low == "light of hope" or low == "drain shard" then return "evo" end
+	return nil
+end
+
+function FarmStats.extractInventoryCounts(raw)
+	local counts = {}
+	if type(raw) ~= "table" then return counts end
+	local function ingest(tbl, depth)
+		if depth > 4 or type(tbl) ~= "table" then return end
+		for k, v in pairs(tbl) do
+			if type(k) == "string" and type(v) == "number" then
+				if FarmStats.classifyItem(k) ~= nil then
+					counts[k] = (counts[k] or 0) + math.floor(v)
+				end
+			elseif type(v) == "table" then
+				local amt = tonumber(v.Amount or v.Count or v.Quantity or v.Owned)
+				local nm = (type(k) == "string" and FarmStats.classifyItem(k) ~= nil and k)
+					or (type(v.Name) == "string" and v.Name)
+					or (type(v.Item) == "string" and v.Item)
+					or (type(v.ItemName) == "string" and v.ItemName)
+				if nm and amt ~= nil and FarmStats.classifyItem(nm) ~= nil then
+					counts[nm] = (counts[nm] or 0) + math.floor(amt)
+				elseif v.Lvl == nil and v.Level == nil then
+					-- Recurse into category folders (Items / Crates / Echoes / Evo / etc.), skipping Rune level tables
+					ingest(v, depth + 1)
+				end
+			end
+		end
+	end
+	ingest(raw, 0)
+	return counts
+end
+
+function FarmStats.saveSession(force, markClosed)
+	if not (writefile and ensurePublicDir()) then return end
+	local now = os.clock()
+	if not force and (now - (FarmStats.lastSaveAt or 0)) < 8.0 then return end
+	FarmStats.lastSaveAt = now
+	local payload = {
+		startedAtUnix = FarmStats.sessionStartUnix,
+		lastSeenUnix = os.time(),
+		startGold = FarmStats.startGold,
+		curGold = FarmStats.curGold,
+		startInv = FarmStats.startInv,
+		curInv = FarmStats.curInv,
+		matchesDone = FarmStats.matchesDone,
+		endlessRoundsCleared = FarmStats.endlessRoundsCleared,
+		endlessBestRound = FarmStats.endlessBestRound,
+		closed = markClosed == true,
+	}
+	local okE, enc = pcall(function() return HttpService:JSONEncode(payload) end)
+	if okE and enc then pcall(writefile, SESSION_FILE, enc) end
+end
+
+function FarmStats.tryLoadSavedSession()
+	if not (isfile and readfile) then return false end
+	local okE, ex = pcall(isfile, SESSION_FILE)
+	if not (okE and ex) then return false end
+	local okR, raw = pcall(readfile, SESSION_FILE)
+	if not (okR and type(raw) == "string" and raw ~= "") then return false end
+	local okD, dec = pcall(function() return HttpService:JSONDecode(raw) end)
+	if not (okD and type(dec) == "table") then return false end
+	if dec.closed == true then return false end
+	local lastSeen = tonumber(dec.lastSeenUnix) or 0
+	-- Resume same session across Lobby <-> Match teleports & Auto-Rejoin if active within last 40 min!
+	if lastSeen > 0 and (os.time() - lastSeen) <= 2400 then
+		FarmStats.sessionStartUnix = tonumber(dec.startedAtUnix) or os.time()
+		if type(dec.startGold) == "number" then FarmStats.startGold = dec.startGold end
+		if type(dec.curGold) == "number" then FarmStats.curGold = dec.curGold end
+		if type(dec.startInv) == "table" then FarmStats.startInv = FarmStats.copyNumMap(dec.startInv) end
+		if type(dec.curInv) == "table" then FarmStats.curInv = FarmStats.copyNumMap(dec.curInv) end
+		FarmStats.matchesDone = tonumber(dec.matchesDone) or 0
+		FarmStats.endlessRoundsCleared = tonumber(dec.endlessRoundsCleared) or 0
+		FarmStats.endlessBestRound = tonumber(dec.endlessBestRound) or 0
+		return true
+	end
+	return false
+end
+
+function FarmStats.refreshAllSync()
+	local ev = getEvents()
+	if not ev then return end
+	local changed = false
+	local gRf = ev:FindFirstChild("GetGoldInfo")
+	if gRf and gRf:IsA("RemoteFunction") then
+		local ok, raw = pcall(function() return gRf:InvokeServer() end)
+		if ok then
+			local g = extractGoldAmount(raw)
+			if g ~= nil then
+				if FarmStats.startGold == nil then FarmStats.startGold = g end
+				if FarmStats.curGold ~= nil and g > FarmStats.curGold then
+					FarmStats.markActivity()
+				end
+				if FarmStats.curGold ~= g then changed = true end
+				FarmStats.curGold = g
+			end
+		end
+	end
+	local invRf = ev:FindFirstChild("GetInventoryInfo")
+	if invRf and invRf:IsA("RemoteFunction") then
+		local okI, rawI = pcall(function() return invRf:InvokeServer() end)
+		if okI and type(rawI) == "table" then
+			local snap = FarmStats.extractInventoryCounts(rawI)
+			if FarmStats.startInv == nil then
+				FarmStats.startInv = FarmStats.copyNumMap(snap)
+			else
+				for k, v in pairs(snap) do
+					if (FarmStats.curInv[k] or 0) < v then
+						FarmStats.markActivity()
+						changed = true
+					end
+				end
+			end
+			FarmStats.curInv = snap
+		end
+	end
+	FarmStats.lastRefreshAt = os.clock()
+	if changed or FarmStats.lastSaveAt == 0 then
+		FarmStats.saveSession(false, false)
+	end
+end
+
+function FarmStats.refreshAllAsync()
+	if FarmStats.refreshing or State.unloaded then return end
+	FarmStats.refreshing = true
+	task.spawn(function()
+		pcall(FarmStats.refreshAllSync)
+		FarmStats.refreshing = false
+	end)
+end
+State.farmRefreshFn = FarmStats.refreshAllAsync
+
+function FarmStats.resetSession()
+	FarmStats.refreshAllSync()
+	FarmStats.sessionStartUnix = os.time()
+	FarmStats.startGold = FarmStats.curGold
+	FarmStats.startInv = FarmStats.copyNumMap(FarmStats.curInv)
+	FarmStats.matchesDone = 0
+	FarmStats.endlessRoundsCleared = 0
+	FarmStats.endlessBestRound = 0
+	FarmStats.lastReportAt = os.clock()
+	FarmStats.markActivity()
+	FarmStats.saveSession(true, false)
+end
+
+-- Load persisted session baseline right away so teleports never lose track of session start!
+FarmStats.tryLoadSavedSession()
 
 local TgBot = {
 	lastSendAt = 0,
@@ -5347,7 +5752,7 @@ function TgBot.getHttpFn()
 	return nil
 end
 
-function TgBot.send(text, isAlert, bypassEnable)
+function TgBot.send(text, isAlert, bypassEnable, bypassRateLimit)
 	if not bypassEnable and not Config.tgEnabled then return false, "Disabled" end
 	local tok = tostring(Config.tgBotToken or ""):gsub("%s+", "")
 	local cid = tostring(Config.tgChatId or ""):gsub("%s+", "")
@@ -5356,7 +5761,7 @@ function TgBot.send(text, isAlert, bypassEnable)
 	if not reqFn then return false, "Executor has no HTTP request()" end
 
 	local now = os.clock()
-	if not bypassEnable and (now - TgBot.lastSendAt) < 2.0 then
+	if not bypassEnable and not bypassRateLimit and not isAlert and (now - TgBot.lastSendAt) < 1.5 then
 		return false, "Rate limited"
 	end
 	TgBot.lastSendAt = now
@@ -5381,42 +5786,65 @@ function TgBot.send(text, isAlert, bypassEnable)
 	return false, "HTTP " .. tostring(code)
 end
 
-function TgBot.sendAsync(text, isAlert)
+function TgBot.sendAsync(text, isAlert, bypassEnable, bypassRateLimit)
 	task.spawn(function()
-		pcall(TgBot.send, text, isAlert, false)
+		pcall(TgBot.send, text, isAlert, bypassEnable == true, bypassRateLimit == true)
 	end)
 end
+State.tgSendFn = TgBot.sendAsync
 
-function TgBot.pingHealthcheck()
+function TgBot.pingHealthcheck(suffix)
 	local url = tostring(Config.hcPingUrl or ""):gsub("%s+", "")
 	if url == "" then return end
+	if type(suffix) == "string" and suffix ~= "" then
+		url = url:gsub("/+$", "") .. suffix
+	end
 	local reqFn = TgBot.getHttpFn()
 	if not reqFn then return end
-	task.spawn(function()
+	if suffix == "/fail" then
 		pcall(reqFn, { Url = url, Method = "GET" })
-	end)
+	else
+		task.spawn(function()
+			pcall(reqFn, { Url = url, Method = "GET" })
+		end)
+	end
 end
 
-function FarmStats.refreshGoldAsync()
-	local ev = getEvents()
-	local gRf = ev and ev:FindFirstChild("GetGoldInfo")
-	if not (gRf and gRf:IsA("RemoteFunction")) then return end
-	task.spawn(function()
-		local ok, raw = pcall(function() return gRf:InvokeServer() end)
-		if not ok then return end
-		local g = extractGoldAmount(raw)
-		if g ~= nil then
-			if FarmStats.startGold == nil then FarmStats.startGold = g end
-			if FarmStats.curGold ~= nil and g > FarmStats.curGold then
-				FarmStats.markActivity()
-			end
-			FarmStats.curGold = g
+function FarmStats.buildCategoryLine(catKey, showEvenIfZeroGain)
+	local allNames = {}
+	local seen = {}
+	for k in pairs(FarmStats.curInv or {}) do
+		if FarmStats.classifyItem(k) == catKey and not seen[k] then
+			seen[k] = true
+			allNames[#allNames + 1] = k
 		end
-	end)
+	end
+	for k in pairs(FarmStats.startInv or {}) do
+		if FarmStats.classifyItem(k) == catKey and not seen[k] then
+			seen[k] = true
+			allNames[#allNames + 1] = k
+		end
+	end
+	table.sort(allNames)
+	local parts = {}
+	for _, nm in ipairs(allNames) do
+		local cur = (FarmStats.curInv and FarmStats.curInv[nm]) or 0
+		local st = (FarmStats.startInv and FarmStats.startInv[nm]) or cur
+		local delta = cur - st
+		if delta ~= 0 or (showEvenIfZeroGain and cur > 0) then
+			if delta ~= 0 then
+				parts[#parts + 1] = string.format("%s %s (%s: %s)", nm, FarmStats.formatDelta(delta), T("tg_lbl_total"), FarmStats.formatNum(cur))
+			else
+				parts[#parts + 1] = string.format("%s: %s", nm, FarmStats.formatNum(cur))
+			end
+		end
+	end
+	if #parts == 0 then return nil end
+	return table.concat(parts, " | ")
 end
 
-function FarmStats.buildReportText(prefixTitle)
-	local mins = math.max(1, math.floor((os.clock() - FarmStats.sessionStartAt) / 60 + 0.5))
+function FarmStats.buildReportText(prefixTitle, isFinal)
+	local mins = math.max(1, math.floor((os.time() - (FarmStats.sessionStartUnix or os.time())) / 60 + 0.5))
 	local liveMap = tostring(Config.autoFarmMap)
 	local liveDiff = tostring(Config.autoFarmDifficulty)
 	local mi = ReplicatedStorage:FindFirstChild("MapInfo")
@@ -5429,31 +5857,62 @@ function FarmStats.buildReportText(prefixTitle)
 			liveDiff = dNames[math.floor(dv.Value)] or tostring(dv.Value)
 		end
 	end
-	local modeStr = isInMatch() and ("Матч (" .. liveMap .. " • " .. liveDiff .. ")") or "Лобби"
-	local gained = (FarmStats.curGold ~= nil and FarmStats.startGold ~= nil) and (FarmStats.curGold - FarmStats.startGold) or 0
-	local goldLine = FarmStats.curGold ~= nil and string.format("%+d (Всего: %d)", gained, FarmStats.curGold) or "—"
-	local echoParts = {}
-	for k, v in pairs(FarmStats.echoCounts) do
-		echoParts[#echoParts + 1] = tostring(k) .. " x" .. tostring(v)
-	end
-	table.sort(echoParts)
-	local echoStr = #echoParts > 0 and table.concat(echoParts, ", ") or "0"
+	local modeStr = isInMatch() and (T("tg_lbl_match") .. " (" .. liveMap .. " • " .. liveDiff .. ")") or T("tg_lbl_lobby")
+	local gainedGold = (FarmStats.curGold ~= nil and FarmStats.startGold ~= nil) and (FarmStats.curGold - FarmStats.startGold) or 0
+	local goldLine = FarmStats.curGold ~= nil
+		and string.format("%s (%s: %s)", FarmStats.formatDelta(gainedGold), T("tg_lbl_total"), FarmStats.formatNum(FarmStats.curGold))
+		or "—"
 	local idleMin = math.floor((os.clock() - FarmStats.lastActivityAt) / 60)
-	local endlessLine = ""
+
+	local lines = {
+		tostring(prefixTitle or T("tg_rep_title")),
+		string.format("⏱ %s: %d %s | %s: %d %s", T("tg_lbl_session"), mins, T("tg_lbl_min"), T("tg_lbl_idle"), idleMin, T("tg_lbl_min")),
+		string.format("📍 %s | %s: %d | %s: %d", modeStr, T("tg_lbl_wave"), WaveBot.waveNum or 1, T("tg_lbl_matches"), FarmStats.matchesDone),
+	}
+
 	local isEndl = isInMatch() and WaveBot.isEndlessMatch and WaveBot.isEndlessMatch()
 	if isEndl or FarmStats.endlessRoundsCleared > 0 then
 		local curR = WaveBot.getCurrentRound and WaveBot.getCurrentRound() or 1
 		local tgtR = math.floor(tonumber(Config.endlessTargetRounds) or 0)
 		local goalStr = tgtR > 0 and ("/" .. tostring(tgtR)) or ""
-		endlessLine = string.format("\n♾️ Endless: Раунд %d%s | Пройдено кругов: %d (рекорд: %d)",
-			curR, goalStr, FarmStats.endlessRoundsCleared, FarmStats.endlessBestRound)
+		lines[#lines + 1] = string.format("♾️ Endless: %s %d%s | %s: %d (%s: %d)",
+			T("tg_lbl_endless_round"), curR, goalStr, T("tg_lbl_rounds_cleared"), FarmStats.endlessRoundsCleared, T("tg_lbl_best"), FarmStats.endlessBestRound)
 	end
-	return string.format("%s\n⏱ Сессия: %d мин | Тишина: %d мин\n📍 %s | Волна: %d | Матчей: %d%s\n💰 Золото: %s\n✨ Эхо: %s",
-		tostring(prefixTitle or "📊 Reverse TD — Отчёт фарма"),
-		mins, idleMin, modeStr, WaveBot.waveNum or 1, FarmStats.matchesDone, endlessLine, goldLine, echoStr)
+
+	lines[#lines + 1] = string.format("💰 %s: %s", T("tg_lbl_gold"), goldLine)
+
+	local crateLine = FarmStats.buildCategoryLine("loc_crate", true)
+	if crateLine then
+		lines[#lines + 1] = string.format("📦 %s: %s", T("tg_lbl_crates"), crateLine)
+	end
+	local runeCrateLine = FarmStats.buildCategoryLine("rune_crate", true)
+	if runeCrateLine then
+		lines[#lines + 1] = string.format("🎲 %s: %s", T("tg_lbl_rune_crates"), runeCrateLine)
+	end
+	local echoLine = FarmStats.buildCategoryLine("echo", true)
+	if echoLine then
+		lines[#lines + 1] = string.format("✨ %s: %s", T("tg_lbl_echoes"), echoLine)
+	end
+	local evoLine = FarmStats.buildCategoryLine("evo", isFinal == true)
+	if evoLine then
+		lines[#lines + 1] = string.format("🧬 %s: %s", T("tg_lbl_evo"), evoLine)
+	end
+
+	return table.concat(lines, "\n")
 end
 
--- Hook live rewards & activity into FarmStats
+function FarmStats.sendFinalSessionSummary(closeSession)
+	if State.exitSummarySent then return end
+	State.exitSummarySent = true
+	if closeSession then
+		FarmStats.saveSession(true, true)
+	end
+	if Config.tgEnabled and Config.tgNotifySessionEnd then
+		TgBot.send(FarmStats.buildReportText(T("tg_rep_end"), true), true, false, true)
+	end
+end
+
+-- Hook live rewards, inventory updates & activity into FarmStats
 do
 	local ev = getEvents()
 	if ev then
@@ -5462,17 +5921,25 @@ do
 			addConn(goldEv.OnClientEvent:Connect(function()
 				if not State.unloaded then
 					FarmStats.markActivity()
-					FarmStats.refreshGoldAsync()
+					FarmStats.refreshAllAsync()
+				end
+			end))
+		end
+		local invEv = ev:FindFirstChild("UpdateInventory")
+		if invEv and invEv:IsA("RemoteEvent") then
+			addConn(invEv.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					FarmStats.markActivity()
+					FarmStats.refreshAllAsync()
 				end
 			end))
 		end
 		local echoEv = ev:FindFirstChild("EchoDropped")
 		if echoEv and echoEv:IsA("RemoteEvent") then
-			addConn(echoEv.OnClientEvent:Connect(function(_, echoName)
-				if State.unloaded then return end
-				FarmStats.markActivity()
-				local nm = tostring(echoName or "Echo")
-				FarmStats.echoCounts[nm] = (FarmStats.echoCounts[nm] or 0) + 1
+			addConn(echoEv.OnClientEvent:Connect(function()
+				if not State.unloaded then
+					FarmStats.markActivity()
+				end
 			end))
 		end
 		local swEv = ev:FindFirstChild("StartWave")
@@ -5488,7 +5955,7 @@ do
 					FarmStats.matchesDone = FarmStats.matchesDone + 1
 					FarmStats.lastTrackedRound = 1
 					FarmStats.markActivity()
-					FarmStats.refreshGoldAsync()
+					FarmStats.refreshAllAsync()
 				end
 			end))
 		end
@@ -5501,7 +5968,7 @@ do
 					FarmStats.endlessBestRound = r - 1
 				end
 				FarmStats.markActivity()
-				FarmStats.refreshGoldAsync()
+				FarmStats.refreshAllAsync()
 			end
 			FarmStats.lastTrackedRound = math.max(1, r)
 			State.endlessLastRound = math.max(1, r)
@@ -5538,10 +6005,33 @@ do
 		local gsEv = ev:FindFirstChild("GameStarting")
 		if gsEv and gsEv:IsA("RemoteEvent") then
 			addConn(gsEv.OnClientEvent:Connect(function()
-				if not State.unloaded then State.gameStartingAck = true end
+				if not State.unloaded then
+					State.gameStartingAck = true
+					State.teleportingUntil = os.clock() + 30
+					FarmStats.saveSession(true, false)
+				end
 			end))
 		end
 	end
+	-- Track genuine Roblox teleports vs leaving the game!
+	if localPlayer and localPlayer.OnTeleport then
+		addConn(localPlayer.OnTeleport:Connect(function(tpState)
+			if State.unloaded then return end
+			if tpState == Enum.TeleportState.Started or tpState == Enum.TeleportState.InProgress then
+				State.teleportingUntil = os.clock() + 30
+				FarmStats.saveSession(true, false)
+			end
+		end))
+	end
+	addConn(Players.PlayerRemoving:Connect(function(plr)
+		if State.unloaded or plr ~= localPlayer then return end
+		if os.clock() < (State.teleportingUntil or 0) then
+			FarmStats.saveSession(true, false)
+			return
+		end
+		-- Genuine game exit! Send exact session summary synchronously before Lua VM terminates.
+		FarmStats.sendFinalSessionSummary(true)
+	end))
 end
 
 -- === FEATURE 13: FULL AUTO-FARM (LOBBY STARTUP YES/NO PROMPT + AUTO MATCH JOIN + AUTO-REJOIN) ===
@@ -6157,7 +6647,6 @@ function AutoFarm.enterMatchNow()
 			if Config.autoBuyMerchant then pcall(MerchantBot.buySelectedOffers) end
 			if Config.autoUpgradeUnits then pcall(upgradeAllReadyUnits) end
 			if Config.autoUpgradeRunes then pcall(RuneUpg.upgradeAllReadyRunes) end
-			if Config.autoUpgradeSkillTree then pcall(SkillBot.spendAllAvailableSP) end
 
 			pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			local targetMap = tostring(Config.autoFarmMap or "Undead Fields")
@@ -6405,9 +6894,9 @@ function AutoFarm.enterMatchNow()
 							startBtn and string.format("%.0f,%.0f", startBtn.AbsoluteSize.X, startBtn.AbsoluteSize.Y) or "?"))
 						if startBtn then
 							task.wait(0.20)
-							if Config.tgEnabled and Config.tgAlertOnLobby then
-								TgBot.sendAsync(string.format("🚀 Автофарм: запускаю %s комнату → %s (%s)...",
-									wantPrivacy == "private" and "ПРИВАТНУЮ" or "публичную", targetMap, targetDiff), false)
+							if Config.tgEnabled and Config.tgNotifyMatch then
+								TgBot.sendAsync(string.format(T("tg_launching"),
+									wantPrivacy == "private" and T("tg_priv_room") or T("tg_pub_room"), targetMap, targetDiff), false)
 							end
 							notifyUser("Auto-Farm", string.format("%s • %s (%s)",
 								wantPrivacy == "private" and "Private" or "Public", targetMap, targetDiff), "play", 4)
@@ -6515,8 +7004,8 @@ function AutoFarm.enterMatchNow()
 			if not success and not State.autoFarmCancelledLobby and not State.unloaded and isInLobby() then
 				AutoFarm.dumpMmDebug(pg and pg:FindFirstChild("MatchmakingGui"), "Final failure", traceLines)
 				notifyUser("Auto-Farm", "Failed to auto-join! See workspace/rtd_mm_debug.txt", "alert-triangle", 5)
-				if Config.tgEnabled then
-					TgBot.sendAsync(string.format("🚨 АВТОФАРМ: не удалось запустить %s (%s) из Лобби!", tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true)
+				if Config.tgEnabled and (Config.tgNotifyStall or Config.tgNotifyMatch) then
+					TgBot.sendAsync(string.format(T("tg_launch_fail"), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true, false, true)
 				end
 			end
 		end)
@@ -6643,10 +7132,13 @@ end
 -- Shared Lobby Rejoin helper (used by Kick/Disconnect AND Anti-Stall!)
 function AutoFarm.rejoinLobbyNow(delaySec)
 	local targetPlace = tonumber(Config.lobbyPlaceId) or LOBBY_PLACE_ID
+	State.teleportingUntil = os.clock() + 35
+	FarmStats.saveSession(true, false)
 	task.spawn(function()
 		if (delaySec or 0) > 0 then task.wait(delaySec) end
 		for _ = 1, 6 do
 			if State.unloaded then break end
+			State.teleportingUntil = os.clock() + 30
 			local ok = pcall(function()
 				TeleportService:Teleport(targetPlace, localPlayer)
 			end)
@@ -6656,17 +7148,29 @@ function AutoFarm.rejoinLobbyNow(delaySec)
 end
 State.rejoinLobbyFn = AutoFarm.rejoinLobbyNow
 
--- Auto-Rejoin on Roblox Kick / Disconnect (277 / 267 / 279 / ErrorPrompt — ignores manual Leave!)
+-- Kick / Disconnect / Manual Leave handler (sends immediate non-throttled Telegram alert + /fail ping to Healthchecks!)
 function AutoFarm.handleDisconnectError(errMsg)
 	if State.unloaded or State.autoRejoinTriggered then return end
 	local cleanErr = tostring(errMsg or "Disconnected"):gsub("[\r\n]+", " ")
-	if string.lower(cleanErr):find("disconnectclientinitiated", 1, true) then return end
-	State.autoRejoinTriggered = true
-	if Config.tgEnabled and Config.tgAlertOnDisconnect then
-		TgBot.sendAsync(string.format("🚨 ВЫЛЕТ / КИК ИЗ ROBLOX!\nПричина: %s\n%s", cleanErr,
-			Config.autoRejoinEnabled and "🔄 Пробую Auto-Rejoin в Лобби..." or "Auto-Rejoin выключен."), true)
+	if string.lower(cleanErr):find("disconnectclientinitiated", 1, true) then
+		-- Manual Leave: NEVER auto-rejoin, instead send Final Session Summary!
+		FarmStats.sendFinalSessionSummary(true)
+		return
 	end
-	if not Config.autoRejoinEnabled then return end
+	State.autoRejoinTriggered = true
+	-- Notify Healthchecks.io immediately on kick/error instead of waiting for grace timeout
+	TgBot.pingHealthcheck("/fail")
+	if Config.tgEnabled and Config.tgNotifyDisconnect then
+		local body = string.format("%s\n%s: %s\n%s\n\n%s",
+			T("tg_kick_title"), T("tg_kick_reason"), cleanErr,
+			Config.autoRejoinEnabled and T("tg_kick_rejoin_on") or T("tg_kick_rejoin_off"),
+			FarmStats.buildReportText(T("tg_rep_manual"), false))
+		TgBot.send(body, true, false, true)
+	end
+	if not Config.autoRejoinEnabled then
+		FarmStats.saveSession(true, true)
+		return
+	end
 	AutoFarm.rejoinLobbyNow(4.5)
 end
 
@@ -6705,15 +7209,20 @@ task.spawn(function()
 	end)
 end)
 
--- Watchdog + Periodic Telegram Reports + Healthchecks.io Pulse + Match Auto-Speed/AutoReady
+-- Watchdog + Exact Inventory Sync + Periodic Telegram Reports + 30s Healthchecks.io Pulse + Match Auto-Speed/AutoReady
 task.spawn(function()
-	task.wait(2.5)
-	FarmStats.refreshGoldAsync()
+	task.wait(2.0)
+	FarmStats.refreshAllSync()
 	while not State.unloaded do
 		local now = os.clock()
 		-- Update saved Lobby PlaceId whenever in Lobby
 		if isInLobby() and game.PlaceId > 0 then
 			Config.lobbyPlaceId = game.PlaceId
+		end
+
+		-- Keep exact gold & inventory snapshot fresh every ~40s (so leave/crash summary is ALWAYS accurate!)
+		if (now - (FarmStats.lastRefreshAt or 0)) >= 40 then
+			FarmStats.refreshAllAsync()
 		end
 
 		-- Ensure AutoReady & 2x TimeSpeed in match if enabled
@@ -6730,8 +7239,8 @@ task.spawn(function()
 			end
 		end
 
-		-- Healthchecks.io Dead-Man's Switch ping every 55s (safe margin for 2-minute Period checks!)
-		if tostring(Config.hcPingUrl or ""):gsub("%s+", "") ~= "" and (now - FarmStats.lastHcPingAt) >= 55 then
+		-- Healthchecks.io Dead-Man's Switch ping every 30s (with Period=1m & Grace=1m, hard crashes alert in ~1.5-2 min!)
+		if tostring(Config.hcPingUrl or ""):gsub("%s+", "") ~= "" and (now - FarmStats.lastHcPingAt) >= 30 then
 			FarmStats.lastHcPingAt = now
 			TgBot.pingHealthcheck()
 		end
@@ -6745,15 +7254,18 @@ task.spawn(function()
 			-- 1. Capped Stall Alerts in Telegram (never spams infinitely!)
 			local stallMin = tonumber(Config.tgStallAlertMin) or 0
 			local maxAlerts = math.clamp(tonumber(Config.tgStallMaxAlerts) or 2, 1, 5)
-			if Config.tgEnabled and stallMin > 0 and FarmStats.stallAlertsSent < maxAlerts then
+			if Config.tgEnabled and Config.tgNotifyStall and stallMin > 0 and FarmStats.stallAlertsSent < maxAlerts then
 				if idleSec >= (stallMin * 60) and (now - FarmStats.lastStallAlertAt) >= math.max(180, stallMin * 60) then
 					FarmStats.lastStallAlertAt = now
 					FarmStats.stallAlertsSent = FarmStats.stallAlertsSent + 1
 					local rejMinInfo = tonumber(Config.stallAutoRejoinMin) or 0
-					local hdr = string.format("🚨 ФАРМ СТОИТ (%d/%d)%s",
-						FarmStats.stallAlertsSent, maxAlerts,
-						rejMinInfo > 0 and (" • Авто-реконнект на " .. tostring(rejMinInfo) .. "м") or "")
-					TgBot.sendAsync(FarmStats.buildReportText(hdr), true)
+					local hdr = string.format("%s (%d/%d)%s",
+						T("tg_stall_title"), FarmStats.stallAlertsSent, maxAlerts,
+						rejMinInfo > 0 and (" • " .. T("tg_stall_rejoin_at") .. " " .. tostring(rejMinInfo) .. T("tg_lbl_min")) or "")
+					task.spawn(function()
+						FarmStats.refreshAllSync()
+						TgBot.send(FarmStats.buildReportText(hdr, false), true, false, true)
+					end)
 				end
 			end
 
@@ -6761,19 +7273,18 @@ task.spawn(function()
 			local rejoinMin = tonumber(Config.stallAutoRejoinMin) or 0
 			if rejoinMin > 0 and not FarmStats.stallRejoinTriggered and idleSec >= (rejoinMin * 60) then
 				if isInLobby() and not FarmStats.stallLobbyRetried and not State.autoFarmJoining then
-					-- Already in Lobby: try entering the match once more before server-hopping!
 					FarmStats.stallLobbyRetried = true
 					FarmStats.lastActivityAt = now - math.max(0, (rejoinMin - 2) * 60)
-					if Config.tgEnabled then
-						TgBot.sendAsync(string.format("🔄 Анти-столб: застрял в Лобби (%d мин) — пробую снова зайти в %s (%s)...",
+					if Config.tgEnabled and Config.tgNotifyStall then
+						TgBot.sendAsync(string.format(T("tg_stall_lobby_retry"),
 							math.floor(idleSec / 60), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), false)
 					end
 					AutoFarm.enterMatchNow()
 				else
 					FarmStats.stallRejoinTriggered = true
-					if Config.tgEnabled then
-						TgBot.sendAsync(string.format("🔄 АНТИ-СТОЛБ: фарм стоит %d мин — перезахожу в игру (→ %s • %s)!",
-							math.floor(idleSec / 60), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true)
+					if Config.tgEnabled and Config.tgNotifyStall then
+						TgBot.sendAsync(string.format(T("tg_stall_rejoining"),
+							math.floor(idleSec / 60), tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), true, false, true)
 					end
 					notifyUser("Anti-Stall", "Stalled " .. tostring(math.floor(idleSec / 60)) .. "m -> Rejoining Lobby...", "refresh-cw", 4)
 					AutoFarm.rejoinLobbyNow(2.0)
@@ -6781,15 +7292,15 @@ task.spawn(function()
 			end
 		end
 
-		-- Periodic Quiet Farm Reports in Telegram
-		if Config.tgEnabled then
+		-- Periodic Farm Reports in Telegram (controlled by tgNotifyReports toggle!)
+		if Config.tgEnabled and Config.tgNotifyReports then
 			local repMin = tonumber(Config.tgReportIntervalMin) or 0
 			if repMin > 0 and (now - FarmStats.lastReportAt) >= (repMin * 60) then
 				FarmStats.lastReportAt = now
-				FarmStats.refreshGoldAsync()
-				task.delay(0.8, function()
-					if not State.unloaded and Config.tgEnabled then
-						TgBot.sendAsync(FarmStats.buildReportText("📊 Reverse TD — Отчёт фарма"), false)
+				task.spawn(function()
+					FarmStats.refreshAllSync()
+					if not State.unloaded and Config.tgEnabled and Config.tgNotifyReports then
+						TgBot.send(FarmStats.buildReportText(T("tg_rep_title"), false), false, false, false)
 					end
 				end)
 			end
@@ -6867,7 +7378,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.15 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.16 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -7063,7 +7574,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.15] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.16] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -7164,19 +7675,7 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 	end
 end))
 
--- Watch manual Skill Tree upgrades to auto-remember Target Skill!
-addConn(RunService.Heartbeat:Connect(function()
-	if State.unloaded then return end
-	local remSkill = State.pendingRememberedSkill
-	if remSkill then
-		State.pendingRememberedSkill = nil
-		if Config.skillTreeRememberLast and Config.skillTreeTarget ~= remSkill then
-			Config.skillTreeTarget = remSkill
-			syncWindUIFromConfig()
-			notifyUser("Skill Tree", T("skill_rem_msg") .. remSkill, "sparkles", 3)
-		end
-	end
-end))
+
 
 local function isWindWindowOpen()
 	local w = activeWindow
@@ -7208,92 +7707,8 @@ end
 State.setMenuOpenFn = setMenuOpen
 State.isMenuOpenFn = isWindWindowOpen
 
--- Instant Crate Loot Toast (shows rolled drops cleanly when crate animation is skipped!)
+-- Upgrade confirmation tracker + Instant Upgrade Toast (when cutscene is skipped!)
 do
-	local function extractDropName(item)
-		if type(item) == "string" then return item end
-		if type(item) == "table" then
-			return tostring(item.Name or item.Unit or item.UnitName or item.Item or item.ItemName or item.Reward or item[1] or "?")
-		end
-		return tostring(item)
-	end
-
-	State.ourCrateToastFn = function(...)
-		if State.unloaded or not Config.skipCrateAnim then return end
-		local args = { ... }
-		local plr, drops, crateName, count = nil, nil, nil, nil
-		for _, a in ipairs(args) do
-			if typeof(a) == "Instance" and a:IsA("Player") then
-				if plr == nil then plr = a end
-			elseif type(a) == "table" and drops == nil then
-				drops = a
-			elseif type(a) == "string" and crateName == nil then
-				crateName = a
-			elseif type(a) == "number" and count == nil then
-				count = a
-			end
-		end
-		if plr ~= nil and plr ~= localPlayer then return end
-
-		pcall(function()
-			if localPlayer then
-				localPlayer:SetAttribute("CrateOpeningBusy", false)
-				localPlayer:SetAttribute("OwnCratesOpening", 0)
-			end
-		end)
-
-		local summary = ""
-		local totalDrops = 0
-		if type(drops) == "table" then
-			local counts = {}
-			local order = {}
-			if #drops > 0 then
-				for _, item in ipairs(drops) do
-					local nm = extractDropName(item)
-					local qty = (type(item) == "table" and tonumber(item.Amount or item.Count or item.Quantity)) or 1
-					if not counts[nm] then
-						counts[nm] = qty
-						order[#order + 1] = nm
-					else
-						counts[nm] = counts[nm] + qty
-					end
-					totalDrops = totalDrops + qty
-				end
-			else
-				for k, v in pairs(drops) do
-					local nm = type(k) == "string" and k or extractDropName(v)
-					local qty = type(v) == "number" and v or ((type(v) == "table" and tonumber(v.Amount or v.Count or v.Quantity)) or 1)
-					if not counts[nm] then
-						counts[nm] = qty
-						order[#order + 1] = nm
-					else
-						counts[nm] = counts[nm] + qty
-					end
-					totalDrops = totalDrops + qty
-				end
-			end
-			local parts = {}
-			for _, nm in ipairs(order) do
-				parts[#parts + 1] = string.format("%dx %s", counts[nm], nm)
-			end
-			summary = table.concat(parts, ", ")
-		end
-
-		if summary == "" and crateName ~= nil then
-			summary = tostring(crateName)
-		end
-		if summary ~= "" then
-			local showCount = count or (totalDrops > 0 and totalDrops or 1)
-			local title = string.format("%s x%s", tostring(crateName or "Crate"), tostring(showCount))
-			notifyUser(title, summary, "box", 6.5)
-			print("[Reverse TD Crate Drop] " .. title .. ": " .. summary)
-		end
-		if Config.autoUpgradeUnits or Config.autoUpgradeRunes then
-			State.pendingUpgradeAfterCrateAt = os.clock() + 0.65
-		end
-	end
-	State.ourProtectedFns[State.ourCrateToastFn] = true
-
 	State.ourUpgradeToastFn = function(kind, targetName)
 		if State.unloaded then return end
 		State.upgradeAckCount = State.upgradeAckCount + 1
@@ -7306,12 +7721,6 @@ do
 	State.ourProtectedFns[State.ourUpgradeToastFn] = true
 
 	local ev = getEvents()
-	local crateEv = ev and ev:FindFirstChild("CrateOpened")
-	if crateEv and crateEv:IsA("RemoteEvent") then
-		ensureOurCrateToastConnected(crateEv)
-	end
-
-	-- Upgrade confirmation tracker + Instant Upgrade Toast (when cutscene is skipped!)
 	local statsUpgEv = ev and ev:FindFirstChild("UpdateStatsAfterUpgrade")
 	if statsUpgEv and statsUpgEv:IsA("RemoteEvent") then
 		addConn(statsUpgEv.OnClientEvent:Connect(function()
@@ -7589,7 +7998,6 @@ local CfgSys = (function()
 	end
 
 	local function applyAll()
-		syncSkipCrateAnim(Config.skipCrateAnim)
 		syncSkipUpgradeCutscene(Config.skipUpgradeCutscene)
 		syncShiftLockGuard()
 		if Config.exactTowerHp then refreshTowerHpLabels() else clearTowerHpLabels() end
@@ -7636,8 +8044,11 @@ local CfgSys = (function()
 				elseif k == "merchantWhitelist" and type(v) == "table" then
 					local map = {}
 					for mk, mv in pairs(v) do
-						if mv == true then map[mk] = true
-						elseif type(mv) == "string" then map[mv] = true end
+						local rawK = (mv == true and type(mk) == "string") and mk or (type(mv) == "string" and mv or nil)
+						if rawK then
+							local normId = MerchantBot.labelToId(rawK) or rawK
+							map[normId] = true
+						end
 					end
 					Config.merchantWhitelist = map
 				elseif k == "waveProfiles" and type(v) == "table" then
@@ -7654,6 +8065,13 @@ local CfgSys = (function()
 					Config[k] = v
 				end
 			end
+		end
+		-- Backward-compat migration from old v3.15 Telegram keys
+		if type(data.tgAlertOnDisconnect) == "boolean" and data.tgNotifyDisconnect == nil then
+			Config.tgNotifyDisconnect = data.tgAlertOnDisconnect
+		end
+		if type(data.tgAlertOnLobby) == "boolean" and data.tgNotifyMatch == nil then
+			Config.tgNotifyMatch = data.tgAlertOnLobby
 		end
 		if type(dec.__lang) == "string" and LangData[dec.__lang] then
 			CurrentLang = dec.__lang
@@ -7725,12 +8143,17 @@ local CfgSys = (function()
 	end
 
 	local function importJson(rawJson, rawName, rebuildFn)
-		if type(rawJson) ~= "string" or rawJson:gsub("%s+", "") == "" then return false, "Empty JSON" end
-		local okD, dec = pcall(function() return HttpService:JSONDecode(rawJson) end)
+		local payload = type(rawJson) == "string" and rawJson or ""
+		if payload:gsub("%s+", "") == "" and type(getclipboard) == "function" then
+			local okC, clipTxt = pcall(getclipboard)
+			if okC and type(clipTxt) == "string" then payload = clipTxt end
+		end
+		if payload:gsub("%s+", "") == "" then return false, "Empty JSON" end
+		local okD, dec = pcall(function() return HttpService:JSONDecode(payload) end)
 		if not okD or type(dec) ~= "table" then return false, "Invalid JSON" end
 		local name = cleanName(rawName)
 		if name == "" then name = "imported" end
-		if ensureDirs() then pcall(writefile, CFG_DIR .. "/" .. name .. ".json", rawJson) end
+		if ensureDirs() then pcall(writefile, CFG_DIR .. "/" .. name .. ".json", payload) end
 		local okL, msgL = load(name, false, rebuildFn, false)
 		if okL then return true, T("cfg_imported") .. name, name end
 		return false, msgL
@@ -7873,7 +8296,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.15 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.16 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -7977,12 +8400,16 @@ rebuildWindUI = function(silent)
 			if inpCid and type(inpCid.Set) == "function" then inpCid:Set(tostring(Config.tgChatId or "")) end
 		end)
 		FnUI.bindToggle(secTg, T("opt_tg_quiet"), "tgQuietReports")
+		FnUI.bindToggle(secTg, T("opt_tg_notify_reports"), "tgNotifyReports")
+		FnUI.bindToggle(secTg, T("opt_tg_notify_stall"), "tgNotifyStall")
+		FnUI.bindToggle(secTg, T("opt_tg_notify_disc"), "tgNotifyDisconnect")
+		FnUI.bindToggle(secTg, T("opt_tg_notify_match"), "tgNotifyMatch")
+		FnUI.bindToggle(secTg, T("opt_tg_notify_merchant"), "tgNotifyMerchant")
+		FnUI.bindToggle(secTg, T("opt_tg_notify_end"), "tgNotifySessionEnd")
+		FnUI.bindSlider(secTg, T("opt_tg_report"), 5, 0, 120, "tgReportIntervalMin")
 		FnUI.bindSlider(secTg, T("opt_tg_stall"), 1, 0, 30, "tgStallAlertMin")
 		FnUI.bindSlider(secTg, T("opt_tg_stall_max"), 1, 1, 5, "tgStallMaxAlerts")
 		FnUI.bindSlider(secTg, T("opt_stall_rejoin"), 1, 0, 30, "stallAutoRejoinMin")
-		FnUI.bindSlider(secTg, T("opt_tg_report"), 5, 0, 120, "tgReportIntervalMin")
-		FnUI.bindToggle(secTg, T("opt_tg_disc"), "tgAlertOnDisconnect")
-		FnUI.bindToggle(secTg, T("opt_tg_lobby"), "tgAlertOnLobby")
 		local inpHc = secTg:Input({
 			Title = T("opt_hc_url"),
 			Value = tostring(Config.hcPingUrl or ""),
@@ -8000,7 +8427,7 @@ rebuildWindUI = function(silent)
 			Icon = "send",
 			Callback = function()
 				task.spawn(function()
-					local ok, info = TgBot.send("🔔 Reverse TD v3.15 — Тест уведомления со звуком! Бот на связи.", true, true)
+					local ok, info = TgBot.send(T("tg_test_msg"), true, true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
 				end)
 			end,
@@ -8010,10 +8437,19 @@ rebuildWindUI = function(silent)
 			Icon = "bar-chart-2",
 			Callback = function()
 				task.spawn(function()
-					FarmStats.refreshGoldAsync()
-					task.wait(0.4)
-					local ok, info = TgBot.send(FarmStats.buildReportText("📊 Reverse TD — Ручной отчёт"), true, true)
+					FarmStats.refreshAllSync()
+					local ok, info = TgBot.send(FarmStats.buildReportText(T("tg_rep_manual"), false), true, true, true)
 					notifyUser("Telegram", ok and T("tg_test_ok") or ("Error: " .. tostring(info)), ok and "check" or "alert-triangle", 4)
+				end)
+			end,
+		})
+		secTg:Button({
+			Title = T("opt_tg_reset_session"),
+			Icon = "rotate-ccw",
+			Callback = function()
+				task.spawn(function()
+					FarmStats.resetSession()
+					notifyUser("Telegram", T("tg_session_reset"), "check", 3)
 				end)
 			end,
 		})
@@ -8235,9 +8671,6 @@ rebuildWindUI = function(silent)
 			end,
 		})
 
-		local secCrates = tabLobby:Section({ Title = T("sec_crates"), Opened = true })
-		FnUI.bindToggle(secCrates, T("opt_crate_skip_anim"), "skipCrateAnim", syncSkipCrateAnim)
-
 		local secUpg = tabLobby:Section({ Title = T("sec_upgrades"), Opened = true })
 		FnUI.bindToggle(secUpg, T("opt_upg_skip_cutscene"), "skipUpgradeCutscene", syncSkipUpgradeCutscene)
 		FnUI.bindToggle(secUpg, T("opt_upg_equipped_only"), "upgradeEquippedOnly")
@@ -8291,12 +8724,19 @@ rebuildWindUI = function(silent)
 		end)
 		FnUI.bindToggle(secUpg, T("opt_upg_runes_auto"), "autoUpgradeRunes")
 
-		local secMerch = tabLobby:Section({ Title = T("sec_merchant"), Opened = false })
+		local secMerch = tabLobby:Section({ Title = T("sec_merchant"), Opened = true })
 		local merchCatalog = MerchantBot.loadCatalog()
 		local function getMerchSelectedArr()
 			local out = {}
+			local seenL = {}
 			for k, v in pairs(Config.merchantWhitelist) do
-				if v == true then out[#out + 1] = k end
+				if v == true then
+					local lbl = MerchantBot.idToLabel(k)
+					if lbl and not seenL[lbl] then
+						seenL[lbl] = true
+						out[#out + 1] = lbl
+					end
+				end
 			end
 			table.sort(out)
 			return out
@@ -8310,8 +8750,11 @@ rebuildWindUI = function(silent)
 			Config.merchantWhitelist = {}
 			if type(sel) == "table" then
 				for k, v in pairs(sel) do
-					if v == true then Config.merchantWhitelist[k] = true
-					elseif type(v) == "string" then Config.merchantWhitelist[v] = true end
+					local raw = (v == true and type(k) == "string") and k or (type(v) == "string" and v or nil)
+					if raw then
+						local id = MerchantBot.labelToId(raw) or raw
+						Config.merchantWhitelist[id] = true
+					end
 				end
 			end
 		end)
@@ -8321,51 +8764,33 @@ rebuildWindUI = function(silent)
 			Icon = "shopping-bag",
 			Callback = function()
 				task.spawn(function()
-					local cnt, names = MerchantBot.buySelectedOffers()
+					local cnt, summary = MerchantBot.buySelectedOffers()
 					if cnt == -1 then
 						notifyUser("Merchant", T("merch_empty"), "alert-triangle", 3)
-					elseif cnt > 0 then
-						notifyUser("Merchant", T("merch_bought") .. table.concat(names, ", "), "shopping-bag", 4)
+					elseif cnt > 0 and summary ~= "" then
+						notifyUser("Merchant", T("merch_bought") .. summary, "shopping-bag", 4)
+						if Config.tgEnabled and Config.tgNotifyMerchant then
+							TgBot.sendAsync(string.format(T("tg_merch_msg"), summary), false)
+						end
+						FarmStats.refreshAllAsync()
 					else
 						notifyUser("Merchant", T("merch_none"), "info", 3)
 					end
 				end)
 			end,
 		})
-		FnUI.bindToggle(secMerch, T("opt_merch_auto"), "autoBuyMerchant")
+		FnUI.bindToggle(secMerch, T("opt_merch_auto"), "autoBuyMerchant", function(v)
+			if v and MerchantBot.isMerchantAvailableNow() then
+				runAutoMerchantPurchase(isInMatch())
+			end
+		end)
 
-		local secSkill = tabLobby:Section({ Title = T("sec_skilltree"), Opened = false })
-		local skillChoices = SkillBot.loadSkillList()
-		FnUI.bindDropdown(secSkill, { Title = T("opt_skill_target"), Values = skillChoices },
-			function() return Config.skillTreeTarget or "None" end,
-			function(val) Config.skillTreeTarget = tostring(val or "None") end)
-		FnUI.bindDropdown(secSkill, { Title = T("opt_skill_backup"), Values = skillChoices },
-			function() return Config.skillTreeBackup or "None" end,
-			function(val) Config.skillTreeBackup = tostring(val or "None") end)
-		FnUI.bindToggle(secSkill, T("opt_skill_remember"), "skillTreeRememberLast")
-		secSkill:Button({
-			Title = T("opt_skill_now"),
-			Icon = "sparkles",
-			Callback = function()
-				task.spawn(function()
-					local spent = SkillBot.spendAllAvailableSP()
-					notifyUser("Skill Tree", spent > 0 and (T("skill_done") .. tostring(spent)) or T("skill_none"), spent > 0 and "sparkles" or "info", 3.5)
-				end)
-			end,
-		})
-		FnUI.bindToggle(secSkill, T("opt_skill_auto"), "autoUpgradeSkillTree")
-
-		local secAch = tabLobby:Section({ Title = T("sec_achiev"), Opened = false })
-		secAch:Button({
-			Title = T("opt_claim_achiev"),
-			Icon = "award",
-			Callback = function()
-				task.spawn(function()
-					local cnt = claimAllReadyAchievements()
-					notifyUser("Achievements", T("achiev_done") .. tostring(cnt), "award", 3)
-				end)
-			end,
-		})
+		local secAch = tabLobby:Section({ Title = T("sec_achiev"), Opened = true })
+		FnUI.bindToggle(secAch, T("opt_auto_achiev_lobby"), "autoClaimAchievementsLobby", function(v)
+			if v and isInLobby() then
+				runAutoClaimAchievementsInLobby()
+			end
+		end)
 	end
 
 	-- 3. SCANNER & REMOTE SPY
@@ -8635,7 +9060,11 @@ rebuildWindUI = function(silent)
 			Title = T("opt_unload"),
 			Icon = "power",
 			Callback = function()
-				if ENV.__CsRtdCleanup then pcall(ENV.__CsRtdCleanup) end
+				task.spawn(function()
+					FarmStats.refreshAllSync()
+					FarmStats.sendFinalSessionSummary(true)
+					if ENV.__CsRtdCleanup then pcall(ENV.__CsRtdCleanup) end
+				end)
 			end,
 		})
 	end
@@ -8680,9 +9109,7 @@ ENV.__CsRtdCleanup = function()
 	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
 		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
 	end
-	if State.ourCrateToastConn then pcall(function() State.ourCrateToastConn:Disconnect() end) State.ourCrateToastConn = nil end
 	if State.ourUpgradeToastConn then pcall(function() State.ourUpgradeToastConn:Disconnect() end) State.ourUpgradeToastConn = nil end
-	syncSkipCrateAnim(false)
 	syncSkipUpgradeCutscene(false)
 
 
@@ -8725,13 +9152,18 @@ do
 	end)
 	task.delay(2.0, function()
 		if not State.unloaded then
-			if Config.skipCrateAnim then syncSkipCrateAnim(true) end
 			if Config.skipUpgradeCutscene then syncSkipUpgradeCutscene(true) end
 			syncShiftLockGuard()
+			if isInLobby() and Config.autoClaimAchievementsLobby then
+				runAutoClaimAchievementsInLobby()
+			end
+			if Config.autoBuyMerchant and MerchantBot.isMerchantAvailableNow() then
+				runAutoMerchantPurchase(isInMatch())
+			end
 			if Config.fullAutoFarm then
 				if isInLobby() then
-					if Config.tgEnabled and Config.tgAlertOnLobby then
-						TgBot.sendAsync(string.format("🏠 Загрузился в Лобби. Авто-вход в %s (%s) через %dс...",
+					if Config.tgEnabled and Config.tgNotifyMatch then
+						TgBot.sendAsync(string.format(T("tg_lobby_loaded"),
 							tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty), tonumber(Config.autoFarmPromptSec) or 12), false)
 					end
 					AutoFarm.showStartupPrompt()
@@ -8739,8 +9171,8 @@ do
 					Config.waveSpawnerEnabled = true
 					Config.skipVictoryAutoRetry = true
 					syncWindUIFromConfig()
-					if Config.tgEnabled and Config.tgAlertOnLobby then
-						TgBot.sendAsync(string.format("⚔️ В матче! Авто-фарм активен (%s • %s)",
+					if Config.tgEnabled and Config.tgNotifyMatch then
+						TgBot.sendAsync(string.format(T("tg_match_active"),
 							tostring(Config.autoFarmMap), tostring(Config.autoFarmDifficulty)), false)
 					end
 				end
@@ -8749,4 +9181,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.15 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.16 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
