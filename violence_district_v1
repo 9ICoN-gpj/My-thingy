@@ -1,17 +1,10 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — FULL DIAGNOSTIC SCANNER & REMOTE SPY (v1.0.1)
+-- VIOLENCE DISTRICT — FULL DIAGNOSTIC SCANNER & REMOTE SPY (v1.0.2)
 -- Author: 9icon | WindUI | Private Dev Build (Zero Cheats / Scan Only)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
-local hadPrevVdRun = (ENV.__CsVdCleanup ~= nil)
 if ENV.__CsVdCleanup then
 	pcall(ENV.__CsVdCleanup)
-end
-if hadPrevVdRun then
-	-- Undo v1.0's BoundKeys edit that made Roblox's MouseLockController swallow LeftShift (Sprint)!
-	pcall(function()
-		game:GetService("ContextActionService"):UnbindAction("MouseLockSwitchAction")
-	end)
 end
 if _G ~= ENV then
 	if _G.__CsVdCleanup then
@@ -37,6 +30,8 @@ local StarterGui = game:GetService("StarterGui")
 local SoundService = game:GetService("SoundService")
 local Lighting = game:GetService("Lighting")
 local ProximityPromptService = game:GetService("ProximityPromptService")
+local ContextActionService = game:GetService("ContextActionService")
+local GuiService = game:GetService("GuiService")
 
 local VirtualUser = nil
 pcall(function() VirtualUser = game:GetService("VirtualUser") end)
@@ -152,7 +147,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Violence District Scanner v1.0.1 загружен! Меню: ",
+		wind_loaded = "Violence District Scanner v1.0.2 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/vd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		mark_added = "Метка добавлена в лог: #",
@@ -228,7 +223,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Violence District Scanner v1.0.1 loaded! Menu: ",
+		wind_loaded = "Violence District Scanner v1.0.2 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/vd_diag.txt",
 		scan_cleared = "Log cleared.",
 		mark_added = "Marker added to log: #",
@@ -304,7 +299,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Violence District Scanner v1.0.1 завантажено! Меню: ",
+		wind_loaded = "Violence District Scanner v1.0.2 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/vd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		mark_added = "Мітку додано в лог: #",
@@ -343,7 +338,10 @@ local Config = {
 
 local State = {
 	unloaded = false,
+	isOpen = false,
+	lastMenuToggleAt = 0,
 	connections = {},
+	renderSteps = {},
 	syncGuardUntil = 0,
 	ncHookActive = false,
 	fnHookActive = false,
@@ -372,6 +370,12 @@ local State = {
 local function addConn(c)
 	if c then table.insert(State.connections, c) end
 	return c
+end
+
+local function bindStep(name, prio, fn)
+	pcall(function() RunService:UnbindFromRenderStep(name) end)
+	RunService:BindToRenderStep(name, prio, fn)
+	State.renderSteps[name] = true
 end
 
 local function attachGuiSafely(gui)
@@ -408,7 +412,20 @@ if localPlayer then
 	end))
 end
 
--- (ShiftLock/BoundKeys left untouched so LeftShift Sprint is NEVER swallowed by MouseLockSwitchAction!)
+-- Cleanly unbind ONLY Roblox's default MouseLockSwitchAction so RightShift/LeftShift NEVER trigger ShiftLock or sink Sprint!
+-- (NEVER edits BoundKeys, so MouseLockController never re-binds on top of the game's Sprint!)
+local function unbindDefaultShiftLock()
+	pcall(function()
+		local info = ContextActionService:GetBoundActionInfo("MouseLockSwitchAction")
+		if type(info) == "table" and next(info) ~= nil then
+			ContextActionService:UnbindAction("MouseLockSwitchAction")
+		end
+	end)
+end
+unbindDefaultShiftLock()
+task.delay(1.5, function()
+	if not State.unloaded then unbindDefaultShiftLock() end
+end)
 
 -- === SAFE SERIALIZER (HANDLES TABLES, INSTANCES, CFRAMES, BUFFERS, ENUMS) ===
 local function formatBuffer(buf)
@@ -553,6 +570,23 @@ screenGui.DisplayOrder = 55
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 local attachedParent = attachGuiSafely(screenGui)
 
+local cursorGui = Instance.new("ScreenGui")
+cursorGui.Name = "CsVdCursorUnlocker"
+cursorGui.ResetOnSpawn = false
+cursorGui.IgnoreGuiInset = true
+cursorGui.DisplayOrder = 10
+attachGuiSafely(cursorGui)
+
+local modalUnlocker = Instance.new("TextButton")
+modalUnlocker.Name = "ModalUnlocker"
+modalUnlocker.Size = UDim2.fromOffset(0, 0)
+modalUnlocker.BackgroundTransparency = 1
+modalUnlocker.Text = ""
+modalUnlocker.Active = false
+modalUnlocker.Modal = true
+modalUnlocker.Visible = false
+modalUnlocker.Parent = cursorGui
+
 local scanWin = Instance.new("Frame")
 scanWin.Name = "VdScannerWin"
 scanWin.Size = UDim2.fromOffset(540, 340)
@@ -610,7 +644,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(185, 225, 255)
-ScanUI.status.Text = "[Violence District Scanner v1.0.1] Press START LIVE before playing (auto-saves workspace/vd_diag.txt)."
+ScanUI.status.Text = "[Violence District Scanner v1.0.2] Press START LIVE before playing (auto-saves workspace/vd_diag.txt)."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -625,7 +659,8 @@ ScanUI.scroll.ScrollBarThickness = 4
 ScanUI.scroll.ZIndex = 131
 ScanUI.scroll.Parent = scanWin
 
-ScanUI.box = Instance.new("TextBox")
+-- TextLabel (NOT TextBox!) so clicking the scanner can NEVER steal keyboard focus or block LeftShift Sprint!
+ScanUI.box = Instance.new("TextLabel")
 ScanUI.box.Size = UDim2.new(1, -8, 0, 0)
 ScanUI.box.Position = UDim2.fromOffset(4, 4)
 ScanUI.box.AutomaticSize = Enum.AutomaticSize.Y
@@ -636,10 +671,7 @@ ScanUI.box.TextSize = 11
 ScanUI.box.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.box.TextYAlignment = Enum.TextYAlignment.Top
 ScanUI.box.TextWrapped = true
-ScanUI.box.MultiLine = true
-ScanUI.box.ClearTextOnFocus = false
-ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Violence District Scanner v1.0.1] Ready. Click START LIVE -> play as Killer & Survivor -> COPY LOG."
+ScanUI.box.Text = "[Violence District Scanner v1.0.2] Ready. Click START LIVE -> play as Killer & Survivor -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -997,7 +1029,7 @@ local function dumpActiveGuisToLive()
 	if not pg then return end
 	local lines = { "=== ACTIVE GUI TREE SNAPSHOT ===" }
 	for _, g in ipairs(pg:GetChildren()) do
-		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "WindUI" and g.Name ~= "BubbleChat" and g.Name ~= "Chat" and g.Name ~= "Freecam" then
+		if g:IsA("ScreenGui") and g.Enabled and g.Name ~= GUI_NAME and g.Name ~= "CsVdCursorUnlocker" and g.Name ~= "WindUI" and g.Name ~= "BubbleChat" and g.Name ~= "Chat" and g.Name ~= "Freecam" then
 			lines[#lines + 1] = string.format("  [ScreenGui] %s (DispOrder=%d)%s", g.Name, g.DisplayOrder, fmtAttrs(g))
 			local lim = { n = 0 }
 			dumpGuiSubtree(g, "    ", 0, lines, lim)
@@ -1066,7 +1098,7 @@ local function runFullSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [VIOLENCE DISTRICT FULL DIAGNOSTIC SNAPSHOT v1.0.1] ===")
+		add("=== [VIOLENCE DISTRICT FULL DIAGNOSTIC SNAPSHOT v1.0.2] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -1206,7 +1238,7 @@ local function runFullSnapshotAsync(onDone)
 		add("\n=== 6. PLAYERGUI SCREENS (HUD / SKILLCHECK / MENUS) ===")
 		if pg then
 			for _, g in ipairs(pg:GetChildren()) do
-				if g:IsA("ScreenGui") and g.Name ~= GUI_NAME and g.Name ~= "WindUI" then
+				if g:IsA("ScreenGui") and g.Name ~= GUI_NAME and g.Name ~= "CsVdCursorUnlocker" and g.Name ~= "WindUI" then
 					local subNames = {}
 					for _, c in ipairs(g:GetChildren()) do
 						if #subNames < 12 then
@@ -1217,6 +1249,25 @@ local function runFullSnapshotAsync(onDone)
 				end
 			end
 		end
+
+		-- 6B. CONTEXTACTIONSERVICE BOUND ACTIONS (REVEALS EXACT SPRINT / CROUCH / ABILITY / SKILLCHECK KEYBINDS!)
+		add("\n=== 6B. CONTEXTACTIONSERVICE BOUND ACTIONS ===")
+		pcall(function()
+			local allAct = ContextActionService:GetAllBoundActionInfo()
+			if type(allAct) == "table" then
+				local actNames = {}
+				for nm in pairs(allAct) do actNames[#actNames + 1] = tostring(nm) end
+				table.sort(actNames)
+				for _, nm in ipairs(actNames) do
+					local info = allAct[nm]
+					local keys = {}
+					if type(info) == "table" and type(info.inputTypes) == "table" then
+						for _, inp in ipairs(info.inputTypes) do keys[#keys + 1] = tostring(inp) end
+					end
+					add(string.format("  ACTION %-26s prio=%s keys=[%s]", nm, tostring(type(info) == "table" and info.priorityLevel or "?"), table.concat(keys, ", ")))
+				end
+			end
+		end)
 
 		-- 7. LIGHTING & SOUND GROUPS
 		add("\n=== 7. LIGHTING, FOG & SOUND GROUPS ===")
@@ -1250,7 +1301,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [VIOLENCE DISTRICT LIVE LOG v1.0.1] ==="
+		parts[#parts + 1] = "=== [VIOLENCE DISTRICT LIVE LOG v1.0.2] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE RECORDING (%d unique | %d dupes cut) ===",
@@ -1349,9 +1400,54 @@ local function isWindWindowOpen()
 	return windOpenHint == true
 end
 
+local function releaseAnyFocus()
+	pcall(function()
+		local tb = UIS:GetFocusedTextBox()
+		if tb then tb:ReleaseFocus() end
+		if GuiService.SelectedObject ~= nil then GuiService.SelectedObject = nil end
+	end)
+end
+
+local savedMouseBehavior, savedMouseIcon, cursorUnlocked = nil, nil, false
+local function restoreCursor()
+	modalUnlocker.Visible = false
+	State.isOpen = false
+	if not cursorUnlocked then return end
+	cursorUnlocked = false
+	releaseAnyFocus()
+	if savedMouseBehavior ~= nil then
+		pcall(function()
+			UIS.MouseBehavior = savedMouseBehavior
+			UIS.MouseIconEnabled = savedMouseIcon
+		end)
+		savedMouseBehavior, savedMouseIcon = nil, nil
+	end
+end
+
+bindStep("CsVdCursorGuard", Enum.RenderPriority.Last.Value + 120, function()
+	if State.unloaded then return end
+	local menuOpen = isWindWindowOpen()
+	local expandedScan = scanWin.Visible and (not ScanUI.compact)
+	local want = menuOpen or expandedScan
+	State.isOpen = menuOpen
+	modalUnlocker.Visible = want
+	if want then
+		if not cursorUnlocked then
+			cursorUnlocked = true
+			savedMouseBehavior = UIS.MouseBehavior
+			savedMouseIcon = UIS.MouseIconEnabled
+		end
+		UIS.MouseIconEnabled = true
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+	elseif cursorUnlocked then
+		restoreCursor()
+	end
+end)
+
 local function setMenuOpen(open)
 	local want = open == true
 	windOpenHint = want
+	if not want then releaseAnyFocus() end
 	if not activeWindow then return end
 	if want then
 		if type(activeWindow.Open) == "function" then pcall(function() activeWindow:Open() end)
@@ -1361,6 +1457,29 @@ local function setMenuOpen(open)
 		elseif type(activeWindow.Toggle) == "function" and isWindWindowOpen() then pcall(function() activeWindow:Toggle() end) end
 	end
 end
+
+-- Guaranteed Menu Hotkey: works even when camera/game marks gp=true, with zero double-toggle!
+addConn(UIS.InputBegan:Connect(function(inp, gp)
+	if State.unloaded or not activeWindow or UIS:GetFocusedTextBox() then return end
+	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+	local targetKey = Config.menuKey or Enum.KeyCode.RightShift
+	if inp.KeyCode ~= targetKey then return end
+	local now = os.clock()
+	if (now - (State.lastMenuToggleAt or 0)) < 0.18 then return end
+	local wasOpen = isWindWindowOpen()
+	if gp then
+		State.lastMenuToggleAt = now
+		setMenuOpen(not wasOpen)
+	else
+		task.delay(0.05, function()
+			if State.unloaded or not activeWindow then return end
+			if isWindWindowOpen() == wasOpen and (os.clock() - (State.lastMenuToggleAt or 0)) >= 0.04 then
+				State.lastMenuToggleAt = os.clock()
+				setMenuOpen(not wasOpen)
+			end
+		end)
+	end
+end))
 
 -- === LIVE 30-MIN RECORDER (REMOTES + PROMPTS + SKILLCHECK UI + ANIMS + ROLES + SOUNDS) ===
 local function startLiveScanner()
@@ -1446,7 +1565,7 @@ local function startLiveScanner()
 			if not (State.liveActive and Config.spyUi) then return end
 			if d:IsDescendantOf(screenGui) then return end
 			local sg = d:FindFirstAncestorOfClass("ScreenGui")
-			if sg and (sg.Name == GUI_NAME or sg.Name == "WindUI" or sg.Name == "BubbleChat" or sg.Name == "Chat") then return end
+			if sg and (sg.Name == GUI_NAME or sg.Name == "CsVdCursorUnlocker" or sg.Name == "WindUI" or sg.Name == "BubbleChat" or sg.Name == "Chat") then return end
 			if (d:IsA("TextButton") or d:IsA("ImageButton")) and not hookedBtns[d] then
 				hookedBtns[d] = true
 				local cb = function()
@@ -1955,10 +2074,10 @@ rebuildWindUI = function(silent)
 	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
 		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end
-		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
-		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
+		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true State.lastMenuToggleAt = os.clock() end) end
+		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false State.lastMenuToggleAt = os.clock() releaseAnyFocus() end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.0.1 Scanner", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.0.2 Scanner", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. SCANNER & SPY
@@ -2271,8 +2390,14 @@ ENV.__CsVdCleanup = function()
 		pcall(writefile, DIAG_FILE, buildFullDiagnosticText())
 	end
 	stopLiveScanner()
+	restoreCursor()
+	for name in pairs(State.renderSteps) do
+		pcall(function() RunService:UnbindFromRenderStep(name) end)
+	end
+	table.clear(State.renderSteps)
 	if activeWindow then pcall(function() activeWindow:Destroy() end) activeWindow = nil end
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
+	if cursorGui and cursorGui.Parent then cursorGui:Destroy() end
 	for _, c in ipairs(State.connections) do pcall(function() c:Disconnect() end) end
 	table.clear(State.connections)
 	table.clear(State.pendingNcQueue)
@@ -2290,4 +2415,4 @@ do
 	end)
 end
 
-print("[Violence District Scanner v1.0.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Violence District Scanner v1.0.2 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
