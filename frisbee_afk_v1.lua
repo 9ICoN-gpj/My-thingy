@@ -12,7 +12,7 @@ if _G ~= ENV and _G.__CsFrisbeeAfkCleanup then
 end
 
 -- Optional: host raw script URL here to auto-requeue after server rejoin without autoexec
-local AUTO_REQUEUE_URL = ""
+local AUTO_REQUEUE_URL = "https://raw.githubusercontent.com/9ICoN-gpj/My-thingy/main/frisbee_afk_v1.lua"
 local DEFAULT_PLACE_ID = 133419349741043
 
 local Players = game:GetService("Players")
