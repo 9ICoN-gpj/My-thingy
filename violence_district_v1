@@ -1,10 +1,17 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — FULL DIAGNOSTIC SCANNER & REMOTE SPY (v1.0)
+-- VIOLENCE DISTRICT — FULL DIAGNOSTIC SCANNER & REMOTE SPY (v1.0.1)
 -- Author: 9icon | WindUI | Private Dev Build (Zero Cheats / Scan Only)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
+local hadPrevVdRun = (ENV.__CsVdCleanup ~= nil)
 if ENV.__CsVdCleanup then
 	pcall(ENV.__CsVdCleanup)
+end
+if hadPrevVdRun then
+	-- Undo v1.0's BoundKeys edit that made Roblox's MouseLockController swallow LeftShift (Sprint)!
+	pcall(function()
+		game:GetService("ContextActionService"):UnbindAction("MouseLockSwitchAction")
+	end)
 end
 if _G ~= ENV then
 	if _G.__CsVdCleanup then
@@ -145,7 +152,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Violence District Scanner v1.0 загружен! Меню: ",
+		wind_loaded = "Violence District Scanner v1.0.1 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/vd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		mark_added = "Метка добавлена в лог: #",
@@ -221,7 +228,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Violence District Scanner v1.0 loaded! Menu: ",
+		wind_loaded = "Violence District Scanner v1.0.1 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/vd_diag.txt",
 		scan_cleared = "Log cleared.",
 		mark_added = "Marker added to log: #",
@@ -297,7 +304,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Violence District Scanner v1.0 завантажено! Меню: ",
+		wind_loaded = "Violence District Scanner v1.0.1 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/vd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		mark_added = "Мітку додано в лог: #",
@@ -357,8 +364,6 @@ local State = {
 	snapshotText = "",
 	errorLog = {},
 	errorCounts = {},
-	origBoundKeysObj = nil,
-	origBoundKeysVal = nil,
 	activeConfigName = nil,
 	hasSavedLayoutFile = false,
 	ourProtectedFns = {},
@@ -403,57 +408,7 @@ if localPlayer then
 	end))
 end
 
--- === SHIFTLOCK GUARD (LOCKS RightShift OUT OF SHIFTLOCK) ===
-local function stripMenuKeyFromBoundKeys(bk)
-	if not (bk and bk:IsA("StringValue")) then return false end
-	if not State.origBoundKeysObj then
-		State.origBoundKeysObj = bk
-		State.origBoundKeysVal = bk.Value
-		addConn(bk:GetPropertyChangedSignal("Value"):Connect(function()
-			if State.unloaded then return end
-			local menuKeyName = Config.menuKey and Config.menuKey.Name or "RightShift"
-			if bk.Value:find(menuKeyName, 1, true) then
-				stripMenuKeyFromBoundKeys(bk)
-			end
-		end))
-	end
-	local menuKeyName = Config.menuKey and Config.menuKey.Name or "RightShift"
-	local baseVal = State.origBoundKeysVal or bk.Value
-	local kept = {}
-	for part in string.gmatch(baseVal, "[^,%s]+") do
-		if part ~= menuKeyName then kept[#kept + 1] = part end
-	end
-	local targetVal = table.concat(kept, ",")
-	if bk.Value ~= targetVal then bk.Value = targetVal end
-	return true
-end
-
-local function syncShiftLockGuard()
-	local okFound = false
-	pcall(function()
-		local ps = localPlayer and (localPlayer:FindFirstChildOfClass("PlayerScripts") or localPlayer:FindFirstChild("PlayerScripts"))
-		if not ps then return end
-		local bk = ps:FindFirstChild("BoundKeys", true)
-		if bk and bk:IsA("StringValue") then okFound = stripMenuKeyFromBoundKeys(bk) end
-	end)
-	return okFound
-end
-
-task.spawn(function()
-	local ps = localPlayer and (localPlayer:FindFirstChildOfClass("PlayerScripts") or localPlayer:WaitForChild("PlayerScripts", 15))
-	if ps and not State.unloaded then
-		addConn(ps.DescendantAdded:Connect(function(d)
-			if not State.unloaded and d.Name == "BoundKeys" and d:IsA("StringValue") then
-				task.defer(stripMenuKeyFromBoundKeys, d)
-			end
-		end))
-	end
-	for _ = 1, 20 do
-		if State.unloaded then break end
-		if syncShiftLockGuard() then break end
-		task.wait(0.5)
-	end
-end)
+-- (ShiftLock/BoundKeys left untouched so LeftShift Sprint is NEVER swallowed by MouseLockSwitchAction!)
 
 -- === SAFE SERIALIZER (HANDLES TABLES, INSTANCES, CFRAMES, BUFFERS, ENUMS) ===
 local function formatBuffer(buf)
@@ -655,7 +610,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(185, 225, 255)
-ScanUI.status.Text = "[Violence District Scanner v1.0] Press START LIVE before playing (auto-saves workspace/vd_diag.txt)."
+ScanUI.status.Text = "[Violence District Scanner v1.0.1] Press START LIVE before playing (auto-saves workspace/vd_diag.txt)."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -684,7 +639,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Violence District Scanner v1.0] Ready. Click START LIVE -> play as Killer & Survivor -> COPY LOG."
+ScanUI.box.Text = "[Violence District Scanner v1.0.1] Ready. Click START LIVE -> play as Killer & Survivor -> COPY LOG."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -826,11 +781,13 @@ local function enqueueSpyCall(method, selfObj, ...)
 end
 
 ENV.__CsVdNcHandler = function(selfObj, method, ...)
+	State.lastNcObj = selfObj
+	State.lastNcAt = os.clock()
 	enqueueSpyCall(method, selfObj, ...)
 end
 
 ENV.__CsVdFnHandler = function(selfObj, method, ...)
-	if State.inNcDispatch then return end
+	if selfObj == State.lastNcObj and (os.clock() - (State.lastNcAt or 0)) < 0.005 then return end
 	enqueueSpyCall(method, selfObj, ...)
 end
 
@@ -847,12 +804,7 @@ elseif getnamecallmethod then
 					local m = getnamecallmethod()
 					if m == "FireServer" or m == "InvokeServer" then
 						if not (checkcaller and checkcaller()) then
-							State.inNcDispatch = true
-							h(self, m, ...)
-							local ok, r1, r2, r3, r4 = pcall(oldNc, self, ...)
-							State.inNcDispatch = false
-							if ok then return r1, r2, r3, r4 end
-							error(r1, 2)
+							pcall(h, self, m, ...)
 						end
 					end
 				end
@@ -872,12 +824,7 @@ elseif getnamecallmethod then
 					local m = getnamecallmethod()
 					if m == "FireServer" or m == "InvokeServer" then
 						if not (checkcaller and checkcaller()) then
-							State.inNcDispatch = true
-							h(self, m, ...)
-							local ok, r1, r2, r3, r4 = pcall(oldNc, self, ...)
-							State.inNcDispatch = false
-							if ok then return r1, r2, r3, r4 end
-							error(r1, 2)
+							pcall(h, self, m, ...)
 						end
 					end
 				end
@@ -963,12 +910,9 @@ addConn(RunService.Heartbeat:Connect(function()
 end))
 
 -- === STATIC FULL SNAPSHOT ENGINE (DBD / VIOLENCE DISTRICT ORIENTED) ===
+-- Strictly pure data-table names so SCAN NOW never accidentally requires a movement/gameplay script!
 local DATA_MODULE_KEYWORDS = {
-	"killer", "survivor", "perk", "ability", "skill", "check", "gen", "hook", "pallet",
-	"vault", "window", "locker", "gate", "exit", "hatch", "item", "addon", "offering",
-	"weapon", "trap", "map", "role", "character", "config", "data", "stat", "info",
-	"catalog", "database", "setting", "reward", "quest", "shop", "store", "skin",
-	"blood", "aura", "status", "effect", "buff", "debuff", "chase", "terror", "speed",
+	"config", "data", "stat", "info", "catalog", "database", "setting", "list", "table", "defs", "constants",
 }
 
 local SKIP_MODULE_KEYWORDS = {
@@ -1122,7 +1066,7 @@ local function runFullSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [VIOLENCE DISTRICT FULL DIAGNOSTIC SNAPSHOT v1.0] ===")
+		add("=== [VIOLENCE DISTRICT FULL DIAGNOSTIC SNAPSHOT v1.0.1] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -1234,6 +1178,14 @@ local function runFullSnapshotAsync(onDone)
 		add("\n=== 5. REPLICATEDSTORAGE STATE & DATA MODULES ===")
 		local limRs = { n = 0 }
 		dumpValueTree(ReplicatedStorage, "  ", 0, out, limRs)
+		local allModPaths = {}
+		for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+			if d:IsA("ModuleScript") then
+				allModPaths[#allModPaths + 1] = d:GetFullName()
+			end
+		end
+		table.sort(allModPaths)
+		add("  RS ModuleScripts (" .. tostring(#allModPaths) .. "): " .. table.concat(allModPaths, ", "))
 		if Config.dumpModules then
 			local dumped = 0
 			for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
@@ -1298,7 +1250,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [VIOLENCE DISTRICT LIVE LOG v1.0] ==="
+		parts[#parts + 1] = "=== [VIOLENCE DISTRICT LIVE LOG v1.0.1] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE RECORDING (%d unique | %d dupes cut) ===",
@@ -1809,7 +1761,6 @@ local CfgSys = (function()
 	end
 
 	local function applyAll()
-		syncShiftLockGuard()
 		if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(Config.uiTheme) end) end
 		if activeWindow and type(activeWindow.SetToggleKey) == "function" then
 			pcall(function() activeWindow:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end)
@@ -2007,7 +1958,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v1.0 Scanner", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.0.1 Scanner", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. SCANNER & SPY
@@ -2145,8 +2096,7 @@ rebuildWindUI = function(silent)
 				local kc = FnUI.parseKeybindArg(v)
 				if kc then
 					Config.menuKey = kc
-					syncShiftLockGuard()
-					if activeWindow and type(activeWindow.SetToggleKey) == "function" then
+								if activeWindow and type(activeWindow.SetToggleKey) == "function" then
 						pcall(function() activeWindow:SetToggleKey(kc) end)
 					end
 				end
@@ -2321,9 +2271,6 @@ ENV.__CsVdCleanup = function()
 		pcall(writefile, DIAG_FILE, buildFullDiagnosticText())
 	end
 	stopLiveScanner()
-	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
-		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
-	end
 	if activeWindow then pcall(function() activeWindow:Destroy() end) activeWindow = nil end
 	if screenGui and screenGui.Parent then screenGui:Destroy() end
 	for _, c in ipairs(State.connections) do pcall(function() c:Disconnect() end) end
@@ -2343,4 +2290,4 @@ do
 	end)
 end
 
-print("[Violence District Scanner v1.0 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Violence District Scanner v1.0.1 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
