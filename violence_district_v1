@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.4)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.5)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -22,6 +22,7 @@ local HttpService = game:GetService("HttpService")
 local LocalizationService = game:GetService("LocalizationService")
 local StarterGui = game:GetService("StarterGui")
 local Lighting = game:GetService("Lighting")
+local GuiService = game:GetService("GuiService")
 
 local VirtualInputManager = nil
 pcall(function() VirtualInputManager = game:GetService("VirtualInputManager") end)
@@ -55,24 +56,31 @@ while not localPlayer do
 end
 pcall(function() localPlayer:WaitForChild("PlayerGui", 15) end)
 
--- Remove any leftover modal unlocker ScreenGui from older builds
-for _, parent in ipairs({ CoreGui, localPlayer:FindFirstChildOfClass("PlayerGui") }) do
-	if parent then
-		for _, oldNm in ipairs({ "CsVdMainCursorUnlocker", "CsVdMenuModal" }) do
-			local oldC = parent:FindFirstChild(oldNm)
-			if oldC then pcall(function() oldC:Destroy() end) end
+-- Safely clear Modal=false before destroying leftover cursor ScreenGuis from older builds
+local function destroyModalGuiSafely(container, name)
+	if not container then return end
+	local oldC = container:FindFirstChild(name)
+	if not oldC then return end
+	pcall(function()
+		for _, d in ipairs(oldC:GetChildren()) do
+			if d:IsA("GuiButton") then
+				d.Modal = false
+				d.Visible = false
+			end
 		end
-	end
+		if oldC:IsA("ScreenGui") then oldC.Enabled = false end
+		oldC:Destroy()
+	end)
+end
+for _, parent in ipairs({ CoreGui, localPlayer:FindFirstChildOfClass("PlayerGui") }) do
+	destroyModalGuiSafely(parent, "CsVdMainCursorUnlocker")
+	destroyModalGuiSafely(parent, "CsVdMenuModal")
 end
 if gethui then
 	pcall(function()
 		local hui = gethui()
-		if hui then
-			for _, oldNm in ipairs({ "CsVdMainCursorUnlocker", "CsVdMenuModal" }) do
-				local oldC = hui:FindFirstChild(oldNm)
-				if oldC then oldC:Destroy() end
-			end
-		end
+		destroyModalGuiSafely(hui, "CsVdMainCursorUnlocker")
+		destroyModalGuiSafely(hui, "CsVdMenuModal")
 	end)
 end
 
@@ -212,6 +220,7 @@ local LangData = {
 		opt_theme = "Тема",
 		opt_menukey = "Клавиша меню",
 		opt_probe = "Быстрый дамп объектов (vd_live_check.txt)",
+		opt_fixcam = "Сбросить камеру / курсор (LockCenter)",
 		opt_console = "Открыть консоль Roblox",
 		opt_unload = "Выгрузить скрипт",
 
@@ -227,7 +236,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.0.4 загружен! Меню: ",
+		loaded_msg = "Violence District v1.0.5 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -348,6 +357,7 @@ local LangData = {
 		opt_theme = "Theme",
 		opt_menukey = "Menu Keybind",
 		opt_probe = "Quick Probe Objects (vd_live_check.txt)",
+		opt_fixcam = "Reset Camera / Cursor (LockCenter)",
 		opt_console = "Open Roblox DevConsole",
 		opt_unload = "Unload Script",
 
@@ -363,7 +373,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.0.4 loaded! Menu: ",
+		loaded_msg = "Violence District v1.0.5 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -484,6 +494,7 @@ local LangData = {
 		opt_theme = "Тема",
 		opt_menukey = "Клавіша меню",
 		opt_probe = "Швидкий дамп об'єктів (vd_live_check.txt)",
+		opt_fixcam = "Скинути камеру / курсор (LockCenter)",
 		opt_console = "Відкрити консоль Roblox",
 		opt_unload = "Вивантажити скрипт",
 
@@ -499,7 +510,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.0.4 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.0.5 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -678,6 +689,8 @@ local State = {
 	killerIsInvis = false,
 	inRevealWrite = false,
 	menuOpen = false,
+	menuOpenedAt = 0,
+	windowRef = nil,
 	cursorUnlocked = false,
 	cursorConn = nil,
 	savedMouseBehavior = nil,
@@ -1733,7 +1746,7 @@ local function syncTracerLoop()
 	end
 end
 
--- === MENU-ONLY MODAL CURSOR UNLOCKER (ACTIVE STRICTLY WHILE WINDUI IS OPEN!) ===
+-- === MENU-ONLY MODAL CURSOR UNLOCKER (STRICT ONE-WAY OFF, PLAYERGUI-FIRST) ===
 local cursorGui = Instance.new("ScreenGui")
 cursorGui.Name = "CsVdMenuModal"
 cursorGui.ResetOnSpawn = false
@@ -1748,19 +1761,33 @@ modalBtn.BackgroundTransparency = 1
 modalBtn.Text = ""
 modalBtn.Active = false
 modalBtn.Selectable = false
-modalBtn.Modal = true
+modalBtn.Modal = false
 modalBtn.Visible = false
 modalBtn.Parent = cursorGui
 
+local function isInMatch()
+	local t = localPlayer and localPlayer.Team
+	if not t then return false end
+	local tn = string.lower(t.Name)
+	return tn ~= "spectator" and tn ~= "lobby" and tn ~= "neutral"
+end
+
+local function isInCutscene()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local cs = pg and pg:FindFirstChild("cutscene")
+	if cs and cs:IsA("ScreenGui") then return cs.Enabled end
+	return false
+end
+
 local function attachCursorGui()
 	if cursorGui.Parent then return end
-	local ok = pcall(function() cursorGui.Parent = CoreGui end)
-	if not (ok and cursorGui.Parent == CoreGui) then
-		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-		if pg then pcall(function() cursorGui.Parent = pg end) end
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		local ok = pcall(function() cursorGui.Parent = pg end)
+		if ok and cursorGui.Parent == pg then return end
 	end
+	pcall(function() cursorGui.Parent = CoreGui end)
 end
-attachCursorGui()
 
 -- === FLOATING TACTICAL INTEL HUD ===
 local hudGui = Instance.new("ScreenGui")
@@ -1795,7 +1822,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.0.4  •  9icon"
+intelHeader.Text = "VD INTEL v1.0.5  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -2425,7 +2452,7 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.0.4) ===" }
+	local out = { "=== VD LIVE PROBE (v1.0.5) ===" }
 	out[#out + 1] = string.format("Hooks: Nc=%s Fn=%s | Gifts=%d | Traps=%d | Pallets=%d",
 		tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true),
 		#State.giftList, #State.trapList, #State.palletList)
@@ -2453,6 +2480,15 @@ local function runLiveProbe()
 			end
 		end
 	end
+	local w = State.windowRef
+	local mEl = w and w.UIElements and (w.UIElements.Main or w.UIElements.MainFrame or w.UIElements.Window)
+	if type(mEl) == "table" then mEl = mEl.Main or mEl.Frame or mEl.Root end
+	out[#out + 1] = string.format("Cursor: Team=%s MB=%s Icon=%s Unlocked=%s MenuOpen=%s Closed=%s Opened=%s IsOpen=%s Min=%s MainType=%s MainVis=%s",
+		localPlayer.Team and localPlayer.Team.Name or "nil",
+		tostring(UIS.MouseBehavior), tostring(UIS.MouseIconEnabled),
+		tostring(State.cursorUnlocked), tostring(State.menuOpen),
+		tostring(w and w.Closed), tostring(w and w.Opened), tostring(w and w.IsOpen), tostring(w and w.Minimized),
+		typeof(mEl), tostring(mEl and typeof(mEl) == "Instance" and mEl:IsA("GuiObject") and mEl.Visible))
 	out[#out + 1] = string.format("Lighting: Bright=%.2f Clock=%.1f Fog=%.0f..%.0f Shadows=%s",
 		Lighting.Brightness, Lighting.ClockTime, Lighting.FogStart, Lighting.FogEnd, tostring(Lighting.GlobalShadows))
 	local txt = table.concat(out, "\n")
@@ -2533,7 +2569,7 @@ local CfgSys = (function()
 		syncUiSpaceLoop()
 		if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(Config.uiTheme) end) end
 		if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-			pcall(function() activeWindow:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end)
+			pcall(function() activeWindow:SetToggleKey(Enum.KeyCode.Unknown) end)
 		end
 	end
 	local function save(rawName)
@@ -2640,55 +2676,62 @@ local function loadFreshWindUI()
 	return WindUI
 end
 
-local function isWindOpen()
+-- Strictly checks whether WindUI explicitly reports CLOSED / HIDDEN.
+-- Used ONLY as a one-way OFF safety valve (NEVER used to auto-unlock the cursor!).
+local function isWindDefinitelyClosed()
 	local w = activeWindow
-	if not w or w.Destroyed == true then return false end
-	if type(w.Closed) == "boolean" then
-		if w.Closed then return false end
-	elseif type(w.Opened) == "boolean" then
-		if not w.Opened then return false end
-	elseif not State.menuOpen then
-		return false
-	end
+	if not w or w.Destroyed == true then return true end
+	if type(w.Closed) == "boolean" and w.Closed == true then return true end
+	if type(w.Opened) == "boolean" and w.Opened == false then return true end
+	if type(w.IsOpen) == "boolean" and w.IsOpen == false then return true end
+	if type(w.Minimized) == "boolean" and w.Minimized == true then return true end
 	local ui = w.UIElements
 	local m = ui and (ui.Main or ui.MainFrame or ui.Window)
+	if type(m) == "table" then m = m.Main or m.Frame or m.Root end
 	if m and typeof(m) == "Instance" then
+		if m:IsA("GuiObject") and m.AbsoluteSize.X < 30 then return true end
 		local cur = m
 		while cur do
 			if cur:IsA("ScreenGui") then
-				if not cur.Enabled then return false end
+				if not cur.Enabled then return true end
 				break
 			elseif cur:IsA("GuiObject") then
-				if not cur.Visible then return false end
-				if cur:IsA("CanvasGroup") and cur.GroupTransparency >= 0.99 then return false end
+				if not cur.Visible then return true end
+				if cur:IsA("CanvasGroup") and cur.GroupTransparency >= 0.98 then return true end
 			end
 			cur = cur.Parent
 		end
 	end
-	return true
+	return false
 end
 
-local function syncMenuCursor()
-	local want = (not State.unloaded) and isWindOpen()
-	State.menuOpen = want
-	if want then
-		attachCursorGui()
-		cursorGui.Enabled = true
-		modalBtn.Visible = true
+local function setCursorUnlocked(want)
+	if want and not State.unloaded then
+		if GuiService.MenuIsOpen then return end
 		if not State.cursorUnlocked then
 			State.cursorUnlocked = true
 			State.savedMouseBehavior = UIS.MouseBehavior
 			State.savedMouseIcon = UIS.MouseIconEnabled
 		end
+		attachCursorGui()
+		cursorGui.Enabled = true
+		modalBtn.Modal = true
+		modalBtn.Visible = true
 		UIS.MouseBehavior = Enum.MouseBehavior.Default
 		UIS.MouseIconEnabled = true
-		-- Connected STRICTLY while menu is open; disconnects the exact frame menu closes!
 		if not State.cursorConn then
 			State.cursorConn = RunService.RenderStepped:Connect(function()
-				if State.unloaded or not isWindOpen() then
-					syncMenuCursor()
+				if State.unloaded or not State.menuOpen or GuiService.MenuIsOpen then
+					setCursorUnlocked(false)
 					return
 				end
+				-- After 0.45s opening grace period, if WindUI was closed/minimized externally -> immediately lock back!
+				if (os.clock() - State.menuOpenedAt) >= 0.45 and isWindDefinitelyClosed() then
+					State.menuOpen = false
+					setCursorUnlocked(false)
+					return
+				end
+				if not modalBtn.Modal then modalBtn.Modal = true end
 				if UIS.MouseBehavior ~= Enum.MouseBehavior.Default then
 					UIS.MouseBehavior = Enum.MouseBehavior.Default
 				end
@@ -2698,6 +2741,8 @@ local function syncMenuCursor()
 			end)
 		end
 	else
+		-- ALWAYS clear Modal=false FIRST before hiding so Roblox's modal stack never sticks!
+		modalBtn.Modal = false
 		modalBtn.Visible = false
 		cursorGui.Enabled = false
 		if State.cursorConn then
@@ -2710,29 +2755,56 @@ local function syncMenuCursor()
 				local tb = UIS:GetFocusedTextBox()
 				if tb then tb:ReleaseFocus() end
 			end)
-			if State.savedMouseBehavior ~= nil then
-				pcall(function()
-					UIS.MouseBehavior = State.savedMouseBehavior
-					UIS.MouseIconEnabled = State.savedMouseIcon
-				end)
-				State.savedMouseBehavior = nil
-				State.savedMouseIcon = nil
+			local prevB = State.savedMouseBehavior
+			local prevI = State.savedMouseIcon
+			State.savedMouseBehavior = nil
+			State.savedMouseIcon = nil
+			-- Restore locked camera ONLY if we saved a locked state AND are still in a match (never poison with lobby Default!)
+			if not GuiService.MenuIsOpen and isInMatch() and not isInCutscene() then
+				if prevB == Enum.MouseBehavior.LockCenter or prevB == Enum.MouseBehavior.LockCurrentPosition then
+					pcall(function()
+						UIS.MouseBehavior = prevB
+						if type(prevI) == "boolean" then UIS.MouseIconEnabled = prevI end
+					end)
+				end
 			end
 		end
+	end
+end
+
+local function onMenuStateChanged(open)
+	if open then
+		State.menuOpen = true
+		State.menuOpenedAt = os.clock()
+		-- Unlock ONLY when cursor is actually locked or inside a match (lobby cursor is already free!)
+		if isInMatch() or UIS.MouseBehavior ~= Enum.MouseBehavior.Default or not UIS.MouseIconEnabled then
+			setCursorUnlocked(true)
+		end
+	else
+		State.menuOpen = false
+		setCursorUnlocked(false)
 	end
 end
 
 local function setMenuOpen(open)
 	if not activeWindow then return end
 	if open then
+		onMenuStateChanged(true)
 		if type(activeWindow.Open) == "function" then pcall(function() activeWindow:Open() end)
-		elseif type(activeWindow.Toggle) == "function" and not isWindOpen() then pcall(function() activeWindow:Toggle() end) end
+		elseif type(activeWindow.Toggle) == "function" then pcall(function() activeWindow:Toggle() end) end
 	else
+		onMenuStateChanged(false)
 		if type(activeWindow.Close) == "function" then pcall(function() activeWindow:Close() end)
-		elseif type(activeWindow.Toggle) == "function" and isWindOpen() then pcall(function() activeWindow:Toggle() end) end
+		elseif type(activeWindow.Toggle) == "function" then pcall(function() activeWindow:Toggle() end) end
 	end
-	task.defer(syncMenuCursor)
 end
+
+-- Failsafe: switching between Lobby / Survivors / Killer clears any leftover modal lock
+addConn(localPlayer:GetPropertyChangedSignal("Team"):Connect(function()
+	if not State.unloaded and not State.menuOpen then
+		setCursorUnlocked(false)
+	end
+end))
 
 -- === PC HOTKEYS (ALL ACTION BINDS DEFAULT TO "None") ===
 local function normalizeHotkeyName(val)
@@ -2762,20 +2834,10 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 	local menuKey = Config.menuKey or Enum.KeyCode.RightShift
 	if kc == menuKey and activeWindow then
 		local now = os.clock()
-		if (now - State.lastMenuToggleAt) < 0.18 then return end
-		local wasOpen = isWindOpen()
-		if gp then
-			State.lastMenuToggleAt = now
-			setMenuOpen(not wasOpen)
-		else
-			task.delay(0.05, function()
-				if State.unloaded or not activeWindow then return end
-				if isWindOpen() == wasOpen and (os.clock() - State.lastMenuToggleAt) >= 0.04 then
-					State.lastMenuToggleAt = os.clock()
-					setMenuOpen(not wasOpen)
-				end
-			end)
-		end
+		if (now - State.lastMenuToggleAt) < 0.20 then return end
+		State.lastMenuToggleAt = now
+		local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
+		setMenuOpen(not currentlyOpen)
 		return
 	end
 	if gp then return end
@@ -2919,11 +2981,12 @@ end
 
 rebuildWindUI = function(silent)
 	if State.unloaded then return end
-	local keepClosed = (silent == true) and (activeWindow ~= nil) and (not isWindOpen())
+	local keepClosed = (silent == true) and (activeWindow ~= nil) and (not State.menuOpen or isWindDefinitelyClosed())
 	table.clear(uiSyncers)
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
 		activeWindow = nil
+		State.windowRef = nil
 		if not loadFreshWindUI() then return end
 	elseif not WindUI then
 		if not loadFreshWindUI() then return end
@@ -2939,7 +3002,7 @@ rebuildWindUI = function(silent)
 		Theme = Config.uiTheme or "Dark",
 		Resizable = true,
 		SideBarWidth = 165,
-		ToggleKey = Config.menuKey or Enum.KeyCode.RightShift,
+		ToggleKey = Enum.KeyCode.Unknown,
 		OpenButton = {
 			Title = "VD Tactical",
 			Icon = "skull",
@@ -2951,13 +3014,14 @@ rebuildWindUI = function(silent)
 		},
 	})
 	activeWindow = Window
+	State.windowRef = Window
 	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
-		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end
-		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastMenuToggleAt = os.clock(); State.menuOpen = true; task.defer(syncMenuCursor) end) end
-		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastMenuToggleAt = os.clock(); State.menuOpen = false; task.defer(syncMenuCursor) end) end
-		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() State.menuOpen = false; task.defer(syncMenuCursor) end) end
-		Window:Tag({ Title = "v1.0.4 PC", Color = Color3.fromHex("#ff4a5e") })
+		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Enum.KeyCode.Unknown) end
+		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
+		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
+		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
+		Window:Tag({ Title = "v1.0.5 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -3076,7 +3140,7 @@ rebuildWindUI = function(silent)
 					if ok and kc and kc ~= Enum.KeyCode.Unknown then
 						Config.menuKey = kc
 						if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-							pcall(function() activeWindow:SetToggleKey(kc) end)
+							pcall(function() activeWindow:SetToggleKey(Enum.KeyCode.Unknown) end)
 						end
 					end
 				end,
@@ -3174,6 +3238,17 @@ rebuildWindUI = function(silent)
 			runLiveProbe()
 			notifyUser("VD Probe", T("probe_msg"), "radar", 2.8)
 		end })
+		secT:Button({ Title = T("opt_fixcam"), Icon = "mouse-pointer", Callback = function()
+			State.menuOpen = false
+			setCursorUnlocked(false)
+			if activeWindow and type(activeWindow.Close) == "function" then pcall(function() activeWindow:Close() end) end
+			if isInMatch() and not isInCutscene() then
+				pcall(function()
+					UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
+					UIS.MouseIconEnabled = false
+				end)
+			end
+		end })
 		secT:Button({ Title = T("opt_console"), Icon = "code", Callback = function()
 			pcall(function() StarterGui:SetCore("DevConsoleVisible", true) end)
 		end })
@@ -3197,8 +3272,7 @@ rebuildWindUI = function(silent)
 	if keepClosed then
 		task.defer(function() setMenuOpen(false) end)
 	else
-		State.menuOpen = true
-		task.defer(syncMenuCursor)
+		onMenuStateChanged(true)
 	end
 	if not silent then
 		notifyUser("Violence District", T("loaded_msg") .. (Config.menuKey and Config.menuKey.Name or "RightShift"), "skull", 3.5)
@@ -3213,7 +3287,9 @@ ENV.__CsVdMainCleanup = function()
 	ENV.__CsVdHealOut = nil
 	State.unloaded = true
 	clearKillerRevealCache()
-	syncMenuCursor()
+	State.menuOpen = false
+	setCursorUnlocked(false)
+	State.windowRef = nil
 	if cursorGui and cursorGui.Parent then pcall(function() cursorGui:Destroy() end) end
 	clearAllEsp()
 	syncTracerLoop()
@@ -3252,7 +3328,7 @@ do
 		local lastLight = 0
 		while not State.unloaded do
 			pcall(updateEspAndIntel)
-			if isWindOpen() ~= State.cursorUnlocked then pcall(syncMenuCursor) end
+			if State.cursorUnlocked and (not State.menuOpen or ((os.clock() - State.menuOpenedAt) >= 0.45 and isWindDefinitelyClosed())) then State.menuOpen = false; pcall(setCursorUnlocked, false) end
 			local now = os.clock()
 			if (now - lastLight) >= 1.0 then
 				lastLight = now
@@ -3271,5 +3347,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.0.4 | Zero-Stutter | PC Only] Loaded! Hooks: Nc=%s Fn=%s",
+print(string.format("[Violence District Tactical v1.0.5 | Zero-Stutter | PC Only] Loaded! Hooks: Nc=%s Fn=%s",
 	tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true)))
