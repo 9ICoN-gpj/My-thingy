@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.3)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.4)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -58,15 +58,21 @@ pcall(function() localPlayer:WaitForChild("PlayerGui", 15) end)
 -- Remove any leftover modal unlocker ScreenGui from older builds
 for _, parent in ipairs({ CoreGui, localPlayer:FindFirstChildOfClass("PlayerGui") }) do
 	if parent then
-		local oldC = parent:FindFirstChild("CsVdMainCursorUnlocker")
-		if oldC then pcall(function() oldC:Destroy() end) end
+		for _, oldNm in ipairs({ "CsVdMainCursorUnlocker", "CsVdMenuModal" }) do
+			local oldC = parent:FindFirstChild(oldNm)
+			if oldC then pcall(function() oldC:Destroy() end) end
+		end
 	end
 end
 if gethui then
 	pcall(function()
 		local hui = gethui()
-		local oldC = hui and hui:FindFirstChild("CsVdMainCursorUnlocker")
-		if oldC then oldC:Destroy() end
+		if hui then
+			for _, oldNm in ipairs({ "CsVdMainCursorUnlocker", "CsVdMenuModal" }) do
+				local oldC = hui:FindFirstChild(oldNm)
+				if oldC then oldC:Destroy() end
+			end
+		end
 	end)
 end
 
@@ -176,6 +182,7 @@ local LangData = {
 		opt_gen_hide_done = "Скрывать готовые (100%)",
 		opt_gift_tracer = "Линия до ближайшего подарка",
 		opt_pallet_intact = "Только целые / стоящие паллеты",
+		opt_killer_reveal = "Анти-невидимость киллера (Jason/Hidden)",
 		opt_surv_trapped = "Показывать капкан / крюк / метку на сурвах",
 
 		opt_sc_en = "Авто-скиллчеки",
@@ -220,7 +227,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.0.3 загружен! Меню: ",
+		loaded_msg = "Violence District v1.0.4 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -248,6 +255,7 @@ local LangData = {
 		lbl_trap_place = "СТАВИТ КАПКАН",
 		lbl_mask = "МАСКА",
 		lbl_pursuit = "PURSUIT",
+		lbl_invis = "НЕВИДИМ!",
 		lbl_marked = "МЕТКА",
 		lbl_hook = "КРЮК",
 		lbl_trap = "КАПКАН",
@@ -310,6 +318,7 @@ local LangData = {
 		opt_gen_hide_done = "Hide Finished (100%)",
 		opt_gift_tracer = "Line to Nearest Gift",
 		opt_pallet_intact = "Intact / Standing Pallets Only",
+		opt_killer_reveal = "Reveal Stealth / Invis Killer",
 		opt_surv_trapped = "Show Trapped / Hooked / Marked",
 
 		opt_sc_en = "Auto Skill Checks",
@@ -354,7 +363,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.0.3 loaded! Menu: ",
+		loaded_msg = "Violence District v1.0.4 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -382,6 +391,7 @@ local LangData = {
 		lbl_trap_place = "SETTING TRAP",
 		lbl_mask = "MASK",
 		lbl_pursuit = "PURSUIT",
+		lbl_invis = "INVIS!",
 		lbl_marked = "MARKED",
 		lbl_hook = "HOOK",
 		lbl_trap = "TRAPPED",
@@ -444,6 +454,7 @@ local LangData = {
 		opt_gen_hide_done = "Ховати готові (100%)",
 		opt_gift_tracer = "Лінія до найближчого подарунка",
 		opt_pallet_intact = "Лише цілі / стоячі палети",
+		opt_killer_reveal = "Анти-невидимість кілера (Jason/Hidden)",
 		opt_surv_trapped = "Показувати капкан / гак / мітку на сурвах",
 
 		opt_sc_en = "Авто-скілчеки",
@@ -488,7 +499,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.0.3 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.0.4 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -516,6 +527,7 @@ local LangData = {
 		lbl_trap_place = "СТАВИТЬ КАПКАН",
 		lbl_mask = "МАСКА",
 		lbl_pursuit = "PURSUIT",
+		lbl_invis = "НЕВИДИМИЙ!",
 		lbl_marked = "МІТКА",
 		lbl_hook = "ГАК",
 		lbl_trap = "КАПКАН",
@@ -549,6 +561,7 @@ local Config = {
 	espKillerStyle = "Highlight+Tag",
 	espKillerColor = "Red",
 	espKillerDist = 0,
+	espKillerReveal = true,
 
 	espSurvOn = true,
 	espSurvStyle = "Highlight+Tag",
@@ -658,6 +671,17 @@ local State = {
 	lastUiScTrigger = 0,
 	lastIntelText = "",
 	maskOn = false,
+	lastKillerModel = nil,
+	killerVisModel = nil,
+	killerVisParts = {},
+	killerVisConns = {},
+	killerIsInvis = false,
+	inRevealWrite = false,
+	menuOpen = false,
+	cursorUnlocked = false,
+	cursorConn = nil,
+	savedMouseBehavior = nil,
+	savedMouseIcon = nil,
 	orig = {
 		brightness = nil,
 		ambient = nil,
@@ -1214,6 +1238,181 @@ local function badge(hex, text)
 	return string.format('<font color="%s"><b>[%s]</b></font>', hex, text)
 end
 
+-- === KILLER FINDER + STEALTH / PSEUDO-INVISIBILITY REVEAL (ZERO LAG!) ===
+local LIMB_NAMES = {
+	head = true, torso = true, uppertorso = true, lowertorso = true,
+	["left arm"] = true, ["right arm"] = true, ["left leg"] = true, ["right leg"] = true,
+	leftupperarm = true, leftlowerarm = true, lefthand = true,
+	rightupperarm = true, rightlowerarm = true, righthand = true,
+	leftupperleg = true, leftlowerleg = true, leftfoot = true,
+	rightupperleg = true, rightlowerleg = true, rightfoot = true,
+}
+local SKIP_REVEAL_NAMES = {
+	humanoidrootpart = true, hitbox = true, collider = true,
+	camerablock = true, rootpart = true, checkinterractable = true, fakehead = true,
+}
+
+local function isKillerModel(m)
+	if not (m and m.Parent and m:IsA("Model") and m:IsDescendantOf(Workspace)) then return false end
+	if m:GetAttribute("MorphedKiller") and tostring(m:GetAttribute("MorphedKiller")) ~= "" then return true end
+	for nm in pairs(KILLER_DISPLAY) do
+		if m:GetAttribute(nm) == true then return true end
+	end
+	local plr = Players:GetPlayerFromCharacter(m)
+	if plr and plr.Team and string.lower(plr.Team.Name) == "killer" then return true end
+	return false
+end
+
+local function getActiveKillers()
+	local out, seenK = {}, {}
+	for _, k in ipairs(State.killerList) do
+		if k and k.Parent and k ~= localPlayer.Character and k:IsDescendantOf(Workspace) and not seenK[k] then
+			seenK[k] = true
+			out[#out + 1] = k
+		end
+	end
+	-- Fallback 1: Players list (~5 players) in case "Killer" tag is stripped during pseudo-invisibility
+	for _, plr in ipairs(Players:GetPlayers()) do
+		if plr ~= localPlayer then
+			local c = plr.Character
+			if c and c.Parent and not seenK[c] and isKillerModel(c) then
+				seenK[c] = true
+				out[#out + 1] = c
+			end
+		end
+	end
+	-- Fallback 2: keep last known killer model while still alive in Workspace & not switched to Spectator
+	if #out == 0 and State.lastKillerModel and State.lastKillerModel.Parent and State.lastKillerModel ~= localPlayer.Character and State.lastKillerModel:IsDescendantOf(Workspace) then
+		local lkp = Players:GetPlayerFromCharacter(State.lastKillerModel)
+		if not (lkp and lkp.Team and string.lower(lkp.Team.Name) == "spectator") then
+			out[#out + 1] = State.lastKillerModel
+		end
+	end
+	return out
+end
+
+local function restoreKillerReveal()
+	State.inRevealWrite = true
+	for obj, info in pairs(State.killerVisParts) do
+		if obj and obj.Parent then
+			local restoreT = (info.lastGameT ~= nil) and info.lastGameT or info.origT
+			pcall(function() obj.Transparency = restoreT end)
+			if info.isPart then
+				pcall(function() obj.LocalTransparencyModifier = info.lastGameLtm or 0 end)
+			end
+		end
+	end
+	State.inRevealWrite = false
+end
+
+local function clearKillerRevealCache()
+	restoreKillerReveal()
+	disconnectList(State.killerVisConns)
+	table.clear(State.killerVisParts)
+	State.killerVisModel = nil
+	State.killerIsInvis = false
+end
+
+local function enforceKillerPartVisible(obj, info)
+	if State.unloaded or not Config.espKillerReveal or State.inRevealWrite then return end
+	if not (obj and obj.Parent) then return end
+	local t = obj.Transparency
+	if t > 0.35 then
+		info.lastGameT = t
+		info.hiddenT = true
+		State.inRevealWrite = true
+		pcall(function() obj.Transparency = 0.25 end)
+		State.inRevealWrite = false
+	else
+		info.lastGameT = t
+		info.hiddenT = false
+	end
+	if info.isPart then
+		local ltm = obj.LocalTransparencyModifier
+		if ltm > 0.1 then
+			info.lastGameLtm = ltm
+			info.hiddenLtm = true
+			State.inRevealWrite = true
+			pcall(function() obj.LocalTransparencyModifier = 0 end)
+			State.inRevealWrite = false
+		else
+			info.lastGameLtm = ltm
+			info.hiddenLtm = false
+		end
+	end
+end
+
+local function trackKillerVisualObj(obj)
+	if State.killerVisParts[obj] then return end
+	local isPart = obj:IsA("BasePart")
+	local isDecal = (not isPart) and (obj:IsA("Decal") or obj:IsA("Texture"))
+	if not (isPart or isDecal) then return end
+	if CollectionService:HasTag(obj, "alwaysInvisible") then return end
+	local nl = string.lower(obj.Name)
+	if SKIP_REVEAL_NAMES[nl] then return end
+	local curT = obj.Transparency
+	local isLimb = LIMB_NAMES[nl] == true
+	local isAccHandle = (isPart and nl == "handle" and obj.Parent and obj.Parent:IsA("Accessory"))
+	if not (curT < 0.85 or isLimb or isAccHandle) then return end
+	local info = {
+		origT = (curT < 0.85) and curT or 0,
+		lastGameT = curT,
+		lastGameLtm = isPart and obj.LocalTransparencyModifier or 0,
+		isPart = isPart,
+		isLimb = isLimb,
+		hiddenT = false,
+		hiddenLtm = false,
+	}
+	State.killerVisParts[obj] = info
+	State.killerVisConns[#State.killerVisConns + 1] = obj:GetPropertyChangedSignal("Transparency"):Connect(function()
+		if not State.inRevealWrite then enforceKillerPartVisible(obj, info) end
+	end)
+	if isPart then
+		State.killerVisConns[#State.killerVisConns + 1] = obj:GetPropertyChangedSignal("LocalTransparencyModifier"):Connect(function()
+			if not State.inRevealWrite then enforceKillerPartVisible(obj, info) end
+		end)
+	end
+	if Config.espKillerReveal then
+		enforceKillerPartVisible(obj, info)
+	end
+end
+
+local function syncKillerReveal(kModel)
+	if kModel ~= State.killerVisModel then
+		clearKillerRevealCache()
+		if not kModel then return end
+		State.killerVisModel = kModel
+		-- One-time part index per killer spawn (NEVER runs on a timer!)
+		for _, d in ipairs(kModel:GetDescendants()) do
+			trackKillerVisualObj(d)
+		end
+		State.killerVisConns[#State.killerVisConns + 1] = kModel.DescendantAdded:Connect(function(d)
+			if not State.unloaded and State.killerVisModel == kModel then
+				trackKillerVisualObj(d)
+			end
+		end)
+		State.killerVisConns[#State.killerVisConns + 1] = kModel.DescendantRemoving:Connect(function(d)
+			State.killerVisParts[d] = nil
+		end)
+	end
+	if not kModel then State.killerIsInvis = false; return end
+	local hiddenCount = 0
+	for obj, info in pairs(State.killerVisParts) do
+		if obj and obj.Parent then
+			if Config.espKillerReveal then
+				enforceKillerPartVisible(obj, info)
+			end
+			local effT = Config.espKillerReveal and (info.hiddenT or info.hiddenLtm) or (obj.Transparency > 0.45 or (info.isPart and obj.LocalTransparencyModifier > 0.45))
+			if effT and (info.isLimb or hiddenCount < 3) then
+				hiddenCount = hiddenCount + 1
+			end
+		else
+			State.killerVisParts[obj] = nil
+		end
+	end
+	State.killerIsInvis = (hiddenCount >= 2) or (not CollectionService:HasTag(kModel, "Killer"))
+end
+
 local function getKillerMinimalIntel(kModel)
 	local rich, plain = {}, {}
 	local accent = "#ff9970"
@@ -1227,6 +1426,9 @@ local function getKillerMinimalIntel(kModel)
 		if strong then accent = hex end
 	end
 
+	if State.killerIsInvis then
+		push("#00ffcc", T("lbl_invis"), true)
+	end
 	if kModel:GetAttribute("IsCarrying") == true then
 		local cid = kModel:GetAttribute("CarriedSurvivorId")
 		local nm = (type(cid) == "number" and Players:GetPlayerByUserId(cid) and Players:GetPlayerByUserId(cid).Name) or "?"
@@ -1531,6 +1733,35 @@ local function syncTracerLoop()
 	end
 end
 
+-- === MENU-ONLY MODAL CURSOR UNLOCKER (ACTIVE STRICTLY WHILE WINDUI IS OPEN!) ===
+local cursorGui = Instance.new("ScreenGui")
+cursorGui.Name = "CsVdMenuModal"
+cursorGui.ResetOnSpawn = false
+cursorGui.IgnoreGuiInset = true
+cursorGui.DisplayOrder = 100
+cursorGui.Enabled = false
+
+local modalBtn = Instance.new("TextButton")
+modalBtn.Name = "ModalUnlock"
+modalBtn.Size = UDim2.fromOffset(0, 0)
+modalBtn.BackgroundTransparency = 1
+modalBtn.Text = ""
+modalBtn.Active = false
+modalBtn.Selectable = false
+modalBtn.Modal = true
+modalBtn.Visible = false
+modalBtn.Parent = cursorGui
+
+local function attachCursorGui()
+	if cursorGui.Parent then return end
+	local ok = pcall(function() cursorGui.Parent = CoreGui end)
+	if not (ok and cursorGui.Parent == CoreGui) then
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then pcall(function() cursorGui.Parent = pg end) end
+	end
+end
+attachCursorGui()
+
 -- === FLOATING TACTICAL INTEL HUD ===
 local hudGui = Instance.new("ScreenGui")
 hudGui.Name = GUI_NAME
@@ -1564,7 +1795,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.0.3  •  9icon"
+intelHeader.Text = "VD INTEL v1.0.4  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -1919,20 +2150,29 @@ local function updateEspAndIntel()
 	State.intelStats.trapsCount = trapCount
 	State.intelStats.zombiesCount = zCount
 
-	-- 1. KILLER
+	-- 1. KILLER (TAG + PLAYERS FALLBACK + PSEUDO-INVIS REVEAL)
 	local killerModel = nil
 	local killerDist = math.huge
-	for _, k in ipairs(State.killerList) do
+	local activeKillers = getActiveKillers()
+	if #activeKillers > 0 then
+		killerModel = activeKillers[1]
+		State.lastKillerModel = killerModel
+		syncKillerReveal(killerModel)
+	else
+		State.lastKillerModel = nil
+		if State.killerVisModel ~= nil then syncKillerReveal(nil) end
+	end
+	for _, k in ipairs(activeKillers) do
 		if k and k.Parent and k ~= localPlayer.Character then
-			killerModel = k
 			local kp = getInstPos(k)
-			if kp then killerDist = (kp - myPos).Magnitude end
-			if master and Config.espKillerOn and (Config.espKillerDist == 0 or killerDist <= Config.espKillerDist) then
+			local dK = kp and (kp - myPos).Magnitude or math.huge
+			if k == killerModel then killerDist = dK end
+			if master and Config.espKillerOn and (Config.espKillerDist == 0 or dK <= Config.espKillerDist) then
 				seen[k] = true
 				local e = ensureEspEntry(k, "Killer", false)
 				local kName = KILLER_DISPLAY[getKillerRawId(k)] or getKillerRawId(k)
 				local _, plainBadges, accentHex = getKillerMinimalIntel(k)
-				local lbl = kName .. (Config.espShowDist and string.format(" [%.0fm]", killerDist) or "")
+				local lbl = kName .. (Config.espShowDist and string.format(" [%.0fm]", dK) or "")
 				if #plainBadges > 0 then lbl = lbl .. " · " .. table.concat(plainBadges, " | ") end
 				local hlCol = COLOR_MAP[Config.espKillerColor] or COLOR_MAP.Red
 				local txtCol = (accentHex ~= "#ff9970") and Color3.fromHex(accentHex) or hlCol
@@ -2185,7 +2425,7 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.0.3) ===" }
+	local out = { "=== VD LIVE PROBE (v1.0.4) ===" }
 	out[#out + 1] = string.format("Hooks: Nc=%s Fn=%s | Gifts=%d | Traps=%d | Pallets=%d",
 		tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true),
 		#State.giftList, #State.trapList, #State.palletList)
@@ -2196,11 +2436,20 @@ local function runLiveProbe()
 			out[#out + 1] = "  TRAP: " .. t:GetFullName() .. " {" .. table.concat(a, ",") .. "}"
 		end
 	end
-	for _, k in ipairs(State.killerList) do
+	for _, k in ipairs(getActiveKillers()) do
 		if k and k.Parent then
-			out[#out + 1] = "  Killer: " .. k:GetFullName() .. " (" .. getKillerRawId(k) .. ")"
+			local plr = Players:GetPlayerFromCharacter(k)
+			out[#out + 1] = string.format("  Killer: %s (%s) Team=%s Tags=[%s] Invis=%s",
+				k:GetFullName(), getKillerRawId(k), plr and plr.Team and plr.Team.Name or "?",
+				table.concat(CollectionService:GetTags(k), ","), tostring(State.killerIsInvis))
 			for ak, av in pairs(k:GetAttributes()) do
 				out[#out + 1] = "    " .. tostring(ak) .. " = " .. tostring(av)
+			end
+			for _, pNm in ipairs({ "Head", "Torso", "UpperTorso", "HumanoidRootPart" }) do
+				local bp = k:FindFirstChild(pNm)
+				if bp and bp:IsA("BasePart") then
+					out[#out + 1] = string.format("    PART %s: T=%.2f LTM=%.2f", pNm, bp.Transparency, bp.LocalTransparencyModifier)
+				end
 			end
 		end
 	end
@@ -2393,10 +2642,84 @@ end
 
 local function isWindOpen()
 	local w = activeWindow
-	if not w then return false end
-	if type(w.Closed) == "boolean" then return not w.Closed end
-	if type(w.Opened) == "boolean" then return w.Opened end
-	return false
+	if not w or w.Destroyed == true then return false end
+	if type(w.Closed) == "boolean" then
+		if w.Closed then return false end
+	elseif type(w.Opened) == "boolean" then
+		if not w.Opened then return false end
+	elseif not State.menuOpen then
+		return false
+	end
+	local ui = w.UIElements
+	local m = ui and (ui.Main or ui.MainFrame or ui.Window)
+	if m and typeof(m) == "Instance" then
+		local cur = m
+		while cur do
+			if cur:IsA("ScreenGui") then
+				if not cur.Enabled then return false end
+				break
+			elseif cur:IsA("GuiObject") then
+				if not cur.Visible then return false end
+				if cur:IsA("CanvasGroup") and cur.GroupTransparency >= 0.99 then return false end
+			end
+			cur = cur.Parent
+		end
+	end
+	return true
+end
+
+local function syncMenuCursor()
+	local want = (not State.unloaded) and isWindOpen()
+	State.menuOpen = want
+	if want then
+		attachCursorGui()
+		cursorGui.Enabled = true
+		modalBtn.Visible = true
+		if not State.cursorUnlocked then
+			State.cursorUnlocked = true
+			State.savedMouseBehavior = UIS.MouseBehavior
+			State.savedMouseIcon = UIS.MouseIconEnabled
+		end
+		UIS.MouseBehavior = Enum.MouseBehavior.Default
+		UIS.MouseIconEnabled = true
+		-- Connected STRICTLY while menu is open; disconnects the exact frame menu closes!
+		if not State.cursorConn then
+			State.cursorConn = RunService.RenderStepped:Connect(function()
+				if State.unloaded or not isWindOpen() then
+					syncMenuCursor()
+					return
+				end
+				if UIS.MouseBehavior ~= Enum.MouseBehavior.Default then
+					UIS.MouseBehavior = Enum.MouseBehavior.Default
+				end
+				if not UIS.MouseIconEnabled then
+					UIS.MouseIconEnabled = true
+				end
+			end)
+		end
+	else
+		modalBtn.Visible = false
+		cursorGui.Enabled = false
+		if State.cursorConn then
+			pcall(function() State.cursorConn:Disconnect() end)
+			State.cursorConn = nil
+		end
+		if State.cursorUnlocked then
+			State.cursorUnlocked = false
+			pcall(function()
+				local tb = UIS:GetFocusedTextBox()
+				if tb then tb:ReleaseFocus() end
+			end)
+			if State.savedMouseBehavior ~= nil then
+				pcall(function()
+					UIS.MouseBehavior = State.savedMouseBehavior
+					UIS.MouseIconEnabled = State.savedMouseIcon
+				end)
+				State.savedMouseBehavior = nil
+				State.savedMouseIcon = nil
+			end
+		end
+	end
 end
 
 local function setMenuOpen(open)
@@ -2408,6 +2731,7 @@ local function setMenuOpen(open)
 		if type(activeWindow.Close) == "function" then pcall(function() activeWindow:Close() end)
 		elseif type(activeWindow.Toggle) == "function" and isWindOpen() then pcall(function() activeWindow:Toggle() end) end
 	end
+	task.defer(syncMenuCursor)
 end
 
 -- === PC HOTKEYS (ALL ACTION BINDS DEFAULT TO "None") ===
@@ -2630,9 +2954,10 @@ rebuildWindUI = function(silent)
 	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
 		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end
-		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastMenuToggleAt = os.clock() end) end
-		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastMenuToggleAt = os.clock() end) end
-		Window:Tag({ Title = "v1.0.3 PC", Color = Color3.fromHex("#ff4a5e") })
+		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastMenuToggleAt = os.clock(); State.menuOpen = true; task.defer(syncMenuCursor) end) end
+		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastMenuToggleAt = os.clock(); State.menuOpen = false; task.defer(syncMenuCursor) end) end
+		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() State.menuOpen = false; task.defer(syncMenuCursor) end) end
+		Window:Tag({ Title = "v1.0.4 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -2641,7 +2966,12 @@ rebuildWindUI = function(silent)
 		local secM = tabEsp1:Section({ Title = T("sec_esp_master"), Opened = true })
 		FnUI.bindToggle(secM, T("opt_esp_master"), "espMaster", function(v) if not v then clearAllEsp() end; syncTracerLoop() end)
 		FnUI.bindToggle(secM, T("opt_esp_dist"), "espShowDist")
-		buildEspCategory(tabEsp1, T("sec_esp_killer"), "espKillerOn", "espKillerStyle", ESP_STYLES, "espKillerColor", "espKillerDist")
+		buildEspCategory(tabEsp1, T("sec_esp_killer"), "espKillerOn", "espKillerStyle", ESP_STYLES, "espKillerColor", "espKillerDist", function(s)
+			FnUI.bindToggle(s, T("opt_killer_reveal"), "espKillerReveal", function(v)
+				if v and State.killerVisModel then syncKillerReveal(State.killerVisModel)
+				elseif not v then restoreKillerReveal() end
+			end)
+		end)
 		buildEspCategory(tabEsp1, T("sec_esp_surv"), "espSurvOn", "espSurvStyle", ESP_STYLES, "espSurvColor", "espSurvDist", function(s)
 			FnUI.bindToggle(s, T("opt_surv_trapped"), "espSurvStatus")
 		end)
@@ -2864,7 +3194,12 @@ rebuildWindUI = function(silent)
 	end
 
 	pcall(function() tabEsp1:Select() end)
-	if keepClosed then task.defer(function() setMenuOpen(false) end) end
+	if keepClosed then
+		task.defer(function() setMenuOpen(false) end)
+	else
+		State.menuOpen = true
+		task.defer(syncMenuCursor)
+	end
 	if not silent then
 		notifyUser("Violence District", T("loaded_msg") .. (Config.menuKey and Config.menuKey.Name or "RightShift"), "skull", 3.5)
 	end
@@ -2877,6 +3212,9 @@ ENV.__CsVdMainCleanup = function()
 	ENV.__CsVdGenOut = nil
 	ENV.__CsVdHealOut = nil
 	State.unloaded = true
+	clearKillerRevealCache()
+	syncMenuCursor()
+	if cursorGui and cursorGui.Parent then pcall(function() cursorGui:Destroy() end) end
 	clearAllEsp()
 	syncTracerLoop()
 	syncSpeedLoop()
@@ -2914,6 +3252,7 @@ do
 		local lastLight = 0
 		while not State.unloaded do
 			pcall(updateEspAndIntel)
+			if isWindOpen() ~= State.cursorUnlocked then pcall(syncMenuCursor) end
 			local now = os.clock()
 			if (now - lastLight) >= 1.0 then
 				lastLight = now
@@ -2932,5 +3271,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.0.3 | Zero-Stutter | PC Only] Loaded! Hooks: Nc=%s Fn=%s",
+print(string.format("[Violence District Tactical v1.0.4 | Zero-Stutter | PC Only] Loaded! Hooks: Nc=%s Fn=%s",
 	tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true)))
