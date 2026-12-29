@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.0)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.2)
 -- Author: 9icon | WindUI | PC Only
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -53,7 +53,7 @@ while not localPlayer do
 end
 pcall(function() localPlayer:WaitForChild("PlayerGui", 15) end)
 
--- === COLOR PRESETS ===
+-- === CONSTANTS ===
 local COLOR_NAMES = { "Red", "Orange", "Gold", "Yellow", "Lime", "Green", "Cyan", "Blue", "Purple", "Pink", "White" }
 local COLOR_MAP = {
 	Red    = Color3.fromRGB(255, 64, 72),
@@ -71,7 +71,20 @@ local COLOR_MAP = {
 local ESP_STYLES = { "Highlight+Tag", "Highlight", "Tag", "Dot" }
 local FB_LEVELS = { "Off", "Low", "Medium", "Max" }
 local SC_MODES = { "Great", "Good" }
-local SC_METHODS = { "Remote", "UI Space" }
+local SC_METHODS = { "Hook (Rewrite)", "Remote", "UI Space" }
+
+-- All 9 Violence District Killers
+local KILLER_DISPLAY = {
+	Veil        = "Veil",
+	Cure        = "Cure (Plague Dr.)",
+	Butcher     = "Butcher",
+	Hidden      = "Hidden",
+	Abysswalker = "Abysswalker (Artorias)",
+	Killer      = "Killer (Jeff)",
+	Stalker     = "Stalker (Myers)",
+	Slasher     = "Slasher (Jason)",
+	Masked      = "Masked",
+}
 
 -- === LOCALIZATION (RU / EN / UK) ===
 local function detectInitialLang()
@@ -115,20 +128,29 @@ local LangData = {
 		sec_esp_gift = "Подарки (ивент)",
 		sec_esp_gate = "Ворота (прогресс-бар)",
 		sec_esp_pallet = "Паллеты",
-		sec_esp_trap = "Капканы и зомби (049-2)",
+		sec_esp_trap = "Капканы (BearTrap) и зомби (049-2)",
 		sec_esp_hook = "Крюки",
 
 		sec_sc = "Авто-скиллчеки",
-		sec_intel = "Окно тактической инфы (как в Hell on Earth)",
+		sec_intel = "Окно тактической инфы (маячок)",
 		sec_speed = "Микро-скорость (опционально)",
 		sec_vis_light = "Свет, туман и ослепление",
-		sec_vis_cam = "Камера и FOV",
-		sec_appearance = "Язык, тема и бинды",
+		sec_vis_cam = "Камера и FOV (RenderStep)",
+		sec_appearance = "Язык и тема",
+		sec_hotkeys = "Горячие клавиши (по умолчанию пусто)",
+		hk_esp = "Переключить ESP",
+		hk_fb = "Перебор FullBright",
+		hk_intel = "Окно инфы (Intel HUD)",
+		hk_speed = "Микро-скорость",
+		hk_sc = "Авто-скиллчеки",
+		hk_probe = "Быстрый дамп (Probe)",
+		hk_clear = "Сбросить все хоткеи (None)",
+		hk_cleared = "Все хоткеи очищены (None)",
 		sec_configs = "Конфиги (Сетапы)",
 		sec_tools = "Утилиты и выход",
 
 		opt_enabled = "Включено",
-		opt_esp_master = "ESP Мастер (F1)",
+		opt_esp_master = "ESP Мастер",
 		opt_esp_dist = "Показывать дистанцию",
 		opt_style = "Стиль отображения",
 		opt_color = "Цвет",
@@ -137,27 +159,28 @@ local LangData = {
 		opt_gift_tracer = "Линия до ближайшего подарка",
 		opt_gate_bar = "Полоска прогресса (health bar) над воротами",
 		opt_pallet_intact = "Только целые / стоящие паллеты",
-		opt_surv_trapped = "Подсвечивать капкан / крюк на сурвах",
+		opt_surv_trapped = "Подсвечивать капкан / крюк / метку на сурвах",
 
-		opt_sc_en = "Авто-скиллчеки (F5)",
+		opt_sc_en = "Авто-скиллчеки",
 		opt_sc_mode = "Режим попадания",
-		opt_sc_method = "Способ (Remote точнее, UI Space — клавиша)",
-		opt_sc_delay = "Задержка перед ответом (сек)",
+		opt_sc_method = "Способ (Hook Rewrite — надёжнейший)",
+		opt_sc_autohit = "Авто-отправка без нажатия Space (вкл. в Hook)",
+		opt_sc_delay = "Задержка от SkillCheckEvent (сек, норма 1.2–1.5)",
 		opt_sc_heal = "Также на лечении (Heal Skill Check)",
 		opt_sc_offset = "Смещение угла для UI Space (°)",
 
-		opt_intel_en = "Показывать окно инфы (F3)",
+		opt_intel_en = "Показывать окно инфы",
 		opt_intel_compact = "Компактный вид окна",
 		opt_intel_reset = "Сбросить позицию окна инфы",
 
-		opt_spd_en = "Микро-скорость (F4)",
+		opt_spd_en = "Микро-скорость",
 		opt_spd_pct = "Прибавка скорости (%)",
 
-		opt_fb_level = "Уровень FullBright (F2 — перебор)",
+		opt_fb_level = "Уровень FullBright",
 		opt_nofog = "Убрать туман и атмосферу (No Fog)",
 		opt_noshadows = "Убрать тени (No Shadows)",
-		opt_antiblind = "Анти-ослепление (фонарик)",
-		opt_nodark = "Убрать затемнение/эффекты (lightsout, vignette)",
+		opt_antiblind = "Анти-ослепление (фонарик + Flash overlay)",
+		opt_nodark = "Убрать затемнение/эффекты (Darkness, vignette)",
 		opt_fov_en = "Свой угол обзора (FOV)",
 		opt_fov_val = "Значение FOV",
 		opt_zoom_en = "Разблокировать макс. зум камеры",
@@ -166,7 +189,7 @@ local LangData = {
 		opt_lang = "Язык интерфейса",
 		opt_theme = "Тема",
 		opt_menukey = "Клавиша меню",
-		opt_probe = "Быстрый дамп подарков/ловушек/киллера (F8)",
+		opt_probe = "Быстрый дамп объектов (vd_live_check.txt)",
 		opt_console = "Открыть консоль Roblox",
 		opt_unload = "Выгрузить скрипт",
 
@@ -182,30 +205,41 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District Tactical v1.0.0 загружен! Меню: ",
+		loaded_msg = "Violence District Tactical v1.0.2 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
-		cred_l2 = "ESP с выбором стилей, окно тактической инфы, полоски ворот, FullBright, Anti-Blind и авто-скиллчеки.",
+		cred_l2 = "ESP (вкл. BearTrap/pallets/Gifts), цветной маячок на 9 киллеров, Hook SkillChecks, RenderStep FOV/FullBright, Anti-Blind.",
 		cred_copy = "Скопировать Telegram (@mi_sonik)",
 		copied = "Скопировано: ",
+
 		lbl_killer = "КИЛЛЕР",
+		lbl_state = "СОСТОЯНИЕ",
 		lbl_gen = "ГЕН",
 		lbl_gift = "ПОДАРКИ",
 		lbl_gate = "ВОРОТА",
 		lbl_alert = "СТАТУС",
-		lbl_none = "нет",
 		lbl_wait = "ожидание раунда...",
 		lbl_carry = "НЕСЁТ",
 		lbl_stun = "ОГЛУШЁН",
 		lbl_chase = "ПОГОНЯ",
 		lbl_chase_you = "ЗА ТОБОЙ!",
-		lbl_stalk = "СТЕЛС",
-		lbl_spear = "КОПЬЁ/АБИЛКА",
+		lbl_stalk = "СТАЛКИТ",
+		lbl_undetect = "СТЕЛС (TR=0)",
+		lbl_spear_chg = "ЗАРЯЖАЕТ КОПЬЁ!",
+		lbl_spear_eq = "С КОПЬЁМ",
+		lbl_spear_no = "без копья",
+		lbl_spear_rec = "откат копья",
 		lbl_flask = "ФЛАКОН",
+		lbl_inject = "ИНЪЕКЦИЯ",
+		lbl_pursuit = "PURSUIT / РЫВОК!",
+		lbl_frenzy = "FRENZY / ЯРОСТЬ!",
+		lbl_mask = "МАСКА / ПИЛА!",
+		lbl_marked = "МЕТКА",
 		lbl_hook = "КРЮК",
 		lbl_trap = "КАПКАН",
 		lbl_down = "ЛЕЖИТ",
+		lbl_drop = "СБРОШ.",
 		lbl_blocked = "БЛОК",
 		lbl_left = "ост",
 		lbl_done = "ОТКР.",
@@ -232,20 +266,29 @@ local LangData = {
 		sec_esp_gift = "Gifts (Event)",
 		sec_esp_gate = "Exit Gates (Progress Bar)",
 		sec_esp_pallet = "Pallets",
-		sec_esp_trap = "Traps & Zombies (049-2)",
+		sec_esp_trap = "Traps (BearTrap) & Zombies (049-2)",
 		sec_esp_hook = "Hooks",
 
 		sec_sc = "Auto Skill Checks",
-		sec_intel = "Tactical Intel Window (Hell on Earth style)",
+		sec_intel = "Tactical Intel Window",
 		sec_speed = "Micro-Speed (Optional)",
 		sec_vis_light = "Brightness, Fog & Anti-Blind",
-		sec_vis_cam = "Camera & FOV",
-		sec_appearance = "Language, Theme & Hotkeys",
+		sec_vis_cam = "Camera & FOV (RenderStep)",
+		sec_appearance = "Language & Theme",
+		sec_hotkeys = "Hotkeys (Unbound by Default)",
+		hk_esp = "Toggle ESP",
+		hk_fb = "Cycle FullBright",
+		hk_intel = "Toggle Intel HUD",
+		hk_speed = "Toggle Micro-Speed",
+		hk_sc = "Toggle Auto SkillCheck",
+		hk_probe = "Run Quick Probe",
+		hk_clear = "Clear All Hotkeys (None)",
+		hk_cleared = "All hotkeys cleared (None)",
 		sec_configs = "Configs (Setups)",
 		sec_tools = "Tools & Unload",
 
 		opt_enabled = "Enabled",
-		opt_esp_master = "ESP Master (F1)",
+		opt_esp_master = "ESP Master",
 		opt_esp_dist = "Show Distance",
 		opt_style = "Render Style",
 		opt_color = "Color",
@@ -254,26 +297,27 @@ local LangData = {
 		opt_gift_tracer = "Line to Nearest Gift",
 		opt_gate_bar = "Progress Health-Bar on Gates",
 		opt_pallet_intact = "Intact / Standing Pallets Only",
-		opt_surv_trapped = "Highlight Trapped / Hooked Status",
+		opt_surv_trapped = "Highlight Trapped / Hooked / Marked",
 
-		opt_sc_en = "Auto Skill Checks (F5)",
+		opt_sc_en = "Auto Skill Checks",
 		opt_sc_mode = "Hit Mode",
-		opt_sc_method = "Method (Remote exact / UI Space key)",
-		opt_sc_delay = "Response Delay (sec)",
+		opt_sc_method = "Method (Hook Rewrite recommended)",
+		opt_sc_autohit = "Auto-Submit Without Space (in Hook mode)",
+		opt_sc_delay = "Delay After SkillCheckEvent (sec, 1.2–1.5)",
 		opt_sc_heal = "Also on Healing Checks",
 		opt_sc_offset = "UI Space Angle Offset (°)",
 
-		opt_intel_en = "Show Intel HUD (F3)",
+		opt_intel_en = "Show Intel HUD",
 		opt_intel_compact = "Compact HUD Mode",
 		opt_intel_reset = "Reset Intel HUD Position",
 
-		opt_spd_en = "Micro-Speed (F4)",
+		opt_spd_en = "Micro-Speed",
 		opt_spd_pct = "Speed Bonus (%)",
 
-		opt_fb_level = "FullBright Level (F2 cycle)",
+		opt_fb_level = "FullBright Level",
 		opt_nofog = "Remove Fog & Atmosphere (No Fog)",
 		opt_noshadows = "Disable Shadows",
-		opt_antiblind = "Anti-Blind (Flashlight)",
+		opt_antiblind = "Anti-Blind (Flashlight + Flash Overlay)",
 		opt_nodark = "Remove Darkness / Vignette Overlays",
 		opt_fov_en = "Custom FOV",
 		opt_fov_val = "FOV Value",
@@ -283,7 +327,7 @@ local LangData = {
 		opt_lang = "Interface Language",
 		opt_theme = "Theme",
 		opt_menukey = "Menu Keybind",
-		opt_probe = "Quick Probe Gifts/Traps/Killer (F8)",
+		opt_probe = "Quick Probe Objects (vd_live_check.txt)",
 		opt_console = "Open Roblox DevConsole",
 		opt_unload = "Unload Script",
 
@@ -299,30 +343,41 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District Tactical v1.0.0 loaded! Menu: ",
+		loaded_msg = "Violence District Tactical v1.0.2 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
-		cred_l2 = "Style-per-category ESP, Intel HUD, Gate bars, FullBright, Anti-Blind & Auto SkillChecks.",
+		cred_l2 = "ESP (BearTrap/pallets/Gifts), 9-killer color-coded Intel HUD, Hook SkillChecks, RenderStep FOV/FullBright, Anti-Blind.",
 		cred_copy = "Copy Telegram (@mi_sonik)",
 		copied = "Copied: ",
+
 		lbl_killer = "KILLER",
+		lbl_state = "STATE",
 		lbl_gen = "GEN",
 		lbl_gift = "GIFTS",
 		lbl_gate = "GATES",
 		lbl_alert = "ALERT",
-		lbl_none = "none",
 		lbl_wait = "waiting for match...",
 		lbl_carry = "CARRYING",
 		lbl_stun = "STUNNED",
 		lbl_chase = "CHASE",
 		lbl_chase_you = "ON YOU!",
-		lbl_stalk = "STALK",
-		lbl_spear = "SPEAR/ABILITY",
+		lbl_stalk = "STALKING",
+		lbl_undetect = "STEALTH (TR=0)",
+		lbl_spear_chg = "CHARGING SPEAR!",
+		lbl_spear_eq = "SPEAR IN HAND",
+		lbl_spear_no = "no spear",
+		lbl_spear_rec = "spear cd",
 		lbl_flask = "FLASK",
+		lbl_inject = "INJECTING",
+		lbl_pursuit = "PURSUIT!",
+		lbl_frenzy = "FRENZY!",
+		lbl_mask = "MASK/SAW!",
+		lbl_marked = "MARKED",
 		lbl_hook = "HOOK",
 		lbl_trap = "TRAPPED",
 		lbl_down = "DOWNED",
+		lbl_drop = "DROP",
 		lbl_blocked = "BLK",
 		lbl_left = "left",
 		lbl_done = "OPEN",
@@ -349,20 +404,29 @@ local LangData = {
 		sec_esp_gift = "Подарунки (івент)",
 		sec_esp_gate = "Ворота (прогрес-бар)",
 		sec_esp_pallet = "Палети",
-		sec_esp_trap = "Капкани й зомбі (049-2)",
+		sec_esp_trap = "Капкани (BearTrap) і зомбі (049-2)",
 		sec_esp_hook = "Гаки",
 
 		sec_sc = "Авто-скілчеки",
-		sec_intel = "Вікно тактичної інфи (як у Hell on Earth)",
+		sec_intel = "Вікно тактичної інфи (маячок)",
 		sec_speed = "Мікро-швидкість (опційно)",
 		sec_vis_light = "Світло, туман і засліплення",
-		sec_vis_cam = "Камера та FOV",
-		sec_appearance = "Мова, тема і бінди",
+		sec_vis_cam = "Камера та FOV (RenderStep)",
+		sec_appearance = "Мова та тема",
+		sec_hotkeys = "Гарячі клавіші (за замовч. порожньо)",
+		hk_esp = "Перемкнути ESP",
+		hk_fb = "Перебір FullBright",
+		hk_intel = "Вікно інфи (Intel HUD)",
+		hk_speed = "Мікро-швидкість",
+		hk_sc = "Авто-скілчеки",
+		hk_probe = "Швидкий дамп (Probe)",
+		hk_clear = "Скинути всі хоткеї (None)",
+		hk_cleared = "Усі хоткеї очищено (None)",
 		sec_configs = "Конфіги (Сетапи)",
 		sec_tools = "Утиліти та вихід",
 
 		opt_enabled = "Увімкнено",
-		opt_esp_master = "ESP Майстер (F1)",
+		opt_esp_master = "ESP Майстер",
 		opt_esp_dist = "Показувати дистанцію",
 		opt_style = "Стиль відображення",
 		opt_color = "Колір",
@@ -371,27 +435,28 @@ local LangData = {
 		opt_gift_tracer = "Лінія до найближчого подарунка",
 		opt_gate_bar = "Смужка прогресу (health bar) над воротами",
 		opt_pallet_intact = "Лише цілі / стоячі палети",
-		opt_surv_trapped = "Підсвічувати капкан / гак на сурвах",
+		opt_surv_trapped = "Підсвічувати капкан / гак / мітку на сурвах",
 
-		opt_sc_en = "Авто-скілчеки (F5)",
+		opt_sc_en = "Авто-скілчеки",
 		opt_sc_mode = "Режим попадання",
-		opt_sc_method = "Спосіб (Remote точніше, UI Space — клавіша)",
-		opt_sc_delay = "Затримка перед відповіддю (сек)",
+		opt_sc_method = "Спосіб (Hook Rewrite — найнадійніший)",
+		opt_sc_autohit = "Авто-відправка без натискання Space (у Hook)",
+		opt_sc_delay = "Затримка від SkillCheckEvent (сек, норма 1.2–1.5)",
 		opt_sc_heal = "Також на лікуванні (Heal Skill Check)",
 		opt_sc_offset = "Зсув кута для UI Space (°)",
 
-		opt_intel_en = "Показувати вікно інфи (F3)",
+		opt_intel_en = "Показувати вікно інфи",
 		opt_intel_compact = "Компактний вигляд вікна",
 		opt_intel_reset = "Скинути позицію вікна інфи",
 
-		opt_spd_en = "Мікро-швидкість (F4)",
+		opt_spd_en = "Мікро-швидкість",
 		opt_spd_pct = "Прибавка швидкості (%)",
 
-		opt_fb_level = "Рівень FullBright (F2 — перебір)",
+		opt_fb_level = "Рівень FullBright",
 		opt_nofog = "Прибрати туман і атмосферу (No Fog)",
 		opt_noshadows = "Прибрати тіні (No Shadows)",
-		opt_antiblind = "Анти-засліплення (ліхтарик)",
-		opt_nodark = "Прибрати затемнення/ефекти (lightsout, vignette)",
+		opt_antiblind = "Анти-засліплення (ліхтарик + Flash overlay)",
+		opt_nodark = "Прибрати затемнення/ефекти (Darkness, vignette)",
 		opt_fov_en = "Свій кут огляду (FOV)",
 		opt_fov_val = "Значення FOV",
 		opt_zoom_en = "Розблокувати макс. зум камери",
@@ -400,7 +465,7 @@ local LangData = {
 		opt_lang = "Мова інтерфейсу",
 		opt_theme = "Тема",
 		opt_menukey = "Клавіша меню",
-		opt_probe = "Швидкий дамп подарунків/пасток/кілера (F8)",
+		opt_probe = "Швидкий дамп об'єктів (vd_live_check.txt)",
 		opt_console = "Відкрити консоль Roblox",
 		opt_unload = "Вивантажити скрипт",
 
@@ -416,30 +481,41 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District Tactical v1.0.0 завантажено! Меню: ",
+		loaded_msg = "Violence District Tactical v1.0.2 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
-		cred_l2 = "ESP зі стилями, вікно інфи, смужки воріт, FullBright, Anti-Blind і авто-скілчеки.",
+		cred_l2 = "ESP (BearTrap/pallets/Gifts), кольоровий маячок на 9 кілерів, Hook SkillChecks, RenderStep FOV/FullBright, Anti-Blind.",
 		cred_copy = "Скопіювати Telegram (@mi_sonik)",
 		copied = "Скопійовано: ",
+
 		lbl_killer = "КІЛЕР",
+		lbl_state = "СТАН",
 		lbl_gen = "ГЕН",
 		lbl_gift = "ПОДАРУНКИ",
 		lbl_gate = "ВОРОТА",
 		lbl_alert = "СТАТУС",
-		lbl_none = "немає",
 		lbl_wait = "очікування матчу...",
 		lbl_carry = "НЕСЕ",
 		lbl_stun = "ОГЛУШЕНИЙ",
 		lbl_chase = "ПОГОНЯ",
 		lbl_chase_you = "ЗА ТОБОЮ!",
-		lbl_stalk = "СТЕЛС",
-		lbl_spear = "СПИС/АБІЛКА",
+		lbl_stalk = "СТАЛКИТЬ",
+		lbl_undetect = "СТЕЛС (TR=0)",
+		lbl_spear_chg = "ЗАРЯДЖАЄ СПИС!",
+		lbl_spear_eq = "ЗІ СПИСОМ",
+		lbl_spear_no = "без списа",
+		lbl_spear_rec = "відкат списа",
 		lbl_flask = "ФЛАКОН",
+		lbl_inject = "ІН'ЄКЦІЯ",
+		lbl_pursuit = "PURSUIT / РИВОК!",
+		lbl_frenzy = "FRENZY / ЛЮТЬ!",
+		lbl_mask = "МАСКА / ПИЛА!",
+		lbl_marked = "МІТКА",
 		lbl_hook = "ГАК",
 		lbl_trap = "КАПКАН",
 		lbl_down = "ЛЕЖИТЬ",
+		lbl_drop = "СКИН.",
 		lbl_blocked = "БЛОК",
 		lbl_left = "лиш",
 		lbl_done = "ВІДКР.",
@@ -510,8 +586,9 @@ local Config = {
 
 	scEnabled = true,
 	scMode = "Great",
-	scMethod = "Remote",
-	scDelay = 0.55,
+	scMethod = "Hook (Rewrite)",
+	scAutoHit = true,
+	scDelay = 1.25,
 	scHeal = true,
 	scUiOffset = 0,
 
@@ -534,24 +611,44 @@ local Config = {
 
 	uiTheme = "Dark",
 	menuKey = Enum.KeyCode.RightShift,
+
+	-- All action hotkeys unbound ("None") by default so F-keys and Roblox overlays never collide
+	hkEsp = "None",
+	hkFullbright = "None",
+	hkIntel = "None",
+	hkSpeed = "None",
+	hkSkillCheck = "None",
+	hkProbe = "None",
 }
 
 -- === RUNTIME STATE ===
 local State = {
 	unloaded = false,
 	connections = {},
-	espObjects = {},        -- [Instance] = { hl, bb, tagLbl, dot, barBg, barFill, barLbl, kind }
-	giftCache = {},         -- [Instance] = true
-	trapCache = {},         -- [Instance] = true
-	brokenPallets = {},     -- [Instance] = true
+	espObjects = {},
+	giftCache = {},
+	trapCache = {},
+	brokenPallets = {},
+	flashOverlayCache = {},
 	giftTracerLine = nil,
 	hasSavedLayoutFile = false,
 	activeConfigName = nil,
 	syncGuardUntil = 0,
 	lastMenuToggleAt = 0,
 	blindConnsDisabled = {},
+	genOutRemote = nil,
+	healOutRemote = nil,
 	lastScCheckId = nil,
+	handledScIds = {},
+	handledScOrder = {},
 	lastUiScTrigger = 0,
+	killerEvents = {
+		cureInjectUntil = 0,
+		hiddenPrepUntil = 0,
+		maskedOn = false,
+		stalkerTier = 0,
+		jeffFrenzyUntil = 0,
+	},
 	orig = {
 		brightness = nil,
 		ambient = nil,
@@ -569,12 +666,22 @@ local State = {
 	intelStats = {
 		giftsTotal = 0,
 		nearestGiftPos = nil,
+		trapsCount = 0,
+		zombiesCount = 0,
 	},
 }
+
+ENV.__CsVdMainInRewrite = false
 
 local function addConn(c)
 	if c then table.insert(State.connections, c) end
 	return c
+end
+
+local function serverNow()
+	local ok, t = pcall(function() return Workspace:GetServerTimeNow() end)
+	if ok and type(t) == "number" and t > 0 then return t end
+	return os.time()
 end
 
 local function ensureDirs()
@@ -605,11 +712,28 @@ local function attachGuiSafely(gui)
 	return nil
 end
 
+local function hasHumanoidAncestor(inst)
+	local p = inst.Parent
+	while p and p ~= Workspace do
+		if p:IsA("Model") and p:FindFirstChildOfClass("Humanoid") then
+			return true
+		end
+		p = p.Parent
+	end
+	return false
+end
+
 local function getInstPos(obj)
 	if not (obj and obj.Parent) then return nil end
 	if obj:IsA("BasePart") then return obj.Position end
 	if obj:IsA("Model") then
-		local pp = obj.PrimaryPart or obj:FindFirstChild("HumanoidRootPart") or obj:FindFirstChild("Main") or obj:FindFirstChildWhichIsA("BasePart", true)
+		local pp = obj.PrimaryPart
+			or obj:FindFirstChild("HumanoidRootPart")
+			or obj:FindFirstChild("hitbox")
+			or obj:FindFirstChild("PrimaryPartPallet")
+			or obj:FindFirstChild("GiftHandle")
+			or obj:FindFirstChild("Main")
+			or obj:FindFirstChildWhichIsA("BasePart", true)
 		if pp then return pp.Position end
 		local ok, cf = pcall(function() return obj:GetPivot() end)
 		if ok and typeof(cf) == "CFrame" then return cf.Position end
@@ -649,7 +773,6 @@ local function getRelDir(targetPos)
 	return arrow, txt
 end
 
--- Unbind ONLY Roblox default MouseLockSwitchAction so RightShift never triggers ShiftLock
 local function unbindDefaultShiftLock()
 	pcall(function()
 		local info = ContextActionService:GetBoundActionInfo("MouseLockSwitchAction")
@@ -671,6 +794,14 @@ addConn(localPlayer.Idled:Connect(function()
 end))
 
 -- === ORIGINAL VISUALS SNAPSHOT & RESTORE ===
+local function trackLightingChild(ch)
+	if ch:IsA("Atmosphere") and not State.orig.atm[ch] then
+		State.orig.atm[ch] = { Density = ch.Density, Offset = ch.Offset, Haze = ch.Haze, Glare = ch.Glare }
+	elseif ch:IsA("PostEffect") and State.orig.effects[ch] == nil then
+		State.orig.effects[ch] = ch.Enabled
+	end
+end
+
 local function captureOriginalVisuals()
 	if State.orig.brightness ~= nil then return end
 	State.orig.brightness = Lighting.Brightness
@@ -682,24 +813,29 @@ local function captureOriginalVisuals()
 	State.orig.fogEnd = Lighting.FogEnd
 	State.orig.globalShadows = Lighting.GlobalShadows
 	for _, ch in ipairs(Lighting:GetChildren()) do
-		if ch:IsA("Atmosphere") then
-			State.orig.atm[ch] = { Density = ch.Density, Offset = ch.Offset, Haze = ch.Haze, Glare = ch.Glare }
-		elseif ch:IsA("PostEffect") then
-			State.orig.effects[ch] = ch.Enabled
-		end
+		trackLightingChild(ch)
 	end
 	local cam = Workspace.CurrentCamera
 	if cam then State.orig.fov = cam.FieldOfView end
 	State.orig.maxZoom = localPlayer.CameraMaxZoomDistance
 end
 captureOriginalVisuals()
+addConn(Lighting.ChildAdded:Connect(function(ch)
+	if not State.unloaded then trackLightingChild(ch) end
+end))
 
-local function applyVisualSettings()
-	if State.unloaded then return end
-	-- FullBright levels
+local function isInCutscene()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return false end
+	if pg:FindFirstChild("cutscene") then return true end
+	return false
+end
+
+local function applyLightingSettings(forceRestore)
+	if State.unloaded and not forceRestore then return end
 	local fb = Config.fullbright or "Off"
 	if fb == "Off" then
-		if State.orig.brightness ~= nil then
+		if State.orig.brightness ~= nil and forceRestore then
 			Lighting.Brightness = State.orig.brightness
 			Lighting.Ambient = State.orig.ambient
 			Lighting.OutdoorAmbient = State.orig.outdoorAmbient
@@ -707,32 +843,32 @@ local function applyVisualSettings()
 			Lighting.ExposureCompensation = State.orig.exposure
 		end
 	elseif fb == "Low" then
-		Lighting.Brightness = math.max(State.orig.brightness or 3, 2.5)
-		Lighting.Ambient = Color3.fromRGB(95, 100, 112)
-		Lighting.OutdoorAmbient = Color3.fromRGB(115, 120, 132)
-		Lighting.ExposureCompensation = 0.15
+		-- Map default is Brightness=3.00 / Clock=5.0, so Low must be visibly brighter than 3.0!
+		Lighting.Brightness = 3.8
+		Lighting.Ambient = Color3.fromRGB(115, 120, 132)
+		Lighting.OutdoorAmbient = Color3.fromRGB(130, 136, 150)
+		Lighting.ClockTime = 11.5
+		Lighting.ExposureCompensation = 0.22
 	elseif fb == "Medium" then
-		Lighting.Brightness = 3.6
-		Lighting.Ambient = Color3.fromRGB(155, 158, 168)
-		Lighting.OutdoorAmbient = Color3.fromRGB(170, 175, 185)
+		Lighting.Brightness = 4.6
+		Lighting.Ambient = Color3.fromRGB(172, 178, 190)
+		Lighting.OutdoorAmbient = Color3.fromRGB(188, 194, 206)
 		Lighting.ClockTime = 13.5
-		Lighting.ExposureCompensation = 0.35
+		Lighting.ExposureCompensation = 0.45
 	elseif fb == "Max" then
-		Lighting.Brightness = 5.0
-		Lighting.Ambient = Color3.fromRGB(235, 235, 240)
-		Lighting.OutdoorAmbient = Color3.fromRGB(245, 245, 250)
+		Lighting.Brightness = 5.6
+		Lighting.Ambient = Color3.fromRGB(240, 242, 248)
+		Lighting.OutdoorAmbient = Color3.fromRGB(250, 250, 255)
 		Lighting.ClockTime = 14.0
-		Lighting.ExposureCompensation = 0.65
+		Lighting.ExposureCompensation = 0.72
 	end
 
-	-- Shadows
 	if Config.noShadows then
 		Lighting.GlobalShadows = false
-	elseif State.orig.globalShadows ~= nil then
+	elseif forceRestore and State.orig.globalShadows ~= nil then
 		Lighting.GlobalShadows = State.orig.globalShadows
 	end
 
-	-- Fog / Atmosphere
 	if Config.noFog then
 		Lighting.FogStart = 1e5
 		Lighting.FogEnd = 1e6
@@ -746,7 +882,7 @@ local function applyVisualSettings()
 				ch.Enabled = false
 			end
 		end
-	else
+	elseif forceRestore then
 		if State.orig.fogStart ~= nil then Lighting.FogStart = State.orig.fogStart end
 		if State.orig.fogEnd ~= nil then Lighting.FogEnd = State.orig.fogEnd end
 		for ch, saved in pairs(State.orig.atm) do
@@ -761,26 +897,32 @@ local function applyVisualSettings()
 			if ch and ch.Parent and ch:IsA("DepthOfFieldEffect") then ch.Enabled = en end
 		end
 	end
+end
 
-	-- Camera Zoom
+local function applyCameraSettings(forceRestore)
+	if State.unloaded and not forceRestore then return end
+	if not forceRestore and isInCutscene() then return end
 	if Config.zoomEnabled then
 		pcall(function() localPlayer.CameraMaxZoomDistance = Config.zoomMax end)
-	elseif State.orig.maxZoom ~= nil then
+	elseif forceRestore and State.orig.maxZoom ~= nil then
 		pcall(function() localPlayer.CameraMaxZoomDistance = State.orig.maxZoom end)
 	end
-
-	-- FOV
 	local cam = Workspace.CurrentCamera
 	if cam then
 		if Config.fovEnabled then
 			cam.FieldOfView = Config.fovValue
-		elseif State.orig.fov ~= nil then
+		elseif forceRestore and State.orig.fov ~= nil then
 			cam.FieldOfView = State.orig.fov
 		end
 	end
 end
 
--- === ANTI-BLIND & OVERLAY GUARD ===
+local function applyVisualSettings()
+	applyLightingSettings(true)
+	applyCameraSettings(true)
+end
+
+-- === ANTI-BLIND v2 (MATCHES FlashBlindEffect + GotBlinded + VDHit Effects) ===
 local function setGotBlindedConnections(disabled)
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
 	local items = rems and rems:FindFirstChild("Items")
@@ -805,57 +947,106 @@ local function setGotBlindedConnections(disabled)
 	end
 end
 
-local function enforceAntiBlindAndOverlays()
-	if State.unloaded then return end
+local function scanFlashOverlays()
+	table.clear(State.flashOverlayCache)
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	if Config.antiBlind then
-		setGotBlindedConnections(true)
-		for _, ch in ipairs(Lighting:GetChildren()) do
-			if ch:IsA("BlurEffect") then
-				if ch.Enabled and (ch.Name == "VDHitBlur" or ch.Name:lower():find("blind", 1, true) or ch.Name:lower():find("flash", 1, true)) then
-					ch.Enabled = false
-				end
-			elseif ch:IsA("ColorCorrectionEffect") then
-				if ch.Enabled and (ch.Name == "VDHitColorCorrection" or ch.Name:lower():find("blind", 1, true) or ch.Name:lower():find("flash", 1, true)) then
-					ch.Enabled = false
-				end
+	if not pg then return end
+	for _, g in ipairs(pg:GetChildren()) do
+		if g:IsA("ScreenGui") and g.Name ~= GUI_NAME and g.Name ~= CURSOR_GUI_NAME and g.Name ~= "WindUI" then
+			local gl = string.lower(g.Name)
+			if gl:find("blind", 1, true) or gl:find("flash", 1, true) then
+				State.flashOverlayCache[g] = true
 			end
-		end
-		if pg then
-			for _, g in ipairs(pg:GetChildren()) do
-				if g:IsA("ScreenGui") and g.Name ~= GUI_NAME and g.Name ~= CURSOR_GUI_NAME and g.Name ~= "WindUI" then
-					local low = string.lower(g.Name)
-					if low:find("blind", 1, true) or low:find("flash", 1, true) then
-						g.Enabled = false
+			for _, d in ipairs(g:GetDescendants()) do
+				if d:IsA("ImageLabel") or d:IsA("Frame") then
+					local dl = string.lower(d.Name)
+					-- Matches FlashBlindEffect.Attach("Flash" imageLabel + "Overlay" child)
+					if (dl == "flash" or dl == "flashblind" or dl == "blind") and (d:FindFirstChild("Overlay") or gl == "effects" or gl == "darkness" or gl:find("blind", 1, true)) then
+						State.flashOverlayCache[d] = true
+					elseif dl == "overlay" and d.Parent and string.lower(d.Parent.Name):find("flash", 1, true) then
+						State.flashOverlayCache[d] = true
 					end
 				end
 			end
 		end
 	end
+end
+task.defer(scanFlashOverlays)
 
-	if Config.noDarkOverlays and pg then
-		local eff = pg:FindFirstChild("effects")
-		if eff then
-			local vig = eff:FindFirstChild("vignette")
-			if vig and vig:IsA("GuiObject") then vig.Visible = false end
-			local pest = eff:FindFirstChild("pestilence")
-			if pest and pest:IsA("GuiObject") then pest.Visible = false end
+do
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if pg then
+		addConn(pg.DescendantAdded:Connect(function(d)
+			if State.unloaded then return end
+			if d:IsA("ImageLabel") or d:IsA("Frame") then
+				local dl = string.lower(d.Name)
+				if dl == "flash" or dl == "flashblind" or (dl == "overlay" and d.Parent and string.lower(d.Parent.Name):find("flash", 1, true)) then
+					State.flashOverlayCache[d] = true
+				end
+			elseif d:IsA("ScreenGui") then
+				local gl = string.lower(d.Name)
+				if gl:find("blind", 1, true) or gl:find("flash", 1, true) then
+					State.flashOverlayCache[d] = true
+				end
+			end
+		end))
+	end
+end
+
+local function enforceAntiBlindAndOverlaysFrame()
+	if State.unloaded then return end
+	if Config.antiBlind then
+		for obj in pairs(State.flashOverlayCache) do
+			if obj and obj.Parent then
+				if obj:IsA("ScreenGui") then
+					if obj.Enabled then obj.Enabled = false end
+				elseif obj:IsA("ImageLabel") then
+					if obj.ImageTransparency < 1 then obj.ImageTransparency = 1 end
+					if obj.Visible then obj.Visible = false end
+				elseif obj:IsA("Frame") then
+					if obj.Visible then obj.Visible = false end
+				end
+			else
+				State.flashOverlayCache[obj] = nil
+			end
 		end
-		local dk = pg:FindFirstChild("Darkness")
-		if dk then
-			for _, nm in ipairs({ "lightsout", "moridark" }) do
-				local f = dk:FindFirstChild(nm)
-				if f and f:IsA("GuiObject") then f.Visible = false end
+		for _, ch in ipairs(Lighting:GetChildren()) do
+			if ch:IsA("BlurEffect") and ch.Enabled then
+				local nl = string.lower(ch.Name)
+				if ch.Name == "VDHitBlur" or nl:find("blind", 1, true) or nl:find("flash", 1, true) then
+					ch.Enabled = false
+				end
+			elseif ch:IsA("ColorCorrectionEffect") and ch.Enabled then
+				local nl = string.lower(ch.Name)
+				if ch.Name == "VDHitColorCorrection" or nl:find("blind", 1, true) or nl:find("flash", 1, true) then
+					ch.Enabled = false
+				end
 			end
 		end
 	end
 
-	if Config.fullbright ~= "Off" or Config.noFog or Config.noShadows or Config.fovEnabled or Config.zoomEnabled then
-		applyVisualSettings()
+	if Config.noDarkOverlays then
+		local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+		if pg then
+			local eff = pg:FindFirstChild("effects")
+			if eff then
+				for _, nm in ipairs({ "vignette", "pestilence" }) do
+					local f = eff:FindFirstChild(nm)
+					if f and f:IsA("GuiObject") and f.Visible then f.Visible = false end
+				end
+			end
+			local dk = pg:FindFirstChild("Darkness")
+			if dk then
+				for _, nm in ipairs({ "lightsout", "moridark" }) do
+					local f = dk:FindFirstChild(nm)
+					if f and f:IsA("GuiObject") and f.Visible then f.Visible = false end
+				end
+			end
+		end
 	end
 end
 
--- === OBJECT CLASSIFICATION (BASED ON EXACT vd_diag.txt PATHS & TAGS) ===
+-- === OBJECT CLASSIFICATION (VERIFIED AGAINST ALL 4 PROBES + vd_code_dump.txt) ===
 local GIFT_BAD = { "tree", "decoration", "ornament", "hair", "cape", "skirt", "skin", "sweater", "preview", "gui", "sound", "particle", "vfx" }
 local TRAP_BAD = { "perk", "skin", "preview", "gui", "sound", "vfx", "particle", "animation", "weapon", "bone", "collider" }
 
@@ -867,8 +1058,13 @@ local function isGiftCandidate(inst)
 	if lobby and inst:IsDescendantOf(lobby) then return false end
 	local prev = Workspace:FindFirstChild("KillerPreviewModels")
 	if prev and inst:IsDescendantOf(prev) then return false end
-	if Players:GetPlayerFromCharacter(inst) then return false end
-	if inst:FindFirstAncestorWhichIsA("Model") and Players:GetPlayerFromCharacter(inst:FindFirstAncestorWhichIsA("Model")) then return false end
+	if Players:GetPlayerFromCharacter(inst) or hasHumanoidAncestor(inst) then return false end
+	local mapF = Workspace:FindFirstChild("Map")
+	local xmasF = mapF and mapF:FindFirstChild("Christmas")
+	local giftsF = xmasF and xmasF:FindFirstChild("Gifts")
+	if giftsF and inst.Parent == giftsF and inst:IsA("Model") then
+		return true
+	end
 	local low = string.lower(inst.Name)
 	local hit = (low:find("gift", 1, true) ~= nil) or (low:find("present", 1, true) ~= nil)
 	if not hit then
@@ -884,7 +1080,6 @@ local function isGiftCandidate(inst)
 	for _, bad in ipairs(GIFT_BAD) do
 		if low:find(bad, 1, true) then return false end
 	end
-	-- Avoid duplicate child parts of a Gift Model
 	if inst:IsA("BasePart") and inst.Parent and inst.Parent:IsA("Model") and isGiftCandidate(inst.Parent) then
 		return false
 	end
@@ -894,10 +1089,14 @@ end
 local function isTrapCandidate(inst)
 	if not inst or not inst.Parent then return false end
 	if not (inst:IsA("Model") or inst:IsA("BasePart")) then return false end
+	if inst:IsDescendantOf(ReplicatedStorage) then return false end
 	local lobby = Workspace:FindFirstChild("Lobby")
 	if lobby and inst:IsDescendantOf(lobby) then return false end
 	local prev = Workspace:FindFirstChild("KillerPreviewModels")
 	if prev and inst:IsDescendantOf(prev) then return false end
+	-- Official tag from ButcherTrapPlacement & TrapDisarmSight
+	if CollectionService:HasTag(inst, "BearTrap") then return true end
+	if hasHumanoidAncestor(inst) then return false end
 	local low = string.lower(inst.Name)
 	local hit = (low:find("beartrap", 1, true) ~= nil) or (low:find("trap", 1, true) ~= nil) or (low:find("snare", 1, true) ~= nil)
 	if not hit then return false end
@@ -913,8 +1112,20 @@ end
 local function rescanDynamicCaches()
 	table.clear(State.giftCache)
 	table.clear(State.trapCache)
-	local roots = {}
 	local mapF = Workspace:FindFirstChild("Map")
+	local xmasF = mapF and mapF:FindFirstChild("Christmas")
+	local giftsF = xmasF and xmasF:FindFirstChild("Gifts")
+	if giftsF then
+		for _, g in ipairs(giftsF:GetChildren()) do
+			if g:IsA("Model") or g:IsA("BasePart") then State.giftCache[g] = true end
+		end
+	end
+	for _, bt in ipairs(CollectionService:GetTagged("BearTrap")) do
+		if bt and bt.Parent and bt:IsDescendantOf(Workspace) then
+			State.trapCache[bt] = true
+		end
+	end
+	local roots = {}
 	local interF = Workspace:FindFirstChild("Interractables")
 	if mapF then roots[#roots + 1] = mapF end
 	if interF then roots[#roots + 1] = interF end
@@ -925,7 +1136,7 @@ local function rescanDynamicCaches()
 		end
 	end
 	for _, ch in ipairs(Workspace:GetChildren()) do
-		if ch ~= mapF and ch ~= interF and not Players:GetPlayerFromCharacter(ch) then
+		if ch ~= mapF and ch ~= interF and not Players:GetPlayerFromCharacter(ch) and not hasHumanoidAncestor(ch) then
 			if isGiftCandidate(ch) then State.giftCache[ch] = true
 			elseif isTrapCandidate(ch) then State.trapCache[ch] = true end
 		end
@@ -944,31 +1155,67 @@ addConn(Workspace.DescendantRemoving:Connect(function(d)
 	State.brokenPallets[d] = nil
 end))
 
--- Listen to pallet state BindableEvents if present
+-- === KILLER EVENT LISTENERS ===
 task.spawn(function()
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
-	local pf = rems and rems:FindFirstChild("Pallet")
-	if not pf then return end
-	local pb = pf:FindFirstChild("PalletBroken")
-	if pb and pb:IsA("BindableEvent") then
-		addConn(pb.Event:Connect(function(p)
-			if typeof(p) == "Instance" then State.brokenPallets[p] = true end
+	if not rems then return end
+	local pf = rems:FindFirstChild("Pallet")
+	if pf then
+		local pb = pf:FindFirstChild("PalletBroken")
+		if pb and pb:IsA("BindableEvent") then
+			addConn(pb.Event:Connect(function(p)
+				if typeof(p) == "Instance" then State.brokenPallets[p] = true end
+			end))
+		end
+		local pr = pf:FindFirstChild("PalletRecovered")
+		if pr and pr:IsA("BindableEvent") then
+			addConn(pr.Event:Connect(function(p)
+				if typeof(p) == "Instance" then State.brokenPallets[p] = nil end
+			end))
+		end
+	end
+	local kf = rems:FindFirstChild("Killers")
+	if not kf then return end
+	local cureF = kf:FindFirstChild("Cure")
+	local inj = cureF and cureF:FindFirstChild("inject")
+	if inj and inj:IsA("RemoteEvent") then
+		addConn(inj.OnClientEvent:Connect(function(mode)
+			if mode == "inject" then State.killerEvents.cureInjectUntil = os.clock() + 5.0
+			elseif mode == "cancel" then State.killerEvents.cureInjectUntil = 0 end
 		end))
 	end
-	local pr = pf:FindFirstChild("PalletRecovered")
-	if pr and pr:IsA("BindableEvent") then
-		addConn(pr.Event:Connect(function(p)
-			if typeof(p) == "Instance" then State.brokenPallets[p] = nil end
-		end))
+	local hidF = kf:FindFirstChild("Hidden")
+	local prep = hidF and hidF:FindFirstChild("preparem2")
+	if prep and prep:IsA("BindableEvent") then
+		addConn(prep.Event:Connect(function() State.killerEvents.hiddenPrepUntil = os.clock() + 3.0 end))
+	end
+	local endl = hidF and hidF:FindFirstChild("endlag")
+	if endl and endl:IsA("BindableEvent") then
+		addConn(endl.Event:Connect(function() State.killerEvents.hiddenPrepUntil = 0 end))
+	end
+	local mskF = kf:FindFirstChild("Masked")
+	local maskOn = mskF and mskF:FindFirstChild("Maskon")
+	if maskOn and maskOn:IsA("BindableEvent") then
+		addConn(maskOn.Event:Connect(function(v) State.killerEvents.maskedOn = (v ~= false) end))
+	end
+	local stF = kf:FindFirstChild("Stalker")
+	local evo = stF and stF:FindFirstChild("Evolve")
+	if evo and evo:IsA("BindableEvent") then
+		addConn(evo.Event:Connect(function(t) State.killerEvents.stalkerTier = tonumber(t) or (State.killerEvents.stalkerTier + 1) end))
+	end
+	local jfF = kf:FindFirstChild("Killer")
+	local stopFr = jfF and jfF:FindFirstChild("Stopfrenzyanim")
+	if stopFr and stopFr:IsA("BindableEvent") then
+		addConn(stopFr.Event:Connect(function() State.killerEvents.jeffFrenzyUntil = 0 end))
 	end
 end)
 
--- === KILLER & SURVIVOR INTEL HELPERS ===
-local function getKillerName(kModel)
-	if not kModel then return "?" end
+-- === KILLER & SURVIVOR INTEL HELPERS (ALL 9 KILLERS, COLOR-CODED!) ===
+local function getKillerRawId(kModel)
+	if not kModel then return "Killer" end
 	local m = kModel:GetAttribute("MorphedKiller")
 	if type(m) == "string" and m ~= "" then return m end
-	for _, nm in ipairs({ "Cure", "Veil", "Butcher", "Hidden", "Abysswalker", "Slasher", "Stalker", "Masked", "Killer" }) do
+	for nm in pairs(KILLER_DISPLAY) do
 		if kModel:GetAttribute(nm) == true then return nm end
 	end
 	local plr = Players:GetPlayerFromCharacter(kModel)
@@ -979,78 +1226,194 @@ local function getKillerName(kModel)
 	return "Killer"
 end
 
+local function getKillerName(kModel)
+	local raw = getKillerRawId(kModel)
+	return KILLER_DISPLAY[raw] or raw
+end
+
 local function isSurvivorTrapped(sModel)
 	if not sModel then return false end
 	local attrs = sModel:GetAttributes()
 	for k, v in pairs(attrs) do
 		local kl = string.lower(tostring(k))
-		if (kl:find("trap", 1, true) or kl:find("caught", 1, true) or kl:find("snare", 1, true)) and v == true then
+		if (kl:find("trap", 1, true) or kl:find("caught", 1, true) or kl:find("snare", 1, true) or kl:find("chained", 1, true)) and v == true then
 			return true
 		end
 	end
 	local act = string.lower(tostring(attrs.ActionState or ""))
-	if act:find("trap", 1, true) or act:find("snare", 1, true) then return true end
+	if act:find("trap", 1, true) or act:find("snare", 1, true) or act:find("chain", 1, true) then return true end
 	return false
 end
 
-local function getKillerStatusTags(kModel)
-	local tags = {}
-	if not kModel then return tags end
-	if kModel:GetAttribute("IsCarrying") == true then
-		local cid = kModel:GetAttribute("CarriedSurvivorId")
-		local nameS = "?"
-		local remT = ""
+local function isSurvivorMarked(sModel)
+	if not sModel then return false end
+	local ma = tonumber(sModel:GetAttribute("HiddenMarkedAt"))
+	if ma and ma > 0 and math.abs(serverNow() - ma) < 45 then
+		return true
+	end
+	return false
+end
+
+local function badge(hex, text)
+	return string.format('<font color="%s"><b>[%s]</b></font>', hex, text)
+end
+
+local function getKillerIntel(kModel)
+	local rich, plain = {}, {}
+	local accent = "#ff9970"
+	if not kModel then return rich, plain, accent end
+	local now = serverNow()
+	local attrs = kModel:GetAttributes()
+	local rawId = getKillerRawId(kModel)
+	local act = tostring(attrs.ActionState or "")
+	local actLow = string.lower(act)
+
+	local function push(hex, txt, isStrong)
+		rich[#rich + 1] = badge(hex, txt)
+		plain[#plain + 1] = txt
+		if isStrong then accent = hex end
+	end
+
+	-- 1. Universal priority states
+	if attrs.IsCarrying == true then
+		local cid = attrs.CarriedSurvivorId
+		local nameS, remT = "?", ""
 		if type(cid) == "number" then
 			local plr = Players:GetPlayerByUserId(cid)
 			if plr then
 				nameS = plr.Name
-				local sc = plr.Character
-				local rt = sc and tonumber(sc:GetAttribute("RemainingCarryTime"))
+				local rt = plr.Character and tonumber(plr.Character:GetAttribute("RemainingCarryTime"))
 				if rt and rt > 0 then remT = string.format(" %.1fs", rt) end
 			end
 		end
-		tags[#tags + 1] = T("lbl_carry") .. " " .. nameS .. remT
+		push("#ffd24d", T("lbl_carry") .. " " .. nameS .. remT, true)
 	end
-	if kModel:GetAttribute("IsStunned") == true then tags[#tags + 1] = T("lbl_stun") end
-	if kModel:GetAttribute("Stalking") == true then tags[#tags + 1] = T("lbl_stalk") end
-	if kModel:GetAttribute("IsChasing") == true then
-		local tid = kModel:GetAttribute("ChaseTargetUserId")
-		if tid == localPlayer.UserId then
-			tags[#tags + 1] = T("lbl_chase_you")
+	if attrs.IsStunned == true then
+		push("#55ff99", T("lbl_stun"), false)
+	end
+	if attrs.IsChasing == true then
+		if attrs.ChaseTargetUserId == localPlayer.UserId then
+			push("#ff2e4c", T("lbl_chase_you"), true)
 		else
-			tags[#tags + 1] = T("lbl_chase")
+			push("#ff8c42", T("lbl_chase"), false)
 		end
 	end
-	local act = tostring(kModel:GetAttribute("ActionState") or "")
-	if act ~= "" and act:lower() ~= "idle" and act:lower() ~= "emote" then
-		tags[#tags + 1] = act:upper()
+	if CollectionService:HasTag(kModel, "Undetectable") or (tonumber(attrs.TerrorRadius) == 0 and rawId == "Stalker") then
+		push("#c4b5fd", T("lbl_undetect"), false)
 	end
-	local kName = string.lower(getKillerName(kModel))
-	if kName == "veil" then
-		local lowAct = string.lower(act)
-		if lowAct:find("spear", 1, true) or lowAct:find("aim", 1, true) or lowAct:find("throw", 1, true) or lowAct:find("charge", 1, true) then
-			tags[#tags + 1] = T("lbl_spear")
+
+	-- 2. Killer-specific live attributes (verified from vd_live_check*.txt & vd_diag.txt)
+	if rawId == "Veil" then
+		local spears = tonumber(attrs.Spears)
+		local spTxt = spears and (" x" .. tostring(spears)) or ""
+		local regenAt = tonumber(attrs.SpearRegenAt)
+		local cdTxt = ""
+		if regenAt and regenAt > now then
+			cdTxt = string.format(" CD %.0fs", regenAt - now)
+		end
+		local recUntil = tonumber(attrs.VeilSpearRecoverUntil)
+		if attrs.VeilSpearCharging == true then
+			push("#ffea00", "⚡ " .. T("lbl_spear_chg") .. spTxt, true)
+		elseif attrs.VeilSpearEquipped == true then
+			push("#00e5ff", T("lbl_spear_eq") .. spTxt .. cdTxt, true)
+		elseif recUntil and recUntil > now then
+			push("#ffb040", string.format("%s %.1fs", T("lbl_spear_rec"), recUntil - now), false)
 		else
-			for _, ch in ipairs(kModel:GetDescendants()) do
-				if ch:IsA("BasePart") and (CollectionService:HasTag(ch, "spear1") or CollectionService:HasTag(ch, "spear2")) and ch.Transparency < 0.8 then
-					if ch.Parent and ch.Parent.Name:lower():find("spear", 1, true) then
-						tags[#tags + 1] = T("lbl_spear")
-						break
-					end
-				end
+			push("#9aa5b5", T("lbl_spear_no") .. spTxt .. cdTxt, false)
+		end
+		local sh = tonumber(attrs.VeilSpecialHits)
+		if sh and sh > 0 then
+			push("#ff70d0", "SPEAR HIT " .. tostring(sh) .. "/2", false)
+		end
+	elseif rawId == "Slasher" then
+		if attrs.Pursuit == true then
+			local smLock = tonumber(attrs.PursuitSmashLockUntil)
+			local extra = (smLock and smLock > now) and string.format(" %.1fs", smLock - now) or ""
+			push("#ffaa00", "⚡ " .. T("lbl_pursuit") .. extra, true)
+		end
+	elseif rawId == "Cure" then
+		if os.clock() < State.killerEvents.cureInjectUntil then
+			push("#ff55ff", T("lbl_inject"), true)
+		end
+		local flAt = tonumber(attrs.FlaskLandAt)
+		if flAt and math.abs(flAt - now) < 5 then
+			push("#66ff88", T("lbl_flask"), false)
+		end
+		local zc = State.intelStats.zombiesCount or 0
+		if zc > 0 then
+			push("#bb88ff", "049-2 x" .. tostring(zc), false)
+		end
+	elseif rawId == "Butcher" then
+		local tc = State.intelStats.trapsCount or 0
+		if tc > 0 then
+			push("#ff944d", "TRAPS x" .. tostring(tc), false)
+		end
+		if actLow:find("chain", 1, true) or actLow:find("throw", 1, true) or actLow:find("pull", 1, true) or actLow:find("trap", 1, true) then
+			push("#ffea00", act:upper(), true)
+		end
+	elseif rawId == "Hidden" then
+		if os.clock() < State.killerEvents.hiddenPrepUntil or actLow:find("leap", 1, true) or actLow:find("dash", 1, true) or actLow:find("m2", 1, true) then
+			push("#ffea00", "⚡ LEAP/M2", true)
+		end
+		if localPlayer.Character and isSurvivorMarked(localPlayer.Character) then
+			push("#ff44cc", "⚠ " .. T("lbl_marked") .. "!", true)
+		end
+	elseif rawId == "Stalker" then
+		if attrs.Stalking == true then
+			push("#c066ff", "👁 " .. T("lbl_stalk"), true)
+		end
+		if State.killerEvents.stalkerTier > 0 then
+			push("#a78bfa", "TIER " .. tostring(State.killerEvents.stalkerTier), false)
+		end
+	elseif rawId == "Killer" then
+		if attrs.Frenzy == true or attrs.IsFrenzy == true or os.clock() < State.killerEvents.jeffFrenzyUntil or actLow:find("frenzy", 1, true) then
+			push("#ff3366", "⚡ " .. T("lbl_frenzy"), true)
+		end
+	elseif rawId == "Masked" then
+		if State.killerEvents.maskedOn or attrs.MaskOn == true or attrs.Chainsaw == true or actLow:find("saw", 1, true) or actLow:find("mask", 1, true) or actLow:find("rev", 1, true) then
+			push("#ffaa00", "⚡ " .. T("lbl_mask"), true)
+		end
+	elseif rawId == "Abysswalker" then
+		if act ~= "" and actLow ~= "idle" and actLow ~= "emote" then
+			push("#70d6ff", act:upper(), true)
+		end
+	end
+
+	-- 3. Dynamic ability catch-all for any other live boolean state
+	local known = {
+		IsCarrying = true, IsStunned = true, IsChasing = true, Stalking = true,
+		Immobile = true, Knocked = true, LowerBodyStabilize = true,
+		Veil = true, Cure = true, Butcher = true, Hidden = true, Abysswalker = true,
+		Killer = true, Stalker = true, Slasher = true, Masked = true,
+		VeilSpearEquipped = true, VeilSpearCharging = true, Pursuit = true,
+		spearmode = true, special = true, overridelookscript = true, VMEnabled = true,
+	}
+	for k, v in pairs(attrs) do
+		if v == true and not known[k] then
+			local kl = string.lower(tostring(k))
+			if kl:find("charg", 1, true) or kl:find("frenzy", 1, true) or kl:find("chainsaw", 1, true)
+				or kl:find("leap", 1, true) or kl:find("dash", 1, true) or kl:find("aim", 1, true)
+				or kl:find("abyss", 1, true) or kl:find("rage", 1, true) or kl:find("mask", 1, true)
+				or kl:find("throw", 1, true) or kl:find("rev", 1, true) or kl:find("power", 1, true) then
+				push("#ffea00", tostring(k):upper(), true)
 			end
 		end
-	elseif kName == "cure" then
-		local flAt = tonumber(kModel:GetAttribute("FlaskLandAt"))
-		local okSt, sNow = pcall(function() return Workspace:GetServerTimeNow() end)
-		if flAt and math.abs(flAt - (okSt and sNow or os.time())) < 4 then
-			tags[#tags + 1] = T("lbl_flask")
-		end
 	end
-	return tags
+
+	if attrs.EventPowerActive and tostring(attrs.EventPowerActive) ~= "" then
+		push("#77e6ff", tostring(attrs.EventPowerActive), false)
+	end
+	if act ~= "" and actLow ~= "idle" and actLow ~= "emote" and #plain < 4 then
+		push("#e2e8f0", act:upper(), false)
+	end
+	local bl = tonumber(attrs.BloodLust)
+	if bl and bl > 0 then
+		push("#ff6060", "BL:" .. tostring(bl), false)
+	end
+	return rich, plain, accent
 end
 
--- === ESP RENDER ENGINE (HIGHLIGHT POOL + CLEAN BILLBOARD TAGS + GATE HEALTH BARS) ===
+-- === ESP RENDER ENGINE ===
 local espRootFolder = Instance.new("Folder")
 espRootFolder.Name = "CsVdEspStore"
 attachGuiSafely(espRootFolder)
@@ -1074,7 +1437,14 @@ local function ensureEspEntry(inst, kind, isGateBar)
 
 	local adorneePart = inst
 	if inst:IsA("Model") then
-		adorneePart = inst.PrimaryPart or inst:FindFirstChild("HumanoidRootPart") or inst:FindFirstChild("Head") or inst:FindFirstChild("Main") or inst:FindFirstChildWhichIsA("BasePart", true)
+		adorneePart = inst.PrimaryPart
+			or inst:FindFirstChild("HumanoidRootPart")
+			or inst:FindFirstChild("hitbox")
+			or inst:FindFirstChild("PrimaryPartPallet")
+			or inst:FindFirstChild("GiftHandle")
+			or inst:FindFirstChild("Head")
+			or inst:FindFirstChild("Main")
+			or inst:FindFirstChildWhichIsA("BasePart", true)
 	end
 	if not adorneePart then return nil end
 
@@ -1093,8 +1463,8 @@ local function ensureEspEntry(inst, kind, isGateBar)
 	bb.AlwaysOnTop = true
 	bb.LightInfluence = 0
 	bb.Adornee = adorneePart
-	bb.Size = isGateBar and UDim2.fromOffset(118, 34) or UDim2.fromOffset(150, 26)
-	bb.StudsOffset = isGateBar and Vector3.new(0, 3.8, 0) or Vector3.new(0, 2.8, 0)
+	bb.Size = isGateBar and UDim2.fromOffset(126, 36) or UDim2.fromOffset(220, 28)
+	bb.StudsOffset = isGateBar and Vector3.new(0, 3.8, 0) or Vector3.new(0, 2.9, 0)
 	bb.MaxDistance = 1e6
 	bb.Enabled = false
 	bb.Parent = espRootFolder
@@ -1119,7 +1489,7 @@ local function ensureEspEntry(inst, kind, isGateBar)
 	lbl.BackgroundTransparency = 1
 	lbl.Font = Enum.Font.GothamBold
 	lbl.TextSize = 12
-	lbl.TextStrokeTransparency = 0.25
+	lbl.TextStrokeTransparency = 0.2
 	lbl.TextStrokeColor3 = Color3.new(0, 0, 0)
 	lbl.Text = ""
 	lbl.Visible = false
@@ -1154,9 +1524,8 @@ local function ensureEspEntry(inst, kind, isGateBar)
 	return e
 end
 
-local function applyEspStyle(e, style, color, text, showDotText)
-	if not e then return end
-	if not e.adornee or not e.adornee.Parent then return end
+local function applyEspStyle(e, style, color, text, showDotText, overrideTextCol)
+	if not e or not e.adornee or not e.adornee.Parent then return end
 	local useHl = (style == "Highlight+Tag" or style == "Highlight")
 	local useTag = (style == "Highlight+Tag" or style == "Tag")
 	local useDot = (style == "Dot")
@@ -1170,7 +1539,7 @@ local function applyEspStyle(e, style, color, text, showDotText)
 	e.tagLbl.Visible = useTag or (useDot and showDotText == true)
 	if e.tagLbl.Visible then
 		e.tagLbl.Text = text
-		e.tagLbl.TextColor3 = color
+		e.tagLbl.TextColor3 = overrideTextCol or color
 		if useDot then
 			e.tagLbl.Position = UDim2.fromOffset(0, -10)
 			e.tagLbl.TextSize = 10
@@ -1183,7 +1552,6 @@ local function applyEspStyle(e, style, color, text, showDotText)
 	if useDot then e.dot.BackgroundColor3 = color end
 end
 
--- Optional tracer Drawing line to nearest gift
 pcall(function()
 	if type(Drawing) == "table" and type(Drawing.new) == "function" then
 		local ln = Drawing.new("Line")
@@ -1194,7 +1562,7 @@ pcall(function()
 	end
 end)
 
--- === FLOATING TACTICAL INTEL HUD (HELL ON EARTH STYLE, DRAGGABLE, PERSISTENT) ===
+-- === FLOATING TACTICAL INTEL HUD (COLOR-CODED, DRAGGABLE, PERSISTENT) ===
 local hudGui = Instance.new("ScreenGui")
 hudGui.Name = GUI_NAME
 hudGui.ResetOnSpawn = false
@@ -1221,10 +1589,10 @@ modalUnlocker.Parent = cursorGui
 
 local intelFrame = Instance.new("Frame")
 intelFrame.Name = "VdIntelWindow"
-intelFrame.Size = UDim2.fromOffset(300, 148)
+intelFrame.Size = UDim2.fromOffset(338, 172)
 intelFrame.Position = UDim2.fromOffset(18, 92)
-intelFrame.BackgroundColor3 = Color3.fromRGB(14, 15, 20)
-intelFrame.BackgroundTransparency = 0.16
+intelFrame.BackgroundColor3 = Color3.fromRGB(12, 13, 18)
+intelFrame.BackgroundTransparency = 0.14
 intelFrame.BorderSizePixel = 0
 intelFrame.Active = true
 intelFrame.Visible = true
@@ -1243,7 +1611,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL  •  9icon"
+intelHeader.Text = "VD INTEL v1.0.2  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -1260,7 +1628,6 @@ btnIntelMin.ZIndex = 12
 btnIntelMin.Parent = intelFrame
 Instance.new("UICorner", btnIntelMin).CornerRadius = UDim.new(0, 4)
 
--- TextLabel (never TextBox) so clicking/dragging never steals keyboard focus / LeftShift sprint!
 local intelBody = Instance.new("TextLabel")
 intelBody.Size = UDim2.new(1, -16, 1, -30)
 intelBody.Position = UDim2.fromOffset(8, 26)
@@ -1280,10 +1647,10 @@ local DEFAULT_INTEL_POS = intelFrame.Position
 
 local function applyIntelCompact()
 	if Config.intelCompact then
-		intelFrame.Size = UDim2.fromOffset(250, 62)
+		intelFrame.Size = UDim2.fromOffset(280, 78)
 		intelBody.TextSize = 11
 	else
-		intelFrame.Size = UDim2.fromOffset(310, 142)
+		intelFrame.Size = UDim2.fromOffset(338, 172)
 		intelBody.TextSize = 12
 	end
 end
@@ -1357,7 +1724,19 @@ addConn(btnIntelMin.MouseButton1Click:Connect(function()
 	if syncWindUIFromConfig then pcall(syncWindUIFromConfig) end
 end))
 
--- === AUTO SKILL CHECK ENGINE (EXACT REMOTES FROM vd_diag.txt + UI SPACE FALLBACK) ===
+-- === AUTO SKILL CHECK ENGINE v2 (HOOK REWRITE + SAFE TIMING + UI KEYBIND FALLBACK) ===
+local function markScHandled(checkId)
+	if type(checkId) ~= "string" or checkId == "" then return end
+	if not State.handledScIds[checkId] then
+		State.handledScIds[checkId] = true
+		State.handledScOrder[#State.handledScOrder + 1] = checkId
+		if #State.handledScOrder > 40 then
+			local oldId = table.remove(State.handledScOrder, 1)
+			State.handledScIds[oldId] = nil
+		end
+	end
+end
+
 local function isLocallyRepairing()
 	local c = localPlayer and localPlayer.Character
 	if not c then return false end
@@ -1372,6 +1751,95 @@ local function isLocallyHealing()
 	return (tonumber(c:GetAttribute("healing")) or 0) > 0
 end
 
+local function handleOutgoingSkillCheck(selfObj, a1, a2, a3, a4, a5)
+	if State.unloaded or not Config.scEnabled or ENV.__CsVdMainInRewrite then return "pass" end
+	local isGen = (State.genOutRemote ~= nil and selfObj == State.genOutRemote)
+	local isHeal = (State.healOutRemote ~= nil and selfObj == State.healOutRemote)
+	if not isGen and not isHeal then return "pass" end
+	if isHeal and not Config.scHeal then return "pass" end
+	if Config.scMethod == "UI Space" then return "pass" end
+
+	local checkId = isGen and a5 or a4
+	if type(checkId) == "string" and State.handledScIds[checkId] then
+		return "drop"
+	end
+
+	local wantGreat = (Config.scMode == "Great")
+	local targetTag = wantGreat and "success" or "neutral"
+	local targetVal = wantGreat and 1 or 0
+	if a1 == "fail" or (wantGreat and a1 == "neutral") or (not wantGreat and a1 == "success") then
+		markScHandled(checkId)
+		return "rewrite", targetTag, targetVal
+	end
+	markScHandled(checkId)
+	return "pass"
+end
+
+ENV.__CsVdMainScIntercept = handleOutgoingSkillCheck
+
+local function installSkillCheckHooks()
+	if not ENV.__CsVdMainNcInstalled and getnamecallmethod then
+		local wrap = newcclosure or function(f) return f end
+		if hookmetamethod then
+			pcall(function()
+				local oldNc
+				oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
+					local h = ENV.__CsVdMainScIntercept
+					if h and not ENV.__CsVdMainInRewrite and typeof(self) == "Instance" then
+						local m = getnamecallmethod()
+						if m == "FireServer" and not (checkcaller and checkcaller()) then
+							local act, nt, nv = h(self, ...)
+							if act == "drop" then
+								return nil
+							elseif act == "rewrite" then
+								local n = select("#", ...)
+								local args = table.pack(...)
+								args[1] = nt
+								args[2] = nv
+								ENV.__CsVdMainInRewrite = true
+								local ok, r1 = pcall(oldNc, self, table.unpack(args, 1, n))
+								ENV.__CsVdMainInRewrite = false
+								if ok then return r1 end
+							end
+						end
+					end
+					return oldNc(self, ...)
+				end))
+				ENV.__CsVdMainNcInstalled = true
+			end)
+		end
+	end
+	if not ENV.__CsVdMainFnInstalled and hookfunction then
+		local wrap = newcclosure or function(f) return f end
+		pcall(function()
+			local dummy = Instance.new("RemoteEvent")
+			local oldFire
+			oldFire = hookfunction(dummy.FireServer, wrap(function(self, ...)
+				local h = ENV.__CsVdMainScIntercept
+				if h and not ENV.__CsVdMainInRewrite and typeof(self) == "Instance" and not (checkcaller and checkcaller()) then
+					local act, nt, nv = h(self, ...)
+					if act == "drop" then
+						return nil
+					elseif act == "rewrite" then
+						local n = select("#", ...)
+						local args = table.pack(...)
+						args[1] = nt
+						args[2] = nv
+						ENV.__CsVdMainInRewrite = true
+						local ok, r1 = pcall(oldFire, self, table.unpack(args, 1, n))
+						ENV.__CsVdMainInRewrite = false
+						if ok then return r1 end
+					end
+				end
+				return oldFire(self, ...)
+			end))
+			dummy:Destroy()
+			ENV.__CsVdMainFnInstalled = true
+		end)
+	end
+end
+installSkillCheckHooks()
+
 local function hookSkillCheckRemotes()
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
 	if not rems then return end
@@ -1380,15 +1848,21 @@ local function hookSkillCheckRemotes()
 	local genIn = genF and genF:FindFirstChild("SkillCheckEvent")
 	local genOut = genF and genF:FindFirstChild("SkillCheckResultEvent")
 	if genIn and genOut and genIn:IsA("RemoteEvent") and genOut:IsA("RemoteEvent") then
+		State.genOutRemote = genOut
 		addConn(genIn.OnClientEvent:Connect(function(genModel, genPoint, checkId, char)
-			if State.unloaded or not Config.scEnabled or Config.scMethod ~= "Remote" then return end
+			if State.unloaded or not Config.scEnabled then return end
 			if char ~= nil and char ~= localPlayer.Character then return end
 			if type(checkId) ~= "string" or checkId == State.lastScCheckId then return end
 			State.lastScCheckId = checkId
-			local waitT = math.clamp(tonumber(Config.scDelay) or 0.55, 0.05, 1.5)
+			local shouldAuto = (Config.scMethod == "Remote") or (Config.scMethod == "Hook (Rewrite)" and Config.scAutoHit)
+			if not shouldAuto then return end
+			-- Real checks resolve at 1.2–1.6s in vd_diag.txt (wheel appears at +0.5s!)
+			local waitT = math.clamp(tonumber(Config.scDelay) or 1.25, 0.10, 2.0)
 			local wantGreat = (Config.scMode == "Great")
 			task.delay(waitT, function()
-				if State.unloaded or not Config.scEnabled or not isLocallyRepairing() then return end
+				if State.unloaded or not Config.scEnabled or State.handledScIds[checkId] then return end
+				if not isLocallyRepairing() then return end
+				markScHandled(checkId)
 				local tag = wantGreat and "success" or "neutral"
 				local val = wantGreat and 1 or 0
 				pcall(function() genOut:FireServer(tag, val, genModel, genPoint, checkId, localPlayer.Character) end)
@@ -1400,15 +1874,20 @@ local function hookSkillCheckRemotes()
 	local healIn = healF and healF:FindFirstChild("SkillCheckEvent")
 	local healOut = healF and healF:FindFirstChild("SkillCheckResultEvent")
 	if healIn and healOut and healIn:IsA("RemoteEvent") and healOut:IsA("RemoteEvent") then
+		State.healOutRemote = healOut
 		addConn(healIn.OnClientEvent:Connect(function(targetChar, checkId, char)
-			if State.unloaded or not Config.scEnabled or not Config.scHeal or Config.scMethod ~= "Remote" then return end
+			if State.unloaded or not Config.scEnabled or not Config.scHeal then return end
 			if char ~= nil and char ~= localPlayer.Character then return end
 			if type(checkId) ~= "string" or checkId == State.lastScCheckId then return end
 			State.lastScCheckId = checkId
-			local waitT = math.clamp(tonumber(Config.scDelay) or 0.55, 0.05, 1.5)
+			local shouldAuto = (Config.scMethod == "Remote") or (Config.scMethod == "Hook (Rewrite)" and Config.scAutoHit)
+			if not shouldAuto then return end
+			local waitT = math.clamp(tonumber(Config.scDelay) or 1.25, 0.10, 2.0)
 			local wantGreat = (Config.scMode == "Great")
 			task.delay(waitT, function()
-				if State.unloaded or not Config.scEnabled or not Config.scHeal or not isLocallyHealing() then return end
+				if State.unloaded or not Config.scEnabled or not Config.scHeal or State.handledScIds[checkId] then return end
+				if not isLocallyHealing() then return end
+				markScHandled(checkId)
 				local tag = wantGreat and "success" or "neutral"
 				local val = wantGreat and 1 or 0
 				pcall(function() healOut:FireServer(tag, val, targetChar, checkId, localPlayer.Character) end)
@@ -1418,43 +1897,66 @@ local function hookSkillCheckRemotes()
 end
 task.spawn(hookSkillCheckRemotes)
 
--- UI Spacebar fallback (only when scMethod == "UI Space" — reads Goal/Line rotation!)
-addConn(RunService.RenderStepped:Connect(function()
-	if State.unloaded or not Config.scEnabled or Config.scMethod ~= "UI Space" then return end
-	if not VirtualInputManager then return end
-	local now = os.clock()
-	if (now - State.lastUiScTrigger) < 0.35 then return end
-	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-	local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
-	local chk = sg and sg:FindFirstChild("Check")
-	if not (chk and chk.Visible) then return end
-	local line = chk:FindFirstChild("Line")
-	if not (line and line:IsA("GuiObject")) then return end
-	local goal = nil
-	if Config.scMode == "Great" then
-		local tp = chk:FindFirstChild("TrapPerfect")
-		if tp and tp.Visible then goal = tp end
+local function getSkillCheckKeyCode()
+	local raw = localPlayer:GetAttribute("kb_skillcheck")
+	if type(raw) == "string" and raw ~= "" and raw ~= "MouseButton1" and raw ~= "MouseButton2" then
+		local ok, kc = pcall(function() return Enum.KeyCode[raw] end)
+		if ok and kc then return kc end
 	end
-	if not goal then
-		local tg = chk:FindFirstChild("TrapGoal")
-		if tg and tg.Visible then goal = tg else goal = chk:FindFirstChild("Goal") end
-	end
-	if not (goal and goal:IsA("GuiObject")) then return end
-	local targetRot = (goal.Rotation + (tonumber(Config.scUiOffset) or 0)) % 360
-	local curRot = line.Rotation % 360
-	local diff = math.abs((curRot - targetRot + 180) % 360 - 180)
-	if diff <= 12 then
-		State.lastUiScTrigger = now
-		pcall(function()
-			VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Space, false, game)
-			task.delay(0.03, function()
-				pcall(function() VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Space, false, game) end)
-			end)
-		end)
-	end
-end))
+	return Enum.KeyCode.Space
+end
 
--- === MICRO-SPEED (0% .. +5% VIA SMOOTH CFRAME STEP, RESPECTS SERVER ANCHORS) ===
+-- === FRAME-LEVEL VISUAL GUARD (CUSTOM FOV, ZOOM, FULLBRIGHT, NOFOG & ANTI-BLIND!) ===
+pcall(function() RunService:UnbindFromRenderStep("CsVdVisualGuard") end)
+RunService:BindToRenderStep("CsVdVisualGuard", Enum.RenderPriority.Camera.Value + 50, function()
+	if State.unloaded then return end
+	if Config.fovEnabled or Config.zoomEnabled then
+		applyCameraSettings(false)
+	end
+	if Config.fullbright ~= "Off" or Config.noFog or Config.noShadows then
+		applyLightingSettings(false)
+	end
+	if Config.antiBlind or Config.noDarkOverlays then
+		enforceAntiBlindAndOverlaysFrame()
+	end
+	if Config.scEnabled and Config.scMethod == "UI Space" and VirtualInputManager then
+		local now = os.clock()
+		if (now - State.lastUiScTrigger) >= 0.35 then
+			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+			local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
+			local chk = sg and sg:FindFirstChild("Check")
+			if chk and chk.Visible then
+				local line = chk:FindFirstChild("Line")
+				local goal = nil
+				if Config.scMode == "Great" then
+					local tp = chk:FindFirstChild("TrapPerfect")
+					if tp and tp.Visible then goal = tp end
+				end
+				if not goal then
+					local tg = chk:FindFirstChild("TrapGoal")
+					if tg and tg.Visible then goal = tg else goal = chk:FindFirstChild("Goal") end
+				end
+				if line and goal and line:IsA("GuiObject") and goal:IsA("GuiObject") then
+					local targetRot = (goal.Rotation + (tonumber(Config.scUiOffset) or 0)) % 360
+					local curRot = line.Rotation % 360
+					local diff = math.abs((curRot - targetRot + 180) % 360 - 180)
+					if diff <= 12 then
+						State.lastUiScTrigger = now
+						local kc = getSkillCheckKeyCode()
+						pcall(function()
+							VirtualInputManager:SendKeyEvent(true, kc, false, game)
+							task.delay(0.03, function()
+								pcall(function() VirtualInputManager:SendKeyEvent(false, kc, false, game) end)
+							end)
+						end)
+					end
+				end
+			end
+		end
+	end
+end)
+
+-- === MICRO-SPEED (0% .. +5% VIA SMOOTH CFRAME STEP) ===
 addConn(RunService.Heartbeat:Connect(function(dt)
 	if State.unloaded or not Config.speedEnabled then return end
 	local pct = math.clamp(tonumber(Config.speedPct) or 0, 0, 5)
@@ -1474,12 +1976,51 @@ addConn(RunService.Heartbeat:Connect(function(dt)
 	end
 end))
 
--- === LIVE ESP & INTEL UPDATE LOOP (LIGHTWEIGHT ~6 Hz) ===
+-- === LIVE ESP & INTEL UPDATE LOOP (~6 Hz) ===
+local function collectAllPallets()
+	local result, pSeen = {}, {}
+	local lobby = Workspace:FindFirstChild("Lobby")
+	for _, p in ipairs(CollectionService:GetTagged("pallet")) do
+		if p and p.Parent and p:IsDescendantOf(Workspace) and not (lobby and p:IsDescendantOf(lobby)) and not pSeen[p] then
+			pSeen[p] = true
+			result[#result + 1] = p
+		end
+	end
+	local mapF = Workspace:FindFirstChild("Map")
+	local roots = {}
+	if mapF then
+		roots[#roots + 1] = mapF
+		local resF = mapF:FindFirstChild("resources")
+		if resF then roots[#roots + 1] = resF end
+	end
+	for _, root in ipairs(roots) do
+		for _, ch in ipairs(root:GetChildren()) do
+			if ch:IsA("Folder") and string.lower(ch.Name) == "pallets" then
+				for _, p in ipairs(ch:GetChildren()) do
+					if p and p.Parent and (p:IsA("Model") or p:IsA("BasePart")) and not pSeen[p] then
+						pSeen[p] = true
+						result[#result + 1] = p
+					end
+				end
+			end
+		end
+	end
+	return result
+end
+
 local function updateEspAndIntel()
 	if State.unloaded then return end
 	local myPos = getMyPos()
 	local seen = {}
 	local master = Config.espMaster
+
+	local trapCount = 0
+	for tInst in pairs(State.trapCache) do
+		if tInst and tInst.Parent then trapCount = trapCount + 1 else State.trapCache[tInst] = nil end
+	end
+	local zombies = CollectionService:GetTagged("049-2")
+	State.intelStats.trapsCount = trapCount
+	State.intelStats.zombiesCount = #zombies
 
 	-- 1. KILLER
 	local killerModel = nil
@@ -1494,10 +2035,12 @@ local function updateEspAndIntel()
 					seen[k] = true
 					local e = ensureEspEntry(k, "Killer", false)
 					local kName = getKillerName(k)
-					local stTags = getKillerStatusTags(k)
+					local _, plainBadges, accentHex = getKillerIntel(k)
 					local label = kName .. (Config.espShowDist and string.format(" [%.0fm]", killerDist) or "")
-					if #stTags > 0 then label = label .. " · " .. table.concat(stTags, "/") end
-					applyEspStyle(e, Config.espKillerStyle, COLOR_MAP[Config.espKillerColor] or COLOR_MAP.Red, label, true)
+					if #plainBadges > 0 then label = label .. " · " .. table.concat(plainBadges, " | ") end
+					local hlCol = COLOR_MAP[Config.espKillerColor] or COLOR_MAP.Red
+					local txtCol = (accentHex and accentHex ~= "#ff9970") and Color3.fromHex(accentHex) or hlCol
+					applyEspStyle(e, Config.espKillerStyle, hlCol, label, true, txtCol)
 				end
 			end
 		end
@@ -1512,10 +2055,12 @@ local function updateEspAndIntel()
 			local trapped = isSurvivorTrapped(s)
 			local hooked = (s:GetAttribute("IsHooked") == true)
 			local knocked = (s:GetAttribute("Knocked") == true)
-			if trapped then survAlerts[#survAlerts + 1] = string.format("%s: %s (%.0fm)", s.Name, T("lbl_trap"), d)
-			elseif hooked then survAlerts[#survAlerts + 1] = string.format("%s: %s %.0f%%", s.Name, T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0) end
+			local marked = isSurvivorMarked(s)
+			if trapped then survAlerts[#survAlerts + 1] = badge("#ff944d", string.format("%s: %s %.0fm", s.Name, T("lbl_trap"), d))
+			elseif hooked then survAlerts[#survAlerts + 1] = badge("#ff6ec7", string.format("%s: %s %.0f%%", s.Name, T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0))
+			elseif marked then survAlerts[#survAlerts + 1] = badge("#d866ff", s.Name .. ": " .. T("lbl_marked")) end
 			if s:GetAttribute("GiftInHand") == true or s:GetAttribute("IsCarryingGift") == true then
-				survAlerts[#survAlerts + 1] = s.Name .. ": GIFT"
+				survAlerts[#survAlerts + 1] = badge("#ffd24d", s.Name .. ": GIFT")
 			end
 			if master and Config.espSurvOn and (Config.espSurvDist == 0 or d <= Config.espSurvDist) then
 				seen[s] = true
@@ -1525,10 +2070,11 @@ local function updateEspAndIntel()
 				if Config.espSurvStatus then
 					if trapped then col = COLOR_MAP.Orange; extra = " [" .. T("lbl_trap") .. "]"
 					elseif hooked then col = COLOR_MAP.Pink; extra = string.format(" [%s %.0f%%]", T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0)
-					elseif knocked then col = COLOR_MAP.Red; extra = " [" .. T("lbl_down") .. "]" end
+					elseif knocked then col = COLOR_MAP.Red; extra = " [" .. T("lbl_down") .. "]"
+					elseif marked then col = COLOR_MAP.Purple; extra = " [" .. T("lbl_marked") .. "]" end
 				end
 				local txt = s.Name .. extra .. (Config.espShowDist and string.format(" %.0fm", d) or "")
-				applyEspStyle(e, Config.espSurvStyle, col, txt, trapped)
+				applyEspStyle(e, Config.espSurvStyle, col, txt, trapped or marked)
 			end
 		end
 	end
@@ -1545,9 +2091,7 @@ local function updateEspAndIntel()
 			local blocked = CollectionService:HasTag(g, "RepairBlocked")
 			if pct < 99.9 then
 				gensUnfinished = gensUnfinished + 1
-				if d < nearGenDist then
-					nearGenDist, nearGenPct, nearGenPos, nearGenBlk = d, pct, gp, blocked
-				end
+				if d < nearGenDist then nearGenDist, nearGenPct, nearGenPos, nearGenBlk = d, pct, gp, blocked end
 			end
 			if master and Config.espGenOn and not (Config.espGenHideDone and pct >= 99.9) then
 				if Config.espGenDist == 0 or d <= Config.espGenDist then
@@ -1567,9 +2111,8 @@ local function updateEspAndIntel()
 		end
 	end
 
-	-- 4. EXIT GATES (HEALTH-BAR PROGRESS INDICATOR — NO HATCH!)
-	local gateList = {}
-	local gateSeenLocal = {}
+	-- 4. EXIT GATES (HEALTH-BAR PROGRESS)
+	local gateList, gateSeenLocal = {}, {}
 	for _, tgName in ipairs({ "Exit", "ExitPoint" }) do
 		for _, gt in ipairs(CollectionService:GetTagged(tgName)) do
 			if gt and gt.Parent and not gateSeenLocal[gt] then
@@ -1609,10 +2152,10 @@ local function updateEspAndIntel()
 	end
 	table.sort(gateList, function(a, b) return a.dist < b.dist end)
 
-	-- 5. GIFTS (PRESENTS)
+	-- 5. GIFTS (IGNORES GIFTS HELD BY HUMANOIDS)
 	local giftCount, nearGiftDist, nearGiftPos = 0, math.huge, nil
 	for gInst in pairs(State.giftCache) do
-		if gInst and gInst.Parent then
+		if gInst and gInst.Parent and not hasHumanoidAncestor(gInst) then
 			local gp = getInstPos(gInst)
 			if gp then
 				giftCount = giftCount + 1
@@ -1632,27 +2175,25 @@ local function updateEspAndIntel()
 	State.intelStats.giftsTotal = giftCount
 	State.intelStats.nearestGiftPos = nearGiftPos
 
-	-- 6. PALLETS (INTACT ONLY OPTION)
+	-- 6. PALLETS (OFFICIAL TAG "pallet" + CASE-INSENSITIVE FOLDER SCAN)
 	if master and Config.espPalletOn then
-		local mapF = Workspace:FindFirstChild("Map")
-		local pFolder = mapF and mapF:FindFirstChild("Pallets")
-		if pFolder then
-			local usesIntact = false
-			for _, cp in ipairs(pFolder:GetChildren()) do
-				if cp:FindFirstChild("Intact") then usesIntact = true; break end
-			end
-			for _, p in ipairs(pFolder:GetChildren()) do
-				if p and p.Parent and not State.brokenPallets[p] then
-					local hasBrokenAttr = (p:GetAttribute("Broken") == true or p:GetAttribute("Dropped") == true)
-					local intact = usesIntact and (p:FindFirstChild("Intact") ~= nil and not hasBrokenAttr) or (not usesIntact and not hasBrokenAttr)
-					if not (Config.espPalletIntactOnly and not intact) then
+		for _, p in ipairs(collectAllPallets()) do
+			if not State.brokenPallets[p] then
+				local pState = tostring(p:GetAttribute("PalletState") or "")
+				local isBroken = (pState == "Broken") or (p:GetAttribute("Broken") == true)
+				if not isBroken then
+					local isDropped = (pState == "Dropped") or (p:GetAttribute("Dropped") == true)
+					local hasIntact = (p:FindFirstChild("Intact") ~= nil)
+					local isIntact = (not isDropped) and (pState ~= "Dropped") and (hasIntact or pState == "Standing" or pState == "Intact" or pState == "")
+					if not (Config.espPalletIntactOnly and not isIntact) then
 						local pp = getInstPos(p)
 						local d = pp and (pp - myPos).Magnitude or 9999
 						if Config.espPalletDist == 0 or d <= Config.espPalletDist then
 							seen[p] = true
 							local e = ensureEspEntry(p, "Pallet", false)
-							local txt = "P" .. (Config.espShowDist and string.format(" %.0fm", d) or "")
-							applyEspStyle(e, Config.espPalletStyle, COLOR_MAP[Config.espPalletColor] or COLOR_MAP.Yellow, txt, false)
+							local col = isDropped and COLOR_MAP.Orange or (COLOR_MAP[Config.espPalletColor] or COLOR_MAP.Yellow)
+							local lbl = (isDropped and T("lbl_drop") or "P") .. (Config.espShowDist and string.format(" %.0fm", d) or "")
+							applyEspStyle(e, Config.espPalletStyle, col, lbl, isDropped)
 						end
 					end
 				end
@@ -1660,7 +2201,7 @@ local function updateEspAndIntel()
 		end
 	end
 
-	-- 7. TRAPS & CURE ZOMBIES (049-2)
+	-- 7. TRAPS ("BearTrap") & ZOMBIES ("049-2")
 	if master and Config.espTrapOn then
 		for tInst in pairs(State.trapCache) do
 			if tInst and tInst.Parent then
@@ -1672,11 +2213,9 @@ local function updateEspAndIntel()
 					local txt = "TRAP" .. (Config.espShowDist and string.format(" %.0fm", d) or "")
 					applyEspStyle(e, Config.espTrapStyle, COLOR_MAP[Config.espTrapColor] or COLOR_MAP.Orange, txt, true)
 				end
-			else
-				State.trapCache[tInst] = nil
 			end
 		end
-		for _, z in ipairs(CollectionService:GetTagged("049-2")) do
+		for _, z in ipairs(zombies) do
 			if z and z.Parent then
 				local zp = getInstPos(z)
 				local d = zp and (zp - myPos).Magnitude or 9999
@@ -1705,14 +2244,11 @@ local function updateEspAndIntel()
 		end
 	end
 
-	-- Cleanup stale ESP objects
 	for inst in pairs(State.espObjects) do
-		if not seen[inst] or not inst.Parent then
-			removeEspEntry(inst)
-		end
+		if not seen[inst] or not inst.Parent then removeEspEntry(inst) end
 	end
 
-	-- Update Tactical Intel HUD text
+	-- Update Tactical Intel HUD (high-contrast color-coded badges on dedicated line)
 	intelFrame.Visible = Config.intelEnabled
 	if Config.intelEnabled then
 		local lines = {}
@@ -1721,12 +2257,14 @@ local function updateEspAndIntel()
 			local arr, dir = "?", ""
 			if kp then arr, dir = getRelDir(kp) end
 			local kName = getKillerName(killerModel)
-			local kSt = getKillerStatusTags(killerModel)
+			local richBadges = getKillerIntel(killerModel)
 			local tr = tonumber(killerModel:GetAttribute("TerrorRadius")) or 85
 			local kCol = (killerDist <= tr) and "#ff4d58" or "#ff9970"
-			local stStr = #kSt > 0 and (" [" .. table.concat(kSt, ", ") .. "]") or ""
-			lines[#lines + 1] = string.format('<font color="%s"><b>%s:</b> %s · %.0fm %s %s</font>%s',
-				kCol, T("lbl_killer"), kName, killerDist, arr, dir, stStr)
+			lines[#lines + 1] = string.format('<font color="%s"><b>%s:</b> %s · %.0fm %s %s</font>',
+				kCol, T("lbl_killer"), kName, killerDist, arr, dir)
+			if #richBadges > 0 then
+				lines[#lines + 1] = '<font color="#9aa5b5"><b>' .. T("lbl_state") .. ':</b></font> ' .. table.concat(richBadges, " ")
+			end
 		else
 			lines[#lines + 1] = string.format('<font color="#8892a4"><b>%s:</b> %s</font>', T("lbl_killer"), T("lbl_wait"))
 		end
@@ -1764,7 +2302,7 @@ local function updateEspAndIntel()
 			end
 
 			if #survAlerts > 0 then
-				lines[#lines + 1] = string.format('<font color="#ffb060"><b>%s:</b> %s</font>', T("lbl_alert"), table.concat(survAlerts, " | "))
+				lines[#lines + 1] = string.format('<font color="#ffb060"><b>%s:</b></font> %s', T("lbl_alert"), table.concat(survAlerts, " "))
 			end
 		end
 		intelBody.Text = table.concat(lines, "\n")
@@ -1794,36 +2332,46 @@ addConn(RunService.RenderStepped:Connect(function()
 	end
 end))
 
--- === F8 QUICK LIVE PROBE (GIFTS / TRAPS / VEIL / LIGHTING WHEN POWER IS BACK) ===
+-- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE ===" }
-	out[#out + 1] = "Gifts cached: " .. tostring(State.intelStats.giftsTotal)
+	local flashN = 0
+	for _ in pairs(State.flashOverlayCache) do flashN = flashN + 1 end
+	local allPallets = collectAllPallets()
+	local out = { "=== VD LIVE PROBE (v1.0.2) ===" }
+	out[#out + 1] = string.format("Hooks: Nc=%s Fn=%s | FlashCache=%d | Gifts=%d | Traps=%d | Pallets=%d",
+		tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true),
+		flashN, State.intelStats.giftsTotal, State.intelStats.trapsCount, #allPallets)
 	for g in pairs(State.giftCache) do
 		if g and g.Parent then out[#out + 1] = "  GIFT: " .. g:GetFullName() end
 	end
 	for t in pairs(State.trapCache) do
-		if t and t.Parent then out[#out + 1] = "  TRAP: " .. t:GetFullName() end
-	end
-	local mapF = Workspace:FindFirstChild("Map")
-	if mapF then
-		out[#out + 1] = "\n--- MAP CHILDREN ---"
-		for _, ch in ipairs(mapF:GetChildren()) do
-			out[#out + 1] = string.format("  %s [%s] (%d)", ch.Name, ch.ClassName, #ch:GetChildren())
+		if t and t.Parent then
+			local a = {}
+			for ak, av in pairs(t:GetAttributes()) do a[#a + 1] = tostring(ak) .. "=" .. tostring(av) end
+			out[#out + 1] = "  TRAP: " .. t:GetFullName() .. " {" .. table.concat(a, ",") .. "}"
 		end
 	end
-	out[#out + 1] = "\n--- KILLER ATTRS & WEAPON ---"
+	out[#out + 1] = "\n--- PALLETS SAMPLE ---"
+	for i, p in ipairs(allPallets) do
+		if i > 6 then break end
+		local a, cNames = {}, {}
+		for ak, av in pairs(p:GetAttributes()) do a[#a + 1] = tostring(ak) .. "=" .. tostring(av) end
+		for _, c in ipairs(p:GetChildren()) do if #cNames < 8 then cNames[#cNames + 1] = c.Name end end
+		out[#out + 1] = string.format("  %s {%s} ch=[%s]", p:GetFullName(), table.concat(a, ","), table.concat(cNames, ","))
+	end
+	out[#out + 1] = "\n--- KILLER ATTRS ---"
 	for _, k in ipairs(CollectionService:GetTagged("Killer")) do
 		out[#out + 1] = "  Killer: " .. k:GetFullName()
 		for ak, av in pairs(k:GetAttributes()) do
 			out[#out + 1] = "    " .. tostring(ak) .. " = " .. tostring(av)
 		end
 	end
-	local interF = Workspace:FindFirstChild("Interractables")
-	if interF then
-		out[#out + 1] = "\n--- INTERRACTABLES (" .. #interF:GetChildren() .. ") ---"
-		for _, ch in ipairs(interF:GetChildren()) do
-			out[#out + 1] = "  " .. ch.Name .. " [" .. ch.ClassName .. "]"
-		end
+	out[#out + 1] = "\n--- LIGHTING & FLASH OVERLAYS ---"
+	local cam = Workspace.CurrentCamera
+	out[#out + 1] = string.format("  Bright=%.2f Clock=%.1f Fog=%.0f..%.0f Shadows=%s FOV=%.1f",
+		Lighting.Brightness, Lighting.ClockTime, Lighting.FogStart, Lighting.FogEnd, tostring(Lighting.GlobalShadows), cam and cam.FieldOfView or 0)
+	for fo in pairs(State.flashOverlayCache) do
+		if fo and fo.Parent then out[#out + 1] = "  FLASH: " .. fo:GetFullName() end
 	end
 	local txt = table.concat(out, "\n")
 	if writefile then pcall(writefile, PROBE_FILE, txt) end
@@ -1896,6 +2444,7 @@ local CfgSys = (function()
 	local function applyAll()
 		applyIntelCompact()
 		applyVisualSettings()
+		scanFlashOverlays()
 		setGotBlindedConnections(Config.antiBlind)
 		if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(Config.uiTheme) end) end
 		if activeWindow and type(activeWindow.SetToggleKey) == "function" then
@@ -1989,7 +2538,7 @@ local CfgSys = (function()
 	}
 end)()
 
--- === WINDUI LOADER & CURSOR UNLOCKER ===
+-- === WINDUI LOADER & BULLETPROOF CURSOR UNLOCKER ===
 local function loadFreshWindUI()
 	if not winduiFactory then
 		local okS, raw = pcall(function()
@@ -2009,6 +2558,13 @@ end
 local function isWindWindowOpen()
 	local w = activeWindow
 	if not w then return false end
+	local ui = w.UIElements
+	local m = ui and (ui.Main or ui.MainFrame or ui.Window)
+	if m and typeof(m) == "Instance" and m:IsA("GuiObject") then
+		if not m.Visible then return false end
+		if m:IsA("CanvasGroup") and m.GroupTransparency > 0.95 then return false end
+		return m.AbsoluteSize.X > 15 and m.AbsoluteSize.Y > 15
+	end
 	if type(w.Closed) == "boolean" then return not w.Closed end
 	if type(w.Opened) == "boolean" then return w.Opened end
 	return windOpenHint == true
@@ -2064,11 +2620,31 @@ RunService:BindToRenderStep("CsVdMainCursorGuard", Enum.RenderPriority.Last.Valu
 	end
 end)
 
--- === PC HOTKEYS (Menu, F1 ESP, F2 FullBright, F3 Intel, F4 Speed, F5 SkillCheck, F8 Probe) ===
+-- === PC HOTKEYS (ALL ACTION BINDS DEFAULT TO "None") ===
+local function normalizeHotkeyName(val)
+	if typeof(val) == "EnumItem" then
+		if val.EnumType == Enum.KeyCode and val ~= Enum.KeyCode.Unknown then return val.Name end
+		return "None"
+	end
+	if type(val) == "string" then
+		local s = val:gsub("^%s+", ""):gsub("%s+$", "")
+		if s == "" or s == "None" or s == "Unknown" then return "None" end
+		local ok, kc = pcall(function() return Enum.KeyCode[s] end)
+		if ok and kc and kc ~= Enum.KeyCode.Unknown then return kc.Name end
+	end
+	return "None"
+end
+
+local function matchesHotkey(kc, cfgVal)
+	if type(cfgVal) ~= "string" or cfgVal == "" or cfgVal == "None" or cfgVal == "Unknown" then return false end
+	return kc.Name == cfgVal
+end
+
 addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if State.unloaded or UIS:GetFocusedTextBox() then return end
 	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
 	local kc = inp.KeyCode
+	if kc == Enum.KeyCode.Unknown then return end
 	local menuKey = Config.menuKey or Enum.KeyCode.RightShift
 	if kc == menuKey and activeWindow then
 		local now = os.clock()
@@ -2089,33 +2665,33 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 		return
 	end
 	if gp then return end
-	if kc == Enum.KeyCode.F1 then
+	if matchesHotkey(kc, Config.hkEsp) then
 		Config.espMaster = not Config.espMaster
 		if not Config.espMaster then clearAllEsp() end
 		syncWindUIFromConfig()
 		notifyUser("VD ESP", "ESP: " .. (Config.espMaster and "ON" or "OFF"), "eye", 1.8)
-	elseif kc == Enum.KeyCode.F2 then
+	elseif matchesHotkey(kc, Config.hkFullbright) then
 		local nxt = FB_LEVELS[1]
 		for i, v in ipairs(FB_LEVELS) do
 			if v == Config.fullbright then nxt = FB_LEVELS[(i % #FB_LEVELS) + 1]; break end
 		end
 		Config.fullbright = nxt
-		applyVisualSettings()
+		applyLightingSettings(true)
 		syncWindUIFromConfig()
 		notifyUser("FullBright", "Level: " .. nxt, "sun", 1.8)
-	elseif kc == Enum.KeyCode.F3 then
+	elseif matchesHotkey(kc, Config.hkIntel) then
 		Config.intelEnabled = not Config.intelEnabled
 		intelFrame.Visible = Config.intelEnabled
 		syncWindUIFromConfig()
-	elseif kc == Enum.KeyCode.F4 then
+	elseif matchesHotkey(kc, Config.hkSpeed) then
 		Config.speedEnabled = not Config.speedEnabled
 		syncWindUIFromConfig()
 		notifyUser("Micro-Speed", Config.speedEnabled and ("ON +" .. tostring(Config.speedPct) .. "%") or "OFF", "gauge", 1.8)
-	elseif kc == Enum.KeyCode.F5 then
+	elseif matchesHotkey(kc, Config.hkSkillCheck) then
 		Config.scEnabled = not Config.scEnabled
 		syncWindUIFromConfig()
 		notifyUser("Auto SkillCheck", Config.scEnabled and ("ON (" .. Config.scMode .. ")") or "OFF", "zap", 1.8)
-	elseif kc == Enum.KeyCode.F8 then
+	elseif matchesHotkey(kc, Config.hkProbe) then
 		runLiveProbe()
 		notifyUser("VD Probe", T("probe_msg"), "radar", 2.8)
 	end
@@ -2177,6 +2753,35 @@ function FnUI.bindDropdown(sec, title, values, cfgKey, onChange)
 	return el
 end
 
+function FnUI.bindHotkey(sec, title, cfgKey)
+	local cur = normalizeHotkeyName(Config[cfgKey])
+	Config[cfgKey] = cur
+	local el = nil
+	local cb = function(v)
+		if isUiSyncGuarded() then return end
+		Config[cfgKey] = normalizeHotkeyName(v)
+	end
+	local ok, res = pcall(function()
+		return sec:Keybind({ Title = title, Value = cur, Callback = cb })
+	end)
+	if ok and res then
+		el = res
+	else
+		local ok2, res2 = pcall(function()
+			return sec:Keybind({ Title = title, Value = (cur == "None") and "Unknown" or cur, Callback = cb })
+		end)
+		if ok2 and res2 then el = res2 end
+	end
+	table.insert(uiSyncers, function()
+		if el and type(el.Set) == "function" then
+			local val = normalizeHotkeyName(Config[cfgKey])
+			local okS = pcall(function() el:Set(val) end)
+			if not okS and val == "None" then pcall(function() el:Set("Unknown") end) end
+		end
+	end)
+	return el
+end
+
 local rebuildWindUI = nil
 local LangChoices = {
 	{ label = "English", code = "en" },
@@ -2210,7 +2815,7 @@ rebuildWindUI = function(silent)
 		Icon = "skull",
 		Author = "9icon",
 		Folder = PUBLIC_DIR,
-		Size = UDim2.fromOffset(590, 440),
+		Size = UDim2.fromOffset(595, 445),
 		Transparent = true,
 		Theme = Config.uiTheme or "Dark",
 		Resizable = true,
@@ -2233,7 +2838,7 @@ rebuildWindUI = function(silent)
 		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Config.menuKey or Enum.KeyCode.RightShift) end
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true; State.lastMenuToggleAt = os.clock() end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false; State.lastMenuToggleAt = os.clock() end) end
-		Window:Tag({ Title = "v1.0 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.0.2 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP TAB
@@ -2269,7 +2874,8 @@ rebuildWindUI = function(silent)
 		FnUI.bindToggle(secSc, T("opt_sc_en"), "scEnabled")
 		FnUI.bindDropdown(secSc, T("opt_sc_mode"), SC_MODES, "scMode")
 		FnUI.bindDropdown(secSc, T("opt_sc_method"), SC_METHODS, "scMethod")
-		FnUI.bindSlider(secSc, T("opt_sc_delay"), 0.05, 0.05, 1.30, "scDelay")
+		FnUI.bindToggle(secSc, T("opt_sc_autohit"), "scAutoHit")
+		FnUI.bindSlider(secSc, T("opt_sc_delay"), 0.05, 0.10, 2.00, "scDelay")
 		FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal")
 		FnUI.bindSlider(secSc, T("opt_sc_offset"), 5, -60, 140, "scUiOffset")
 
@@ -2294,17 +2900,17 @@ rebuildWindUI = function(silent)
 	local tabVis = Window:Tab({ Title = T("tab_visuals"), Icon = "sun" })
 	do
 		local secL = tabVis:Section({ Title = T("sec_vis_light"), Opened = true })
-		FnUI.bindDropdown(secL, T("opt_fb_level"), FB_LEVELS, "fullbright", function() applyVisualSettings() end)
-		FnUI.bindToggle(secL, T("opt_nofog"), "noFog", function() applyVisualSettings() end)
-		FnUI.bindToggle(secL, T("opt_noshadows"), "noShadows", function() applyVisualSettings() end)
-		FnUI.bindToggle(secL, T("opt_antiblind"), "antiBlind", function(v) setGotBlindedConnections(v) end)
+		FnUI.bindDropdown(secL, T("opt_fb_level"), FB_LEVELS, "fullbright", function() applyLightingSettings(true) end)
+		FnUI.bindToggle(secL, T("opt_nofog"), "noFog", function() applyLightingSettings(true) end)
+		FnUI.bindToggle(secL, T("opt_noshadows"), "noShadows", function() applyLightingSettings(true) end)
+		FnUI.bindToggle(secL, T("opt_antiblind"), "antiBlind", function(v) setGotBlindedConnections(v); if v then scanFlashOverlays() end end)
 		FnUI.bindToggle(secL, T("opt_nodark"), "noDarkOverlays")
 
 		local secC = tabVis:Section({ Title = T("sec_vis_cam"), Opened = true })
-		FnUI.bindToggle(secC, T("opt_fov_en"), "fovEnabled", function() applyVisualSettings() end)
-		FnUI.bindSlider(secC, T("opt_fov_val"), 1, 60, 120, "fovValue", function() applyVisualSettings() end)
-		FnUI.bindToggle(secC, T("opt_zoom_en"), "zoomEnabled", function() applyVisualSettings() end)
-		FnUI.bindSlider(secC, T("opt_zoom_val"), 2, 12, 60, "zoomMax", function() applyVisualSettings() end)
+		FnUI.bindToggle(secC, T("opt_fov_en"), "fovEnabled", function() applyCameraSettings(true) end)
+		FnUI.bindSlider(secC, T("opt_fov_val"), 1, 60, 120, "fovValue", function() applyCameraSettings(true) end)
+		FnUI.bindToggle(secC, T("opt_zoom_en"), "zoomEnabled", function() applyCameraSettings(true) end)
+		FnUI.bindSlider(secC, T("opt_zoom_val"), 2, 12, 60, "zoomMax", function() applyCameraSettings(true) end)
 	end
 
 	-- 4. SETTINGS TAB
@@ -2336,18 +2942,53 @@ rebuildWindUI = function(silent)
 		FnUI.bindDropdown(secA, T("opt_theme"), themes, "uiTheme", function(v)
 			if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(v) end) end
 		end)
-		secA:Keybind({
-			Title = T("opt_menukey"),
-			Value = Config.menuKey and Config.menuKey.Name or "RightShift",
-			Callback = function(v)
-				local nm = typeof(v) == "EnumItem" and v.Name or tostring(v)
-				local ok, kc = pcall(function() return Enum.KeyCode[nm] end)
-				if ok and kc then
-					Config.menuKey = kc
-					if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-						pcall(function() activeWindow:SetToggleKey(kc) end)
+		local mkEl = nil
+		local okMk, resMk = pcall(function()
+			return secA:Keybind({
+				Title = T("opt_menukey"),
+				Value = Config.menuKey and Config.menuKey.Name or "RightShift",
+				Callback = function(v)
+					if isUiSyncGuarded() then return end
+					local nm = normalizeHotkeyName(v)
+					if nm == "None" then return end
+					local ok, kc = pcall(function() return Enum.KeyCode[nm] end)
+					if ok and kc and kc ~= Enum.KeyCode.Unknown then
+						Config.menuKey = kc
+						if activeWindow and type(activeWindow.SetToggleKey) == "function" then
+							pcall(function() activeWindow:SetToggleKey(kc) end)
+						end
 					end
+				end,
+			})
+		end)
+		if okMk and resMk then
+			mkEl = resMk
+			table.insert(uiSyncers, function()
+				if mkEl and type(mkEl.Set) == "function" then
+					pcall(function() mkEl:Set(Config.menuKey and Config.menuKey.Name or "RightShift") end)
 				end
+			end)
+		end
+
+		local secHk = tabSet:Section({ Title = T("sec_hotkeys"), Opened = false })
+		FnUI.bindHotkey(secHk, T("hk_esp"), "hkEsp")
+		FnUI.bindHotkey(secHk, T("hk_fb"), "hkFullbright")
+		FnUI.bindHotkey(secHk, T("hk_intel"), "hkIntel")
+		FnUI.bindHotkey(secHk, T("hk_speed"), "hkSpeed")
+		FnUI.bindHotkey(secHk, T("hk_sc"), "hkSkillCheck")
+		FnUI.bindHotkey(secHk, T("hk_probe"), "hkProbe")
+		secHk:Button({
+			Title = T("hk_clear"),
+			Icon = "x",
+			Callback = function()
+				Config.hkEsp = "None"
+				Config.hkFullbright = "None"
+				Config.hkIntel = "None"
+				Config.hkSpeed = "None"
+				Config.hkSkillCheck = "None"
+				Config.hkProbe = "None"
+				syncWindUIFromConfig()
+				notifyUser("Hotkeys", T("hk_cleared"), "check", 2.0)
 			end,
 		})
 
@@ -2451,6 +3092,8 @@ end
 
 -- === CLEAN UNLOAD ===
 ENV.__CsVdMainCleanup = function()
+	ENV.__CsVdMainScIntercept = nil
+	ENV.__CsVdMainInRewrite = false
 	clearAllEsp()
 	if State.giftTracerLine then pcall(function() State.giftTracerLine:Remove() end); State.giftTracerLine = nil end
 	pcall(setGotBlindedConnections, false)
@@ -2459,6 +3102,7 @@ ENV.__CsVdMainCleanup = function()
 	State.unloaded = true
 	restoreCursor()
 	pcall(function() RunService:UnbindFromRenderStep("CsVdMainCursorGuard") end)
+	pcall(function() RunService:UnbindFromRenderStep("CsVdVisualGuard") end)
 	if activeWindow then pcall(function() activeWindow:Destroy() end); activeWindow = nil end
 	if espRootFolder and espRootFolder.Parent then pcall(function() espRootFolder:Destroy() end) end
 	if hudGui and hudGui.Parent then pcall(function() hudGui:Destroy() end) end
@@ -2484,14 +3128,16 @@ do
 		local lastRescan = os.clock()
 		while not State.unloaded do
 			pcall(updateEspAndIntel)
-			pcall(enforceAntiBlindAndOverlays)
+			if Config.antiBlind then pcall(setGotBlindedConnections, true) end
 			if (os.clock() - lastRescan) >= 4.0 then
 				lastRescan = os.clock()
 				pcall(rescanDynamicCaches)
+				if Config.antiBlind then pcall(scanFlashOverlays) end
 			end
 			task.wait(0.16)
 		end
 	end)
 end
 
-print("[Violence District Tactical v1.0.0 | PC Only | WindUI] Loaded!")
+print(string.format("[Violence District Tactical v1.0.2 | PC Only | WindUI] Loaded! Hooks: Nc=%s Fn=%s",
+	tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true)))
