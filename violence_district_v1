@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.5)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.6)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -103,7 +103,7 @@ local ESP_STYLES = { "Highlight+Tag", "Highlight", "Tag", "Dot+Tag", "Dot" }
 local GATE_STYLES = { "Bar+Tag", "Highlight+Bar+Tag", "Highlight+Tag", "Tag", "Dot+Tag", "Dot" }
 local FB_LEVELS = { "Off", "Low", "Medium", "Max" }
 local SC_MODES = { "Great", "Good" }
-local SC_METHODS = { "Hook (Rewrite)", "Remote", "UI Space" }
+local SC_METHODS = { "Hook + Key", "Hook Only", "UI Space" }
 
 local KILLER_DISPLAY = {
 	Veil        = "Veil",
@@ -195,9 +195,7 @@ local LangData = {
 
 		opt_sc_en = "Авто-скиллчеки",
 		opt_sc_mode = "Режим попадания",
-		opt_sc_method = "Способ (Hook Rewrite — надёжнейший)",
-		opt_sc_autohit = "Авто-отправка без нажатия Space (вкл. в Hook)",
-		opt_sc_delay = "Задержка от SkillCheckEvent (сек, 1.2–1.5)",
+		opt_sc_method = "Способ (Hook + Key — без фризов)",
 		opt_sc_heal = "Также на лечении (Heal Skill Check)",
 		opt_sc_offset = "Смещение угла для UI Space (°)",
 
@@ -236,7 +234,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.0.5 загружен! Меню: ",
+		loaded_msg = "Violence District v1.0.6 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -332,9 +330,7 @@ local LangData = {
 
 		opt_sc_en = "Auto Skill Checks",
 		opt_sc_mode = "Hit Mode",
-		opt_sc_method = "Method (Hook Rewrite recommended)",
-		opt_sc_autohit = "Auto-Submit Without Space (in Hook mode)",
-		opt_sc_delay = "Delay After SkillCheckEvent (sec, 1.2–1.5)",
+		opt_sc_method = "Method (Hook + Key — no freeze)",
 		opt_sc_heal = "Also on Healing Checks",
 		opt_sc_offset = "UI Space Angle Offset (°)",
 
@@ -373,7 +369,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.0.5 loaded! Menu: ",
+		loaded_msg = "Violence District v1.0.6 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -469,9 +465,7 @@ local LangData = {
 
 		opt_sc_en = "Авто-скілчеки",
 		opt_sc_mode = "Режим попадання",
-		opt_sc_method = "Спосіб (Hook Rewrite — найнадійніший)",
-		opt_sc_autohit = "Авто-відправка без натискання Space (у Hook)",
-		opt_sc_delay = "Затримка від SkillCheckEvent (сек, 1.2–1.5)",
+		opt_sc_method = "Спосіб (Hook + Key — без фризів)",
 		opt_sc_heal = "Також на лікуванні (Heal Skill Check)",
 		opt_sc_offset = "Зсув кута для UI Space (°)",
 
@@ -510,7 +504,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.0.5 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.0.6 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -615,9 +609,7 @@ local Config = {
 
 	scEnabled = true,
 	scMode = "Great",
-	scMethod = "Hook (Rewrite)",
-	scAutoHit = true,
-	scDelay = 1.25,
+	scMethod = "Hook + Key",
 	scHeal = true,
 	scUiOffset = 0,
 
@@ -674,12 +666,19 @@ local State = {
 	syncGuardUntil = 0,
 	lastMenuToggleAt = 0,
 	blindConnsDisabled = {},
+	watchedMapFolder = nil,
+	watchedXmasFolder = nil,
+	mapFolderConns = {},
+	xmasFolderConns = {},
 	genOutRemote = nil,
 	healOutRemote = nil,
-	lastScCheckId = nil,
-	handledScIds = {},
-	handledScOrder = {},
-	lastUiScTrigger = 0,
+	lastScKind = "gen",
+	lastWindCbAt = 0,
+	scWheelActive = false,
+	scWheelShownAt = 0,
+	scPressedWheel = false,
+	scLineStarted = false,
+	scUiConn = nil,
 	lastIntelText = "",
 	maskOn = false,
 	lastKillerModel = nil,
@@ -944,12 +943,73 @@ local function rebuildPalletCache()
 	end
 end
 
+local function findGiftFolder()
+	local mapF = Workspace:FindFirstChild("Map")
+	if mapF then
+		local xmasF = mapF:FindFirstChild("Christmas")
+		local gf = xmasF and xmasF:FindFirstChild("Gifts")
+		if gf then return gf end
+		local resF = mapF:FindFirstChild("resources")
+		if resF then
+			local rx = resF:FindFirstChild("Christmas")
+			local rgf = rx and rx:FindFirstChild("Gifts")
+			if rgf then return rgf end
+			local rgf2 = resF:FindFirstChild("Gifts")
+			if rgf2 then return rgf2 end
+		end
+		local direct = mapF:FindFirstChild("Gifts")
+		if direct then return direct end
+	end
+	local wx = Workspace:FindFirstChild("Christmas")
+	return wx and wx:FindFirstChild("Gifts") or nil
+end
+
+local function bindXmasFolder(xf)
+	if xf == State.watchedXmasFolder then return end
+	disconnectList(State.xmasFolderConns)
+	State.watchedXmasFolder = xf
+	if not xf then return end
+	State.xmasFolderConns[#State.xmasFolderConns + 1] = xf.ChildAdded:Connect(function(ch)
+		if State.unloaded then return end
+		if ch.Name == "Gifts" then bindGiftFolder(ch) end
+	end)
+	State.xmasFolderConns[#State.xmasFolderConns + 1] = xf.ChildRemoved:Connect(function(ch)
+		if ch == State.watchedGiftFolder then bindGiftFolder(nil) end
+	end)
+end
+
 local function refreshMapFolders()
 	local mapF = Workspace:FindFirstChild("Map")
-	local xmasF = mapF and mapF:FindFirstChild("Christmas")
-	local giftsF = xmasF and xmasF:FindFirstChild("Gifts")
-	bindGiftFolder(giftsF)
-	rebuildPalletCache()
+	if mapF ~= State.watchedMapFolder then
+		disconnectList(State.mapFolderConns)
+		State.watchedMapFolder = mapF
+		if mapF then
+			State.mapFolderConns[#State.mapFolderConns + 1] = mapF.ChildAdded:Connect(function(ch)
+				if State.unloaded then return end
+				local nl = string.lower(ch.Name)
+				if ch.Name == "Christmas" then
+					bindXmasFolder(ch)
+					bindGiftFolder(ch:FindFirstChild("Gifts"))
+				elseif ch.Name == "Gifts" or ch.Name == "resources" then
+					task.defer(refreshMapFolders)
+				elseif nl == "pallets" then
+					task.defer(rebuildPalletCache)
+				end
+			end)
+			State.mapFolderConns[#State.mapFolderConns + 1] = mapF.ChildRemoved:Connect(function(ch)
+				if ch == State.watchedXmasFolder then bindXmasFolder(nil); bindGiftFolder(nil) end
+			end)
+		end
+		rebuildPalletCache()
+	elseif #State.palletList == 0 then
+		rebuildPalletCache()
+	end
+	local xmasF = (mapF and mapF:FindFirstChild("Christmas")) or Workspace:FindFirstChild("Christmas")
+	bindXmasFolder(xmasF)
+	local giftsF = findGiftFolder()
+	if giftsF ~= State.watchedGiftFolder then
+		bindGiftFolder(giftsF)
+	end
 end
 
 addConn(CollectionService:GetInstanceAddedSignal("pallet"):Connect(function(p)
@@ -959,9 +1019,15 @@ addConn(CollectionService:GetInstanceRemovedSignal("pallet"):Connect(removePalle
 
 addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
-	if ch.Name == "Map" then
-		task.delay(0.5, function() if not State.unloaded then refreshMapFolders() end end)
-		task.delay(2.5, function() if not State.unloaded then refreshMapFolders() end end)
+	if ch.Name == "Map" or ch.Name == "Christmas" then
+		task.defer(refreshMapFolders)
+		task.delay(1.0, function() if not State.unloaded then refreshMapFolders() end end)
+		task.delay(3.0, function() if not State.unloaded then refreshMapFolders() end end)
+	end
+end))
+addConn(Workspace.ChildRemoved:Connect(function(ch)
+	if ch == State.watchedMapFolder then
+		refreshMapFolders()
 	end
 end))
 task.defer(refreshMapFolders)
@@ -1110,7 +1176,7 @@ local function suppressPostEffect(ch)
 	if not Config.antiBlind then return end
 	if ch:IsA("BlurEffect") or ch:IsA("ColorCorrectionEffect") then
 		local nl = string.lower(ch.Name)
-		if ch.Name == "VDHitBlur" or ch.Name == "VDHitColorCorrection" or nl:find("blind", 1, true) or nl:find("flash", 1, true) then
+		if ch.Name == "VDHitBlur" or ch.Name == "VDHitColorCorrection" or nl:find("blind", 1, true) or (nl:find("flash", 1, true) and not nl:find("flashlight", 1, true)) then
 			if ch.Enabled then ch.Enabled = false end
 			addConn(ch:GetPropertyChangedSignal("Enabled"):Connect(function()
 				if not State.unloaded and Config.antiBlind and ch.Enabled then
@@ -1137,7 +1203,7 @@ local function watchOverlayGuis()
 	local function checkTopGui(g)
 		if not g:IsA("ScreenGui") or g.Name == GUI_NAME or g.Name == "WindUI" then return end
 		local gl = string.lower(g.Name)
-		if gl:find("blind", 1, true) or gl:find("flash", 1, true) then
+		if gl:find("blind", 1, true) or (gl:find("flash", 1, true) and not gl:find("flashlight", 1, true)) then
 			if Config.antiBlind and g.Enabled then g.Enabled = false end
 			addConn(g:GetPropertyChangedSignal("Enabled"):Connect(function()
 				if not State.unloaded and Config.antiBlind and g.Enabled then g.Enabled = false end
@@ -1822,7 +1888,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.0.5  •  9icon"
+intelHeader.Text = "VD INTEL v1.0.6  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -1935,73 +2001,63 @@ addConn(btnIntelMin.MouseButton1Click:Connect(function()
 	if syncWindUIFromConfig then pcall(syncWindUIFromConfig) end
 end))
 
--- === AUTO SKILL CHECK ENGINE (FAST-PATH ZERO-OVERHEAD HOOK) ===
-local function markScHandled(checkId)
-	if type(checkId) ~= "string" or checkId == "" then return end
-	if not State.handledScIds[checkId] then
-		State.handledScIds[checkId] = true
-		State.handledScOrder[#State.handledScOrder + 1] = checkId
-		if #State.handledScOrder > 40 then
-			local oldId = table.remove(State.handledScOrder, 1)
-			State.handledScIds[oldId] = nil
-		end
-	end
-end
-
-local function isLocallyRepairing()
-	local c = localPlayer and localPlayer.Character
-	return c ~= nil and (c:GetAttribute("ActionState") == "repair" or (tonumber(c:GetAttribute("repairing")) or 0) > 0)
-end
-
-local function isLocallyHealing()
-	local c = localPlayer and localPlayer.Character
-	return c ~= nil and (c:GetAttribute("ActionState") == "heal" or (tonumber(c:GetAttribute("healing")) or 0) > 0)
-end
-
-local function handleOutgoingSkillCheck(selfObj, a1, a2, a3, a4, a5)
+-- === AUTO SKILL CHECK ENGINE (SAFE REWRITE + REAL KEY PRESS — ZERO FREEZE!) ===
+local function handleOutgoingSkillCheck(selfObj, a1, a2)
 	if State.unloaded or not Config.scEnabled or ENV.__CsVdMainInRewrite then return "pass" end
-	local isGen = (selfObj == ENV.__CsVdGenOut)
-	local isHeal = (selfObj == ENV.__CsVdHealOut)
+	local isGen = (ENV.__CsVdGenOut ~= nil and selfObj == ENV.__CsVdGenOut)
+	local isHeal = (ENV.__CsVdHealOut ~= nil and selfObj == ENV.__CsVdHealOut)
 	if not isGen and not isHeal then return "pass" end
 	if isHeal and not Config.scHeal then return "pass" end
 	if Config.scMethod == "UI Space" then return "pass" end
 
-	local checkId = isGen and a5 or a4
-	if type(checkId) == "string" and State.handledScIds[checkId] then return "drop" end
-
+	-- Rewrite result tag/value ONLY; NEVER drop/swallow the game client's own packet!
 	local wantGreat = (Config.scMode == "Great")
 	local targetTag = wantGreat and "success" or "neutral"
 	local targetVal = wantGreat and 1 or 0
 	if a1 == "fail" or (wantGreat and a1 == "neutral") or (not wantGreat and a1 == "success") then
-		markScHandled(checkId)
 		return "rewrite", targetTag, targetVal
 	end
-	markScHandled(checkId)
 	return "pass"
 end
 
 ENV.__CsVdMainScIntercept = handleOutgoingSkillCheck
 
 local function installSkillCheckHooks()
+	-- Capture raw C FireServer BEFORE any hook so rewrites never touch setnamecallmethod / recurse
+	if not ENV.__CsVdRawFireServer then
+		pcall(function()
+			local dummy = Instance.new("RemoteEvent")
+			ENV.__CsVdRawFireServer = dummy.FireServer
+			dummy:Destroy()
+		end)
+	end
+	-- Single clean __namecall hook (no stacked FireServer hook when __namecall succeeds!)
 	if not ENV.__CsVdMainNcInstalled and getnamecallmethod and hookmetamethod then
 		local wrap = newcclosure or function(f) return f end
 		pcall(function()
 			local oldNc
 			oldNc = hookmetamethod(game, "__namecall", wrap(function(self, ...)
-				if (self == ENV.__CsVdGenOut or self == ENV.__CsVdHealOut) and not ENV.__CsVdMainInRewrite then
+				if not ENV.__CsVdMainInRewrite and (self == ENV.__CsVdGenOut or self == ENV.__CsVdHealOut) then
 					local h = ENV.__CsVdMainScIntercept
 					if h and getnamecallmethod() == "FireServer" and not (checkcaller and checkcaller()) then
 						local act, nt, nv = h(self, ...)
-						if act == "drop" then return nil
-						elseif act == "rewrite" then
+						if act == "rewrite" then
 							local n = select("#", ...)
 							local args = table.pack(...)
 							args[1] = nt
 							args[2] = nv
+							local rawFire = ENV.__CsVdRawFireServer
+							if rawFire then
+								ENV.__CsVdMainInRewrite = true
+								local ok = pcall(rawFire, self, table.unpack(args, 1, n))
+								ENV.__CsVdMainInRewrite = false
+								if ok then return nil end
+							end
 							ENV.__CsVdMainInRewrite = true
-							local ok, r1 = pcall(oldNc, self, table.unpack(args, 1, n))
+							if setnamecallmethod then setnamecallmethod("FireServer") end
+							local ok2, r2 = pcall(oldNc, self, table.unpack(args, 1, n))
 							ENV.__CsVdMainInRewrite = false
-							if ok then return r1 end
+							if ok2 then return r2 end
 						end
 					end
 				end
@@ -2010,18 +2066,18 @@ local function installSkillCheckHooks()
 			ENV.__CsVdMainNcInstalled = true
 		end)
 	end
-	if not ENV.__CsVdMainFnInstalled and hookfunction then
+	-- Fallback to hookfunction ONLY if __namecall hook could not install
+	if not ENV.__CsVdMainNcInstalled and not ENV.__CsVdMainFnInstalled and hookfunction then
 		local wrap = newcclosure or function(f) return f end
 		pcall(function()
 			local dummy = Instance.new("RemoteEvent")
 			local oldFire
 			oldFire = hookfunction(dummy.FireServer, wrap(function(self, ...)
-				if (self == ENV.__CsVdGenOut or self == ENV.__CsVdHealOut) and not ENV.__CsVdMainInRewrite then
+				if not ENV.__CsVdMainInRewrite and (self == ENV.__CsVdGenOut or self == ENV.__CsVdHealOut) then
 					local h = ENV.__CsVdMainScIntercept
 					if h and not (checkcaller and checkcaller()) then
 						local act, nt, nv = h(self, ...)
-						if act == "drop" then return nil
-						elseif act == "rewrite" then
+						if act == "rewrite" then
 							local n = select("#", ...)
 							local args = table.pack(...)
 							args[1] = nt
@@ -2035,6 +2091,7 @@ local function installSkillCheckHooks()
 				end
 				return oldFire(self, ...)
 			end))
+			ENV.__CsVdRawFireServer = oldFire
 			dummy:Destroy()
 			ENV.__CsVdMainFnInstalled = true
 		end)
@@ -2042,66 +2099,64 @@ local function installSkillCheckHooks()
 end
 installSkillCheckHooks()
 
-local function hookSkillCheckRemotes()
+local function bindSkillCheckRemotes()
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
 	if not rems then return end
 	local genF = rems:FindFirstChild("Generator")
 	local genIn = genF and genF:FindFirstChild("SkillCheckEvent")
 	local genOut = genF and genF:FindFirstChild("SkillCheckResultEvent")
-	if genIn and genOut and genIn:IsA("RemoteEvent") and genOut:IsA("RemoteEvent") then
+	if genOut and genOut:IsA("RemoteEvent") then
 		State.genOutRemote = genOut
 		ENV.__CsVdGenOut = genOut
-		addConn(genIn.OnClientEvent:Connect(function(genModel, genPoint, checkId, char)
-			if State.unloaded or not Config.scEnabled then return end
-			if char ~= nil and char ~= localPlayer.Character then return end
-			if type(checkId) ~= "string" or checkId == State.lastScCheckId then return end
-			State.lastScCheckId = checkId
-			local shouldAuto = (Config.scMethod == "Remote") or (Config.scMethod == "Hook (Rewrite)" and Config.scAutoHit)
-			if not shouldAuto then return end
-			local waitT = math.clamp(tonumber(Config.scDelay) or 1.25, 0.10, 2.0)
-			local wantGreat = (Config.scMode == "Great")
-			task.delay(waitT, function()
-				if State.unloaded or not Config.scEnabled or State.handledScIds[checkId] then return end
-				if not isLocallyRepairing() then return end
-				markScHandled(checkId)
-				pcall(function() genOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, genModel, genPoint, checkId, localPlayer.Character) end)
-			end)
+	end
+	if genIn and genIn:IsA("RemoteEvent") then
+		addConn(genIn.OnClientEvent:Connect(function(_, _, _, char)
+			if char == nil or char == localPlayer.Character then State.lastScKind = "gen" end
 		end))
 	end
-
 	local healF = rems:FindFirstChild("Healing")
 	local healIn = healF and healF:FindFirstChild("SkillCheckEvent")
 	local healOut = healF and healF:FindFirstChild("SkillCheckResultEvent")
-	if healIn and healOut and healIn:IsA("RemoteEvent") and healOut:IsA("RemoteEvent") then
+	if healOut and healOut:IsA("RemoteEvent") then
 		State.healOutRemote = healOut
 		ENV.__CsVdHealOut = healOut
-		addConn(healIn.OnClientEvent:Connect(function(targetChar, checkId, char)
-			if State.unloaded or not Config.scEnabled or not Config.scHeal then return end
-			if char ~= nil and char ~= localPlayer.Character then return end
-			if type(checkId) ~= "string" or checkId == State.lastScCheckId then return end
-			State.lastScCheckId = checkId
-			local shouldAuto = (Config.scMethod == "Remote") or (Config.scMethod == "Hook (Rewrite)" and Config.scAutoHit)
-			if not shouldAuto then return end
-			local waitT = math.clamp(tonumber(Config.scDelay) or 1.25, 0.10, 2.0)
-			local wantGreat = (Config.scMode == "Great")
-			task.delay(waitT, function()
-				if State.unloaded or not Config.scEnabled or not Config.scHeal or State.handledScIds[checkId] then return end
-				if not isLocallyHealing() then return end
-				markScHandled(checkId)
-				pcall(function() healOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, targetChar, checkId, localPlayer.Character) end)
-			end)
+	end
+	if healIn and healIn:IsA("RemoteEvent") then
+		addConn(healIn.OnClientEvent:Connect(function(_, _, char)
+			if char == nil or char == localPlayer.Character then State.lastScKind = "heal" end
 		end))
 	end
 end
-task.spawn(hookSkillCheckRemotes)
+task.spawn(bindSkillCheckRemotes)
 
-local function getSkillCheckKeyCode()
+local function pressSkillCheckBind()
+	if not VirtualInputManager then return end
 	local raw = localPlayer:GetAttribute("kb_skillcheck")
-	if type(raw) == "string" and raw ~= "" and raw ~= "MouseButton1" and raw ~= "MouseButton2" then
-		local ok, kc = pcall(function() return Enum.KeyCode[raw] end)
-		if ok and kc then return kc end
+	if raw == "MouseButton1" or raw == "MouseButton2" then
+		if State.menuOpen then return end
+		local btn = (raw == "MouseButton1") and 0 or 1
+		local cam = Workspace.CurrentCamera
+		local vs = cam and cam.ViewportSize or Vector2.new(960, 540)
+		local cx, cy = math.floor(vs.X * 0.5), math.floor(vs.Y * 0.5)
+		pcall(function()
+			VirtualInputManager:SendMouseButtonEvent(cx, cy, btn, true, game, 0)
+			task.delay(0.035, function()
+				pcall(function() VirtualInputManager:SendMouseButtonEvent(cx, cy, btn, false, game, 0) end)
+			end)
+		end)
+		return
 	end
-	return Enum.KeyCode.Space
+	local kc = Enum.KeyCode.Space
+	if type(raw) == "string" and raw ~= "" then
+		local ok, found = pcall(function() return Enum.KeyCode[raw] end)
+		if ok and found and found ~= Enum.KeyCode.Unknown then kc = found end
+	end
+	pcall(function()
+		VirtualInputManager:SendKeyEvent(true, kc, false, game)
+		task.delay(0.035, function()
+			pcall(function() VirtualInputManager:SendKeyEvent(false, kc, false, game) end)
+		end)
+	end)
 end
 
 -- === CONDITIONAL MICRO-SPEED ===
@@ -2131,37 +2186,57 @@ local function syncSpeedLoop()
 	end
 end
 
--- === CONDITIONAL UI SPACE SKILLCHECK ===
-local uiScConn = nil
+-- === CONDITIONAL KEY-PRESS SKILLCHECK (USED BY "Hook + Key" & "UI Space") ===
 local function syncUiSpaceLoop()
-	local want = (not State.unloaded) and Config.scEnabled and Config.scMethod == "UI Space" and VirtualInputManager ~= nil
-	if want and not uiScConn then
-		uiScConn = RunService.RenderStepped:Connect(function()
-			local now = os.clock()
-			if (now - State.lastUiScTrigger) < 0.35 then return end
+	local want = (not State.unloaded) and Config.scEnabled and (Config.scMethod == "Hook + Key" or Config.scMethod == "UI Space") and VirtualInputManager ~= nil
+	if want and not State.scUiConn then
+		State.scUiConn = RunService.RenderStepped:Connect(function()
+			if State.unloaded or not Config.scEnabled then return end
 			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 			local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
 			local chk = sg and sg:FindFirstChild("Check")
-			if not (chk and chk.Visible) then return end
+			if not (chk and chk.Visible) then
+				State.scWheelActive = false
+				State.scPressedWheel = false
+				State.scLineStarted = false
+				return
+			end
+			local now = os.clock()
+			if not State.scWheelActive then
+				State.scWheelActive = true
+				State.scWheelShownAt = now
+				State.scPressedWheel = false
+				State.scLineStarted = false
+			end
+			if State.scPressedWheel then return end
+			if State.lastScKind == "heal" and not Config.scHeal then return end
+			if UIS:GetFocusedTextBox() then return end
 			local line = chk:FindFirstChild("Line")
-			local goal = (Config.scMode == "Great" and chk:FindFirstChild("TrapPerfect") and chk.TrapPerfect.Visible) and chk.TrapPerfect
-				or (chk:FindFirstChild("TrapGoal") and chk.TrapGoal.Visible and chk.TrapGoal)
+			if not line then return end
+			local curRot = line.Rotation % 360
+			if curRot > 3 and curRot < 350 then State.scLineStarted = true end
+			if not State.scLineStarted then return end
+			local tp = chk:FindFirstChild("TrapPerfect")
+			local tg = chk:FindFirstChild("TrapGoal")
+			local goal = (Config.scMode == "Great" and tp and tp.Visible) and tp
+				or (tg and tg.Visible and tg)
 				or chk:FindFirstChild("Goal")
-			if not (line and goal) then return end
+			if not goal then return end
 			local targetRot = (goal.Rotation + (tonumber(Config.scUiOffset) or 0)) % 360
-			local diff = math.abs(((line.Rotation % 360) - targetRot + 180) % 360 - 180)
-			if diff <= 12 then
-				State.lastUiScTrigger = now
-				local kc = getSkillCheckKeyCode()
-				pcall(function()
-					VirtualInputManager:SendKeyEvent(true, kc, false, game)
-					task.delay(0.03, function() pcall(function() VirtualInputManager:SendKeyEvent(false, kc, false, game) end) end)
-				end)
+			local diff = math.abs((curRot - targetRot + 180) % 360 - 180)
+			-- Normal trigger when needle crosses target; safety trigger in Hook + Key so wheel never runs out!
+			local safetyHit = (Config.scMethod == "Hook + Key") and ((now - State.scWheelShownAt) >= 0.75) and (curRot > ((targetRot + 20) % 360) and curRot < 345 and targetRot < 310)
+			if diff <= 12 or safetyHit then
+				State.scPressedWheel = true
+				pressSkillCheckBind()
 			end
 		end)
-	elseif not want and uiScConn then
-		pcall(function() uiScConn:Disconnect() end)
-		uiScConn = nil
+	elseif not want and State.scUiConn then
+		pcall(function() State.scUiConn:Disconnect() end)
+		State.scUiConn = nil
+		State.scWheelActive = false
+		State.scPressedWheel = false
+		State.scLineStarted = false
 	end
 end
 
@@ -2452,7 +2527,11 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.0.5) ===" }
+	local out = { "=== VD LIVE PROBE (v1.0.6) ===" }
+	local mapCh = {}
+	local mf = Workspace:FindFirstChild("Map")
+	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
+	out[#out + 1] = string.format("GiftFolder=%s | MapChildren=[%s]", State.watchedGiftFolder and State.watchedGiftFolder:GetFullName() or "nil", table.concat(mapCh, ","))
 	out[#out + 1] = string.format("Hooks: Nc=%s Fn=%s | Gifts=%d | Traps=%d | Pallets=%d",
 		tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true),
 		#State.giftList, #State.trapList, #State.palletList)
@@ -2568,8 +2647,10 @@ local CfgSys = (function()
 		syncSpeedLoop()
 		syncUiSpaceLoop()
 		if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(Config.uiTheme) end) end
+		local safeMk = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift
+		Config.menuKey = safeMk
 		if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-			pcall(function() activeWindow:SetToggleKey(Enum.KeyCode.Unknown) end)
+			pcall(function() activeWindow:SetToggleKey(safeMk) end)
 		end
 	end
 	local function save(rawName)
@@ -2603,6 +2684,12 @@ local CfgSys = (function()
 					Config[k] = v
 				end
 			end
+		end
+		if Config.scMethod ~= "Hook + Key" and Config.scMethod ~= "Hook Only" and Config.scMethod ~= "UI Space" then
+			Config.scMethod = "Hook + Key"
+		end
+		if typeof(Config.menuKey) ~= "EnumItem" or Config.menuKey.EnumType ~= Enum.KeyCode or Config.menuKey == Enum.KeyCode.Unknown then
+			Config.menuKey = Enum.KeyCode.RightShift
 		end
 		if type(dec.__lang) == "string" and LangData[dec.__lang] then
 			CurrentLang = dec.__lang
@@ -2831,13 +2918,24 @@ addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
 	local kc = inp.KeyCode
 	if kc == Enum.KeyCode.Unknown then return end
-	local menuKey = Config.menuKey or Enum.KeyCode.RightShift
+	local menuKey = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift
 	if kc == menuKey and activeWindow then
 		local now = os.clock()
-		if (now - State.lastMenuToggleAt) < 0.20 then return end
-		State.lastMenuToggleAt = now
-		local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
-		setMenuOpen(not currentlyOpen)
+		if (now - State.lastMenuToggleAt) < 0.25 then return end
+		if gp then
+			State.lastMenuToggleAt = now
+			local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
+			setMenuOpen(not currentlyOpen)
+		else
+			local cbBefore = State.lastWindCbAt
+			task.delay(0.08, function()
+				if State.unloaded or not activeWindow then return end
+				if State.lastWindCbAt ~= cbBefore or (os.clock() - State.lastMenuToggleAt) < 0.20 then return end
+				State.lastMenuToggleAt = os.clock()
+				local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
+				setMenuOpen(not currentlyOpen)
+			end)
+		end
 		return
 	end
 	if gp then return end
@@ -3002,7 +3100,7 @@ rebuildWindUI = function(silent)
 		Theme = Config.uiTheme or "Dark",
 		Resizable = true,
 		SideBarWidth = 165,
-		ToggleKey = Enum.KeyCode.Unknown,
+		ToggleKey = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift,
 		OpenButton = {
 			Title = "VD Tactical",
 			Icon = "skull",
@@ -3017,11 +3115,13 @@ rebuildWindUI = function(silent)
 	State.windowRef = Window
 	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
-		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(Enum.KeyCode.Unknown) end
-		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
-		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
+		local safeMk = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift
+		Config.menuKey = safeMk
+		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(safeMk) end
+		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
+		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.0.5 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.0.6 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -3065,8 +3165,6 @@ rebuildWindUI = function(silent)
 		FnUI.bindToggle(secSc, T("opt_sc_en"), "scEnabled", syncUiSpaceLoop)
 		FnUI.bindDropdown(secSc, T("opt_sc_mode"), SC_MODES, "scMode")
 		FnUI.bindDropdown(secSc, T("opt_sc_method"), SC_METHODS, "scMethod", syncUiSpaceLoop)
-		FnUI.bindToggle(secSc, T("opt_sc_autohit"), "scAutoHit")
-		FnUI.bindSlider(secSc, T("opt_sc_delay"), 0.05, 0.10, 2.00, "scDelay")
 		FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal")
 		FnUI.bindSlider(secSc, T("opt_sc_offset"), 5, -60, 140, "scUiOffset")
 
@@ -3140,7 +3238,7 @@ rebuildWindUI = function(silent)
 					if ok and kc and kc ~= Enum.KeyCode.Unknown then
 						Config.menuKey = kc
 						if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-							pcall(function() activeWindow:SetToggleKey(Enum.KeyCode.Unknown) end)
+							pcall(function() activeWindow:SetToggleKey(kc) end)
 						end
 					end
 				end,
@@ -3302,6 +3400,8 @@ ENV.__CsVdMainCleanup = function()
 	pcall(applyZoomIfNeeded, true)
 	disconnectList(State.giftFolderConns)
 	disconnectList(State.palletFolderConns)
+	disconnectList(State.mapFolderConns)
+	disconnectList(State.xmasFolderConns)
 	if activeWindow then pcall(function() activeWindow:Destroy() end); activeWindow = nil end
 	if espRootFolder and espRootFolder.Parent then pcall(function() espRootFolder:Destroy() end) end
 	if hudGui and hudGui.Parent then pcall(function() hudGui:Destroy() end) end
@@ -3332,6 +3432,7 @@ do
 			local now = os.clock()
 			if (now - lastLight) >= 1.0 then
 				lastLight = now
+				pcall(refreshMapFolders)
 				if Config.fullbright ~= "Off" or Config.noFog or Config.noShadows then
 					pcall(applyLightingIfNeeded, false)
 				end
@@ -3347,5 +3448,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.0.5 | Zero-Stutter | PC Only] Loaded! Hooks: Nc=%s Fn=%s",
+print(string.format("[Violence District Tactical v1.0.6 | Zero-Stutter | PC Only] Loaded! Hooks: Nc=%s Fn=%s",
 	tostring(ENV.__CsVdMainNcInstalled == true), tostring(ENV.__CsVdMainFnInstalled == true)))
