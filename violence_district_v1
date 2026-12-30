@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.7)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.8)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -237,7 +237,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.0.7 загружен! Меню: ",
+		loaded_msg = "Violence District v1.0.8 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -375,7 +375,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.0.7 loaded! Menu: ",
+		loaded_msg = "Violence District v1.0.8 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -513,7 +513,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.0.7 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.0.8 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -659,7 +659,11 @@ local State = {
 	giftFolderConns = {},
 	palletFolderConns = {},
 	watchedGiftFolder = nil,
+	watchedGiftFolders = {},
 	giftList = {},
+	giftSet = {},
+	giftScannedMap = nil,
+	lastGiftDiscoveryAt = 0,
 	palletList = {},
 	palletSet = {},
 	trapList = {},
@@ -785,18 +789,26 @@ local function hasHumanoidAncestor(inst)
 	return false
 end
 
+local function resolveTargetPart(obj)
+	if not (obj and obj.Parent) then return nil end
+	if obj:IsA("BasePart") then return obj end
+	local pp = (obj:IsA("Model") and obj.PrimaryPart)
+		or obj:FindFirstChild("HumanoidRootPart")
+		or obj:FindFirstChild("hitbox")
+		or obj:FindFirstChild("PrimaryPartPallet")
+		or obj:FindFirstChild("GiftHandle")
+		or obj:FindFirstChild("Handle")
+		or obj:FindFirstChild("Main")
+		or obj:FindFirstChildWhichIsA("BasePart", true)
+	if pp and pp:IsA("BasePart") then return pp end
+	return nil
+end
+
 local function getInstPos(obj)
 	if not (obj and obj.Parent) then return nil end
-	if obj:IsA("BasePart") then return obj.Position end
+	local pp = resolveTargetPart(obj)
+	if pp then return pp.Position end
 	if obj:IsA("Model") then
-		local pp = obj.PrimaryPart
-			or obj:FindFirstChild("HumanoidRootPart")
-			or obj:FindFirstChild("hitbox")
-			or obj:FindFirstChild("PrimaryPartPallet")
-			or obj:FindFirstChild("GiftHandle")
-			or obj:FindFirstChild("Main")
-			or obj:FindFirstChildWhichIsA("BasePart", true)
-		if pp then return pp.Position end
 		local ok, cf = pcall(function() return obj:GetPivot() end)
 		if ok and typeof(cf) == "CFrame" then return cf.Position end
 	end
@@ -891,32 +903,89 @@ local function disconnectList(t)
 	table.clear(t)
 end
 
-local function bindGiftFolder(gf)
-	if gf == State.watchedGiftFolder then return end
-	disconnectList(State.giftFolderConns)
-	State.watchedGiftFolder = gf
-	table.clear(State.giftList)
-	if not gf then return end
-	local set = {}
-	for _, ch in ipairs(gf:GetChildren()) do
-		if (ch:IsA("Model") or ch:IsA("BasePart")) and not set[ch] then
-			set[ch] = true
-			State.giftList[#State.giftList + 1] = ch
+local function isRealMapGift(inst)
+	if not (inst and inst.Parent) then return false end
+	if not inWorkspaceNoLobby(inst) then return false end
+	if hasHumanoidAncestor(inst) then return false end
+	if inst:IsA("Model") and inst:FindFirstChildOfClass("Humanoid") then return false end
+	if CollectionService:HasTag(inst, "EventDisguised") then return false end
+	local nl = string.lower(inst.Name)
+	if nl == "gifts" or nl == "christmas" or nl == "spawns" or nl == "giftspawns" then return false end
+	return true
+end
+
+local function resolveGiftRoot(obj)
+	if not (obj and obj.Parent) then return nil end
+	local nl = string.lower(obj.Name)
+	if nl == "gifthandle" then
+		local p = obj.Parent
+		if p and p ~= Workspace and string.lower(p.Name) ~= "gifts" and string.lower(p.Name) ~= "christmas" and string.lower(p.Name) ~= "map" then
+			return p
+		end
+		return obj
+	end
+	if nl == "gift" or nl:find("gift", 1, true) or nl:find("present", 1, true) then
+		-- Avoid registering inner mesh parts when parent is already the Gift model/tool
+		if obj.Parent and string.lower(obj.Parent.Name) == "gift" then
+			return obj.Parent
+		end
+		return obj
+	end
+	if obj.Parent and string.lower(obj.Parent.Name) == "gifts" then
+		if obj:IsA("Model") or obj:IsA("Tool") or obj:IsA("BasePart") or (obj:IsA("Folder") and obj:FindFirstChildWhichIsA("BasePart", true) ~= nil) then
+			return obj
 		end
 	end
-	State.giftFolderConns[#State.giftFolderConns + 1] = gf.ChildAdded:Connect(function(ch)
-		if State.unloaded or set[ch] then return end
-		if ch:IsA("Model") or ch:IsA("BasePart") then
-			set[ch] = true
-			State.giftList[#State.giftList + 1] = ch
+	return nil
+end
+
+local function addGiftCandidate(obj)
+	local root = resolveGiftRoot(obj)
+	if not root or State.giftSet[root] then return false end
+	if not isRealMapGift(root) then return false end
+	-- Must have a valid physical part or be a Model/Tool/BasePart
+	if not (root:IsA("BasePart") or root:IsA("Model") or root:IsA("Tool") or root:FindFirstChildWhichIsA("BasePart", true) ~= nil) then
+		return false
+	end
+	State.giftSet[root] = true
+	State.giftList[#State.giftList + 1] = root
+	return true
+end
+
+local function removeGiftCandidate(obj)
+	if not State.giftSet[obj] then return end
+	State.giftSet[obj] = nil
+	for i = #State.giftList, 1, -1 do
+		if State.giftList[i] == obj then table.remove(State.giftList, i) break end
+	end
+end
+
+local function clearGiftWatchers()
+	disconnectList(State.giftFolderConns)
+	table.clear(State.watchedGiftFolders)
+	State.watchedGiftFolder = nil
+	table.clear(State.giftSet)
+	table.clear(State.giftList)
+end
+
+local function watchGiftContainer(gf)
+	if not (gf and gf.Parent) or State.watchedGiftFolders[gf] then return end
+	State.watchedGiftFolders[gf] = true
+	State.watchedGiftFolder = gf
+	-- Scan direct children + 1 level deeper (and any GiftHandle inside this small Gifts folder)
+	for _, ch in ipairs(gf:GetChildren()) do
+		if not addGiftCandidate(ch) and (ch:IsA("Folder") or ch:IsA("Model")) then
+			for _, sub in ipairs(ch:GetChildren()) do
+				addGiftCandidate(sub)
+			end
 		end
+	end
+	State.giftFolderConns[#State.giftFolderConns + 1] = gf.DescendantAdded:Connect(function(d)
+		if State.unloaded then return end
+		addGiftCandidate(d)
 	end)
-	State.giftFolderConns[#State.giftFolderConns + 1] = gf.ChildRemoved:Connect(function(ch)
-		if not set[ch] then return end
-		set[ch] = nil
-		for i = #State.giftList, 1, -1 do
-			if State.giftList[i] == ch then table.remove(State.giftList, i) break end
-		end
+	State.giftFolderConns[#State.giftFolderConns + 1] = gf.DescendantRemoving:Connect(function(d)
+		removeGiftCandidate(d)
 	end)
 end
 
@@ -963,25 +1032,88 @@ local function rebuildPalletCache()
 	end
 end
 
-local function findGiftFolder()
+local function collectDirectGiftFolders()
+	local out = {}
+	local function tryAdd(inst)
+		if inst and inst.Parent then out[#out + 1] = inst end
+	end
 	local mapF = Workspace:FindFirstChild("Map")
 	if mapF then
 		local xmasF = mapF:FindFirstChild("Christmas")
-		local gf = xmasF and xmasF:FindFirstChild("Gifts")
-		if gf then return gf end
+		if xmasF then
+			tryAdd(xmasF:FindFirstChild("Gifts"))
+			tryAdd(xmasF)
+		end
 		local resF = mapF:FindFirstChild("resources")
 		if resF then
 			local rx = resF:FindFirstChild("Christmas")
-			local rgf = rx and rx:FindFirstChild("Gifts")
-			if rgf then return rgf end
-			local rgf2 = resF:FindFirstChild("Gifts")
-			if rgf2 then return rgf2 end
+			if rx then
+				tryAdd(rx:FindFirstChild("Gifts"))
+				tryAdd(rx)
+			end
+			tryAdd(resF:FindFirstChild("Gifts"))
 		end
-		local direct = mapF:FindFirstChild("Gifts")
-		if direct then return direct end
+		tryAdd(mapF:FindFirstChild("Gifts"))
+		-- Also check 1 level inside Map (some maps nest map content in a named folder/model)
+		for _, ch in ipairs(mapF:GetChildren()) do
+			if ch:IsA("Folder") or ch:IsA("Model") then
+				local nl = string.lower(ch.Name)
+				if nl == "gifts" or nl == "christmas" then
+					tryAdd(ch)
+					local subG = ch:FindFirstChild("Gifts")
+					if subG then tryAdd(subG) end
+				elseif nl ~= "pallets" and nl ~= "generators" and nl ~= "hooks" and nl ~= "windows" then
+					local subX = ch:FindFirstChild("Christmas")
+					if subX then tryAdd(subX:FindFirstChild("Gifts") or subX) end
+					local subG = ch:FindFirstChild("Gifts")
+					if subG then tryAdd(subG) end
+				end
+			end
+		end
 	end
 	local wx = Workspace:FindFirstChild("Christmas")
-	return wx and wx:FindFirstChild("Gifts") or nil
+	if wx then tryAdd(wx:FindFirstChild("Gifts") or wx) end
+	tryAdd(Workspace:FindFirstChild("Gifts"))
+	return out
+end
+
+-- One-time fallback discovery ONLY if direct folders found 0 gifts (throttled >=10s so NEVER stutters!)
+local function discoverGiftsOnceIfEmpty(force)
+	if State.unloaded then return end
+	local now = os.clock()
+	if not force and #State.giftList > 0 then return end
+	if not force and (now - State.lastGiftDiscoveryAt) < 10.0 then return end
+	State.lastGiftDiscoveryAt = now
+	local mapF = Workspace:FindFirstChild("Map")
+	local roots = {}
+	if mapF then roots[#roots + 1] = mapF end
+	for _, ch in ipairs(Workspace:GetChildren()) do
+		if ch ~= mapF and ch.Name ~= "Lobby" and (ch:IsA("Folder") or (ch:IsA("Model") and not ch:FindFirstChildOfClass("Humanoid"))) then
+			local nl = string.lower(ch.Name)
+			if nl:find("gift", 1, true) or nl:find("xmas", 1, true) or nl:find("christ", 1, true) or nl:find("event", 1, true) or nl:find("present", 1, true) then
+				roots[#roots + 1] = ch
+			end
+		end
+	end
+	local foundFolders = {}
+	for _, root in ipairs(roots) do
+		for _, d in ipairs(root:GetDescendants()) do
+			local nl = string.lower(d.Name)
+			if nl == "gifts" and (d:IsA("Folder") or d:IsA("Model")) then
+				foundFolders[d] = true
+			elseif nl == "gifthandle" or nl == "gift" or nl == "present" then
+				if addGiftCandidate(d) and d.Parent and d.Parent.Parent then
+					local container = (nl == "gifthandle") and d.Parent.Parent or d.Parent
+					if container and container ~= Workspace and container ~= mapF then
+						foundFolders[container] = true
+					end
+				end
+			end
+		end
+	end
+	for f in pairs(foundFolders) do
+		watchGiftContainer(f)
+	end
 end
 
 local function bindXmasFolder(xf)
@@ -991,10 +1123,7 @@ local function bindXmasFolder(xf)
 	if not xf then return end
 	State.xmasFolderConns[#State.xmasFolderConns + 1] = xf.ChildAdded:Connect(function(ch)
 		if State.unloaded then return end
-		if ch.Name == "Gifts" then bindGiftFolder(ch) end
-	end)
-	State.xmasFolderConns[#State.xmasFolderConns + 1] = xf.ChildRemoved:Connect(function(ch)
-		if ch == State.watchedGiftFolder then bindGiftFolder(nil) end
+		if string.lower(ch.Name) == "gifts" then watchGiftContainer(ch) else addGiftCandidate(ch) end
 	end)
 end
 
@@ -1002,33 +1131,49 @@ local function refreshMapFolders()
 	local mapF = Workspace:FindFirstChild("Map")
 	if mapF ~= State.watchedMapFolder then
 		disconnectList(State.mapFolderConns)
+		clearGiftWatchers()
 		State.watchedMapFolder = mapF
+		State.giftScannedMap = nil
 		if mapF then
 			State.mapFolderConns[#State.mapFolderConns + 1] = mapF.ChildAdded:Connect(function(ch)
 				if State.unloaded then return end
 				local nl = string.lower(ch.Name)
-				if ch.Name == "Christmas" then
-					bindXmasFolder(ch)
-					bindGiftFolder(ch:FindFirstChild("Gifts"))
-				elseif ch.Name == "Gifts" or ch.Name == "resources" then
+				if nl == "christmas" or nl == "gifts" or nl == "resources" then
 					task.defer(refreshMapFolders)
 				elseif nl == "pallets" then
 					task.defer(rebuildPalletCache)
 				end
-			end)
-			State.mapFolderConns[#State.mapFolderConns + 1] = mapF.ChildRemoved:Connect(function(ch)
-				if ch == State.watchedXmasFolder then bindXmasFolder(nil); bindGiftFolder(nil) end
 			end)
 		end
 		rebuildPalletCache()
 	elseif #State.palletList == 0 then
 		rebuildPalletCache()
 	end
+	-- Prune any dead gift containers
+	for gf in pairs(State.watchedGiftFolders) do
+		if not (gf and gf.Parent) then
+			State.watchedGiftFolders[gf] = nil
+			if State.watchedGiftFolder == gf then State.watchedGiftFolder = nil end
+		end
+	end
 	local xmasF = (mapF and mapF:FindFirstChild("Christmas")) or Workspace:FindFirstChild("Christmas")
 	bindXmasFolder(xmasF)
-	local giftsF = findGiftFolder()
-	if giftsF ~= State.watchedGiftFolder then
-		bindGiftFolder(giftsF)
+	for _, gf in ipairs(collectDirectGiftFolders()) do
+		watchGiftContainer(gf)
+	end
+	-- Re-check direct children of watched folders if giftList is currently empty
+	if #State.giftList == 0 then
+		for gf in pairs(State.watchedGiftFolders) do
+			if gf and gf.Parent then
+				for _, ch in ipairs(gf:GetChildren()) do
+					addGiftCandidate(ch)
+				end
+			end
+		end
+	end
+	-- If still 0 gifts in a live match, run throttled one-time Map discovery
+	if #State.giftList == 0 and mapF then
+		discoverGiftsOnceIfEmpty(false)
 	end
 end
 
@@ -1039,10 +1184,11 @@ addConn(CollectionService:GetInstanceRemovedSignal("pallet"):Connect(removePalle
 
 addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
-	if ch.Name == "Map" or ch.Name == "Christmas" then
+	local nl = string.lower(ch.Name)
+	if ch.Name == "Map" or nl == "christmas" or nl == "gifts" then
 		task.defer(refreshMapFolders)
-		task.delay(1.0, function() if not State.unloaded then refreshMapFolders() end end)
-		task.delay(3.0, function() if not State.unloaded then refreshMapFolders() end end)
+		task.delay(1.2, function() if not State.unloaded then refreshMapFolders() end end)
+		task.delay(3.5, function() if not State.unloaded then refreshMapFolders() end end)
 	end
 end))
 addConn(Workspace.ChildRemoved:Connect(function(ch)
@@ -1640,20 +1786,10 @@ end
 
 local function ensureEspEntry(inst, kind, isGate)
 	local e = State.espObjects[inst]
-	if e and e.kind == kind then return e end
+	if e and e.kind == kind and e.adornee and e.adornee.Parent then return e end
 	if e then removeEspEntry(inst) end
 
-	local adorneePart = inst
-	if inst:IsA("Model") then
-		adorneePart = inst.PrimaryPart
-			or inst:FindFirstChild("HumanoidRootPart")
-			or inst:FindFirstChild("hitbox")
-			or inst:FindFirstChild("PrimaryPartPallet")
-			or inst:FindFirstChild("GiftHandle")
-			or inst:FindFirstChild("Head")
-			or inst:FindFirstChild("Main")
-			or inst:FindFirstChildWhichIsA("BasePart", true)
-	end
+	local adorneePart = resolveTargetPart(inst)
 	if not adorneePart then return nil end
 
 	local bb = Instance.new("BillboardGui")
@@ -1908,7 +2044,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.0.7  •  9icon"
+intelHeader.Text = "VD INTEL v1.0.8  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -2410,7 +2546,8 @@ local function updateEspAndIntel()
 					if trapped then col = COLOR_MAP.Orange; extra = " [" .. T("lbl_trap") .. "]"
 					elseif hooked then col = COLOR_MAP.Pink; extra = string.format(" [%s %.0f%%]", T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0)
 					elseif knocked then col = COLOR_MAP.Red; extra = " [" .. T("lbl_down") .. "]"
-					elseif marked then col = COLOR_MAP.Purple; extra = " [" .. T("lbl_marked") .. "]" end
+					elseif marked then col = COLOR_MAP.Purple; extra = " [" .. T("lbl_marked") .. "]"
+					elseif CollectionService:HasTag(s, "EventDisguised") or s:GetAttribute("EventPowerActive") == "Gift" then extra = " [GIFT]" end
 				end
 				applyEspStyle(e, Config.espSurvStyle, col, s.Name .. extra .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
 			end
@@ -2477,10 +2614,14 @@ local function updateEspAndIntel()
 	end
 	table.sort(gatesInfo, function(a, b) return a.dist < b.dist end)
 
-	-- 5. GIFTS
+	-- 5. GIFTS (REAL MAP GIFTS — SUPPORTS Model/Tool/Folder/BasePart + MULTI-FOLDER!)
 	local giftCount, nearGiftDist, nearGiftPos = 0, math.huge, nil
-	for _, gInst in ipairs(State.giftList) do
-		if gInst and gInst.Parent and not hasHumanoidAncestor(gInst) then
+	for i = #State.giftList, 1, -1 do
+		local gInst = State.giftList[i]
+		if not (gInst and gInst.Parent) or not isRealMapGift(gInst) then
+			State.giftSet[gInst] = nil
+			table.remove(State.giftList, i)
+		else
 			local gp = getInstPos(gInst)
 			if gp then
 				giftCount = giftCount + 1
@@ -2489,8 +2630,10 @@ local function updateEspAndIntel()
 				if master and Config.espGiftOn and (Config.espGiftDist == 0 or d <= Config.espGiftDist) then
 					seen[gInst] = true
 					local e = ensureEspEntry(gInst, "Gift", false)
-					applyEspStyle(e, Config.espGiftStyle, COLOR_MAP[Config.espGiftColor] or COLOR_MAP.Gold,
-						"GIFT" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+					if e then
+						applyEspStyle(e, Config.espGiftStyle, COLOR_MAP[Config.espGiftColor] or COLOR_MAP.Gold,
+							"GIFT" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+					end
 				end
 			end
 		end
@@ -2632,11 +2775,31 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.0.7) ===" }
+	local out = { "=== VD LIVE PROBE (v1.0.8) ===" }
 	local mapCh = {}
 	local mf = Workspace:FindFirstChild("Map")
 	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
-	out[#out + 1] = string.format("GiftFolder=%s | MapChildren=[%s]", State.watchedGiftFolder and State.watchedGiftFolder:GetFullName() or "nil", table.concat(mapCh, ","))
+	local gfNames = {}
+	for gf in pairs(State.watchedGiftFolders) do if gf and gf.Parent then gfNames[#gfNames + 1] = gf:GetFullName() .. "(" .. #gf:GetChildren() .. ")" end end
+	out[#out + 1] = string.format("GiftFolders=[%s] | MapChildren=[%s]", table.concat(gfNames, "; "), table.concat(mapCh, ","))
+	for i, g in ipairs(State.giftList) do
+		if i <= 8 and g and g.Parent then
+			out[#out + 1] = string.format("  GIFT_CACHED: %s [%s] pos=%s", g:GetFullName(), g.ClassName, tostring(getInstPos(g) ~= nil))
+		end
+	end
+	if #State.giftList == 0 and mf then
+		local foundAny = 0
+		for _, d in ipairs(mf:GetDescendants()) do
+			local nl = string.lower(d.Name)
+			if nl:find("gift", 1, true) or nl:find("present", 1, true) or nl:find("ornament", 1, true) then
+				foundAny = foundAny + 1
+				if foundAny <= 15 then
+					out[#out + 1] = string.format("  MAP_GIFT_SCAN: %s [%s]", d:GetFullName(), d.ClassName)
+				end
+			end
+		end
+		out[#out + 1] = "  MAP_GIFT_SCAN total matches: " .. tostring(foundAny)
+	end
 	out[#out + 1] = string.format("HooksV7: Nc=%s Fn=%s Rewrites=%d AutoFires=%d | Gifts=%d | Traps=%d(raw=%d) | Pallets=%d",
 		tostring(ENV.__CsVdNcV7Installed == true), tostring(ENV.__CsVdFnV7Installed == true),
 		State.scRewrites or 0, State.scAutoFires or 0,
@@ -3227,7 +3390,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.0.7 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.0.8 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -3586,5 +3749,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.0.7 | Zero-Stutter | PC Only] Loaded! HooksV7: Nc=%s Fn=%s",
+print(string.format("[Violence District Tactical v1.0.8 | Zero-Stutter | PC Only] Loaded! HooksV7: Nc=%s Fn=%s",
 	tostring(ENV.__CsVdNcV7Installed == true), tostring(ENV.__CsVdFnV7Installed == true)))
