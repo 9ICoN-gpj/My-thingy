@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.4)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.5)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -37,7 +37,7 @@ pcall(function() RunService:UnbindFromRenderStep("CsVdVisualGuard") end)
 pcall(function() RunService:UnbindFromRenderStep("CsVdCursorGuard") end)
 
 local Const = {
-	VERSION = "1.2.4",
+	VERSION = "1.2.5",
 	GUI_NAME = "CsVdTacticalHud",
 	PUBLIC_DIR = "CsVdPrivate",
 	CFG_DIR = "CsVdPrivate/configs",
@@ -219,6 +219,7 @@ local LangData = {
 		opt_sc_method = "Способ (Silent Auto — скрытый авто-тайминг)",
 		opt_sc_heal = "Также на лечении (Heal Skill Check)",
 		opt_sc_scourge = "Авто King's Scourge (85% гена — Silent!)",
+		opt_sc_trap = "Авто-выход из капкана (BearTrap)",
 		opt_sc_sound = "Звук попадания Silent (Great/Confirm)",
 		opt_sc_notify = "Мини-уведомление при Silent скиллчеке",
 		opt_sc_wheel = "Показывать вспышку колеса при Silent",
@@ -264,7 +265,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.2.4 загружен! Меню: ",
+		loaded_msg = "Violence District v1.2.5 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -368,6 +369,7 @@ local LangData = {
 		opt_sc_method = "Method (Silent Auto — smart auto-timing)",
 		opt_sc_heal = "Also on Healing Checks",
 		opt_sc_scourge = "Auto King's Scourge (85% gen — Silent!)",
+		opt_sc_trap = "Auto BearTrap Escape SkillChecks",
 		opt_sc_sound = "Play Native Sound on Silent Hit",
 		opt_sc_notify = "Mini Toast on Silent Skill Check",
 		opt_sc_wheel = "Show Cosmetic Wheel Flash on Silent",
@@ -413,7 +415,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.2.4 loaded! Menu: ",
+		loaded_msg = "Violence District v1.2.5 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -517,6 +519,7 @@ local LangData = {
 		opt_sc_method = "Спосіб (Silent Auto — прихований авто-таймінг)",
 		opt_sc_heal = "Також на лікуванні (Heal Skill Check)",
 		opt_sc_scourge = "Авто King's Scourge (85% гена — Silent!)",
+		opt_sc_trap = "Авто-вихід із капкана (BearTrap)",
 		opt_sc_sound = "Звук влучання Silent (Great/Confirm)",
 		opt_sc_notify = "Міні-сповіщення при Silent скілчеку",
 		opt_sc_wheel = "Показувати спалах колеса при Silent",
@@ -562,7 +565,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.2.4 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.2.5 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -682,6 +685,7 @@ local Config = {
 	scMethod = "Silent (Auto)",
 	scHeal = true,
 	scKingScourge = true,
+	scTrap = true,
 	scSound = true,
 	scNotify = true,
 	scShowWheel = false,
@@ -800,9 +804,12 @@ local State = {
 	scPressedWheel = false,
 	scPrevRot = nil,
 	scPrevTime = 0,
+	scLastGoalObj = nil,
 	scLastGoalRot = nil,
 	scLastCheckPos = nil,
 	scArmedAt = 0,
+	scTrapCountCur = 0,
+	scTrapHits = 0,
 	scUiConn = nil,
 	scGuiWatcherConns = {},
 	scWatchedCheck = nil,
@@ -2275,7 +2282,7 @@ do
 	lbl.TextSize = 11
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextColor3 = Color3.fromRGB(236, 240, 248)
-	lbl.Text = "VD 1.2.4 · RShift"
+	lbl.Text = "VD 1.2.5 · RShift"
 	lbl.ZIndex = 21
 	lbl.Parent = pill
 
@@ -3047,15 +3054,17 @@ function M.syncSpeedLoop()
 	end
 end
 
--- === EVENT-DRIVEN DIAL SKILLCHECK ENGINE (UI SPACE MODE — EXACT DECOMPILED 109° GREAT / 137.5° GOOD!) ===
+-- === EVENT-DRIVEN DIAL SKILLCHECK ENGINE (BEARTRAP ESCAPE + UI SPACE — EXACT DECOMPILED ANGLES!) ===
 function M.resetDialTrackState()
 	State.scWheelActive = false
 	State.scPressedWheel = false
 	State.scPrevRot = nil
 	State.scPrevTime = 0
+	State.scLastGoalObj = nil
 	State.scLastGoalRot = nil
 	State.scLastCheckPos = nil
 	State.scArmedAt = 0
+	State.scTrapCountCur = 0
 end
 
 function M.getSkillCheckFrame()
@@ -3064,17 +3073,54 @@ function M.getSkillCheckFrame()
 	return sg and sg:FindFirstChild("Check") or nil
 end
 
+-- Synchronously invokes TrapClient's own judge() (via action.MouseButton1Down) at the exact center angle,
+-- making BearTrap escape checks 100% miss-proof even at max spin speed (0.55s) or low FPS!
+function M.fireTrapJudge(lineObj, exactRot)
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local surv = pg and pg:FindFirstChild("Survivor")
+	local ctrl = surv and surv:FindFirstChild("Controls")
+	local act = ctrl and ctrl:FindFirstChild("action")
+	if act and type(getconnections) == "function" then
+		local ok, conns = pcall(getconnections, act.MouseButton1Down)
+		if ok and type(conns) == "table" then
+			for _, c in ipairs(conns) do
+				local fn = c and c.Connected and c.Enabled and c.Function
+				if type(fn) == "function" and type(debug) == "table" and type(debug.info) == "function" then
+					local okS, s = pcall(debug.info, fn, "s")
+					if okS and type(s) == "string" and s:find("TrapClient", 1, true) then
+						if lineObj and exactRot ~= nil then
+							pcall(function() lineObj.Rotation = exactRot end)
+						end
+						local okCall = pcall(fn)
+						if okCall then return true end
+					end
+				end
+			end
+		end
+	end
+	M.pressSkillCheckBind()
+	return false
+end
+
 M.syncUiSpaceLoop = function()
 	local chk = M.getSkillCheckFrame()
 	local wheelVis = (chk ~= nil and chk.Visible == true)
+	local tp0 = chk and chk:FindFirstChild("TrapPerfect")
+	local tg0 = chk and chk:FindFirstChild("TrapGoal")
+	local trapWheelVis = wheelVis and ((tp0 ~= nil and tp0.Visible) or (tg0 ~= nil and tg0.Visible))
+	local lc0 = localPlayer and localPlayer.Character
+	local charTrapped = (lc0 ~= nil and lc0:GetAttribute("Trapped") == true)
+
+	local wantTrap = (not State.unloaded) and Config.scEnabled and Config.scTrap and (trapWheelVis or (wheelVis and charTrapped))
 	local isSilent = (Config.scMethod == "Silent (Auto)")
-	local featureWanted = (not State.unloaded) and Config.scEnabled and Svc.VIM ~= nil and (not isSilent)
+	local wantUiSpace = (not State.unloaded) and Config.scEnabled and Svc.VIM ~= nil and (not isSilent)
 		and (Config.scMethod == "UI Space" or (Config.scKingScourge and State.scourgeActive))
-	local wantStep = featureWanted and (State.scourgeActive or wheelVis)
+		and (State.scourgeActive or wheelVis)
+	local wantStep = wantTrap or wantUiSpace
 
 	if wantStep and not State.scUiConn then
 		State.scUiConn = RunService.RenderStepped:Connect(function()
-			if State.unloaded or not Config.scEnabled or Config.scMethod == "Silent (Auto)" then
+			if State.unloaded or not Config.scEnabled then
 				M.syncUiSpaceLoop()
 				return
 			end
@@ -3087,34 +3133,59 @@ M.syncUiSpaceLoop = function()
 				end
 				return
 			end
-			if (not State.scourgeActive) and State.lastScKind == "heal" and not Config.scHeal then return end
+
+			local tp = curChk:FindFirstChild("TrapPerfect")
+			local tg = curChk:FindFirstChild("TrapGoal")
+			local isTrapPerf = (tp ~= nil and tp.Visible == true)
+			local isTrapGoal = (tg ~= nil and tg.Visible == true)
+			local isTrapCheck = isTrapPerf or isTrapGoal
+
+			-- In Silent (Auto) mode, ONLY handle real BearTrap checks (ignore cosmetic wheel flashes!)
+			if Config.scMethod == "Silent (Auto)" then
+				if not (Config.scTrap and isTrapCheck) then
+					M.resetDialTrackState()
+					if State.scUiConn then
+						pcall(function() State.scUiConn:Disconnect() end)
+						State.scUiConn = nil
+					end
+					return
+				end
+			elseif not isTrapCheck then
+				if Config.scMethod ~= "UI Space" and not (Config.scKingScourge and State.scourgeActive) then
+					return
+				end
+				if (not State.scourgeActive) and State.lastScKind == "heal" and not Config.scHeal then return end
+			elseif not Config.scTrap then
+				return
+			end
+
 			if UIS:GetFocusedTextBox() then return end
 
 			local line = curChk:FindFirstChild("Line")
 			if not line then return end
-			local tp = curChk:FindFirstChild("TrapPerfect")
-			local tg = curChk:FindFirstChild("TrapGoal")
-			local goal = (Config.scMode == "Great" and tp and tp.Visible) and tp
-				or (tg and tg.Visible and tg)
-				or curChk:FindFirstChild("Goal")
+			local goal = (isTrapPerf and tp) or (isTrapGoal and tg) or curChk:FindFirstChild("Goal")
 			if not goal then return end
 
 			local now = os.clock()
 			local rawGoal = goal.Rotation
 			local chkPos = curChk.Position
+			-- CRITICAL: During BearTrap checks, TrapClient.startShake() jitters Check.Position every Heartbeat after hit #3!
+			-- So for Trap checks, detect new checks strictly via goal swap or +270° goal.Rotation jump (NEVER Check.Position!).
 			local isNewCheck = (not State.scWheelActive)
+				or (State.scLastGoalObj ~= goal)
 				or (State.scLastGoalRot == nil)
 				or (math.abs(rawGoal - State.scLastGoalRot) > 2.0)
-				or (State.scLastCheckPos ~= chkPos)
+				or ((not isTrapCheck) and State.scLastCheckPos ~= chkPos)
 			if isNewCheck then
 				State.scWheelActive = true
 				State.scWheelShownAt = now
+				State.scLastGoalObj = goal
 				State.scLastGoalRot = rawGoal
 				State.scLastCheckPos = chkPos
 				State.scPressedWheel = false
 				State.scPrevRot = nil
 				State.scPrevTime = now
-				State.scArmedAt = now + 0.03
+				State.scArmedAt = now + 0.025
 			end
 			if State.scPressedWheel then return end
 
@@ -3133,7 +3204,32 @@ M.syncUiSpaceLoop = function()
 			if now < State.scArmedAt then return end
 			if math.abs(step) < 0.05 or math.abs(step) > 90 then return end
 
-			-- Exact decompiled zone from Skillcheck-gen: Great = [102..116] (center 109°), Good = (116..159] (center 137.5°)
+			if isTrapCheck then
+				-- Exact decompiled TrapClient zones:
+				--   Check #1 (TrapPerfect): ONLY [102..116] ("perfect") accepted — Good counts as miss!
+				--   Check #2+ (TrapGoal):   [102..116] = "perfect" (+1s escape bonus, max 8s), (116..140] = "good"
+				local wantPerf = isTrapPerf or (Config.scMode == "Great")
+				local exactOffset = wantPerf and 109.0 or 128.0
+				local exactRaw = rawGoal + exactOffset
+				local trigRaw = rawGoal + (wantPerf and 104.0 or 122.0)
+				local hit = (step > 0 and prevRot <= exactRaw + 8.0 and rawLine >= trigRaw)
+					or (rawLine >= rawGoal + (wantPerf and 103.0 or 118.0) and rawLine <= rawGoal + (wantPerf and 115.5 or 139.0))
+				if hit then
+					State.scPressedWheel = true
+					State.scTrapCountCur = (State.scTrapCountCur or 0) + 1
+					State.scTrapHits = (State.scTrapHits or 0) + 1
+					State.scAutoFires = (State.scAutoFires or 0) + 1
+					State.scLastHitAt = now
+					State.scLastHitLabel = string.format("TRAP #%d %s", State.scTrapCountCur, wantPerf and "PERFECT" or "GOOD")
+					M.fireTrapJudge(line, exactRaw)
+					if Config.scNotify and UI.notifyUser and (State.scTrapCountCur == 1 or State.scTrapCountCur % 3 == 0) then
+						UI.notifyUser("BearTrap", string.format("TRAP #%d · %s", State.scTrapCountCur, wantPerf and "PERFECT" or "GOOD"), "shield", 1.4)
+					end
+				end
+				return
+			end
+
+			-- Regular UI Space mode (Gen / Heal / King's Scourge): Great = [102..116] (109°), Good = (116..159] (137.5°)
 			local zoneCenter = (Config.scMode == "Great") and 109.0 or 137.5
 			local targetRaw = rawGoal + zoneCenter + (tonumber(Config.scUiOffset) or 0)
 			local vel = step / dt
@@ -3170,11 +3266,20 @@ function M.watchSkillCheckGui()
 		if not (chk and chk:IsA("GuiObject")) or chk == State.scWatchedCheck then return end
 		M.disconnectList(State.scGuiWatcherConns)
 		State.scWatchedCheck = chk
-		State.scGuiWatcherConns[#State.scGuiWatcherConns + 1] = chk:GetPropertyChangedSignal("Visible"):Connect(function()
+		local function onWheelVis()
 			if State.unloaded then return end
 			if not chk.Visible then M.resetDialTrackState() end
 			M.syncUiSpaceLoop()
-		end)
+		end
+		State.scGuiWatcherConns[#State.scGuiWatcherConns + 1] = chk:GetPropertyChangedSignal("Visible"):Connect(onWheelVis)
+		local tpW = chk:FindFirstChild("TrapPerfect")
+		if tpW and tpW:IsA("GuiObject") then
+			State.scGuiWatcherConns[#State.scGuiWatcherConns + 1] = tpW:GetPropertyChangedSignal("Visible"):Connect(onWheelVis)
+		end
+		local tgW = chk:FindFirstChild("TrapGoal")
+		if tgW and tgW:IsA("GuiObject") then
+			State.scGuiWatcherConns[#State.scGuiWatcherConns + 1] = tgW:GetPropertyChangedSignal("Visible"):Connect(onWheelVis)
+		end
 		M.syncUiSpaceLoop()
 	end
 	local curSg = pg:FindFirstChild("SkillCheckPromptGui")
@@ -3549,7 +3654,7 @@ end
 
 -- === QUICK LIVE PROBE ===
 function M.runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.2.4) ===" }
+	local out = { "=== VD LIVE PROBE (v1.2.5) ===" }
 	local mapCh = {}
 	local mf = Workspace:FindFirstChild("Map")
 	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
@@ -3586,8 +3691,9 @@ function M.runLiveProbe()
 		local okK, cs = pcall(getconnections, State.scourgeStartRemote.OnClientEvent)
 		if okK and type(cs) == "table" then ksConnCnt = #cs end
 	end
-	out[#out + 1] = string.format("KingScourge: Enabled=%s Active=%s Hits=%d Muted=%d StartConns=%d LastArgs=[%s] | SelfHeal=%.2f (max=%s d=%.2f/chk)",
+	out[#out + 1] = string.format("KingScourge: Enabled=%s Active=%s Hits=%d Muted=%d StartConns=%d LastArgs=[%s] | TrapSC: En=%s Hits=%d | SelfHeal=%.2f (max=%s d=%.2f/chk)",
 		tostring(Config.scKingScourge), tostring(State.scourgeActive), State.scourgeHits or 0, M.countTbl(State.mutedScourgeConns), ksConnCnt, tostring(State.scourgeLastStartArgs or ""),
+		tostring(Config.scTrap), State.scTrapHits or 0,
 		pc and (tonumber(pc:GetAttribute("HealProgress")) or 0) or 0, tostring(State.selfHealMax), State.selfHealPerCheckDelta or 0)
 	out[#out + 1] = string.format("LocalChar: Act=%s Rep=%s Anch=%s WS=%.1f ServerAnch=%s Locked=%s",
 		tostring(pc and pc:GetAttribute("ActionState")), tostring(pc and pc:GetAttribute("repairing")),
@@ -4240,7 +4346,7 @@ UI.rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); UI.onMenuStateChanged(true) end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); UI.onMenuStateChanged(false) end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() UI.onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.2.4 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.2.5 PC", Color = Color3.fromHex("#ff4a5e") })
 		UI.bindWindPositionMemory(Window)
 	end)
 
@@ -4287,6 +4393,7 @@ UI.rebuildWindUI = function(silent)
 		UI.FnUI.bindDropdown(secSc, T("opt_sc_method"), Const.SC_METHODS, "scMethod", function() M.syncSkillCheckMode(); M.syncUiSpaceLoop() end)
 		UI.FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal", M.syncSkillCheckMode)
 		UI.FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", function() M.syncSkillCheckMode(); M.syncUiSpaceLoop() end)
+		UI.FnUI.bindToggle(secSc, T("opt_sc_trap"), "scTrap", M.syncUiSpaceLoop)
 		UI.FnUI.bindToggle(secSc, T("opt_sc_sound"), "scSound")
 		UI.FnUI.bindToggle(secSc, T("opt_sc_notify"), "scNotify")
 		UI.FnUI.bindToggle(secSc, T("opt_sc_wheel"), "scShowWheel")
@@ -4497,7 +4604,7 @@ UI.rebuildWindUI = function(silent)
 		tabC:Button({ Title = T("cred_copy"), Desc = Const.CONTACT_URL, Icon = "send", Callback = function()
 			local clip = setclipboard or toclipboard
 			if clip then pcall(clip, Const.CONTACT_URL) end
-			UI.notifyUser(Const.CONTACT_PLATFORM, T("copied") .. CONTACT_URL, "check", 2.5)
+			UI.notifyUser(Const.CONTACT_PLATFORM, T("copied") .. Const.CONTACT_URL, "check", 2.5)
 		end })
 	end
 
@@ -4549,7 +4656,7 @@ ENV.__CsVdMainCleanup = function()
 	M.disconnectList(State.palletFolderConns)
 	M.disconnectList(State.mapFolderConns)
 	M.disconnectList(State.xmasFolderConns)
-	if UI.activeWindow then pcall(function() UI.activeWindow:Destroy() end); activeWindow = nil end
+	if UI.activeWindow then pcall(function() UI.activeWindow:Destroy() end); UI.activeWindow = nil end
 	if Hud.espRootFolder and Hud.espRootFolder.Parent then pcall(function() Hud.espRootFolder:Destroy() end) end
 	if Hud.hudGui and Hud.hudGui.Parent then pcall(function() Hud.hudGui:Destroy() end) end
 	for _, c in ipairs(State.connections) do pcall(function() c:Disconnect() end) end
@@ -4627,5 +4734,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.2.4 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
+print(string.format("[Violence District Tactical v1.2.5 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
 	tostring(Config.scMethod), M.countTbl(State.mutedGenScConns), M.countTbl(State.mutedHealScConns)))
