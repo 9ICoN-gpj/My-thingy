@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.3)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.4)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -16,33 +16,39 @@ local Workspace = game:GetService("Workspace")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local CollectionService = game:GetService("CollectionService")
 local RunService = game:GetService("RunService")
-local CoreGui = game:GetService("CoreGui")
 local UIS = game:GetService("UserInputService")
-local HttpService = game:GetService("HttpService")
-local LocalizationService = game:GetService("LocalizationService")
-local StarterGui = game:GetService("StarterGui")
 local Lighting = game:GetService("Lighting")
-local GuiService = game:GetService("GuiService")
 
-local VirtualInputManager = nil
-pcall(function() VirtualInputManager = game:GetService("VirtualInputManager") end)
-local VirtualUser = nil
-pcall(function() VirtualUser = game:GetService("VirtualUser") end)
+local Svc = {
+	CoreGui = game:GetService("CoreGui"),
+	HttpService = game:GetService("HttpService"),
+	LocalizationService = game:GetService("LocalizationService"),
+	StarterGui = game:GetService("StarterGui"),
+	GuiService = game:GetService("GuiService"),
+	VIM = nil,
+	VUser = nil,
+}
+pcall(function() Svc.VIM = game:GetService("VirtualInputManager") end)
+pcall(function() Svc.VUser = game:GetService("VirtualUser") end)
 
 -- Scrub any orphaned RenderSteps left by older builds (v1.0.0–v1.0.2)
 pcall(function() RunService:UnbindFromRenderStep("CsVdMainCursorGuard") end)
 pcall(function() RunService:UnbindFromRenderStep("CsVdVisualGuard") end)
 pcall(function() RunService:UnbindFromRenderStep("CsVdCursorGuard") end)
 
-local GUI_NAME = "CsVdTacticalHud"
-local PUBLIC_DIR = "CsVdPrivate"
-local CFG_DIR = PUBLIC_DIR .. "/configs"
-local AUTO_FILE = PUBLIC_DIR .. "/_autoload.txt"
-local LANG_FILE = PUBLIC_DIR .. "/_lang.txt"
-local LAYOUT_FILE = PUBLIC_DIR .. "/_layout.json"
-local PROBE_FILE = "vd_live_check.txt"
-local CONTACT_PLATFORM = "Telegram"
-local CONTACT_URL = "https://t.me/mi_sonik"
+local Const = {
+	VERSION = "1.2.4",
+	GUI_NAME = "CsVdTacticalHud",
+	PUBLIC_DIR = "CsVdPrivate",
+	CFG_DIR = "CsVdPrivate/configs",
+	AUTO_FILE = "CsVdPrivate/_autoload.txt",
+	LANG_FILE = "CsVdPrivate/_lang.txt",
+	LAYOUT_FILE = "CsVdPrivate/_layout.json",
+	PROBE_FILE = "vd_live_check.txt",
+	CONTACT_PLATFORM = "Telegram",
+	CONTACT_URL = "https://t.me/mi_sonik",
+}
+local M, Hud, UI = {}, {}, {}
 
 if not game:IsLoaded() then
 	pcall(function() game.Loaded:Wait() end)
@@ -57,7 +63,7 @@ end
 pcall(function() localPlayer:WaitForChild("PlayerGui", 15) end)
 
 -- Safely clear Modal=false before destroying leftover cursor ScreenGuis from older builds
-local function destroyModalGuiSafely(container, name)
+function M.destroyModalGuiSafely(container, name)
 	if not container then return end
 	local oldC = container:FindFirstChild(name)
 	if not oldC then return end
@@ -72,21 +78,21 @@ local function destroyModalGuiSafely(container, name)
 		oldC:Destroy()
 	end)
 end
-for _, parent in ipairs({ CoreGui, localPlayer:FindFirstChildOfClass("PlayerGui") }) do
-	destroyModalGuiSafely(parent, "CsVdMainCursorUnlocker")
-	destroyModalGuiSafely(parent, "CsVdMenuModal")
+for _, parent in ipairs({ Svc.CoreGui, localPlayer:FindFirstChildOfClass("PlayerGui") }) do
+	M.destroyModalGuiSafely(parent, "CsVdMainCursorUnlocker")
+	M.destroyModalGuiSafely(parent, "CsVdMenuModal")
 end
 if gethui then
 	pcall(function()
 		local hui = gethui()
-		destroyModalGuiSafely(hui, "CsVdMainCursorUnlocker")
-		destroyModalGuiSafely(hui, "CsVdMenuModal")
+		M.destroyModalGuiSafely(hui, "CsVdMainCursorUnlocker")
+		M.destroyModalGuiSafely(hui, "CsVdMenuModal")
 	end)
 end
 
 -- === CONSTANTS ===
-local COLOR_NAMES = { "Red", "Orange", "Gold", "Yellow", "Lime", "Green", "Cyan", "Blue", "Purple", "Pink", "White" }
-local COLOR_MAP = {
+Const.COLOR_NAMES = { "Red", "Orange", "Gold", "Yellow", "Lime", "Green", "Cyan", "Blue", "Purple", "Pink", "White" }
+Const.COLOR_MAP = {
 	Red    = Color3.fromRGB(255, 64, 72),
 	Orange = Color3.fromRGB(255, 145, 48),
 	Gold   = Color3.fromRGB(255, 205, 64),
@@ -99,13 +105,12 @@ local COLOR_MAP = {
 	Pink   = Color3.fromRGB(255, 105, 210),
 	White  = Color3.fromRGB(245, 248, 255),
 }
-local ESP_STYLES = { "Highlight+Tag", "Highlight", "Tag", "Dot+Tag", "Dot" }
-local GATE_STYLES = { "Bar+Tag", "Highlight+Bar+Tag", "Highlight+Tag", "Tag", "Dot+Tag", "Dot" }
-local FB_LEVELS = { "Off", "Low", "Medium", "Max" }
-local SC_MODES = { "Great", "Good" }
-local SC_METHODS = { "Silent (Auto)", "UI Space", "Hook (Great Only)" }
-
-local KILLER_DISPLAY = {
+Const.ESP_STYLES = { "Highlight+Tag", "Highlight", "Tag", "Dot+Tag", "Dot" }
+Const.GATE_STYLES = { "Bar+Tag", "Highlight+Bar+Tag", "Highlight+Tag", "Tag", "Dot+Tag", "Dot" }
+Const.FB_LEVELS = { "Off", "Low", "Medium", "Max" }
+Const.SC_MODES = { "Great", "Good" }
+Const.SC_METHODS = { "Silent (Auto)", "UI Space", "Hook (Great Only)" }
+Const.KILLER_DISPLAY = {
 	Veil        = "Veil",
 	Cure        = "Cure (Doctor)",
 	Butcher     = "Butcher",
@@ -116,13 +121,28 @@ local KILLER_DISPLAY = {
 	Slasher     = "Slasher (Jason)",
 	Masked      = "Masked (Jacket)",
 }
+Const.LIMB_NAMES = {
+	head = true, torso = true, uppertorso = true, lowertorso = true,
+	["left arm"] = true, ["right arm"] = true, ["left leg"] = true, ["right leg"] = true,
+	leftupperarm = true, leftlowerarm = true, lefthand = true,
+	rightupperarm = true, rightlowerarm = true, righthand = true,
+	leftupperleg = true, leftlowerleg = true, leftfoot = true,
+	rightupperleg = true, rightlowerleg = true, rightfoot = true,
+}
+Const.SKIP_REVEAL_NAMES = {
+	humanoidrootpart = true, hitbox = true, collider = true,
+	camerablock = true, rootpart = true, checkinterractable = true, fakehead = true,
+}
+Const.HEX_CACHE = {}
+Const.PART_CACHE = setmetatable({}, { __mode = "k" })
+Const.ESP_SEEN = {}
 
 -- === LOCALIZATION (RU / EN / UK) ===
-local function detectInitialLang()
+function M.detectInitialLang()
 	if isfile and readfile then
-		local okE, ex = pcall(isfile, LANG_FILE)
+		local okE, ex = pcall(isfile, Const.LANG_FILE)
 		if okE and ex then
-			local okR, saved = pcall(readfile, LANG_FILE)
+			local okR, saved = pcall(readfile, Const.LANG_FILE)
 			if okR and type(saved) == "string" then
 				local c = saved:gsub("%s+", "")
 				if c == "en" or c == "ru" or c == "uk" then return c end
@@ -133,8 +153,8 @@ local function detectInitialLang()
 	pcall(function()
 		if localPlayer and type(localPlayer.LocaleId) == "string" and localPlayer.LocaleId ~= "" then
 			loc = string.lower(localPlayer.LocaleId)
-		elseif LocalizationService and type(LocalizationService.RobloxLocaleId) == "string" then
-			loc = string.lower(LocalizationService.RobloxLocaleId)
+		elseif Svc.LocalizationService and type(Svc.LocalizationService.RobloxLocaleId) == "string" then
+			loc = string.lower(Svc.LocalizationService.RobloxLocaleId)
 		end
 	end)
 	local prefix = loc:sub(1, 2)
@@ -142,7 +162,7 @@ local function detectInitialLang()
 	elseif prefix == "ru" then return "ru" end
 	return "en"
 end
-local CurrentLang = detectInitialLang()
+local CurrentLang = M.detectInitialLang()
 
 local LangData = {
 	ru = {
@@ -244,7 +264,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.2.3 загружен! Меню: ",
+		loaded_msg = "Violence District v1.2.4 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -393,7 +413,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.2.3 loaded! Menu: ",
+		loaded_msg = "Violence District v1.2.4 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -542,7 +562,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.2.3 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.2.4 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -702,7 +722,10 @@ local State = {
 	unloaded = false,
 	connections = {},
 	espObjects = {},
-	brokenPallets = {},
+	brokenPallets = setmetatable({}, { __mode = "k" }),
+	trapRawList = {},
+	exitPtCache = {},
+	audioBusMod = nil,
 	giftFolderConns = {},
 	palletFolderConns = {},
 	watchedGiftFolder = nil,
@@ -825,34 +848,34 @@ local State = {
 
 ENV.__CsVdMainInRewrite = false
 
-local function addConn(c)
+function M.addConn(c)
 	if c then table.insert(State.connections, c) end
 	return c
 end
 
-local function serverNow()
+function M.serverNow()
 	local ok, t = pcall(function() return Workspace:GetServerTimeNow() end)
 	if ok and type(t) == "number" and t > 0 then return t end
 	return os.time()
 end
 
-local function ensureDirs()
+function M.ensureDirs()
 	if not (isfolder and makefolder) then return false end
-	for _, dir in ipairs({ PUBLIC_DIR, CFG_DIR }) do
+	for _, dir in ipairs({ Const.PUBLIC_DIR, Const.CFG_DIR }) do
 		local ok, ex = pcall(isfolder, dir)
 		if ok and not ex then pcall(makefolder, dir) end
 	end
 	return true
 end
 
-local function attachGuiSafely(gui)
-	local targetName = (gui and gui.Name ~= "") and gui.Name or GUI_NAME
+function M.attachGuiSafely(gui)
+	local targetName = (gui and gui.Name ~= "") and gui.Name or Const.GUI_NAME
 	local targets = {}
 	if gethui then
 		local ok, hui = pcall(gethui)
 		if ok and hui then table.insert(targets, hui) end
 	end
-	table.insert(targets, CoreGui)
+	table.insert(targets, Svc.CoreGui)
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if pg then table.insert(targets, pg) end
 	for _, parent in ipairs(targets) do
@@ -864,7 +887,7 @@ local function attachGuiSafely(gui)
 	return nil
 end
 
-local function hasHumanoidAncestor(inst)
+function M.hasHumanoidAncestor(inst)
 	local p = inst.Parent
 	while p and p ~= Workspace do
 		if p:IsA("Model") and p:FindFirstChildOfClass("Humanoid") then return true end
@@ -873,9 +896,11 @@ local function hasHumanoidAncestor(inst)
 	return false
 end
 
-local function resolveTargetPart(obj)
+function M.resolveTargetPart(obj)
 	if not (obj and obj.Parent) then return nil end
 	if obj:IsA("BasePart") then return obj end
+	local cached = Const.PART_CACHE[obj]
+	if cached and cached.Parent and cached:IsDescendantOf(obj) then return cached end
 	local pp = (obj:IsA("Model") and obj.PrimaryPart)
 		or obj:FindFirstChild("HumanoidRootPart")
 		or obj:FindFirstChild("hitbox")
@@ -884,13 +909,16 @@ local function resolveTargetPart(obj)
 		or obj:FindFirstChild("Handle")
 		or obj:FindFirstChild("Main")
 		or obj:FindFirstChildWhichIsA("BasePart", true)
-	if pp and pp:IsA("BasePart") then return pp end
+	if pp and pp:IsA("BasePart") then
+		Const.PART_CACHE[obj] = pp
+		return pp
+	end
 	return nil
 end
 
-local function getInstPos(obj)
+function M.getInstPos(obj)
 	if not (obj and obj.Parent) then return nil end
-	local pp = resolveTargetPart(obj)
+	local pp = M.resolveTargetPart(obj)
 	if pp then return pp.Position end
 	if obj:IsA("Model") then
 		local ok, cf = pcall(function() return obj:GetPivot() end)
@@ -899,7 +927,7 @@ local function getInstPos(obj)
 	return nil
 end
 
-local function getMyPos()
+function M.getMyPos()
 	local c = localPlayer and localPlayer.Character
 	local hrp = c and (c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart)
 	if hrp then return hrp.Position end
@@ -907,10 +935,10 @@ local function getMyPos()
 	return cam and cam.CFrame.Position or Vector3.zero
 end
 
-local function getRelDir(targetPos)
+function M.getRelDir(targetPos)
 	local cam = Workspace.CurrentCamera
 	if not cam then return "?", "" end
-	local myPos = getMyPos()
+	local myPos = M.getMyPos()
 	local delta = Vector3.new(targetPos.X - myPos.X, 0, targetPos.Z - myPos.Z)
 	if delta.Magnitude < 2 then return "•", "0m" end
 	local look = cam.CFrame.LookVector
@@ -930,16 +958,16 @@ local function getRelDir(targetPos)
 end
 
 -- === ANTI-AFK ===
-addConn(localPlayer.Idled:Connect(function()
-	if State.unloaded or not VirtualUser then return end
+M.addConn(localPlayer.Idled:Connect(function()
+	if State.unloaded or not Svc.VUser then return end
 	pcall(function()
-		VirtualUser:CaptureController()
-		VirtualUser:ClickButton2(Vector2.new())
+		Svc.VUser:CaptureController()
+		Svc.VUser:ClickButton2(Vector2.new())
 	end)
 end))
 
 -- === EVENT-DRIVEN ENTITY CACHES ===
-local function watchTagList(tagName, targetList, filterFn)
+function M.watchTagList(tagName, targetList, filterFn)
 	local set = {}
 	table.clear(targetList)
 	for _, inst in ipairs(CollectionService:GetTagged(tagName)) do
@@ -948,14 +976,14 @@ local function watchTagList(tagName, targetList, filterFn)
 			targetList[#targetList + 1] = inst
 		end
 	end
-	addConn(CollectionService:GetInstanceAddedSignal(tagName):Connect(function(inst)
+	M.addConn(CollectionService:GetInstanceAddedSignal(tagName):Connect(function(inst)
 		if State.unloaded or set[inst] then return end
 		if inst and inst.Parent and (not filterFn or filterFn(inst)) then
 			set[inst] = true
 			targetList[#targetList + 1] = inst
 		end
 	end))
-	addConn(CollectionService:GetInstanceRemovedSignal(tagName):Connect(function(inst)
+	M.addConn(CollectionService:GetInstanceRemovedSignal(tagName):Connect(function(inst)
 		if not set[inst] then return end
 		set[inst] = nil
 		for i = #targetList, 1, -1 do
@@ -964,33 +992,32 @@ local function watchTagList(tagName, targetList, filterFn)
 	end))
 end
 
-local function inWorkspaceNoLobby(inst)
+function M.inWorkspaceNoLobby(inst)
 	if not inst:IsDescendantOf(Workspace) then return false end
 	local lobby = Workspace:FindFirstChild("Lobby")
 	if lobby and inst:IsDescendantOf(lobby) then return false end
 	return true
 end
 
-watchTagList("Killer", State.killerList, function(i) return i:IsA("Model") and i:IsDescendantOf(Workspace) end)
-watchTagList("Survivor", State.survList, function(i) return i:IsA("Model") and i:IsDescendantOf(Workspace) end)
-watchTagList("Generator", State.genList, function(i) return i:IsDescendantOf(Workspace) end)
-watchTagList("Exit", State.gateList, function(i) return i:IsDescendantOf(Workspace) end)
-watchTagList("049-2", State.zombieList, function(i) return i:IsDescendantOf(Workspace) end)
-watchTagList("HookPoint", State.hookList, function(i) return i:IsDescendantOf(Workspace) end)
--- BearTrap is read live via CollectionService:GetTagged("BearTrap") every 0.25s so tag-before-parent traps are NEVER missed!
+M.watchTagList("Killer", State.killerList, function(i) return i:IsA("Model") and i:IsDescendantOf(Workspace) end)
+M.watchTagList("Survivor", State.survList, function(i) return i:IsA("Model") and i:IsDescendantOf(Workspace) end)
+M.watchTagList("Generator", State.genList, function(i) return i:IsDescendantOf(Workspace) end)
+M.watchTagList("Exit", State.gateList, function(i) return i:IsDescendantOf(Workspace) end)
+M.watchTagList("049-2", State.zombieList, function(i) return i:IsDescendantOf(Workspace) end)
+M.watchTagList("HookPoint", State.hookList, function(i) return i:IsDescendantOf(Workspace) end)
+M.watchTagList("BearTrap", State.trapRawList, nil)
 
-local exitPtCache = {}
-watchTagList("ExitPoint", exitPtCache, function(i) return i:IsDescendantOf(Workspace) end)
+M.watchTagList("ExitPoint", State.exitPtCache, function(i) return i:IsDescendantOf(Workspace) end)
 
-local function disconnectList(t)
+function M.disconnectList(t)
 	for _, c in ipairs(t) do pcall(function() c:Disconnect() end) end
 	table.clear(t)
 end
 
-local function isRealMapGift(inst)
+function M.isRealMapGift(inst)
 	if not (inst and inst.Parent) then return false end
-	if not inWorkspaceNoLobby(inst) then return false end
-	if hasHumanoidAncestor(inst) then return false end
+	if not M.inWorkspaceNoLobby(inst) then return false end
+	if M.hasHumanoidAncestor(inst) then return false end
 	if inst:IsA("Model") and inst:FindFirstChildOfClass("Humanoid") then return false end
 	if CollectionService:HasTag(inst, "EventDisguised") then return false end
 	local nl = string.lower(inst.Name)
@@ -998,7 +1025,7 @@ local function isRealMapGift(inst)
 	return true
 end
 
-local function resolveGiftRoot(obj)
+function M.resolveGiftRoot(obj)
 	if not (obj and obj.Parent) then return nil end
 	local nl = string.lower(obj.Name)
 	if nl == "gifthandle" then
@@ -1023,10 +1050,10 @@ local function resolveGiftRoot(obj)
 	return nil
 end
 
-local function addGiftCandidate(obj)
-	local root = resolveGiftRoot(obj)
+function M.addGiftCandidate(obj)
+	local root = M.resolveGiftRoot(obj)
 	if not root or State.giftSet[root] then return false end
-	if not isRealMapGift(root) then return false end
+	if not M.isRealMapGift(root) then return false end
 	-- Must have a valid physical part or be a Model/Tool/BasePart
 	if not (root:IsA("BasePart") or root:IsA("Model") or root:IsA("Tool") or root:FindFirstChildWhichIsA("BasePart", true) ~= nil) then
 		return false
@@ -1036,7 +1063,7 @@ local function addGiftCandidate(obj)
 	return true
 end
 
-local function removeGiftCandidate(obj)
+function M.removeGiftCandidate(obj)
 	if not State.giftSet[obj] then return end
 	State.giftSet[obj] = nil
 	for i = #State.giftList, 1, -1 do
@@ -1044,36 +1071,36 @@ local function removeGiftCandidate(obj)
 	end
 end
 
-local function clearGiftWatchers()
-	disconnectList(State.giftFolderConns)
+function M.clearGiftWatchers()
+	M.disconnectList(State.giftFolderConns)
 	table.clear(State.watchedGiftFolders)
 	State.watchedGiftFolder = nil
 	table.clear(State.giftSet)
 	table.clear(State.giftList)
 end
 
-local function watchGiftContainer(gf)
+function M.watchGiftContainer(gf)
 	if not (gf and gf.Parent) or State.watchedGiftFolders[gf] then return end
 	State.watchedGiftFolders[gf] = true
 	State.watchedGiftFolder = gf
 	-- Scan direct children + 1 level deeper (and any GiftHandle inside this small Gifts folder)
 	for _, ch in ipairs(gf:GetChildren()) do
-		if not addGiftCandidate(ch) and (ch:IsA("Folder") or ch:IsA("Model")) then
+		if not M.addGiftCandidate(ch) and (ch:IsA("Folder") or ch:IsA("Model")) then
 			for _, sub in ipairs(ch:GetChildren()) do
-				addGiftCandidate(sub)
+				M.addGiftCandidate(sub)
 			end
 		end
 	end
 	State.giftFolderConns[#State.giftFolderConns + 1] = gf.DescendantAdded:Connect(function(d)
 		if State.unloaded then return end
-		addGiftCandidate(d)
+		M.addGiftCandidate(d)
 	end)
 	State.giftFolderConns[#State.giftFolderConns + 1] = gf.DescendantRemoving:Connect(function(d)
-		removeGiftCandidate(d)
+		M.removeGiftCandidate(d)
 	end)
 end
 
-local function addPallet(p)
+function M.addPallet(p)
 	if not p or not p.Parent or State.palletSet[p] then return end
 	if not (p:IsA("Model") or p:IsA("BasePart")) then return end
 	local lobby = Workspace:FindFirstChild("Lobby")
@@ -1082,7 +1109,7 @@ local function addPallet(p)
 	State.palletList[#State.palletList + 1] = p
 end
 
-local function removePallet(p)
+function M.removePallet(p)
 	if not State.palletSet[p] then return end
 	State.palletSet[p] = nil
 	State.brokenPallets[p] = nil
@@ -1091,19 +1118,19 @@ local function removePallet(p)
 	end
 end
 
-local function rebuildPalletCache()
-	disconnectList(State.palletFolderConns)
+function M.rebuildPalletCache()
+	M.disconnectList(State.palletFolderConns)
 	table.clear(State.palletSet)
 	table.clear(State.palletList)
 	for _, p in ipairs(CollectionService:GetTagged("pallet")) do
-		if p and p.Parent and p:IsDescendantOf(Workspace) then addPallet(p) end
+		if p and p.Parent and p:IsDescendantOf(Workspace) then M.addPallet(p) end
 	end
 	local mapF = Workspace:FindFirstChild("Map")
 	if not mapF then return end
 	local function hookPFolder(pf)
-		for _, p in ipairs(pf:GetChildren()) do addPallet(p) end
-		State.palletFolderConns[#State.palletFolderConns + 1] = pf.ChildAdded:Connect(addPallet)
-		State.palletFolderConns[#State.palletFolderConns + 1] = pf.ChildRemoved:Connect(removePallet)
+		for _, p in ipairs(pf:GetChildren()) do M.addPallet(p) end
+		State.palletFolderConns[#State.palletFolderConns + 1] = pf.ChildAdded:Connect(M.addPallet)
+		State.palletFolderConns[#State.palletFolderConns + 1] = pf.ChildRemoved:Connect(M.removePallet)
 	end
 	for _, ch in ipairs(mapF:GetChildren()) do
 		if ch:IsA("Folder") and string.lower(ch.Name) == "pallets" then hookPFolder(ch) end
@@ -1116,7 +1143,7 @@ local function rebuildPalletCache()
 	end
 end
 
-local function collectDirectGiftFolders()
+function M.collectDirectGiftFolders()
 	local out = {}
 	local function tryAdd(inst)
 		if inst and inst.Parent then out[#out + 1] = inst end
@@ -1162,7 +1189,7 @@ local function collectDirectGiftFolders()
 end
 
 -- One-time fallback discovery ONLY if direct folders found 0 gifts (throttled >=10s so NEVER stutters!)
-local function discoverGiftsOnceIfEmpty(force)
+function M.discoverGiftsOnceIfEmpty(force)
 	if State.unloaded then return end
 	local now = os.clock()
 	if not force and #State.giftList > 0 then return end
@@ -1186,7 +1213,7 @@ local function discoverGiftsOnceIfEmpty(force)
 			if nl == "gifts" and (d:IsA("Folder") or d:IsA("Model")) then
 				foundFolders[d] = true
 			elseif nl == "gifthandle" or nl == "gift" or nl == "present" then
-				if addGiftCandidate(d) and d.Parent and d.Parent.Parent then
+				if M.addGiftCandidate(d) and d.Parent and d.Parent.Parent then
 					local container = (nl == "gifthandle") and d.Parent.Parent or d.Parent
 					if container and container ~= Workspace and container ~= mapF then
 						foundFolders[container] = true
@@ -1196,26 +1223,26 @@ local function discoverGiftsOnceIfEmpty(force)
 		end
 	end
 	for f in pairs(foundFolders) do
-		watchGiftContainer(f)
+		M.watchGiftContainer(f)
 	end
 end
 
-local function bindXmasFolder(xf)
+function M.bindXmasFolder(xf)
 	if xf == State.watchedXmasFolder then return end
-	disconnectList(State.xmasFolderConns)
+	M.disconnectList(State.xmasFolderConns)
 	State.watchedXmasFolder = xf
 	if not xf then return end
 	State.xmasFolderConns[#State.xmasFolderConns + 1] = xf.ChildAdded:Connect(function(ch)
 		if State.unloaded then return end
-		if string.lower(ch.Name) == "gifts" then watchGiftContainer(ch) else addGiftCandidate(ch) end
+		if string.lower(ch.Name) == "gifts" then M.watchGiftContainer(ch) else M.addGiftCandidate(ch) end
 	end)
 end
 
-local function refreshMapFolders()
+function M.refreshMapFolders()
 	local mapF = Workspace:FindFirstChild("Map")
 	if mapF ~= State.watchedMapFolder then
-		disconnectList(State.mapFolderConns)
-		clearGiftWatchers()
+		M.disconnectList(State.mapFolderConns)
+		M.clearGiftWatchers()
 		State.watchedMapFolder = mapF
 		State.giftScannedMap = nil
 		if mapF then
@@ -1223,15 +1250,15 @@ local function refreshMapFolders()
 				if State.unloaded then return end
 				local nl = string.lower(ch.Name)
 				if nl == "christmas" or nl == "gifts" or nl == "resources" then
-					task.defer(refreshMapFolders)
+					task.defer(M.refreshMapFolders)
 				elseif nl == "pallets" then
-					task.defer(rebuildPalletCache)
+					task.defer(M.rebuildPalletCache)
 				end
 			end)
 		end
-		rebuildPalletCache()
+		M.rebuildPalletCache()
 	elseif #State.palletList == 0 then
-		rebuildPalletCache()
+		M.rebuildPalletCache()
 	end
 	-- Prune any dead gift containers
 	for gf in pairs(State.watchedGiftFolders) do
@@ -1241,49 +1268,49 @@ local function refreshMapFolders()
 		end
 	end
 	local xmasF = (mapF and mapF:FindFirstChild("Christmas")) or Workspace:FindFirstChild("Christmas")
-	bindXmasFolder(xmasF)
-	for _, gf in ipairs(collectDirectGiftFolders()) do
-		watchGiftContainer(gf)
+	M.bindXmasFolder(xmasF)
+	for _, gf in ipairs(M.collectDirectGiftFolders()) do
+		M.watchGiftContainer(gf)
 	end
 	-- Re-check direct children of watched folders if giftList is currently empty
 	if #State.giftList == 0 then
 		for gf in pairs(State.watchedGiftFolders) do
 			if gf and gf.Parent then
 				for _, ch in ipairs(gf:GetChildren()) do
-					addGiftCandidate(ch)
+					M.addGiftCandidate(ch)
 				end
 			end
 		end
 	end
 	-- If still 0 gifts in a live match, run throttled one-time Map discovery
 	if #State.giftList == 0 and mapF then
-		discoverGiftsOnceIfEmpty(false)
+		M.discoverGiftsOnceIfEmpty(false)
 	end
 end
 
-addConn(CollectionService:GetInstanceAddedSignal("pallet"):Connect(function(p)
-	if not State.unloaded and p:IsDescendantOf(Workspace) then addPallet(p) end
+M.addConn(CollectionService:GetInstanceAddedSignal("pallet"):Connect(function(p)
+	if not State.unloaded and p:IsDescendantOf(Workspace) then M.addPallet(p) end
 end))
-addConn(CollectionService:GetInstanceRemovedSignal("pallet"):Connect(removePallet))
+M.addConn(CollectionService:GetInstanceRemovedSignal("pallet"):Connect(M.removePallet))
 
-addConn(Workspace.ChildAdded:Connect(function(ch)
+M.addConn(Workspace.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
 	local nl = string.lower(ch.Name)
 	if ch.Name == "Map" or nl == "christmas" or nl == "gifts" then
-		task.defer(refreshMapFolders)
-		task.delay(1.2, function() if not State.unloaded then refreshMapFolders() end end)
-		task.delay(3.5, function() if not State.unloaded then refreshMapFolders() end end)
+		task.defer(M.refreshMapFolders)
+		task.delay(1.2, function() if not State.unloaded then M.refreshMapFolders() end end)
+		task.delay(3.5, function() if not State.unloaded then M.refreshMapFolders() end end)
 	end
 end))
-addConn(Workspace.ChildRemoved:Connect(function(ch)
+M.addConn(Workspace.ChildRemoved:Connect(function(ch)
 	if ch == State.watchedMapFolder then
-		refreshMapFolders()
+		M.refreshMapFolders()
 	end
 end))
-task.defer(refreshMapFolders)
+task.defer(M.refreshMapFolders)
 
 -- === LIGHTWEIGHT LIGHTING / FOG / ZOOM (NO RenderStep LOOP!) ===
-local function trackLightingChild(ch)
+function M.trackLightingChild(ch)
 	if ch:IsA("Atmosphere") and not State.orig.atm[ch] then
 		State.orig.atm[ch] = { Density = ch.Density, Offset = ch.Offset, Haze = ch.Haze, Glare = ch.Glare }
 	elseif ch:IsA("PostEffect") and State.orig.effects[ch] == nil then
@@ -1291,7 +1318,7 @@ local function trackLightingChild(ch)
 	end
 end
 
-local function captureOriginalVisuals()
+function M.captureOriginalVisuals()
 	if State.orig.brightness ~= nil then return end
 	State.orig.brightness = Lighting.Brightness
 	State.orig.ambient = Lighting.Ambient
@@ -1301,12 +1328,12 @@ local function captureOriginalVisuals()
 	State.orig.fogStart = Lighting.FogStart
 	State.orig.fogEnd = Lighting.FogEnd
 	State.orig.globalShadows = Lighting.GlobalShadows
-	for _, ch in ipairs(Lighting:GetChildren()) do trackLightingChild(ch) end
+	for _, ch in ipairs(Lighting:GetChildren()) do M.trackLightingChild(ch) end
 	State.orig.maxZoom = localPlayer.CameraMaxZoomDistance
 end
-captureOriginalVisuals()
+M.captureOriginalVisuals()
 
-local function applyLightingIfNeeded(forceRestore)
+function M.applyLightingIfNeeded(forceRestore)
 	if State.unloaded and not forceRestore then return end
 	local fb = Config.fullbright or "Off"
 	if fb == "Off" then
@@ -1379,7 +1406,7 @@ local function applyLightingIfNeeded(forceRestore)
 	end
 end
 
-local function applyZoomIfNeeded(forceRestore)
+function M.applyZoomIfNeeded(forceRestore)
 	if Config.zoomEnabled then
 		if localPlayer.CameraMaxZoomDistance ~= Config.zoomMax then
 			pcall(function() localPlayer.CameraMaxZoomDistance = Config.zoomMax end)
@@ -1390,7 +1417,7 @@ local function applyZoomIfNeeded(forceRestore)
 end
 
 -- === ANTI-BLIND (PURELY EVENT-DRIVEN — ZERO POLLING!) ===
-local function setGotBlindedConnections(disabled)
+function M.setGotBlindedConnections(disabled)
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
 	local items = rems and rems:FindFirstChild("Items")
 	local fl = items and items:FindFirstChild("Flashlight")
@@ -1414,21 +1441,21 @@ local function setGotBlindedConnections(disabled)
 	end
 end
 
-addConn(localPlayer.CharacterAdded:Connect(function()
+M.addConn(localPlayer.CharacterAdded:Connect(function()
 	task.delay(2.0, function()
 		if not State.unloaded and Config.antiBlind then
-			pcall(setGotBlindedConnections, true)
+			pcall(M.setGotBlindedConnections, true)
 		end
 	end)
 end))
 
-local function suppressPostEffect(ch)
+function M.suppressPostEffect(ch)
 	if not Config.antiBlind then return end
 	if ch:IsA("BlurEffect") or ch:IsA("ColorCorrectionEffect") then
 		local nl = string.lower(ch.Name)
 		if ch.Name == "VDHitBlur" or ch.Name == "VDHitColorCorrection" or nl:find("blind", 1, true) or (nl:find("flash", 1, true) and not nl:find("flashlight", 1, true)) then
 			if ch.Enabled then ch.Enabled = false end
-			addConn(ch:GetPropertyChangedSignal("Enabled"):Connect(function()
+			M.addConn(ch:GetPropertyChangedSignal("Enabled"):Connect(function()
 				if not State.unloaded and Config.antiBlind and ch.Enabled then
 					ch.Enabled = false
 				end
@@ -1437,25 +1464,25 @@ local function suppressPostEffect(ch)
 	end
 end
 
-for _, ch in ipairs(Lighting:GetChildren()) do suppressPostEffect(ch) end
-addConn(Lighting.ChildAdded:Connect(function(ch)
+for _, ch in ipairs(Lighting:GetChildren()) do M.suppressPostEffect(ch) end
+M.addConn(Lighting.ChildAdded:Connect(function(ch)
 	if State.unloaded then return end
-	trackLightingChild(ch)
-	suppressPostEffect(ch)
+	M.trackLightingChild(ch)
+	M.suppressPostEffect(ch)
 	if Config.noFog and (ch:IsA("Atmosphere") or ch:IsA("DepthOfFieldEffect")) then
-		task.defer(function() if not State.unloaded then applyLightingIfNeeded(false) end end)
+		task.defer(function() if not State.unloaded then M.applyLightingIfNeeded(false) end end)
 	end
 end))
 
-local function watchOverlayGuis()
+function M.watchOverlayGuis()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg then return end
 	local function checkTopGui(g)
-		if not g:IsA("ScreenGui") or g.Name == GUI_NAME or g.Name == "WindUI" then return end
+		if not g:IsA("ScreenGui") or g.Name == Const.GUI_NAME or g.Name == "WindUI" then return end
 		local gl = string.lower(g.Name)
 		if gl:find("blind", 1, true) or (gl:find("flash", 1, true) and not gl:find("flashlight", 1, true)) then
 			if Config.antiBlind and g.Enabled then g.Enabled = false end
-			addConn(g:GetPropertyChangedSignal("Enabled"):Connect(function()
+			M.addConn(g:GetPropertyChangedSignal("Enabled"):Connect(function()
 				if not State.unloaded and Config.antiBlind and g.Enabled then g.Enabled = false end
 			end))
 		elseif g.Name == "effects" then
@@ -1463,7 +1490,7 @@ local function watchOverlayGuis()
 				local f = g:FindFirstChild(nm)
 				if f and f:IsA("GuiObject") then
 					if Config.noDarkOverlays and f.Visible then f.Visible = false end
-					addConn(f:GetPropertyChangedSignal("Visible"):Connect(function()
+					M.addConn(f:GetPropertyChangedSignal("Visible"):Connect(function()
 						if not State.unloaded and Config.noDarkOverlays and f.Visible then f.Visible = false end
 					end))
 				end
@@ -1473,7 +1500,7 @@ local function watchOverlayGuis()
 				local f = g:FindFirstChild(nm)
 				if f and f:IsA("GuiObject") then
 					if Config.noDarkOverlays and f.Visible then f.Visible = false end
-					addConn(f:GetPropertyChangedSignal("Visible"):Connect(function()
+					M.addConn(f:GetPropertyChangedSignal("Visible"):Connect(function()
 						if not State.unloaded and Config.noDarkOverlays and f.Visible then f.Visible = false end
 					end))
 				end
@@ -1481,14 +1508,14 @@ local function watchOverlayGuis()
 		end
 	end
 	for _, g in ipairs(pg:GetChildren()) do checkTopGui(g) end
-	addConn(pg.ChildAdded:Connect(function(g)
+	M.addConn(pg.ChildAdded:Connect(function(g)
 		if State.unloaded then return end
 		task.defer(checkTopGui, g)
 	end))
 end
-task.defer(watchOverlayGuis)
+task.defer(M.watchOverlayGuis)
 
-local function applyDarkOverlaysNow()
+function M.applyDarkOverlaysNow()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg then return end
 	local eff = pg:FindFirstChild("effects")
@@ -1515,13 +1542,13 @@ task.spawn(function()
 	if pf then
 		local pb = pf:FindFirstChild("PalletBroken")
 		if pb and pb:IsA("BindableEvent") then
-			addConn(pb.Event:Connect(function(p)
+			M.addConn(pb.Event:Connect(function(p)
 				if typeof(p) == "Instance" then State.brokenPallets[p] = true end
 			end))
 		end
 		local pr = pf:FindFirstChild("PalletRecovered")
 		if pr and pr:IsA("BindableEvent") then
-			addConn(pr.Event:Connect(function(p)
+			M.addConn(pr.Event:Connect(function(p)
 				if typeof(p) == "Instance" then State.brokenPallets[p] = nil end
 			end))
 		end
@@ -1530,16 +1557,16 @@ task.spawn(function()
 	local mskF = kf and kf:FindFirstChild("Masked")
 	local maskOn = mskF and mskF:FindFirstChild("Maskon")
 	if maskOn and maskOn:IsA("BindableEvent") then
-		addConn(maskOn.Event:Connect(function(v) State.maskOn = (v ~= false) end))
+		M.addConn(maskOn.Event:Connect(function(v) State.maskOn = (v ~= false) end))
 	end
 end)
 
 -- === MINIMAL, CLEAN KILLER & SURVIVOR INTEL ===
-local function getKillerRawId(kModel)
+function M.getKillerRawId(kModel)
 	if not kModel then return "Killer" end
 	local m = kModel:GetAttribute("MorphedKiller")
 	if type(m) == "string" and m ~= "" then return m end
-	for nm in pairs(KILLER_DISPLAY) do
+	for nm in pairs(Const.KILLER_DISPLAY) do
 		if kModel:GetAttribute(nm) == true then return nm end
 	end
 	local plr = Players:GetPlayerFromCharacter(kModel)
@@ -1550,7 +1577,7 @@ local function getKillerRawId(kModel)
 	return "Killer"
 end
 
-local function isSurvivorTrapped(sModel)
+function M.isSurvivorTrapped(sModel)
 	if sModel:GetAttribute("Trapped") == true or sModel:GetAttribute("InTrap") == true or sModel:GetAttribute("IsTrapped") == true then
 		return true
 	end
@@ -1558,33 +1585,22 @@ local function isSurvivorTrapped(sModel)
 	return act:find("trap", 1, true) ~= nil or act:find("snare", 1, true) ~= nil
 end
 
-local function isSurvivorMarked(sModel)
+function M.isSurvivorMarked(sModel)
 	local ma = tonumber(sModel:GetAttribute("HiddenMarkedAt"))
-	return ma ~= nil and ma > 0 and math.abs(serverNow() - ma) < 45
+	return ma ~= nil and ma > 0 and math.abs(M.serverNow() - ma) < 45
 end
 
-local function badge(hex, text)
+function M.badge(hex, text)
 	return string.format('<font color="%s"><b>[%s]</b></font>', hex, text)
 end
 
 -- === KILLER FINDER + STEALTH / PSEUDO-INVISIBILITY REVEAL (ZERO LAG!) ===
-local LIMB_NAMES = {
-	head = true, torso = true, uppertorso = true, lowertorso = true,
-	["left arm"] = true, ["right arm"] = true, ["left leg"] = true, ["right leg"] = true,
-	leftupperarm = true, leftlowerarm = true, lefthand = true,
-	rightupperarm = true, rightlowerarm = true, righthand = true,
-	leftupperleg = true, leftlowerleg = true, leftfoot = true,
-	rightupperleg = true, rightlowerleg = true, rightfoot = true,
-}
-local SKIP_REVEAL_NAMES = {
-	humanoidrootpart = true, hitbox = true, collider = true,
-	camerablock = true, rootpart = true, checkinterractable = true, fakehead = true,
-}
 
-local function isKillerModel(m)
+
+function M.isKillerModel(m)
 	if not (m and m.Parent and m:IsA("Model") and m:IsDescendantOf(Workspace)) then return false end
 	if m:GetAttribute("MorphedKiller") and tostring(m:GetAttribute("MorphedKiller")) ~= "" then return true end
-	for nm in pairs(KILLER_DISPLAY) do
+	for nm in pairs(Const.KILLER_DISPLAY) do
 		if m:GetAttribute(nm) == true then return true end
 	end
 	local plr = Players:GetPlayerFromCharacter(m)
@@ -1592,7 +1608,7 @@ local function isKillerModel(m)
 	return false
 end
 
-local function getActiveKillers()
+function M.getActiveKillers()
 	local out, seenK = {}, {}
 	for _, k in ipairs(State.killerList) do
 		if k and k.Parent and k ~= localPlayer.Character and k:IsDescendantOf(Workspace) and not seenK[k] then
@@ -1604,7 +1620,7 @@ local function getActiveKillers()
 	for _, plr in ipairs(Players:GetPlayers()) do
 		if plr ~= localPlayer then
 			local c = plr.Character
-			if c and c.Parent and not seenK[c] and isKillerModel(c) then
+			if c and c.Parent and not seenK[c] and M.isKillerModel(c) then
 				seenK[c] = true
 				out[#out + 1] = c
 			end
@@ -1620,7 +1636,7 @@ local function getActiveKillers()
 	return out
 end
 
-local function restoreKillerReveal()
+function M.restoreKillerReveal()
 	State.inRevealWrite = true
 	for obj, info in pairs(State.killerVisParts) do
 		if obj and obj.Parent then
@@ -1634,15 +1650,15 @@ local function restoreKillerReveal()
 	State.inRevealWrite = false
 end
 
-local function clearKillerRevealCache()
-	restoreKillerReveal()
-	disconnectList(State.killerVisConns)
+function M.clearKillerRevealCache()
+	M.restoreKillerReveal()
+	M.disconnectList(State.killerVisConns)
 	table.clear(State.killerVisParts)
 	State.killerVisModel = nil
 	State.killerIsInvis = false
 end
 
-local function enforceKillerPartVisible(obj, info)
+function M.enforceKillerPartVisible(obj, info)
 	if State.unloaded or not Config.espKillerReveal or State.inRevealWrite then return end
 	if not (obj and obj.Parent) then return end
 	local t = obj.Transparency
@@ -1671,16 +1687,16 @@ local function enforceKillerPartVisible(obj, info)
 	end
 end
 
-local function trackKillerVisualObj(obj)
+function M.trackKillerVisualObj(obj)
 	if State.killerVisParts[obj] then return end
 	local isPart = obj:IsA("BasePart")
 	local isDecal = (not isPart) and (obj:IsA("Decal") or obj:IsA("Texture"))
 	if not (isPart or isDecal) then return end
 	if CollectionService:HasTag(obj, "alwaysInvisible") then return end
 	local nl = string.lower(obj.Name)
-	if SKIP_REVEAL_NAMES[nl] then return end
+	if Const.SKIP_REVEAL_NAMES[nl] then return end
 	local curT = obj.Transparency
-	local isLimb = LIMB_NAMES[nl] == true
+	local isLimb = Const.LIMB_NAMES[nl] == true
 	local isAccHandle = (isPart and nl == "handle" and obj.Parent and obj.Parent:IsA("Accessory"))
 	if not (curT < 0.85 or isLimb or isAccHandle) then return end
 	local info = {
@@ -1694,30 +1710,30 @@ local function trackKillerVisualObj(obj)
 	}
 	State.killerVisParts[obj] = info
 	State.killerVisConns[#State.killerVisConns + 1] = obj:GetPropertyChangedSignal("Transparency"):Connect(function()
-		if not State.inRevealWrite then enforceKillerPartVisible(obj, info) end
+		if not State.inRevealWrite then M.enforceKillerPartVisible(obj, info) end
 	end)
 	if isPart then
 		State.killerVisConns[#State.killerVisConns + 1] = obj:GetPropertyChangedSignal("LocalTransparencyModifier"):Connect(function()
-			if not State.inRevealWrite then enforceKillerPartVisible(obj, info) end
+			if not State.inRevealWrite then M.enforceKillerPartVisible(obj, info) end
 		end)
 	end
 	if Config.espKillerReveal then
-		enforceKillerPartVisible(obj, info)
+		M.enforceKillerPartVisible(obj, info)
 	end
 end
 
-local function syncKillerReveal(kModel)
+function M.syncKillerReveal(kModel)
 	if kModel ~= State.killerVisModel then
-		clearKillerRevealCache()
+		M.clearKillerRevealCache()
 		if not kModel then return end
 		State.killerVisModel = kModel
 		-- One-time part index per killer spawn (NEVER runs on a timer!)
 		for _, d in ipairs(kModel:GetDescendants()) do
-			trackKillerVisualObj(d)
+			M.trackKillerVisualObj(d)
 		end
 		State.killerVisConns[#State.killerVisConns + 1] = kModel.DescendantAdded:Connect(function(d)
 			if not State.unloaded and State.killerVisModel == kModel then
-				trackKillerVisualObj(d)
+				M.trackKillerVisualObj(d)
 			end
 		end)
 		State.killerVisConns[#State.killerVisConns + 1] = kModel.DescendantRemoving:Connect(function(d)
@@ -1729,7 +1745,7 @@ local function syncKillerReveal(kModel)
 	for obj, info in pairs(State.killerVisParts) do
 		if obj and obj.Parent then
 			if Config.espKillerReveal then
-				enforceKillerPartVisible(obj, info)
+				M.enforceKillerPartVisible(obj, info)
 			end
 			local effT = Config.espKillerReveal and (info.hiddenT or info.hiddenLtm) or (obj.Transparency > 0.45 or (info.isPart and obj.LocalTransparencyModifier > 0.45))
 			if effT and (info.isLimb or hiddenCount < 3) then
@@ -1742,15 +1758,15 @@ local function syncKillerReveal(kModel)
 	State.killerIsInvis = (hiddenCount >= 2) or (not CollectionService:HasTag(kModel, "Killer"))
 end
 
-local function getKillerMinimalIntel(kModel)
+function M.getKillerMinimalIntel(kModel)
 	local rich, plain = {}, {}
 	local accent = "#ff9970"
-	local now = serverNow()
-	local rawId = getKillerRawId(kModel)
+	local now = M.serverNow()
+	local rawId = M.getKillerRawId(kModel)
 	local act = string.lower(tostring(kModel:GetAttribute("ActionState") or ""))
 
 	local function push(hex, txt, strong)
-		rich[#rich + 1] = badge(hex, txt)
+		rich[#rich + 1] = M.badge(hex, txt)
 		plain[#plain + 1] = txt
 		if strong then accent = hex end
 	end
@@ -1817,7 +1833,7 @@ local function getKillerMinimalIntel(kModel)
 			push("#c4b5fd", T("lbl_undetect"), false)
 		end
 	elseif rawId == "Hidden" then
-		if localPlayer.Character and isSurvivorMarked(localPlayer.Character) then
+		if localPlayer.Character and M.isSurvivorMarked(localPlayer.Character) then
 			push("#ff44cc", T("lbl_marked"), true)
 		end
 	elseif rawId == "Killer" then
@@ -1830,7 +1846,7 @@ local function getKillerMinimalIntel(kModel)
 end
 
 -- === PALLET VISUAL STATE (HANDLES [Broken,Intact,hitbox] + PalletState!) ===
-local function getPalletVisualState(p)
+function M.getPalletVisualState(p)
 	local ps = tostring(p:GetAttribute("PalletState") or "")
 	if ps == "Broken" or p:GetAttribute("Broken") == true then return "Broken" end
 	if ps == "Dropped" or p:GetAttribute("Dropped") == true then return "Dropped" end
@@ -1855,11 +1871,11 @@ local function getPalletVisualState(p)
 end
 
 -- === LAZY-HIGHLIGHT ESP ENGINE (DIRTY-CHECKED, ZERO WASTE!) ===
-local espRootFolder = Instance.new("Folder")
-espRootFolder.Name = "CsVdEspStore"
-attachGuiSafely(espRootFolder)
+Hud.espRootFolder = Instance.new("Folder")
+Hud.espRootFolder.Name = "CsVdEspStore"
+M.attachGuiSafely(Hud.espRootFolder)
 
-local function removeEspEntry(inst)
+function M.removeEspEntry(inst)
 	local e = State.espObjects[inst]
 	if not e then return end
 	if e.hl and e.hl.Parent then pcall(function() e.hl:Destroy() end) end
@@ -1867,16 +1883,16 @@ local function removeEspEntry(inst)
 	State.espObjects[inst] = nil
 end
 
-local function clearAllEsp()
-	for inst in pairs(State.espObjects) do removeEspEntry(inst) end
+function M.clearAllEsp()
+	for inst in pairs(State.espObjects) do M.removeEspEntry(inst) end
 end
 
-local function ensureEspEntry(inst, kind, isGate)
+function M.ensureEspEntry(inst, kind, isGate)
 	local e = State.espObjects[inst]
 	if e and e.kind == kind and e.adornee and e.adornee.Parent then return e end
-	if e then removeEspEntry(inst) end
+	if e then M.removeEspEntry(inst) end
 
-	local adorneePart = resolveTargetPart(inst)
+	local adorneePart = M.resolveTargetPart(inst)
 	if not adorneePart then return nil end
 
 	local bb = Instance.new("BillboardGui")
@@ -1887,7 +1903,7 @@ local function ensureEspEntry(inst, kind, isGate)
 	bb.StudsOffset = isGate and Vector3.new(0, 3.8, 0) or Vector3.new(0, 2.8, 0)
 	bb.MaxDistance = 1e6
 	bb.Enabled = false
-	bb.Parent = espRootFolder
+	bb.Parent = Hud.espRootFolder
 
 	local dot = Instance.new("Frame")
 	dot.Size = UDim2.fromOffset(9, 9)
@@ -1945,7 +1961,7 @@ local function ensureEspEntry(inst, kind, isGate)
 	return e
 end
 
-local function applyEspStyle(e, style, color, text, overrideTextCol, gatePct, sizePct)
+function M.applyEspStyle(e, style, color, text, overrideTextCol, gatePct, sizePct)
 	if not e or not e.adornee or not e.adornee.Parent then return end
 	local useHl = (style == "Highlight+Tag" or style == "Highlight" or style == "Highlight+Bar+Tag")
 	local useBar = (e.barBg ~= nil) and (style == "Bar+Tag" or style == "Highlight+Bar+Tag")
@@ -1960,7 +1976,7 @@ local function applyEspStyle(e, style, color, text, overrideTextCol, gatePct, si
 			hl.FillTransparency = 0.72
 			hl.OutlineTransparency = 0.05
 			hl.Adornee = e.inst
-			hl.Parent = espRootFolder
+			hl.Parent = Hud.espRootFolder
 			e.hl = hl
 		end
 		if e.lastCol ~= color then
@@ -2054,7 +2070,7 @@ pcall(function()
 	end
 end)
 
-local function syncTracerLoop()
+function M.syncTracerLoop()
 	local want = (not State.unloaded) and State.giftTracerLine ~= nil and Config.espMaster and Config.espGiftOn and Config.espGiftTracer
 	if want and not State.tracerConn then
 		State.tracerConn = RunService.RenderStepped:Connect(function()
@@ -2071,7 +2087,7 @@ local function syncTracerLoop()
 				local vs = cam.ViewportSize
 				ln.From = Vector2.new(vs.X * 0.5, vs.Y * 0.92)
 				ln.To = Vector2.new(sp.X, sp.Y)
-				ln.Color = COLOR_MAP[Config.espGiftColor] or COLOR_MAP.Gold
+				ln.Color = Const.COLOR_MAP[Config.espGiftColor] or Const.COLOR_MAP.Gold
 				ln.Visible = true
 			else
 				ln.Visible = false
@@ -2085,148 +2101,148 @@ local function syncTracerLoop()
 end
 
 -- === MENU-ONLY MODAL CURSOR UNLOCKER (STRICT ONE-WAY OFF, PLAYERGUI-FIRST) ===
-local cursorGui = Instance.new("ScreenGui")
-cursorGui.Name = "CsVdMenuModal"
-cursorGui.ResetOnSpawn = false
-cursorGui.IgnoreGuiInset = true
-cursorGui.DisplayOrder = 100
-cursorGui.Enabled = false
+Hud.cursorGui = Instance.new("ScreenGui")
+Hud.cursorGui.Name = "CsVdMenuModal"
+Hud.cursorGui.ResetOnSpawn = false
+Hud.cursorGui.IgnoreGuiInset = true
+Hud.cursorGui.DisplayOrder = 100
+Hud.cursorGui.Enabled = false
 
-local modalBtn = Instance.new("TextButton")
-modalBtn.Name = "ModalUnlock"
-modalBtn.Size = UDim2.fromOffset(0, 0)
-modalBtn.BackgroundTransparency = 1
-modalBtn.Text = ""
-modalBtn.Active = false
-modalBtn.Selectable = false
-modalBtn.Modal = false
-modalBtn.Visible = false
-modalBtn.Parent = cursorGui
+Hud.modalBtn = Instance.new("TextButton")
+Hud.modalBtn.Name = "ModalUnlock"
+Hud.modalBtn.Size = UDim2.fromOffset(0, 0)
+Hud.modalBtn.BackgroundTransparency = 1
+Hud.modalBtn.Text = ""
+Hud.modalBtn.Active = false
+Hud.modalBtn.Selectable = false
+Hud.modalBtn.Modal = false
+Hud.modalBtn.Visible = false
+Hud.modalBtn.Parent = Hud.cursorGui
 
-local function isInMatch()
+function M.isInMatch()
 	local t = localPlayer and localPlayer.Team
 	if not t then return false end
 	local tn = string.lower(t.Name)
 	return tn ~= "spectator" and tn ~= "lobby" and tn ~= "neutral"
 end
 
-local function isInCutscene()
+function M.isInCutscene()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local cs = pg and pg:FindFirstChild("cutscene")
 	if cs and cs:IsA("ScreenGui") then return cs.Enabled end
 	return false
 end
 
-local function attachCursorGui()
-	if cursorGui.Parent then return end
+function M.attachCursorGui()
+	if Hud.cursorGui.Parent then return end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if pg then
-		local ok = pcall(function() cursorGui.Parent = pg end)
-		if ok and cursorGui.Parent == pg then return end
+		local ok = pcall(function() Hud.cursorGui.Parent = pg end)
+		if ok and Hud.cursorGui.Parent == pg then return end
 	end
-	pcall(function() cursorGui.Parent = CoreGui end)
+	pcall(function() Hud.cursorGui.Parent = Svc.CoreGui end)
 end
 
 -- === FLOATING TACTICAL INTEL HUD (HEADERLESS AUTO-FIT) + SLEEK DRAGGABLE MENU PILL ===
-local hudGui = Instance.new("ScreenGui")
-hudGui.Name = GUI_NAME
-hudGui.ResetOnSpawn = false
-hudGui.IgnoreGuiInset = true
-hudGui.DisplayOrder = 60
-hudGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
-attachGuiSafely(hudGui)
+Hud.hudGui = Instance.new("ScreenGui")
+Hud.hudGui.Name = Const.GUI_NAME
+Hud.hudGui.ResetOnSpawn = false
+Hud.hudGui.IgnoreGuiInset = true
+Hud.hudGui.DisplayOrder = 60
+Hud.hudGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+M.attachGuiSafely(Hud.hudGui)
 
-local DEFAULT_INTEL_POS = UDim2.fromOffset(18, 92)
-local DEFAULT_PILL_POS = UDim2.fromOffset(18, 56)
+Const.DEFAULT_INTEL_POS = UDim2.fromOffset(18, 92)
+Const.DEFAULT_PILL_POS = UDim2.fromOffset(18, 56)
 
-local intelFrame = Instance.new("Frame")
-intelFrame.Name = "VdIntelWindow"
-intelFrame.Size = UDim2.fromOffset(344, 152)
-intelFrame.Position = DEFAULT_INTEL_POS
-intelFrame.BackgroundColor3 = Color3.fromRGB(12, 13, 18)
-intelFrame.BackgroundTransparency = 0.14
-intelFrame.BorderSizePixel = 0
-intelFrame.ClipsDescendants = true
-intelFrame.Active = true
-intelFrame.Visible = true
-intelFrame.ZIndex = 10
-intelFrame.Parent = hudGui
-Instance.new("UICorner", intelFrame).CornerRadius = UDim.new(0, 8)
-local intelStroke = Instance.new("UIStroke", intelFrame)
-intelStroke.Color = Color3.fromRGB(235, 72, 85)
-intelStroke.Thickness = 1.2
+Hud.intelFrame = Instance.new("Frame")
+Hud.intelFrame.Name = "VdIntelWindow"
+Hud.intelFrame.Size = UDim2.fromOffset(344, 152)
+Hud.intelFrame.Position = Const.DEFAULT_INTEL_POS
+Hud.intelFrame.BackgroundColor3 = Color3.fromRGB(12, 13, 18)
+Hud.intelFrame.BackgroundTransparency = 0.14
+Hud.intelFrame.BorderSizePixel = 0
+Hud.intelFrame.ClipsDescendants = true
+Hud.intelFrame.Active = true
+Hud.intelFrame.Visible = true
+Hud.intelFrame.ZIndex = 10
+Hud.intelFrame.Parent = Hud.hudGui
+Instance.new("UICorner", Hud.intelFrame).CornerRadius = UDim.new(0, 8)
+Hud.intelStroke = Instance.new("UIStroke", Hud.intelFrame)
+Hud.intelStroke.Color = Color3.fromRGB(235, 72, 85)
+Hud.intelStroke.Thickness = 1.2
 
-local btnIntelMin = Instance.new("TextButton")
-btnIntelMin.Size = UDim2.fromOffset(18, 16)
-btnIntelMin.Position = UDim2.new(1, -23, 0, 5)
-btnIntelMin.BackgroundColor3 = Color3.fromRGB(32, 34, 44)
-btnIntelMin.BackgroundTransparency = 0.25
-btnIntelMin.BorderSizePixel = 0
-btnIntelMin.Text = "-"
-btnIntelMin.TextColor3 = Color3.fromRGB(220, 224, 235)
-btnIntelMin.Font = Enum.Font.GothamBold
-btnIntelMin.TextSize = 11
-btnIntelMin.ZIndex = 15
-btnIntelMin.Parent = intelFrame
-Instance.new("UICorner", btnIntelMin).CornerRadius = UDim.new(0, 4)
+Hud.btnIntelMin = Instance.new("TextButton")
+Hud.btnIntelMin.Size = UDim2.fromOffset(18, 16)
+Hud.btnIntelMin.Position = UDim2.new(1, -23, 0, 5)
+Hud.btnIntelMin.BackgroundColor3 = Color3.fromRGB(32, 34, 44)
+Hud.btnIntelMin.BackgroundTransparency = 0.25
+Hud.btnIntelMin.BorderSizePixel = 0
+Hud.btnIntelMin.Text = "-"
+Hud.btnIntelMin.TextColor3 = Color3.fromRGB(220, 224, 235)
+Hud.btnIntelMin.Font = Enum.Font.GothamBold
+Hud.btnIntelMin.TextSize = 11
+Hud.btnIntelMin.ZIndex = 15
+Hud.btnIntelMin.Parent = Hud.intelFrame
+Instance.new("UICorner", Hud.btnIntelMin).CornerRadius = UDim.new(0, 4)
 
-local intelBody = Instance.new("TextLabel")
-intelBody.Size = UDim2.new(1, -30, 1, -12)
-intelBody.Position = UDim2.fromOffset(9, 6)
-intelBody.BackgroundTransparency = 1
-intelBody.Font = Enum.Font.Code
-intelBody.TextSize = 12
-intelBody.TextXAlignment = Enum.TextXAlignment.Left
-intelBody.TextYAlignment = Enum.TextYAlignment.Top
-intelBody.TextWrapped = true
-intelBody.RichText = true
-intelBody.TextColor3 = Color3.fromRGB(228, 232, 240)
-intelBody.Text = "..."
-intelBody.ZIndex = 11
-intelBody.Parent = intelFrame
+Hud.intelBody = Instance.new("TextLabel")
+Hud.intelBody.Size = UDim2.new(1, -30, 1, -12)
+Hud.intelBody.Position = UDim2.fromOffset(9, 6)
+Hud.intelBody.BackgroundTransparency = 1
+Hud.intelBody.Font = Enum.Font.Code
+Hud.intelBody.TextSize = 12
+Hud.intelBody.TextXAlignment = Enum.TextXAlignment.Left
+Hud.intelBody.TextYAlignment = Enum.TextYAlignment.Top
+Hud.intelBody.TextWrapped = true
+Hud.intelBody.RichText = true
+Hud.intelBody.TextColor3 = Color3.fromRGB(228, 232, 240)
+Hud.intelBody.Text = "..."
+Hud.intelBody.ZIndex = 11
+Hud.intelBody.Parent = Hud.intelFrame
 
 -- Self-Heal Progress Bar (Ambitious Medic / HealProgress % readout pinned at bottom of Intel HUD)
-local healBarWrap = Instance.new("Frame")
-healBarWrap.Name = "HealProgressBar"
-healBarWrap.Size = UDim2.new(1, -16, 0, 20)
-healBarWrap.Position = UDim2.new(0, 8, 1, -26)
-healBarWrap.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
-healBarWrap.BorderSizePixel = 0
-healBarWrap.Visible = false
-healBarWrap.ZIndex = 12
-healBarWrap.Parent = intelFrame
-Instance.new("UICorner", healBarWrap).CornerRadius = UDim.new(0, 5)
-local healBarStroke = Instance.new("UIStroke", healBarWrap)
-healBarStroke.Color = Color3.fromRGB(64, 210, 130)
-healBarStroke.Thickness = 1
+Hud.healBarWrap = Instance.new("Frame")
+Hud.healBarWrap.Name = "HealProgressBar"
+Hud.healBarWrap.Size = UDim2.new(1, -16, 0, 20)
+Hud.healBarWrap.Position = UDim2.new(0, 8, 1, -26)
+Hud.healBarWrap.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
+Hud.healBarWrap.BorderSizePixel = 0
+Hud.healBarWrap.Visible = false
+Hud.healBarWrap.ZIndex = 12
+Hud.healBarWrap.Parent = Hud.intelFrame
+Instance.new("UICorner", Hud.healBarWrap).CornerRadius = UDim.new(0, 5)
+Hud.healBarStroke = Instance.new("UIStroke", Hud.healBarWrap)
+Hud.healBarStroke.Color = Color3.fromRGB(64, 210, 130)
+Hud.healBarStroke.Thickness = 1
 
-local healBarFill = Instance.new("Frame")
-healBarFill.Size = UDim2.fromScale(0, 1)
-healBarFill.BackgroundColor3 = Color3.fromRGB(48, 196, 118)
-healBarFill.BorderSizePixel = 0
-healBarFill.ZIndex = 13
-healBarFill.Parent = healBarWrap
-Instance.new("UICorner", healBarFill).CornerRadius = UDim.new(0, 5)
+Hud.healBarFill = Instance.new("Frame")
+Hud.healBarFill.Size = UDim2.fromScale(0, 1)
+Hud.healBarFill.BackgroundColor3 = Color3.fromRGB(48, 196, 118)
+Hud.healBarFill.BorderSizePixel = 0
+Hud.healBarFill.ZIndex = 13
+Hud.healBarFill.Parent = Hud.healBarWrap
+Instance.new("UICorner", Hud.healBarFill).CornerRadius = UDim.new(0, 5)
 
-local healBarLbl = Instance.new("TextLabel")
-healBarLbl.Size = UDim2.fromScale(1, 1)
-healBarLbl.BackgroundTransparency = 1
-healBarLbl.Font = Enum.Font.GothamBold
-healBarLbl.TextSize = 11
-healBarLbl.TextColor3 = Color3.fromRGB(245, 250, 255)
-healBarLbl.TextStrokeTransparency = 0.25
-healBarLbl.TextStrokeColor3 = Color3.new(0, 0, 0)
-healBarLbl.Text = ""
-healBarLbl.ZIndex = 14
-healBarLbl.Parent = healBarWrap
+Hud.healBarLbl = Instance.new("TextLabel")
+Hud.healBarLbl.Size = UDim2.fromScale(1, 1)
+Hud.healBarLbl.BackgroundTransparency = 1
+Hud.healBarLbl.Font = Enum.Font.GothamBold
+Hud.healBarLbl.TextSize = 11
+Hud.healBarLbl.TextColor3 = Color3.fromRGB(245, 250, 255)
+Hud.healBarLbl.TextStrokeTransparency = 0.25
+Hud.healBarLbl.TextStrokeColor3 = Color3.new(0, 0, 0)
+Hud.healBarLbl.Text = ""
+Hud.healBarLbl.ZIndex = 14
+Hud.healBarLbl.Parent = Hud.healBarWrap
 
 -- Sleek Draggable Menu Pill (replaces WindUI's default top-center OpenButton that overlapped the game timer!)
-local MenuPill = {}
+Hud.MenuPill = {}
 do
 	local pill = Instance.new("TextButton")
 	pill.Name = "VdMenuPill"
-	pill.Size = UDim2.fromOffset(118, 26)
-	pill.Position = DEFAULT_PILL_POS
+	pill.Size = UDim2.fromOffset(142, 26)
+	pill.Position = Const.DEFAULT_PILL_POS
 	pill.BackgroundColor3 = Color3.fromRGB(14, 15, 22)
 	pill.BackgroundTransparency = 0.12
 	pill.BorderSizePixel = 0
@@ -2235,7 +2251,7 @@ do
 	pill.Active = true
 	pill.Visible = true
 	pill.ZIndex = 20
-	pill.Parent = hudGui
+	pill.Parent = Hud.hudGui
 	Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 7)
 	local pStroke = Instance.new("UIStroke", pill)
 	pStroke.Color = Color3.fromRGB(235, 72, 85)
@@ -2259,17 +2275,17 @@ do
 	lbl.TextSize = 11
 	lbl.TextXAlignment = Enum.TextXAlignment.Left
 	lbl.TextColor3 = Color3.fromRGB(236, 240, 248)
-	lbl.Text = "VD · RShift"
+	lbl.Text = "VD 1.2.4 · RShift"
 	lbl.ZIndex = 21
 	lbl.Parent = pill
 
-	MenuPill.btn = pill
-	MenuPill.dot = dot
-	MenuPill.lbl = lbl
-	MenuPill.stroke = pStroke
+	Hud.MenuPill.btn = pill
+	Hud.MenuPill.dot = dot
+	Hud.MenuPill.lbl = lbl
+	Hud.MenuPill.stroke = pStroke
 end
 
-local function shortKeyName(kc)
+function M.shortKeyName(kc)
 	local nm = (typeof(kc) == "EnumItem" and kc.Name) or "RightShift"
 	local map = {
 		RightShift = "RShift", LeftShift = "LShift",
@@ -2280,34 +2296,34 @@ local function shortKeyName(kc)
 	return map[nm] or (#nm > 7 and nm:sub(1, 7) or nm)
 end
 
-local function refreshMenuPillVisual()
-	if not (MenuPill.btn and MenuPill.btn.Parent) then return end
-	MenuPill.btn.Visible = (Config.showMenuPill ~= false)
-	local keyStr = shortKeyName(Config.menuKey)
-	MenuPill.lbl.Text = "VD · " .. keyStr
+function M.refreshMenuPillVisual()
+	if not (Hud.MenuPill.btn and Hud.MenuPill.btn.Parent) then return end
+	Hud.MenuPill.btn.Visible = (Config.showMenuPill ~= false)
+	local keyStr = M.shortKeyName(Config.menuKey)
+	Hud.MenuPill.lbl.Text = "VD " .. Const.VERSION .. " · " .. keyStr
 	local isOpen = State.menuOpen == true
-	MenuPill.dot.BackgroundColor3 = isOpen and Color3.fromRGB(58, 220, 128) or Color3.fromRGB(235, 72, 85)
-	MenuPill.stroke.Color = isOpen and Color3.fromRGB(58, 220, 128) or Color3.fromRGB(235, 72, 85)
+	Hud.MenuPill.dot.BackgroundColor3 = isOpen and Color3.fromRGB(58, 220, 128) or Color3.fromRGB(235, 72, 85)
+	Hud.MenuPill.stroke.Color = isOpen and Color3.fromRGB(58, 220, 128) or Color3.fromRGB(235, 72, 85)
 end
-refreshMenuPillVisual()
+M.refreshMenuPillVisual()
 
-local function applyIntelCompact()
+function M.applyIntelCompact()
 	local extraH = State.healBarVisibleNow and 26 or 0
 	local width = Config.intelCompact and 286 or 344
-	intelBody.TextSize = Config.intelCompact and 11 or 12
-	btnIntelMin.Text = Config.intelCompact and "+" or "-"
+	Hud.intelBody.TextSize = Config.intelCompact and 11 or 12
+	Hud.btnIntelMin.Text = Config.intelCompact and "+" or "-"
 	local minH = Config.intelCompact and 44 or 96
-	local measured = math.ceil(intelBody.TextBounds.Y)
+	local measured = math.ceil(Hud.intelBody.TextBounds.Y)
 	local bodyH = math.clamp(measured > 0 and measured or minH, minH, 240)
-	intelFrame.Size = UDim2.fromOffset(width, bodyH + 14 + extraH)
-	intelBody.Size = UDim2.new(1, -30, 1, -(12 + extraH))
+	Hud.intelFrame.Size = UDim2.fromOffset(width, bodyH + 14 + extraH)
+	Hud.intelBody.Size = UDim2.new(1, -30, 1, -(12 + extraH))
 end
-applyIntelCompact()
-addConn(intelBody:GetPropertyChangedSignal("TextBounds"):Connect(function()
-	if not State.unloaded then applyIntelCompact() end
+M.applyIntelCompact()
+M.addConn(Hud.intelBody:GetPropertyChangedSignal("TextBounds"):Connect(function()
+	if not State.unloaded then M.applyIntelCompact() end
 end))
 
-local function clampPosToViewport(xs, xo, ys, yo, marginX, marginY)
+function M.clampPosToViewport(xs, xo, ys, yo, marginX, marginY)
 	local cam = Workspace.CurrentCamera
 	local vs = cam and cam.ViewportSize
 	if vs and vs.X > 200 and vs.Y > 200 and math.abs(xs) < 0.001 and math.abs(ys) < 0.001 then
@@ -2317,9 +2333,9 @@ local function clampPosToViewport(xs, xo, ys, yo, marginX, marginY)
 	return UDim2.new(xs or 0, xo, ys or 0, yo)
 end
 
-local function captureHudLayout()
-	local p = intelFrame.Position
-	local pp = MenuPill.btn.Position
+function M.captureHudLayout()
+	local p = Hud.intelFrame.Position
+	local pp = Hud.MenuPill.btn.Position
 	local out = {
 		intel = { xs = p.X.Scale, xo = p.X.Offset, ys = p.Y.Scale, yo = p.Y.Offset },
 		pill  = { xs = pp.X.Scale, xo = pp.X.Offset, ys = pp.Y.Scale, yo = pp.Y.Offset },
@@ -2330,27 +2346,27 @@ local function captureHudLayout()
 	return out
 end
 
-local function saveHudLayout()
-	if not (writefile and ensureDirs()) then return end
-	local okE, enc = pcall(function() return HttpService:JSONEncode(captureHudLayout()) end)
+function M.saveHudLayout()
+	if not (writefile and M.ensureDirs()) then return end
+	local okE, enc = pcall(function() return Svc.HttpService:JSONEncode(M.captureHudLayout()) end)
 	if okE and enc then
-		pcall(writefile, LAYOUT_FILE, enc)
+		pcall(writefile, Const.LAYOUT_FILE, enc)
 		State.hasSavedLayoutFile = true
 	end
 end
 
-local function applyHudLayout(tbl)
+function M.applyHudLayout(tbl)
 	if type(tbl) ~= "table" then return end
 	if type(tbl.intel) == "table" then
 		local d = tbl.intel
 		if type(d.xo) == "number" and type(d.yo) == "number" then
-			intelFrame.Position = clampPosToViewport(d.xs or 0, d.xo, d.ys or 0, d.yo, 120, 48)
+			Hud.intelFrame.Position = M.clampPosToViewport(d.xs or 0, d.xo, d.ys or 0, d.yo, 120, 48)
 		end
 	end
 	if type(tbl.pill) == "table" then
 		local pd = tbl.pill
 		if type(pd.xo) == "number" and type(pd.yo) == "number" then
-			MenuPill.btn.Position = clampPosToViewport(pd.xs or 0, pd.xo, pd.ys or 0, pd.yo, 118, 26)
+			Hud.MenuPill.btn.Position = M.clampPosToViewport(pd.xs or 0, pd.xo, pd.ys or 0, pd.yo, 118, 26)
 		end
 	end
 	if type(tbl.win) == "table" then
@@ -2362,14 +2378,14 @@ local function applyHudLayout(tbl)
 end
 
 if isfile and readfile then
-	local okE, ex = pcall(isfile, LAYOUT_FILE)
+	local okE, ex = pcall(isfile, Const.LAYOUT_FILE)
 	if okE and ex then
-		local okR, raw = pcall(readfile, LAYOUT_FILE)
+		local okR, raw = pcall(readfile, Const.LAYOUT_FILE)
 		if okR and type(raw) == "string" then
-			local okD, dec = pcall(function() return HttpService:JSONDecode(raw) end)
+			local okD, dec = pcall(function() return Svc.HttpService:JSONDecode(raw) end)
 			if okD and type(dec) == "table" then
 				State.hasSavedLayoutFile = true
-				applyHudLayout(dec)
+				M.applyHudLayout(dec)
 			end
 		end
 	end
@@ -2378,67 +2394,67 @@ end
 -- Drag Intel Compass
 do
 	local dragging, activeInp, dragStart, startPos, moved = false, nil, nil, nil, false
-	addConn(intelFrame.InputBegan:Connect(function(inp)
+	M.addConn(Hud.intelFrame.InputBegan:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.MouseButton1 then
-			dragging, activeInp, dragStart, startPos, moved = true, inp, inp.Position, intelFrame.Position, false
+			dragging, activeInp, dragStart, startPos, moved = true, inp, inp.Position, Hud.intelFrame.Position, false
 		end
 	end))
-	addConn(UIS.InputChanged:Connect(function(inp)
+	M.addConn(UIS.InputChanged:Connect(function(inp)
 		if not dragging then return end
 		if inp == activeInp or inp.UserInputType == Enum.UserInputType.MouseMovement then
 			local delta = inp.Position - dragStart
 			if delta.Magnitude > 4 then moved = true end
 			if moved then
-				intelFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+				Hud.intelFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 			end
 		end
 	end))
-	addConn(UIS.InputEnded:Connect(function(inp)
+	M.addConn(UIS.InputEnded:Connect(function(inp)
 		if dragging and inp == activeInp then
 			dragging, activeInp = false, nil
-			if moved then saveHudLayout() end
+			if moved then M.saveHudLayout() end
 		end
 	end))
 end
 
-local toggleMenuFromPill = nil
+UI.toggleMenuFromPill = nil
 -- Drag or Click MenuPill (saves position on drag; toggles WindUI menu on click!)
 do
 	local dragging, activeInp, dragStart, startPos, moved = false, nil, nil, nil, false
-	addConn(MenuPill.btn.InputBegan:Connect(function(inp)
+	M.addConn(Hud.MenuPill.btn.InputBegan:Connect(function(inp)
 		if inp.UserInputType == Enum.UserInputType.MouseButton1 then
-			dragging, activeInp, dragStart, startPos, moved = true, inp, inp.Position, MenuPill.btn.Position, false
+			dragging, activeInp, dragStart, startPos, moved = true, inp, inp.Position, Hud.MenuPill.btn.Position, false
 		end
 	end))
-	addConn(UIS.InputChanged:Connect(function(inp)
+	M.addConn(UIS.InputChanged:Connect(function(inp)
 		if not dragging then return end
 		if inp == activeInp or inp.UserInputType == Enum.UserInputType.MouseMovement then
 			local delta = inp.Position - dragStart
 			if delta.Magnitude > 5 then moved = true end
 			if moved then
-				MenuPill.btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+				Hud.MenuPill.btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
 			end
 		end
 	end))
-	addConn(UIS.InputEnded:Connect(function(inp)
+	M.addConn(UIS.InputEnded:Connect(function(inp)
 		if dragging and inp == activeInp then
 			local wasMoved = moved
 			dragging, activeInp, moved = false, nil, false
 			if wasMoved then
-				saveHudLayout()
-			elseif toggleMenuFromPill then
-				toggleMenuFromPill()
+				M.saveHudLayout()
+			elseif UI.toggleMenuFromPill then
+				UI.toggleMenuFromPill()
 			end
 		end
 	end))
 end
 
-local syncWindUIFromConfig = nil
-local notifyUser = nil
-addConn(btnIntelMin.MouseButton1Click:Connect(function()
+UI.syncWindUIFromConfig = nil
+UI.notifyUser = nil
+M.addConn(Hud.btnIntelMin.MouseButton1Click:Connect(function()
 	Config.intelCompact = not Config.intelCompact
-	applyIntelCompact()
-	if syncWindUIFromConfig then pcall(syncWindUIFromConfig) end
+	M.applyIntelCompact()
+	if UI.syncWindUIFromConfig then pcall(UI.syncWindUIFromConfig) end
 end))
 
 -- === AUTO SKILL CHECK ENGINE v9 (SILENT NO-WHEEL AUTO — ZERO GENERATOR FREEZE!) ===
@@ -2448,7 +2464,7 @@ ENV.__CsVdScV7Handler = nil
 ENV.__CsVdScV9Handler = nil
 ENV.__CsVdMainInRewrite = false
 
-local function isLocallyRepairing()
+function M.isLocallyRepairing()
 	local c = localPlayer and localPlayer.Character
 	if not c then return false end
 	local ci = c:FindFirstChild("CheckInterractable")
@@ -2458,7 +2474,7 @@ local function isLocallyRepairing()
 	return rep ~= nil and rep > 0
 end
 
-local function isLocallyHealing()
+function M.isLocallyHealing()
 	local c = localPlayer and localPlayer.Character
 	if not c then return false end
 	local ci = c:FindFirstChild("CheckInterractable")
@@ -2469,8 +2485,7 @@ local function isLocallyHealing()
 end
 
 -- Play native game SkillCheck sound ("Great" / "Confirm" / "Sound") so Silent mode has crisp audio feedback!
-local audioBusMod = nil
-local function playNativeScSound(soundName, isHeal)
+function M.playNativeScSound(soundName, isHeal)
 	if not Config.scSound or State.unloaded then return end
 	local c = localPlayer and localPlayer.Character
 	if not c then return end
@@ -2478,24 +2493,24 @@ local function playNativeScSound(soundName, isHeal)
 		or c:FindFirstChild("Skillcheck-gen") or c:FindFirstChild("Skillcheck-player")
 	local snd = scScript and scScript:FindFirstChild(soundName)
 	if not (snd and snd:IsA("Sound")) then return end
-	if audioBusMod == nil then
-		audioBusMod = false
+	if State.audioBusMod == nil then
+		State.audioBusMod = false
 		pcall(function()
 			local m = ReplicatedStorage:FindFirstChild("Modules")
 			local a = m and m:FindFirstChild("Audio")
 			local b = a and a:FindFirstChild("AudioBus")
-			if b and b:IsA("ModuleScript") then audioBusMod = require(b) end
+			if b and b:IsA("ModuleScript") then State.audioBusMod = require(b) end
 		end)
 	end
-	if type(audioBusMod) == "table" and type(audioBusMod.restart) == "function" then
-		pcall(audioBusMod.restart, snd)
+	if type(State.audioBusMod) == "table" and type(State.audioBusMod.restart) == "function" then
+		pcall(State.audioBusMod.restart, snd)
 	else
 		pcall(function() snd.TimePosition = 0; snd:Play() end)
 	end
 end
 
 -- Cosmetic wheel flash during Silent (Auto): zero game state touched, auto-hides cleanly!
-local function flashCosmeticWheel(wantGreat)
+function M.flashCosmeticWheel(wantGreat)
 	if not Config.scShowWheel or State.unloaded then return end
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
@@ -2520,8 +2535,8 @@ local function flashCosmeticWheel(wantGreat)
 end
 
 -- Self-Heal Progress Watcher (tracks HealProgress + auto-detects 16-charge vs 100% scale + exact +Δ per Great check!)
-local function bindSelfHealTracker(char)
-	disconnectList(State.selfHealConns)
+function M.bindSelfHealTracker(char)
+	M.disconnectList(State.selfHealConns)
 	State.selfHealProg = 0
 	State.selfHealLastDelta = 0
 	State.selfHealPerCheckDelta = 0
@@ -2557,9 +2572,9 @@ local function bindSelfHealTracker(char)
 	State.selfHealConns[#State.selfHealConns + 1] = char:GetAttributeChangedSignal("HealProgress"):Connect(onHealChanged)
 end
 
-if localPlayer.Character then task.defer(bindSelfHealTracker, localPlayer.Character) end
+if localPlayer.Character then task.defer(M.bindSelfHealTracker, localPlayer.Character) end
 
-local function isGameScriptClosure(fn, ownFn)
+function M.isGameScriptClosure(fn, ownFn)
 	if type(fn) ~= "function" then return false end
 	if fn == ownFn then return false end
 	if type(isexecutorclosure) == "function" then
@@ -2579,13 +2594,16 @@ local function isGameScriptClosure(fn, ownFn)
 	return false
 end
 
-local function setSignalMuted(sig, ownFn, storeTbl, mute)
+function M.setSignalMuted(sig, ownFn, storeTbl, mute)
 	if not (sig and type(getconnections) == "function") then return end
+	for c in pairs(storeTbl) do
+		if not (c and c.Connected) then storeTbl[c] = nil end
+	end
 	if mute then
 		local ok, conns = pcall(getconnections, sig)
 		if ok and type(conns) == "table" then
 			for _, c in ipairs(conns) do
-				if c and c.Enabled and not storeTbl[c] and isGameScriptClosure(c.Function, ownFn) then
+				if c and c.Connected and c.Enabled and not storeTbl[c] and M.isGameScriptClosure(c.Function, ownFn) then
 					pcall(function() c:Disable() end)
 					storeTbl[c] = true
 				end
@@ -2593,13 +2611,13 @@ local function setSignalMuted(sig, ownFn, storeTbl, mute)
 		end
 	else
 		for c in pairs(storeTbl) do
-			pcall(function() c:Enable() end)
+			if c and c.Connected then pcall(function() c:Enable() end) end
 		end
 		table.clear(storeTbl)
 	end
 end
 
-local function countTbl(t)
+function M.countTbl(t)
 	local n = 0
 	for _ in pairs(t) do n = n + 1 end
 	return n
@@ -2607,7 +2625,7 @@ end
 
 -- Safe Great-Only hook (ONLY installed lazily if user explicitly picks "Hook (Great Only)")
 -- NEVER rewrites "fail" -> impossible to desync client fail-lock!
-local function decideGreatOnlyUpgrade(selfObj, a1, a2)
+function M.decideGreatOnlyUpgrade(selfObj, a1, a2)
 	if State.unloaded or not Config.scEnabled or Config.scMethod ~= "Hook (Great Only)" then return false end
 	if Config.scMode ~= "Great" then return false end
 	local isGen = (ENV.__CsVdGenOut ~= nil and selfObj == ENV.__CsVdGenOut)
@@ -2621,7 +2639,7 @@ local function decideGreatOnlyUpgrade(selfObj, a1, a2)
 	return false
 end
 
-local function ensureGreatOnlyHookInstalled()
+function M.ensureGreatOnlyHookInstalled()
 	local wrap = newcclosure or function(f) return f end
 	if not ENV.__CsVdNcV9Installed and getnamecallmethod and hookmetamethod then
 		pcall(function()
@@ -2644,29 +2662,29 @@ local function ensureGreatOnlyHookInstalled()
 	end
 end
 
-local function syncSkillCheckMode()
+function M.syncSkillCheckMode()
 	local wantSilent = (not State.unloaded) and Config.scEnabled and Config.scMethod == "Silent (Auto)"
 	local wantGenMute = wantSilent
 	local wantHealMute = wantSilent and Config.scHeal
 	local wantScourgeMute = wantSilent and Config.scKingScourge
 	if State.genInRemote then
-		setSignalMuted(State.genInRemote.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, wantGenMute)
+		M.setSignalMuted(State.genInRemote.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, wantGenMute)
 	end
 	if State.healInRemote then
-		setSignalMuted(State.healInRemote.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, wantHealMute)
+		M.setSignalMuted(State.healInRemote.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, wantHealMute)
 	end
 	if State.scourgeStartRemote then
-		setSignalMuted(State.scourgeStartRemote.OnClientEvent, State.ownScourgeFn, State.mutedScourgeConns, wantScourgeMute)
+		M.setSignalMuted(State.scourgeStartRemote.OnClientEvent, State.ownScourgeFn, State.mutedScourgeConns, wantScourgeMute)
 	end
 	if (not State.unloaded) and Config.scEnabled and Config.scMethod == "Hook (Great Only)" then
-		ENV.__CsVdScV9Handler = decideGreatOnlyUpgrade
-		ensureGreatOnlyHookInstalled()
+		ENV.__CsVdScV9Handler = M.decideGreatOnlyUpgrade
+		M.ensureGreatOnlyHookInstalled()
 	else
 		ENV.__CsVdScV9Handler = nil
 	end
 end
 
-local function forceLeaveGenerator()
+function M.forceLeaveGenerator()
 	local c = localPlayer and localPlayer.Character
 	if State.genRepairRemote and State.lastRepairPoint and c then
 		pcall(function()
@@ -2684,9 +2702,9 @@ local function forceLeaveGenerator()
 	end
 end
 
-local syncUiSpaceLoop = nil
+M.syncUiSpaceLoop = nil
 
-local function bindSkillCheckRemotes()
+function M.bindSkillCheckRemotes()
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
 	if not rems then return end
 	local genF = rems:FindFirstChild("Generator")
@@ -2695,7 +2713,7 @@ local function bindSkillCheckRemotes()
 		if repEv and repEv:IsA("RemoteEvent") then State.genRepairRemote = repEv end
 		local repAnim = genF:FindFirstChild("RepairAnim")
 		if repAnim and repAnim:IsA("RemoteEvent") then
-			addConn(repAnim.OnClientEvent:Connect(function(_, active, genPoint, _, _, _, sessionId, char)
+			M.addConn(repAnim.OnClientEvent:Connect(function(_, active, genPoint, _, _, _, sessionId, char)
 				if char == nil or char == localPlayer.Character then
 					if active then
 						if genPoint ~= State.lastRepairPoint then
@@ -2724,18 +2742,18 @@ local function bindSkillCheckRemotes()
 				if not (Config.scEnabled and Config.scMethod == "Silent (Auto)") then return end
 				if checkId == nil or checkId == State.lastScCheckId then return end
 				State.lastScCheckId = checkId
-				setSignalMuted(genIn.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, true)
+				M.setSignalMuted(genIn.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, true)
 				local wantGreat = (Config.scMode == "Great")
 				local lc0 = localPlayer.Character
 				local spd = (lc0 and tonumber(lc0:GetAttribute("skillcheckspeed"))) or 1
 				local dur = math.max(1.3 * spd, 0.4)
-				-- Hidden legit floor: 0.5s game prep + >=102° wheel travel (0.87s min at speed=1 -> safe 0.94–1.02s)
-				local waitT = math.max(0.88, 0.50 + dur * 0.34) + (math.random(0, 8) * 0.01)
+				-- Proven safe auto-timing: 0.5s prep + ~42% spin (1.05–1.15s at speed=1, matches 100% legit zone)
+				local waitT = math.max(1.02, 0.50 + dur * 0.42) + (math.random(0, 10) * 0.01)
 				task.spawn(function()
 					local t0 = os.clock()
 					while (os.clock() - t0) < waitT do
 						if State.unloaded or not (Config.scEnabled and Config.scMethod == "Silent (Auto)") then return end
-						if not isLocallyRepairing() then
+						if not M.isLocallyRepairing() then
 							if (os.clock() - t0) < 0.48 then
 								local lcOff = localPlayer.Character
 								if lcOff then
@@ -2747,7 +2765,7 @@ local function bindSkillCheckRemotes()
 						task.wait(0.05)
 					end
 					if State.unloaded or not (Config.scEnabled and Config.scMethod == "Silent (Auto)") then return end
-					if not isLocallyRepairing() then return end
+					if not M.isLocallyRepairing() then return end
 					local lc = localPlayer.Character
 					if not lc then return end
 					local goodTag = lc:GetAttribute("Retro") and "good" or "neutral"
@@ -2759,15 +2777,15 @@ local function bindSkillCheckRemotes()
 					pcall(function()
 						genOut:FireServer(wantGreat and "success" or goodTag, wantGreat and 1 or 0, genModel, genPoint, checkId, lc)
 					end)
-					playNativeScSound(wantGreat and "Great" or "Confirm", false)
-					flashCosmeticWheel(wantGreat)
-					if Config.scNotify and notifyUser then
-						notifyUser("SkillCheck", string.format("GEN #%d · %s (total %d)", State.scGenCountCur, wantGreat and "GREAT" or "GOOD", State.scGenCountTotal), "zap", 1.6)
+					M.playNativeScSound(wantGreat and "Great" or "Confirm", false)
+					M.flashCosmeticWheel(wantGreat)
+					if Config.scNotify and UI.notifyUser then
+						UI.notifyUser("SkillCheck", string.format("GEN #%d · %s (total %d)", State.scGenCountCur, wantGreat and "GREAT" or "GOOD", State.scGenCountTotal), "zap", 1.6)
 					end
 				end)
 			end
 			State.ownGenScFn = ownFn
-			addConn(genIn.OnClientEvent:Connect(ownFn))
+			M.addConn(genIn.OnClientEvent:Connect(ownFn))
 		end
 	end
 
@@ -2788,20 +2806,20 @@ local function bindSkillCheckRemotes()
 				if not (Config.scEnabled and Config.scHeal and Config.scMethod == "Silent (Auto)") then return end
 				if checkId == nil or checkId == State.lastScCheckId then return end
 				State.lastScCheckId = checkId
-				setSignalMuted(healIn.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, true)
+				M.setSignalMuted(healIn.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, true)
 				local wantGreat = (Config.scMode == "Great")
 				local lc0 = localPlayer.Character
 				local dur = 1.2
 				if lc0 and lc0:GetAttribute("ambitiousmedic") and typeof(targetChar) == "Instance" and targetChar:GetAttribute("ambitiousmedic") then
 					dur = dur * 1.4
 				end
-				-- Hidden legit floor: 0.5s game prep + >=102° wheel travel (0.84s min normal / 0.98s dual medic -> safe 0.91–1.15s)
-				local waitT = math.max(0.86, 0.50 + dur * 0.34) + (math.random(0, 8) * 0.01)
+				-- Proven safe auto-timing: 0.5s prep + ~42% spin (1.00–1.10s normal / 1.20–1.30s dual medic)
+				local waitT = math.max(0.98, 0.50 + dur * 0.42) + (math.random(0, 10) * 0.01)
 				task.spawn(function()
 					local t0 = os.clock()
 					while (os.clock() - t0) < waitT do
 						if State.unloaded or not (Config.scEnabled and Config.scHeal and Config.scMethod == "Silent (Auto)") then return end
-						if not isLocallyHealing() then
+						if not M.isLocallyHealing() then
 							if (os.clock() - t0) < 0.48 then
 								local lcOff = localPlayer.Character
 								if lcOff then
@@ -2813,7 +2831,7 @@ local function bindSkillCheckRemotes()
 						task.wait(0.05)
 					end
 					if State.unloaded or not (Config.scEnabled and Config.scHeal and Config.scMethod == "Silent (Auto)") then return end
-					if not isLocallyHealing() then return end
+					if not M.isLocallyHealing() then return end
 					local lc = localPlayer.Character
 					if not lc then return end
 					State.scAutoFires = (State.scAutoFires or 0) + 1
@@ -2823,15 +2841,15 @@ local function bindSkillCheckRemotes()
 					pcall(function()
 						healOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, targetChar, checkId, lc)
 					end)
-					playNativeScSound(wantGreat and "Great" or "Confirm", true)
-					flashCosmeticWheel(wantGreat)
-					if Config.scNotify and notifyUser then
-						notifyUser("SkillCheck", string.format("HEAL #%d · %s", State.scHealCountTotal, wantGreat and "GREAT" or "GOOD"), "heart", 1.6)
+					M.playNativeScSound(wantGreat and "Great" or "Confirm", true)
+					M.flashCosmeticWheel(wantGreat)
+					if Config.scNotify and UI.notifyUser then
+						UI.notifyUser("SkillCheck", string.format("HEAL #%d · %s", State.scHealCountTotal, wantGreat and "GREAT" or "GOOD"), "heart", 1.6)
 					end
 				end)
 			end
 			State.ownHealScFn = ownHFn
-			addConn(healIn.OnClientEvent:Connect(ownHFn))
+			M.addConn(healIn.OnClientEvent:Connect(ownHFn))
 		end
 	end
 
@@ -2859,18 +2877,18 @@ local function bindSkillCheckRemotes()
 
 				-- Mode A: Silent (Auto) -> mute game wheel & fire exact KingScourgeHit packets cleanly!
 				if Config.scEnabled and Config.scKingScourge and Config.scMethod == "Silent (Auto)" and ksHit then
-					if not isLocallyRepairing() then return end
+					if not M.isLocallyRepairing() then return end
 					if scourgeId ~= nil and scourgeId == State.scourgeId and State.scourgeActive then return end
-					setSignalMuted(ksStart.OnClientEvent, State.ownScourgeFn, State.mutedScourgeConns, true)
+					M.setSignalMuted(ksStart.OnClientEvent, State.ownScourgeFn, State.mutedScourgeConns, true)
 					State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
 					local myTok = State.scourgeRunToken
 					State.scourgeActive = true
 					State.scourgeId = scourgeId
 					State.scourgeTotal = cnt
 					State.scourgeDone = 0
-					playNativeScSound("Sound", false)
-					if Config.scNotify and notifyUser then
-						notifyUser("King's Scourge", string.format("Silent Auto: 0/%d...", cnt), "shield", 1.8)
+					M.playNativeScSound("Sound", false)
+					if Config.scNotify and UI.notifyUser then
+						UI.notifyUser("King's Scourge", string.format("Silent Auto: 0/%d...", cnt), "shield", 1.8)
 					end
 					task.spawn(function()
 						local hum = lc and lc:FindFirstChildOfClass("Humanoid")
@@ -2879,15 +2897,15 @@ local function bindSkillCheckRemotes()
 						local spinDur = math.max(1.3 * spd / 1.15, 0.4)
 						local wantGreat = (Config.scMode == "Great")
 						local resStr = wantGreat and "success" or "neutral"
-						-- Hidden legit floor: 0.5s prep + >=102° spin (~0.82s min -> safe 0.87–0.93s first hit, 0.47–0.53s chain)
-						local firstWait = math.max(0.86, 0.50 + spinDur * 0.33) + (math.random(0, 6) * 0.01)
-						local stepWait = math.max(0.45, spinDur * 0.42)
+						-- Proven safe auto-timing: 0.5s prep + ~42% spin (0.95–1.01s first hit, 0.50–0.56s chain)
+						local firstWait = math.max(0.95, 0.50 + spinDur * 0.42) + (math.random(0, 6) * 0.01)
+						local stepWait = math.max(0.50, spinDur * 0.45)
 						local function waitSafe(durS)
 							local wt0 = os.clock()
 							while (os.clock() - wt0) < durS do
 								if State.unloaded or not State.scourgeActive or State.scourgeRunToken ~= myTok then return false end
 								if not (Config.scEnabled and Config.scKingScourge and Config.scMethod == "Silent (Auto)") then return false end
-								if not isLocallyRepairing() then return false end
+								if not M.isLocallyRepairing() then return false end
 								local curC = localPlayer.Character
 								local curH = curC and curC:FindFirstChildOfClass("Humanoid")
 								if not curC or (curH and curH.Health < startHp) or curC:GetAttribute("Locked") == true then return false end
@@ -2899,7 +2917,7 @@ local function bindSkillCheckRemotes()
 							for i = 1, cnt do
 								if State.unloaded or not State.scourgeActive or State.scourgeRunToken ~= myTok then break end
 								if not (Config.scEnabled and Config.scKingScourge and Config.scMethod == "Silent (Auto)") then break end
-								if not isLocallyRepairing() then break end
+								if not M.isLocallyRepairing() then break end
 								local curChar = localPlayer.Character
 								if not curChar then break end
 								local curHum = curChar:FindFirstChildOfClass("Humanoid")
@@ -2914,8 +2932,8 @@ local function bindSkillCheckRemotes()
 								State.scAutoFires = (State.scAutoFires or 0) + 1
 								State.scLastHitAt = os.clock()
 								State.scLastHitLabel = string.format("KING %d/%d %s", i, cnt, wantGreat and "GREAT" or "GOOD")
-								playNativeScSound(wantGreat and "Great" or "Confirm", false)
-								flashCosmeticWheel(wantGreat)
+								M.playNativeScSound(wantGreat and "Great" or "Confirm", false)
+								M.flashCosmeticWheel(wantGreat)
 								if i < cnt then
 									if not waitSafe(stepWait + (math.random(0, 6) * 0.01)) then break end
 								end
@@ -2923,8 +2941,8 @@ local function bindSkillCheckRemotes()
 						end
 						if State.scourgeRunToken == myTok then
 							State.scourgeActive = false
-							if State.scourgeDone >= cnt and Config.scNotify and notifyUser then
-								notifyUser("King's Scourge", string.format("%d/%d %s!", State.scourgeDone, cnt, wantGreat and "GREAT" or "GOOD"), "check", 2.4)
+							if State.scourgeDone >= cnt and Config.scNotify and UI.notifyUser then
+								UI.notifyUser("King's Scourge", string.format("%d/%d %s!", State.scourgeDone, cnt, wantGreat and "GREAT" or "GOOD"), "check", 2.4)
 							end
 						end
 					end)
@@ -2940,40 +2958,40 @@ local function bindSkillCheckRemotes()
 				State.scPrevRot = nil
 				State.scLastGoalRot = nil
 				State.scLastCheckPos = nil
-				if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
+				if M.syncUiSpaceLoop then task.defer(M.syncUiSpaceLoop) end
 			end
 			State.ownScourgeFn = ownScourgeFn
-			addConn(ksStart.OnClientEvent:Connect(ownScourgeFn))
+			M.addConn(ksStart.OnClientEvent:Connect(ownScourgeFn))
 		end
 		if ksEnd and ksEnd:IsA("RemoteEvent") then
 			State.scourgeEndRemote = ksEnd
-			addConn(ksEnd.OnClientEvent:Connect(function(_, scourgeId, char)
+			M.addConn(ksEnd.OnClientEvent:Connect(function(_, scourgeId, char)
 				if State.unloaded then return end
 				if char ~= nil and char ~= localPlayer.Character then return end
 				if scourgeId == nil or scourgeId == State.scourgeId then
 					State.scourgeActive = false
 					State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
-					if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
+					if M.syncUiSpaceLoop then task.defer(M.syncUiSpaceLoop) end
 				end
 			end))
 		end
 	end
-	syncSkillCheckMode()
+	M.syncSkillCheckMode()
 end
-task.spawn(bindSkillCheckRemotes)
+task.spawn(M.bindSkillCheckRemotes)
 
 -- Re-mute newly spawned Survivor SkillCheck handlers & bind Self-Heal tracker on spawn!
-addConn(localPlayer.CharacterAdded:Connect(function(ch)
+M.addConn(localPlayer.CharacterAdded:Connect(function(ch)
 	State.scGenCountCur = 0
 	State.scourgeActive = false
 	State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
-	task.defer(bindSelfHealTracker, ch)
-	task.delay(0.8, function() if not State.unloaded then pcall(syncSkillCheckMode) end end)
-	task.delay(2.5, function() if not State.unloaded then pcall(syncSkillCheckMode) end end)
+	task.defer(M.bindSelfHealTracker, ch)
+	task.delay(0.8, function() if not State.unloaded then pcall(M.syncSkillCheckMode) end end)
+	task.delay(2.5, function() if not State.unloaded then pcall(M.syncSkillCheckMode) end end)
 end))
 
-local function pressSkillCheckBind()
-	if not VirtualInputManager then return end
+function M.pressSkillCheckBind()
+	if not Svc.VIM then return end
 	local raw = localPlayer:GetAttribute("kb_skillcheck")
 	if raw == "MouseButton1" or raw == "MouseButton2" then
 		if State.menuOpen then return end
@@ -2982,9 +3000,9 @@ local function pressSkillCheckBind()
 		local vs = cam and cam.ViewportSize or Vector2.new(960, 540)
 		local cx, cy = math.floor(vs.X * 0.5), math.floor(vs.Y * 0.5)
 		pcall(function()
-			VirtualInputManager:SendMouseButtonEvent(cx, cy, btn, true, game, 0)
+			Svc.VIM:SendMouseButtonEvent(cx, cy, btn, true, game, 0)
 			task.delay(0.024, function()
-				pcall(function() VirtualInputManager:SendMouseButtonEvent(cx, cy, btn, false, game, 0) end)
+				pcall(function() Svc.VIM:SendMouseButtonEvent(cx, cy, btn, false, game, 0) end)
 			end)
 		end)
 		return
@@ -2995,15 +3013,15 @@ local function pressSkillCheckBind()
 		if ok and found and found ~= Enum.KeyCode.Unknown then kc = found end
 	end
 	pcall(function()
-		VirtualInputManager:SendKeyEvent(true, kc, false, game)
+		Svc.VIM:SendKeyEvent(true, kc, false, game)
 		task.delay(0.024, function()
-			pcall(function() VirtualInputManager:SendKeyEvent(false, kc, false, game) end)
+			pcall(function() Svc.VIM:SendKeyEvent(false, kc, false, game) end)
 		end)
 	end)
 end
 
 -- === CONDITIONAL MICRO-SPEED ===
-local function syncSpeedLoop()
+function M.syncSpeedLoop()
 	local want = (not State.unloaded) and Config.speedEnabled
 	if want and not State.speedConn then
 		State.speedConn = RunService.Heartbeat:Connect(function(dt)
@@ -3030,7 +3048,7 @@ local function syncSpeedLoop()
 end
 
 -- === EVENT-DRIVEN DIAL SKILLCHECK ENGINE (UI SPACE MODE — EXACT DECOMPILED 109° GREAT / 137.5° GOOD!) ===
-local function resetDialTrackState()
+function M.resetDialTrackState()
 	State.scWheelActive = false
 	State.scPressedWheel = false
 	State.scPrevRot = nil
@@ -3040,29 +3058,29 @@ local function resetDialTrackState()
 	State.scArmedAt = 0
 end
 
-local function getSkillCheckFrame()
+function M.getSkillCheckFrame()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
 	return sg and sg:FindFirstChild("Check") or nil
 end
 
-syncUiSpaceLoop = function()
-	local chk = getSkillCheckFrame()
+M.syncUiSpaceLoop = function()
+	local chk = M.getSkillCheckFrame()
 	local wheelVis = (chk ~= nil and chk.Visible == true)
 	local isSilent = (Config.scMethod == "Silent (Auto)")
-	local featureWanted = (not State.unloaded) and Config.scEnabled and VirtualInputManager ~= nil and (not isSilent)
+	local featureWanted = (not State.unloaded) and Config.scEnabled and Svc.VIM ~= nil and (not isSilent)
 		and (Config.scMethod == "UI Space" or (Config.scKingScourge and State.scourgeActive))
 	local wantStep = featureWanted and (State.scourgeActive or wheelVis)
 
 	if wantStep and not State.scUiConn then
 		State.scUiConn = RunService.RenderStepped:Connect(function()
 			if State.unloaded or not Config.scEnabled or Config.scMethod == "Silent (Auto)" then
-				syncUiSpaceLoop()
+				M.syncUiSpaceLoop()
 				return
 			end
-			local curChk = getSkillCheckFrame()
+			local curChk = M.getSkillCheckFrame()
 			if not (curChk and curChk.Visible) then
-				resetDialTrackState()
+				M.resetDialTrackState()
 				if not State.scourgeActive and State.scUiConn then
 					pcall(function() State.scUiConn:Disconnect() end)
 					State.scUiConn = nil
@@ -3133,52 +3151,54 @@ syncUiSpaceLoop = function()
 				if State.scourgeActive then
 					State.scourgeHits = (State.scourgeHits or 0) + 1
 				end
-				pressSkillCheckBind()
+				M.pressSkillCheckBind()
 			end
 		end)
 	elseif not wantStep and State.scUiConn then
 		pcall(function() State.scUiConn:Disconnect() end)
 		State.scUiConn = nil
-		resetDialTrackState()
+		M.resetDialTrackState()
 	end
 end
 
-local function watchSkillCheckGui()
+function M.watchSkillCheckGui()
 	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
 	if not pg then return end
 	local function hookCheckObj(sg)
 		if not (sg and sg.Name == "SkillCheckPromptGui") then return end
 		local chk = sg:FindFirstChild("Check") or sg:WaitForChild("Check", 5)
 		if not (chk and chk:IsA("GuiObject")) or chk == State.scWatchedCheck then return end
-		disconnectList(State.scGuiWatcherConns)
+		M.disconnectList(State.scGuiWatcherConns)
 		State.scWatchedCheck = chk
 		State.scGuiWatcherConns[#State.scGuiWatcherConns + 1] = chk:GetPropertyChangedSignal("Visible"):Connect(function()
 			if State.unloaded then return end
-			if not chk.Visible then resetDialTrackState() end
-			syncUiSpaceLoop()
+			if not chk.Visible then M.resetDialTrackState() end
+			M.syncUiSpaceLoop()
 		end)
-		syncUiSpaceLoop()
+		M.syncUiSpaceLoop()
 	end
 	local curSg = pg:FindFirstChild("SkillCheckPromptGui")
 	if curSg then task.spawn(hookCheckObj, curSg) end
-	addConn(pg.ChildAdded:Connect(function(ch)
+	M.addConn(pg.ChildAdded:Connect(function(ch)
 		if not State.unloaded and ch.Name == "SkillCheckPromptGui" then
 			task.spawn(hookCheckObj, ch)
 		end
 	end))
 end
-task.defer(watchSkillCheckGui)
+task.defer(M.watchSkillCheckGui)
 
 -- === MAIN 4 Hz ESP & INTEL UPDATE (EVENT-CACHE ONLY!) ===
-local function updateEspAndIntel()
+function M.updateEspAndIntel()
 	if State.unloaded then return end
-	local myPos = getMyPos()
-	local seen = {}
+	local myPos = M.getMyPos()
+	local seen = Const.ESP_SEEN
+	table.clear(seen)
 	local master = Config.espMaster
 
 	table.clear(State.trapList)
-	for _, bt in ipairs(CollectionService:GetTagged("BearTrap")) do
-		if bt and bt.Parent and inWorkspaceNoLobby(bt) then
+	for i = #State.trapRawList, 1, -1 do
+		local bt = State.trapRawList[i]
+		if bt and bt.Parent and M.inWorkspaceNoLobby(bt) then
 			State.trapList[#State.trapList + 1] = bt
 		end
 	end
@@ -3190,30 +3210,34 @@ local function updateEspAndIntel()
 	-- 1. KILLER (TAG + PLAYERS FALLBACK + PSEUDO-INVIS REVEAL)
 	local killerModel = nil
 	local killerDist = math.huge
-	local activeKillers = getActiveKillers()
+	local activeKillers = M.getActiveKillers()
 	if #activeKillers > 0 then
 		killerModel = activeKillers[1]
 		State.lastKillerModel = killerModel
-		syncKillerReveal(killerModel)
+		M.syncKillerReveal(killerModel)
 	else
 		State.lastKillerModel = nil
-		if State.killerVisModel ~= nil then syncKillerReveal(nil) end
+		if State.killerVisModel ~= nil then M.syncKillerReveal(nil) end
 	end
 	for _, k in ipairs(activeKillers) do
 		if k and k.Parent and k ~= localPlayer.Character then
-			local kp = getInstPos(k)
+			local kp = M.getInstPos(k)
 			local dK = kp and (kp - myPos).Magnitude or math.huge
 			if k == killerModel then killerDist = dK end
 			if master and Config.espKillerOn and (Config.espKillerDist == 0 or dK <= Config.espKillerDist) then
 				seen[k] = true
-				local e = ensureEspEntry(k, "Killer", false)
-				local kName = KILLER_DISPLAY[getKillerRawId(k)] or getKillerRawId(k)
-				local _, plainBadges, accentHex = getKillerMinimalIntel(k)
+				local e = M.ensureEspEntry(k, "Killer", false)
+				local kName = Const.KILLER_DISPLAY[M.getKillerRawId(k)] or M.getKillerRawId(k)
+				local _, plainBadges, accentHex = M.getKillerMinimalIntel(k)
 				local lbl = kName .. (Config.espShowDist and string.format(" [%.0fm]", dK) or "")
 				if #plainBadges > 0 then lbl = lbl .. " · " .. table.concat(plainBadges, " | ") end
-				local hlCol = COLOR_MAP[Config.espKillerColor] or COLOR_MAP.Red
-				local txtCol = (accentHex ~= "#ff9970") and Color3.fromHex(accentHex) or hlCol
-				applyEspStyle(e, Config.espKillerStyle, hlCol, lbl, txtCol, nil, Config.espKillerSize)
+				local hlCol = Const.COLOR_MAP[Config.espKillerColor] or Const.COLOR_MAP.Red
+				local txtCol = hlCol
+				if accentHex ~= "#ff9970" then
+					txtCol = Const.HEX_CACHE[accentHex]
+					if not txtCol then txtCol = Color3.fromHex(accentHex); Const.HEX_CACHE[accentHex] = txtCol end
+				end
+				M.applyEspStyle(e, Config.espKillerStyle, hlCol, lbl, txtCol, nil, Config.espKillerSize)
 			end
 		end
 	end
@@ -3222,28 +3246,28 @@ local function updateEspAndIntel()
 	local survAlerts = {}
 	for _, s in ipairs(State.survList) do
 		if s and s.Parent and s ~= localPlayer.Character then
-			local sp = getInstPos(s)
+			local sp = M.getInstPos(s)
 			local d = sp and (sp - myPos).Magnitude or 9999
-			local trapped = isSurvivorTrapped(s)
+			local trapped = M.isSurvivorTrapped(s)
 			local hooked = (s:GetAttribute("IsHooked") == true)
 			local knocked = (s:GetAttribute("Knocked") == true)
-			local marked = isSurvivorMarked(s)
-			if trapped then survAlerts[#survAlerts + 1] = badge("#ff944d", string.format("%s: %s %.0fm", s.Name, T("lbl_trap"), d))
-			elseif hooked then survAlerts[#survAlerts + 1] = badge("#ff6ec7", string.format("%s: %s %.0f%%", s.Name, T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0))
-			elseif marked then survAlerts[#survAlerts + 1] = badge("#d866ff", s.Name .. ": " .. T("lbl_marked")) end
+			local marked = M.isSurvivorMarked(s)
+			if trapped then survAlerts[#survAlerts + 1] = M.badge("#ff944d", string.format("%s: %s %.0fm", s.Name, T("lbl_trap"), d))
+			elseif hooked then survAlerts[#survAlerts + 1] = M.badge("#ff6ec7", string.format("%s: %s %.0f%%", s.Name, T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0))
+			elseif marked then survAlerts[#survAlerts + 1] = M.badge("#d866ff", s.Name .. ": " .. T("lbl_marked")) end
 			if master and Config.espSurvOn and (Config.espSurvDist == 0 or d <= Config.espSurvDist) then
 				seen[s] = true
-				local e = ensureEspEntry(s, "Survivor", false)
-				local col = COLOR_MAP[Config.espSurvColor] or COLOR_MAP.Cyan
+				local e = M.ensureEspEntry(s, "Survivor", false)
+				local col = Const.COLOR_MAP[Config.espSurvColor] or Const.COLOR_MAP.Cyan
 				local extra = ""
 				if Config.espSurvStatus then
-					if trapped then col = COLOR_MAP.Orange; extra = " [" .. T("lbl_trap") .. "]"
-					elseif hooked then col = COLOR_MAP.Pink; extra = string.format(" [%s %.0f%%]", T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0)
-					elseif knocked then col = COLOR_MAP.Red; extra = " [" .. T("lbl_down") .. "]"
-					elseif marked then col = COLOR_MAP.Purple; extra = " [" .. T("lbl_marked") .. "]"
+					if trapped then col = Const.COLOR_MAP.Orange; extra = " [" .. T("lbl_trap") .. "]"
+					elseif hooked then col = Const.COLOR_MAP.Pink; extra = string.format(" [%s %.0f%%]", T("lbl_hook"), tonumber(s:GetAttribute("HookedProgress")) or 0)
+					elseif knocked then col = Const.COLOR_MAP.Red; extra = " [" .. T("lbl_down") .. "]"
+					elseif marked then col = Const.COLOR_MAP.Purple; extra = " [" .. T("lbl_marked") .. "]"
 					elseif CollectionService:HasTag(s, "EventDisguised") or s:GetAttribute("EventPowerActive") == "Gift" then extra = " [GIFT]" end
 				end
-				applyEspStyle(e, Config.espSurvStyle, col, s.Name .. extra .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espSurvSize)
+				M.applyEspStyle(e, Config.espSurvStyle, col, s.Name .. extra .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espSurvSize)
 			end
 		end
 	end
@@ -3253,7 +3277,7 @@ local function updateEspAndIntel()
 	local gensUnfinished = 0
 	for _, g in ipairs(State.genList) do
 		if g and g.Parent then
-			local gp = getInstPos(g)
+			local gp = M.getInstPos(g)
 			local d = gp and (gp - myPos).Magnitude or 9999
 			local pct = math.clamp(tonumber(g:GetAttribute("RepairProgress")) or 0, 0, 100)
 			local repairingN = tonumber(g:GetAttribute("PlayersRepairingCount")) or 0
@@ -3264,26 +3288,26 @@ local function updateEspAndIntel()
 			end
 			if master and Config.espGenOn and not (Config.espGenHideDone and pct >= 99.9) and (Config.espGenDist == 0 or d <= Config.espGenDist) then
 				seen[g] = true
-				local e = ensureEspEntry(g, "Generator", false)
-				local col = COLOR_MAP[Config.espGenColor] or COLOR_MAP.Blue
-				if pct >= 99.9 then col = COLOR_MAP.Green
-				elseif blocked then col = COLOR_MAP.Red
-				elseif pct >= 70 then col = COLOR_MAP.Gold end
+				local e = M.ensureEspEntry(g, "Generator", false)
+				local col = Const.COLOR_MAP[Config.espGenColor] or Const.COLOR_MAP.Blue
+				if pct >= 99.9 then col = Const.COLOR_MAP.Green
+				elseif blocked then col = Const.COLOR_MAP.Red
+				elseif pct >= 70 then col = Const.COLOR_MAP.Gold end
 				local txt = string.format("GEN %.0f%%", pct)
 				if repairingN > 0 then txt = txt .. " (" .. tostring(repairingN) .. ")" end
 				if blocked then txt = txt .. " [" .. T("lbl_blocked") .. "]" end
 				if Config.espShowDist then txt = txt .. string.format(" %.0fm", d) end
-				applyEspStyle(e, Config.espGenStyle, col, txt, nil, nil, Config.espGenSize)
+				M.applyEspStyle(e, Config.espGenStyle, col, txt, nil, nil, Config.espGenSize)
 			end
 		end
 	end
 
 	-- 4. EXIT GATES (FULL STYLE PICKER)
-	local gateSrc = (#State.gateList > 0) and State.gateList or exitPtCache
+	local gateSrc = (#State.gateList > 0) and State.gateList or State.exitPtCache
 	local gatesInfo = {}
 	for _, gt in ipairs(gateSrc) do
 		if gt and gt.Parent then
-			local gp = getInstPos(gt)
+			local gp = M.getInstPos(gt)
 			local d = gp and (gp - myPos).Magnitude or 9999
 			local pct = math.clamp(tonumber(gt:GetAttribute("ActivationProgress")) or 0, 0, 100)
 			local active = (gt:GetAttribute("IsBeingActivated") == true)
@@ -3291,18 +3315,18 @@ local function updateEspAndIntel()
 			gatesInfo[#gatesInfo + 1] = { dist = d, pct = pct, active = active, blocked = blocked }
 			if master and Config.espGateOn and (Config.espGateDist == 0 or d <= Config.espGateDist) then
 				seen[gt] = true
-				local e = ensureEspEntry(gt, "Gate", true)
-				local barCol = COLOR_MAP[Config.espGateColor] or COLOR_MAP.Lime
-				if blocked then barCol = COLOR_MAP.Red
-				elseif pct >= 99.9 then barCol = COLOR_MAP.Green
-				elseif pct >= 95 then barCol = COLOR_MAP.Lime
-				elseif pct >= 50 then barCol = COLOR_MAP.Gold end
+				local e = M.ensureEspEntry(gt, "Gate", true)
+				local barCol = Const.COLOR_MAP[Config.espGateColor] or Const.COLOR_MAP.Lime
+				if blocked then barCol = Const.COLOR_MAP.Red
+				elseif pct >= 99.9 then barCol = Const.COLOR_MAP.Green
+				elseif pct >= 95 then barCol = Const.COLOR_MAP.Lime
+				elseif pct >= 50 then barCol = Const.COLOR_MAP.Gold end
 				local tag = pct >= 99.9 and T("lbl_done") or string.format("%.0f%%", pct)
 				if pct >= 97 and pct < 99.9 then tag = tag .. "!" end
 				if active then tag = "⚡" .. tag end
 				if blocked then tag = "[" .. T("lbl_blocked") .. "] " .. tag end
 				local txt = "GATE " .. tag .. (Config.espShowDist and string.format(" · %.0fm", d) or "")
-				applyEspStyle(e, Config.espGateStyle, barCol, txt, nil, pct, Config.espGateSize)
+				M.applyEspStyle(e, Config.espGateStyle, barCol, txt, nil, pct, Config.espGateSize)
 			end
 		end
 	end
@@ -3312,20 +3336,20 @@ local function updateEspAndIntel()
 	local giftCount, nearGiftDist, nearGiftPos = 0, math.huge, nil
 	for i = #State.giftList, 1, -1 do
 		local gInst = State.giftList[i]
-		if not (gInst and gInst.Parent) or not isRealMapGift(gInst) then
+		if not (gInst and gInst.Parent) or not M.isRealMapGift(gInst) then
 			State.giftSet[gInst] = nil
 			table.remove(State.giftList, i)
 		else
-			local gp = getInstPos(gInst)
+			local gp = M.getInstPos(gInst)
 			if gp then
 				giftCount = giftCount + 1
 				local d = (gp - myPos).Magnitude
 				if d < nearGiftDist then nearGiftDist, nearGiftPos = d, gp end
 				if master and Config.espGiftOn and (Config.espGiftDist == 0 or d <= Config.espGiftDist) then
 					seen[gInst] = true
-					local e = ensureEspEntry(gInst, "Gift", false)
+					local e = M.ensureEspEntry(gInst, "Gift", false)
 					if e then
-						applyEspStyle(e, Config.espGiftStyle, COLOR_MAP[Config.espGiftColor] or COLOR_MAP.Gold,
+						M.applyEspStyle(e, Config.espGiftStyle, Const.COLOR_MAP[Config.espGiftColor] or Const.COLOR_MAP.Gold,
 							"GIFT" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espGiftSize)
 					end
 				end
@@ -3339,16 +3363,16 @@ local function updateEspAndIntel()
 	if master and Config.espPalletOn then
 		for _, p in ipairs(State.palletList) do
 			if p and p.Parent and not State.brokenPallets[p] then
-				local pState = getPalletVisualState(p)
+				local pState = M.getPalletVisualState(p)
 				if pState ~= "Broken" and not (Config.espPalletIntactOnly and pState ~= "Intact") then
-					local pp = getInstPos(p)
+					local pp = M.getInstPos(p)
 					local d = pp and (pp - myPos).Magnitude or 9999
 					if Config.espPalletDist == 0 or d <= Config.espPalletDist then
 						seen[p] = true
-						local e = ensureEspEntry(p, "Pallet", false)
-						local col = (pState == "Dropped") and COLOR_MAP.Orange or (COLOR_MAP[Config.espPalletColor] or COLOR_MAP.Yellow)
+						local e = M.ensureEspEntry(p, "Pallet", false)
+						local col = (pState == "Dropped") and Const.COLOR_MAP.Orange or (Const.COLOR_MAP[Config.espPalletColor] or Const.COLOR_MAP.Yellow)
 						local txt = (pState == "Dropped" and T("lbl_drop") or "P") .. (Config.espShowDist and string.format(" %.0fm", d) or "")
-						applyEspStyle(e, Config.espPalletStyle, col, txt, nil, nil, Config.espPalletSize)
+						M.applyEspStyle(e, Config.espPalletStyle, col, txt, nil, nil, Config.espPalletSize)
 					end
 				end
 			end
@@ -3359,24 +3383,24 @@ local function updateEspAndIntel()
 	if master and Config.espTrapOn then
 		for _, tInst in ipairs(State.trapList) do
 			if tInst and tInst.Parent then
-				local tp = getInstPos(tInst)
+				local tp = M.getInstPos(tInst)
 				local d = tp and (tp - myPos).Magnitude or 9999
 				if Config.espTrapDist == 0 or d <= Config.espTrapDist then
 					seen[tInst] = true
-					local e = ensureEspEntry(tInst, "Trap", false)
-					applyEspStyle(e, Config.espTrapStyle, COLOR_MAP[Config.espTrapColor] or COLOR_MAP.Orange,
+					local e = M.ensureEspEntry(tInst, "Trap", false)
+					M.applyEspStyle(e, Config.espTrapStyle, Const.COLOR_MAP[Config.espTrapColor] or Const.COLOR_MAP.Orange,
 						"TRAP" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espTrapSize)
 				end
 			end
 		end
 		for _, z in ipairs(State.zombieList) do
 			if z and z.Parent then
-				local zp = getInstPos(z)
+				local zp = M.getInstPos(z)
 				local d = zp and (zp - myPos).Magnitude or 9999
 				if Config.espTrapDist == 0 or d <= Config.espTrapDist then
 					seen[z] = true
-					local e = ensureEspEntry(z, "Zombie", false)
-					applyEspStyle(e, Config.espTrapStyle, COLOR_MAP.Orange,
+					local e = M.ensureEspEntry(z, "Zombie", false)
+					M.applyEspStyle(e, Config.espTrapStyle, Const.COLOR_MAP.Orange,
 						"049-2" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espTrapSize)
 				end
 			end
@@ -3387,12 +3411,12 @@ local function updateEspAndIntel()
 	if master and Config.espHookOn then
 		for _, hk in ipairs(State.hookList) do
 			if hk and hk.Parent then
-				local hp = getInstPos(hk)
+				local hp = M.getInstPos(hk)
 				local d = hp and (hp - myPos).Magnitude or 9999
 				if Config.espHookDist == 0 or d <= Config.espHookDist then
 					seen[hk] = true
-					local e = ensureEspEntry(hk, "Hook", false)
-					applyEspStyle(e, Config.espHookStyle, COLOR_MAP[Config.espHookColor] or COLOR_MAP.Pink,
+					local e = M.ensureEspEntry(hk, "Hook", false)
+					M.applyEspStyle(e, Config.espHookStyle, Const.COLOR_MAP[Config.espHookColor] or Const.COLOR_MAP.Pink,
 						"HOOK" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espHookSize)
 				end
 			end
@@ -3400,18 +3424,18 @@ local function updateEspAndIntel()
 	end
 
 	for inst in pairs(State.espObjects) do
-		if not seen[inst] or not inst.Parent then removeEspEntry(inst) end
+		if not seen[inst] or not inst.Parent then M.removeEspEntry(inst) end
 	end
 
-	if intelFrame.Visible ~= Config.intelEnabled then intelFrame.Visible = Config.intelEnabled end
+	if Hud.intelFrame.Visible ~= Config.intelEnabled then Hud.intelFrame.Visible = Config.intelEnabled end
 	if Config.intelEnabled then
 		local lines = {}
 		if killerModel then
-			local kp = getInstPos(killerModel)
+			local kp = M.getInstPos(killerModel)
 			local arr, dir = "?", ""
-			if kp then arr, dir = getRelDir(kp) end
-			local kName = KILLER_DISPLAY[getKillerRawId(killerModel)] or getKillerRawId(killerModel)
-			local richBadges = getKillerMinimalIntel(killerModel)
+			if kp then arr, dir = M.getRelDir(kp) end
+			local kName = Const.KILLER_DISPLAY[M.getKillerRawId(killerModel)] or M.getKillerRawId(killerModel)
+			local richBadges = M.getKillerMinimalIntel(killerModel)
 			local tr = tonumber(killerModel:GetAttribute("TerrorRadius")) or 85
 			local kCol = (killerDist <= tr) and "#ff4d58" or "#ff9970"
 			lines[#lines + 1] = string.format('<font color="%s"><b>%s:</b> %s · %.0fm %s %s</font>',
@@ -3424,7 +3448,7 @@ local function updateEspAndIntel()
 		end
 
 		if nearGenPos then
-			local arr, dir = getRelDir(nearGenPos)
+			local arr, dir = M.getRelDir(nearGenPos)
 			local valsF = ReplicatedStorage:FindFirstChild("Values")
 			local gc = valsF and valsF:FindFirstChild("Gencount")
 			local leftN = (gc and gc:IsA("IntValue")) and gc.Value or gensUnfinished
@@ -3437,7 +3461,7 @@ local function updateEspAndIntel()
 
 		if not Config.intelCompact then
 			if nearGiftPos then
-				local arr, dir = getRelDir(nearGiftPos)
+				local arr, dir = M.getRelDir(nearGiftPos)
 				lines[#lines + 1] = string.format('<font color="#ffd24d"><b>%s:</b> x%d · %.0fm %s %s</font>',
 					T("lbl_gift"), giftCount, nearGiftDist, arr, dir)
 			else
@@ -3481,8 +3505,8 @@ local function updateEspAndIntel()
 		local showHealBar = Config.healBarEnabled and (injured or hProg > 0.01 or Config.healBarAlways)
 		if showHealBar ~= State.healBarVisibleNow then
 			State.healBarVisibleNow = showHealBar
-			healBarWrap.Visible = showHealBar
-			applyIntelCompact()
+			Hud.healBarWrap.Visible = showHealBar
+			M.applyIntelCompact()
 		end
 		if showHealBar then
 			local denom = State.selfHealMax
@@ -3493,12 +3517,12 @@ local function updateEspAndIntel()
 				else denom = 100 end
 			end
 			local pct = (not injured and hProg <= 0.01) and 100 or math.clamp((hProg / denom) * 100, 0, 100)
-			healBarFill.Size = UDim2.fromScale(math.clamp(pct / 100, 0, 1), 1)
+			Hud.healBarFill.Size = UDim2.fromScale(math.clamp(pct / 100, 0, 1), 1)
 			if not injured and hProg <= 0.01 then
-				healBarFill.BackgroundColor3 = Color3.fromRGB(58, 210, 130)
-				healBarLbl.Text = string.format("%s: %s (100%%)", T("lbl_heal"), T("lbl_full_hp"))
+				Hud.healBarFill.BackgroundColor3 = Color3.fromRGB(58, 210, 130)
+				Hud.healBarLbl.Text = string.format("%s: %s (100%%)", T("lbl_heal"), T("lbl_full_hp"))
 			else
-				healBarFill.BackgroundColor3 = (pct >= 75) and Color3.fromRGB(70, 230, 120)
+				Hud.healBarFill.BackgroundColor3 = (pct >= 75) and Color3.fromRGB(70, 230, 120)
 					or ((pct >= 40) and Color3.fromRGB(240, 200, 65) or Color3.fromRGB(235, 115, 75))
 				local perChk = State.selfHealPerCheckDelta or 0
 				local deltaPart = ""
@@ -3508,9 +3532,9 @@ local function updateEspAndIntel()
 					deltaPart = string.format(" · +%.1f%%/ч (~%d %s)", perPct, leftChk, T("lbl_chk"))
 				end
 				if denom == 16 then
-					healBarLbl.Text = string.format("%s: %.1f%% (%.1f/16)%s", T("lbl_heal"), pct, hProg, deltaPart)
+					Hud.healBarLbl.Text = string.format("%s: %.1f%% (%.1f/16)%s", T("lbl_heal"), pct, hProg, deltaPart)
 				else
-					healBarLbl.Text = string.format("%s: %.1f%%%s", T("lbl_heal"), pct, deltaPart)
+					Hud.healBarLbl.Text = string.format("%s: %.1f%%%s", T("lbl_heal"), pct, deltaPart)
 				end
 			end
 		end
@@ -3518,14 +3542,14 @@ local function updateEspAndIntel()
 		local newTxt = table.concat(lines, "\n")
 		if newTxt ~= State.lastIntelText then
 			State.lastIntelText = newTxt
-			intelBody.Text = newTxt
+			Hud.intelBody.Text = newTxt
 		end
 	end
 end
 
 -- === QUICK LIVE PROBE ===
-local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.2.3) ===" }
+function M.runLiveProbe()
+	local out = { "=== VD LIVE PROBE (v1.2.4) ===" }
 	local mapCh = {}
 	local mf = Workspace:FindFirstChild("Map")
 	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
@@ -3534,7 +3558,7 @@ local function runLiveProbe()
 	out[#out + 1] = string.format("GiftFolders=[%s] | MapChildren=[%s]", table.concat(gfNames, "; "), table.concat(mapCh, ","))
 	for i, g in ipairs(State.giftList) do
 		if i <= 8 and g and g.Parent then
-			out[#out + 1] = string.format("  GIFT_CACHED: %s [%s] pos=%s", g:GetFullName(), g.ClassName, tostring(getInstPos(g) ~= nil))
+			out[#out + 1] = string.format("  GIFT_CACHED: %s [%s] pos=%s", g:GetFullName(), g.ClassName, tostring(M.getInstPos(g) ~= nil))
 		end
 	end
 	if #State.giftList == 0 and mf then
@@ -3554,7 +3578,7 @@ local function runLiveProbe()
 	local phrp = pc and pc:FindFirstChild("HumanoidRootPart")
 	local phum = pc and pc:FindFirstChildOfClass("Humanoid")
 	out[#out + 1] = string.format("SkillCheckV9: Method=%s SilentMuted=gen:%d/heal:%d AutoFires=%d Rewrites=%d NcV9=%s | Gifts=%d | Traps=%d(raw=%d) | Pallets=%d",
-		tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns),
+		tostring(Config.scMethod), M.countTbl(State.mutedGenScConns), M.countTbl(State.mutedHealScConns),
 		State.scAutoFires or 0, State.scRewrites or 0, tostring(ENV.__CsVdNcV9Installed == true),
 		#State.giftList, #State.trapList, #CollectionService:GetTagged("BearTrap"), #State.palletList)
 	local ksConnCnt = 0
@@ -3563,7 +3587,7 @@ local function runLiveProbe()
 		if okK and type(cs) == "table" then ksConnCnt = #cs end
 	end
 	out[#out + 1] = string.format("KingScourge: Enabled=%s Active=%s Hits=%d Muted=%d StartConns=%d LastArgs=[%s] | SelfHeal=%.2f (max=%s d=%.2f/chk)",
-		tostring(Config.scKingScourge), tostring(State.scourgeActive), State.scourgeHits or 0, countTbl(State.mutedScourgeConns), ksConnCnt, tostring(State.scourgeLastStartArgs or ""),
+		tostring(Config.scKingScourge), tostring(State.scourgeActive), State.scourgeHits or 0, M.countTbl(State.mutedScourgeConns), ksConnCnt, tostring(State.scourgeLastStartArgs or ""),
 		pc and (tonumber(pc:GetAttribute("HealProgress")) or 0) or 0, tostring(State.selfHealMax), State.selfHealPerCheckDelta or 0)
 	out[#out + 1] = string.format("LocalChar: Act=%s Rep=%s Anch=%s WS=%.1f ServerAnch=%s Locked=%s",
 		tostring(pc and pc:GetAttribute("ActionState")), tostring(pc and pc:GetAttribute("repairing")),
@@ -3576,11 +3600,11 @@ local function runLiveProbe()
 			out[#out + 1] = "  TRAP: " .. t:GetFullName() .. " {" .. table.concat(a, ",") .. "}"
 		end
 	end
-	for _, k in ipairs(getActiveKillers()) do
+	for _, k in ipairs(M.getActiveKillers()) do
 		if k and k.Parent then
 			local plr = Players:GetPlayerFromCharacter(k)
 			out[#out + 1] = string.format("  Killer: %s (%s) Team=%s Tags=[%s] Invis=%s",
-				k:GetFullName(), getKillerRawId(k), plr and plr.Team and plr.Team.Name or "?",
+				k:GetFullName(), M.getKillerRawId(k), plr and plr.Team and plr.Team.Name or "?",
 				table.concat(CollectionService:GetTags(k), ","), tostring(State.killerIsInvis))
 			for ak, av in pairs(k:GetAttributes()) do
 				out[#out + 1] = "    " .. tostring(ak) .. " = " .. tostring(av)
@@ -3605,56 +3629,56 @@ local function runLiveProbe()
 	out[#out + 1] = string.format("Lighting: Bright=%.2f Clock=%.1f Fog=%.0f..%.0f Shadows=%s",
 		Lighting.Brightness, Lighting.ClockTime, Lighting.FogStart, Lighting.FogEnd, tostring(Lighting.GlobalShadows))
 	local txt = table.concat(out, "\n")
-	if writefile then pcall(writefile, PROBE_FILE, txt) end
+	if writefile then pcall(writefile, Const.PROBE_FILE, txt) end
 	local clip = setclipboard or toclipboard
 	if clip then pcall(clip, txt) end
 end
 
 -- === CONFIG SYSTEM (JSON + AUTOLOAD ★) ===
-local hasFS = (writefile ~= nil and readfile ~= nil and listfiles ~= nil and isfile ~= nil)
-local activeWindow = nil
-local WindUI = nil
-local winduiFactory = nil
-local uiSyncers = {}
-local isSyncingUI = false
+UI.hasFS = (writefile ~= nil and readfile ~= nil and listfiles ~= nil and isfile ~= nil)
+UI.activeWindow = nil
+UI.WindUI = nil
+UI.winduiFactory = nil
+UI.uiSyncers = {}
+UI.isSyncingUI = false
 
-local function isUiSyncGuarded()
-	return isSyncingUI or (os.clock() < State.syncGuardUntil)
+function UI.isUiSyncGuarded()
+	return UI.isSyncingUI or (os.clock() < State.syncGuardUntil)
 end
 
-syncWindUIFromConfig = function()
-	if isSyncingUI or State.unloaded then return end
-	isSyncingUI = true
+UI.syncWindUIFromConfig = function()
+	if UI.isSyncingUI or State.unloaded then return end
+	UI.isSyncingUI = true
 	State.syncGuardUntil = os.clock() + 0.45
-	for _, fn in ipairs(uiSyncers) do pcall(fn) end
-	isSyncingUI = false
+	for _, fn in ipairs(UI.uiSyncers) do pcall(fn) end
+	UI.isSyncingUI = false
 end
 
-notifyUser = function(title, content, icon, duration)
-	if WindUI and type(WindUI.Notify) == "function" then
+UI.notifyUser = function(title, content, icon, duration)
+	if UI.WindUI and type(UI.WindUI.Notify) == "function" then
 		pcall(function()
-			WindUI:Notify({ Title = tostring(title), Content = tostring(content), Icon = icon or "info", Duration = duration or 3 })
+			UI.WindUI:Notify({ Title = tostring(title), Content = tostring(content), Icon = icon or "info", Duration = duration or 3 })
 		end)
 	end
 end
 
-local CfgSys = (function()
+UI.CfgSys = (function()
 	local function cleanName(raw)
 		if type(raw) ~= "string" then return "" end
 		local s = raw:gsub('[<>:"/\\|%?%*%.%c]', ""):gsub("^%s+", ""):gsub("%s+$", "")
 		return #s > 48 and string.sub(s, 1, 48) or s
 	end
 	local function getAuto()
-		if not hasFS then return nil end
-		local okE, ex = pcall(isfile, AUTO_FILE)
+		if not UI.hasFS then return nil end
+		local okE, ex = pcall(isfile, Const.AUTO_FILE)
 		if not (okE and ex) then return nil end
-		local okR, d = pcall(readfile, AUTO_FILE)
+		local okR, d = pcall(readfile, Const.AUTO_FILE)
 		return (okR and type(d) == "string" and d ~= "") and cleanName(d) or nil
 	end
 	local function list()
 		local out = {}
-		if not (hasFS and ensureDirs()) then return out end
-		local okL, files = pcall(listfiles, CFG_DIR)
+		if not (UI.hasFS and M.ensureDirs()) then return out end
+		local okL, files = pcall(listfiles, Const.CFG_DIR)
 		if not okL or type(files) ~= "table" then return out end
 		for _, p in ipairs(files) do
 			local fn = tostring(p):match("([^/\\]+)$")
@@ -3664,49 +3688,49 @@ local CfgSys = (function()
 		return out
 	end
 	local function serialize()
-		local payload = { __lang = CurrentLang, hud = captureHudLayout(), data = {} }
+		local payload = { __lang = CurrentLang, hud = M.captureHudLayout(), data = {} }
 		for k, v in pairs(Config) do
 			if typeof(v) == "EnumItem" then payload.data[k] = { __key = v.Name }
 			elseif type(v) == "boolean" or type(v) == "number" or type(v) == "string" then payload.data[k] = v end
 		end
-		return HttpService:JSONEncode(payload)
+		return Svc.HttpService:JSONEncode(payload)
 	end
 	local function applyAll()
-		applyIntelCompact()
-		applyLightingIfNeeded(true)
-		applyZoomIfNeeded(true)
-		applyDarkOverlaysNow()
-		setGotBlindedConnections(Config.antiBlind)
-		syncTracerLoop()
-		syncSpeedLoop()
-		syncSkillCheckMode()
-		syncUiSpaceLoop()
-		if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(Config.uiTheme) end) end
+		M.applyIntelCompact()
+		M.applyLightingIfNeeded(true)
+		M.applyZoomIfNeeded(true)
+		M.applyDarkOverlaysNow()
+		M.setGotBlindedConnections(Config.antiBlind)
+		M.syncTracerLoop()
+		M.syncSpeedLoop()
+		M.syncSkillCheckMode()
+		M.syncUiSpaceLoop()
+		if UI.WindUI and type(UI.WindUI.SetTheme) == "function" then pcall(function() UI.WindUI:SetTheme(Config.uiTheme) end) end
 		local safeMk = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift
 		Config.menuKey = safeMk
-		if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-			pcall(function() activeWindow:SetToggleKey(safeMk) end)
+		if UI.activeWindow and type(UI.activeWindow.SetToggleKey) == "function" then
+			pcall(function() UI.activeWindow:SetToggleKey(safeMk) end)
 		end
-		refreshMenuPillVisual()
+		M.refreshMenuPillVisual()
 	end
 	local function save(rawName)
-		if not (hasFS and ensureDirs()) then return false, "No FS" end
+		if not (UI.hasFS and M.ensureDirs()) then return false, "No FS" end
 		local name = cleanName(rawName)
 		if name == "" then name = "default" end
-		local ok = pcall(writefile, CFG_DIR .. "/" .. name .. ".json", serialize())
+		local ok = pcall(writefile, Const.CFG_DIR .. "/" .. name .. ".json", serialize())
 		if ok then State.activeConfigName = name; return true, "Saved: " .. name, name end
 		return false, "Save failed"
 	end
 	local function load(rawName, isAuto, rebuildFn, skipApply)
-		if not hasFS then return false, "No FS" end
+		if not UI.hasFS then return false, "No FS" end
 		local name = cleanName(rawName)
 		if name == "" then return false, "Empty" end
-		local path = CFG_DIR .. "/" .. name .. ".json"
+		local path = Const.CFG_DIR .. "/" .. name .. ".json"
 		local okE, ex = pcall(isfile, path)
 		if not (okE and ex) then return false, "Not found" end
 		local okR, raw = pcall(readfile, path)
 		if not (okR and type(raw) == "string") then return false, "Read failed" end
-		local okD, dec = pcall(function() return HttpService:JSONDecode(raw) end)
+		local okD, dec = pcall(function() return Svc.HttpService:JSONDecode(raw) end)
 		if not okD or type(dec) ~= "table" then return false, "Invalid JSON" end
 		local prevLang = CurrentLang
 		State.activeConfigName = name
@@ -3729,34 +3753,34 @@ local CfgSys = (function()
 		end
 		if type(dec.__lang) == "string" and LangData[dec.__lang] then
 			CurrentLang = dec.__lang
-			if ensureDirs() then pcall(writefile, LANG_FILE, CurrentLang) end
+			if M.ensureDirs() then pcall(writefile, Const.LANG_FILE, CurrentLang) end
 		end
-		if type(dec.hud) == "table" and not (isAuto and State.hasSavedLayoutFile) then applyHudLayout(dec.hud) end
+		if type(dec.hud) == "table" and not (isAuto and State.hasSavedLayoutFile) then M.applyHudLayout(dec.hud) end
 		if not skipApply then
 			applyAll()
-			if CurrentLang ~= prevLang and rebuildFn then task.defer(rebuildFn) else syncWindUIFromConfig() end
+			if CurrentLang ~= prevLang and rebuildFn then task.defer(rebuildFn) else UI.syncWindUIFromConfig() end
 		end
 		return true, "Loaded: " .. name
 	end
 	local function delete(rawName)
-		if not hasFS then return false, "No FS" end
+		if not UI.hasFS then return false, "No FS" end
 		local name = cleanName(rawName)
 		if name == "" then return false, "Empty" end
-		if delfile then pcall(delfile, CFG_DIR .. "/" .. name .. ".json") end
+		if delfile then pcall(delfile, Const.CFG_DIR .. "/" .. name .. ".json") end
 		if getAuto() == name then
-			if delfile then pcall(delfile, AUTO_FILE) else pcall(writefile, AUTO_FILE, "") end
+			if delfile then pcall(delfile, Const.AUTO_FILE) else pcall(writefile, Const.AUTO_FILE, "") end
 		end
 		return true, "Deleted: " .. name
 	end
 	local function toggleAuto(rawName)
-		if not (hasFS and ensureDirs()) then return false, "No FS" end
+		if not (UI.hasFS and M.ensureDirs()) then return false, "No FS" end
 		local name = cleanName(rawName)
 		if name == "" then return false, "Empty" end
 		if getAuto() == name then
-			if delfile then pcall(delfile, AUTO_FILE) else pcall(writefile, AUTO_FILE, "") end
+			if delfile then pcall(delfile, Const.AUTO_FILE) else pcall(writefile, Const.AUTO_FILE, "") end
 			return true, "Auto-load cleared"
 		end
-		pcall(writefile, AUTO_FILE, name)
+		pcall(writefile, Const.AUTO_FILE, name)
 		return true, "Auto-load: " .. name
 	end
 	local function importJson(rawJson, rawName, rebuildFn)
@@ -3766,11 +3790,11 @@ local CfgSys = (function()
 			if okC and type(clipTxt) == "string" then payload = clipTxt end
 		end
 		if payload:gsub("%s+", "") == "" then return false, "Empty JSON" end
-		local okD, dec = pcall(function() return HttpService:JSONDecode(payload) end)
+		local okD, dec = pcall(function() return Svc.HttpService:JSONDecode(payload) end)
 		if not okD or type(dec) ~= "table" then return false, "Invalid JSON" end
 		local name = cleanName(rawName)
 		if name == "" then name = "imported" end
-		if ensureDirs() then pcall(writefile, CFG_DIR .. "/" .. name .. ".json", payload) end
+		if M.ensureDirs() then pcall(writefile, Const.CFG_DIR .. "/" .. name .. ".json", payload) end
 		local okL, msgL = load(name, false, rebuildFn, false)
 		return okL, msgL, okL and name or nil
 	end
@@ -3778,31 +3802,31 @@ local CfgSys = (function()
 		list = list, serialize = serialize, save = save, load = load,
 		importJson = importJson, delete = delete, toggleAuto = toggleAuto,
 		getAuto = getAuto, applyAll = applyAll,
-		saveLang = function(c) if ensureDirs() then pcall(writefile, LANG_FILE, c) end end,
+		saveLang = function(c) if M.ensureDirs() then pcall(writefile, Const.LANG_FILE, c) end end,
 	}
 end)()
 
 -- === WINDUI LOADER (UNTOUCHED CURSOR & CAMERA!) ===
-local function loadFreshWindUI()
-	if not winduiFactory then
+function UI.loadFreshWindUI()
+	if not UI.winduiFactory then
 		local okS, raw = pcall(function()
 			return game:HttpGet("https://github.com/Footagesus/WindUI/releases/latest/download/main.lua")
 		end)
 		if not okS or type(raw) ~= "string" then return nil, tostring(raw) end
 		local fn, err = loadstring(raw)
 		if type(fn) ~= "function" then return nil, tostring(err) end
-		winduiFactory = fn
+		UI.winduiFactory = fn
 	end
-	local okW, lib = pcall(winduiFactory)
+	local okW, lib = pcall(UI.winduiFactory)
 	if not okW or type(lib) ~= "table" then return nil, tostring(lib) end
-	WindUI = lib
-	return WindUI
+	UI.WindUI = lib
+	return UI.WindUI
 end
 
 -- Strictly checks whether WindUI explicitly reports CLOSED / HIDDEN.
 -- Used ONLY as a one-way OFF safety valve (NEVER used to auto-unlock the cursor!).
-local function isWindDefinitelyClosed()
-	local w = activeWindow
+function UI.isWindDefinitelyClosed()
+	local w = UI.activeWindow
 	if not w or w.Destroyed == true then return true end
 	if type(w.Closed) == "boolean" and w.Closed == true then return true end
 	if type(w.Opened) == "boolean" and w.Opened == false then return true end
@@ -3828,33 +3852,33 @@ local function isWindDefinitelyClosed()
 	return false
 end
 
-local function setCursorUnlocked(want)
+function UI.setCursorUnlocked(want)
 	if want and not State.unloaded then
-		if GuiService.MenuIsOpen then return end
+		if Svc.GuiService.MenuIsOpen then return end
 		if not State.cursorUnlocked then
 			State.cursorUnlocked = true
 			State.savedMouseBehavior = UIS.MouseBehavior
 			State.savedMouseIcon = UIS.MouseIconEnabled
 		end
-		attachCursorGui()
-		cursorGui.Enabled = true
-		modalBtn.Modal = true
-		modalBtn.Visible = true
+		M.attachCursorGui()
+		Hud.cursorGui.Enabled = true
+		Hud.modalBtn.Modal = true
+		Hud.modalBtn.Visible = true
 		UIS.MouseBehavior = Enum.MouseBehavior.Default
 		UIS.MouseIconEnabled = true
 		if not State.cursorConn then
 			State.cursorConn = RunService.RenderStepped:Connect(function()
-				if State.unloaded or not State.menuOpen or GuiService.MenuIsOpen then
-					setCursorUnlocked(false)
+				if State.unloaded or not State.menuOpen or Svc.GuiService.MenuIsOpen then
+					UI.setCursorUnlocked(false)
 					return
 				end
 				-- After 0.45s opening grace period, if WindUI was closed/minimized externally -> immediately lock back!
-				if (os.clock() - State.menuOpenedAt) >= 0.45 and isWindDefinitelyClosed() then
+				if (os.clock() - State.menuOpenedAt) >= 0.45 and UI.isWindDefinitelyClosed() then
 					State.menuOpen = false
-					setCursorUnlocked(false)
+					UI.setCursorUnlocked(false)
 					return
 				end
-				if not modalBtn.Modal then modalBtn.Modal = true end
+				if not Hud.modalBtn.Modal then Hud.modalBtn.Modal = true end
 				if UIS.MouseBehavior ~= Enum.MouseBehavior.Default then
 					UIS.MouseBehavior = Enum.MouseBehavior.Default
 				end
@@ -3865,9 +3889,9 @@ local function setCursorUnlocked(want)
 		end
 	else
 		-- ALWAYS clear Modal=false FIRST before hiding so Roblox's modal stack never sticks!
-		modalBtn.Modal = false
-		modalBtn.Visible = false
-		cursorGui.Enabled = false
+		Hud.modalBtn.Modal = false
+		Hud.modalBtn.Visible = false
+		Hud.cursorGui.Enabled = false
 		if State.cursorConn then
 			pcall(function() State.cursorConn:Disconnect() end)
 			State.cursorConn = nil
@@ -3883,7 +3907,7 @@ local function setCursorUnlocked(want)
 			State.savedMouseBehavior = nil
 			State.savedMouseIcon = nil
 			-- Restore locked camera ONLY if we saved a locked state AND are still in a match (never poison with lobby Default!)
-			if not GuiService.MenuIsOpen and isInMatch() and not isInCutscene() then
+			if not Svc.GuiService.MenuIsOpen and M.isInMatch() and not M.isInCutscene() then
 				if prevB == Enum.MouseBehavior.LockCenter or prevB == Enum.MouseBehavior.LockCurrentPosition then
 					pcall(function()
 						UIS.MouseBehavior = prevB
@@ -3895,8 +3919,8 @@ local function setCursorUnlocked(want)
 	end
 end
 
-local function getWindMainFrame(w)
-	w = w or activeWindow
+function UI.getWindMainFrame(w)
+	w = w or UI.activeWindow
 	if not w then return nil end
 	local ui = w.UIElements
 	local m = ui and (ui.Main or ui.MainFrame or ui.Window)
@@ -3905,23 +3929,23 @@ local function getWindMainFrame(w)
 	return nil
 end
 
-local function restoreWindMainPos(w)
+function UI.restoreWindMainPos(w)
 	local sd = State.savedWinPos
 	if type(sd) ~= "table" then return end
-	local mf = getWindMainFrame(w)
+	local mf = UI.getWindMainFrame(w)
 	if not mf then return end
 	pcall(function()
 		mf.Position = UDim2.new(sd.xs or 0, sd.xo or 0, sd.ys or 0, sd.yo or 0)
 	end)
 end
 
-local function bindWindPositionMemory(w)
-	disconnectList(State.winPosConns)
-	local mf = getWindMainFrame(w)
+function UI.bindWindPositionMemory(w)
+	M.disconnectList(State.winPosConns)
+	local mf = UI.getWindMainFrame(w)
 	if not mf then return end
 	local lastPos = mf.Position
 	State.winPosConns[#State.winPosConns + 1] = UIS.InputEnded:Connect(function(inp)
-		if State.unloaded or not State.menuOpen or activeWindow ~= w then return end
+		if State.unloaded or not State.menuOpen or UI.activeWindow ~= w then return end
 		if inp.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
 		if (os.clock() - State.menuOpenedAt) < 0.55 then return end
 		if not mf.Parent or not mf.Visible then return end
@@ -3933,65 +3957,65 @@ local function bindWindPositionMemory(w)
 			if not vs or (ap.X > -mf.AbsoluteSize.X + 60 and ap.X < vs.X - 60 and ap.Y > -40 and ap.Y < vs.Y - 40) then
 				lastPos = cur
 				State.savedWinPos = { xs = cur.X.Scale, xo = cur.X.Offset, ys = cur.Y.Scale, yo = cur.Y.Offset }
-				saveHudLayout()
+				M.saveHudLayout()
 			end
 		end
 	end)
 end
 
-local function onMenuStateChanged(open)
+function UI.onMenuStateChanged(open)
 	if open then
 		State.menuOpen = true
 		State.menuOpenedAt = os.clock()
 		if State.savedWinPos then
 			task.delay(0.18, function()
-				if not State.unloaded and State.menuOpen then restoreWindMainPos(activeWindow) end
+				if not State.unloaded and State.menuOpen then UI.restoreWindMainPos(UI.activeWindow) end
 			end)
 		end
 		-- Unlock ONLY when cursor is actually locked or inside a match (lobby cursor is already free!)
-		if isInMatch() or UIS.MouseBehavior ~= Enum.MouseBehavior.Default or not UIS.MouseIconEnabled then
-			setCursorUnlocked(true)
+		if M.isInMatch() or UIS.MouseBehavior ~= Enum.MouseBehavior.Default or not UIS.MouseIconEnabled then
+			UI.setCursorUnlocked(true)
 		end
 	else
 		State.menuOpen = false
-		setCursorUnlocked(false)
+		UI.setCursorUnlocked(false)
 	end
-	refreshMenuPillVisual()
+	M.refreshMenuPillVisual()
 end
 
-local function setMenuOpen(open)
-	if not activeWindow then return end
+function UI.setMenuOpen(open)
+	if not UI.activeWindow then return end
 	if open then
-		onMenuStateChanged(true)
-		if type(activeWindow.Open) == "function" then pcall(function() activeWindow:Open() end)
-		elseif type(activeWindow.Toggle) == "function" then pcall(function() activeWindow:Toggle() end) end
+		UI.onMenuStateChanged(true)
+		if type(UI.activeWindow.Open) == "function" then pcall(function() UI.activeWindow:Open() end)
+		elseif type(UI.activeWindow.Toggle) == "function" then pcall(function() UI.activeWindow:Toggle() end) end
 	else
-		onMenuStateChanged(false)
-		if type(activeWindow.Close) == "function" then pcall(function() activeWindow:Close() end)
-		elseif type(activeWindow.Toggle) == "function" then pcall(function() activeWindow:Toggle() end) end
+		UI.onMenuStateChanged(false)
+		if type(UI.activeWindow.Close) == "function" then pcall(function() UI.activeWindow:Close() end)
+		elseif type(UI.activeWindow.Toggle) == "function" then pcall(function() UI.activeWindow:Toggle() end) end
 	end
 end
 
-toggleMenuFromPill = function()
-	if State.unloaded or not activeWindow then return end
+UI.toggleMenuFromPill = function()
+	if State.unloaded or not UI.activeWindow then return end
 	local now = os.clock()
 	if (now - State.lastMenuToggleAt) < 0.22 then return end
 	State.lastMenuToggleAt = now
-	local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
-	setMenuOpen(not currentlyOpen)
+	local currentlyOpen = State.menuOpen and (not UI.isWindDefinitelyClosed())
+	UI.setMenuOpen(not currentlyOpen)
 end
 
 -- Failsafe: switching between Lobby / Survivors / Killer clears any leftover modal lock
-addConn(localPlayer:GetPropertyChangedSignal("Team"):Connect(function()
+M.addConn(localPlayer:GetPropertyChangedSignal("Team"):Connect(function()
 	if not State.unloaded then
-		if not State.menuOpen then setCursorUnlocked(false) end
-		task.delay(0.8, function() if not State.unloaded then pcall(syncSkillCheckMode) end end)
-		task.delay(2.5, function() if not State.unloaded then pcall(syncSkillCheckMode) end end)
+		if not State.menuOpen then UI.setCursorUnlocked(false) end
+		task.delay(0.8, function() if not State.unloaded then pcall(M.syncSkillCheckMode) end end)
+		task.delay(2.5, function() if not State.unloaded then pcall(M.syncSkillCheckMode) end end)
 	end
 end))
 
 -- === PC HOTKEYS (ALL ACTION BINDS DEFAULT TO "None") ===
-local function normalizeHotkeyName(val)
+function UI.normalizeHotkeyName(val)
 	if typeof(val) == "EnumItem" then
 		if val.EnumType == Enum.KeyCode and val ~= Enum.KeyCode.Unknown then return val.Name end
 		return "None"
@@ -4005,96 +4029,96 @@ local function normalizeHotkeyName(val)
 	return "None"
 end
 
-local function matchesHotkey(kc, cfgVal)
+function UI.matchesHotkey(kc, cfgVal)
 	if type(cfgVal) ~= "string" or cfgVal == "" or cfgVal == "None" or cfgVal == "Unknown" then return false end
 	return kc.Name == cfgVal
 end
 
-addConn(UIS.InputBegan:Connect(function(inp, gp)
+M.addConn(UIS.InputBegan:Connect(function(inp, gp)
 	if State.unloaded or UIS:GetFocusedTextBox() then return end
 	if inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
 	local kc = inp.KeyCode
 	if kc == Enum.KeyCode.Unknown then return end
 	local menuKey = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift
-	if kc == menuKey and activeWindow then
+	if kc == menuKey and UI.activeWindow then
 		local now = os.clock()
 		if (now - State.lastMenuToggleAt) < 0.25 then return end
 		if gp then
 			State.lastMenuToggleAt = now
-			local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
-			setMenuOpen(not currentlyOpen)
+			local currentlyOpen = State.menuOpen and (not UI.isWindDefinitelyClosed())
+			UI.setMenuOpen(not currentlyOpen)
 		else
 			local cbBefore = State.lastWindCbAt
 			task.delay(0.08, function()
-				if State.unloaded or not activeWindow then return end
+				if State.unloaded or not UI.activeWindow then return end
 				if State.lastWindCbAt ~= cbBefore or (os.clock() - State.lastMenuToggleAt) < 0.20 then return end
 				State.lastMenuToggleAt = os.clock()
-				local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
-				setMenuOpen(not currentlyOpen)
+				local currentlyOpen = State.menuOpen and (not UI.isWindDefinitelyClosed())
+				UI.setMenuOpen(not currentlyOpen)
 			end)
 		end
 		return
 	end
 	if gp then return end
-	if matchesHotkey(kc, Config.hkEsp) then
+	if UI.matchesHotkey(kc, Config.hkEsp) then
 		Config.espMaster = not Config.espMaster
-		if not Config.espMaster then clearAllEsp() end
-		syncTracerLoop()
-		syncWindUIFromConfig()
-		notifyUser("VD ESP", "ESP: " .. (Config.espMaster and "ON" or "OFF"), "eye", 1.8)
-	elseif matchesHotkey(kc, Config.hkFullbright) then
-		local nxt = FB_LEVELS[1]
-		for i, v in ipairs(FB_LEVELS) do
-			if v == Config.fullbright then nxt = FB_LEVELS[(i % #FB_LEVELS) + 1]; break end
+		if not Config.espMaster then M.clearAllEsp() end
+		M.syncTracerLoop()
+		UI.syncWindUIFromConfig()
+		UI.notifyUser("VD ESP", "ESP: " .. (Config.espMaster and "ON" or "OFF"), "eye", 1.8)
+	elseif UI.matchesHotkey(kc, Config.hkFullbright) then
+		local nxt = Const.FB_LEVELS[1]
+		for i, v in ipairs(Const.FB_LEVELS) do
+			if v == Config.fullbright then nxt = Const.FB_LEVELS[(i % #Const.FB_LEVELS) + 1]; break end
 		end
 		Config.fullbright = nxt
-		applyLightingIfNeeded(true)
-		syncWindUIFromConfig()
-		notifyUser("FullBright", "Level: " .. nxt, "sun", 1.8)
-	elseif matchesHotkey(kc, Config.hkIntel) then
+		M.applyLightingIfNeeded(true)
+		UI.syncWindUIFromConfig()
+		UI.notifyUser("FullBright", "Level: " .. nxt, "sun", 1.8)
+	elseif UI.matchesHotkey(kc, Config.hkIntel) then
 		Config.intelEnabled = not Config.intelEnabled
-		intelFrame.Visible = Config.intelEnabled
-		syncWindUIFromConfig()
-	elseif matchesHotkey(kc, Config.hkSpeed) then
+		Hud.intelFrame.Visible = Config.intelEnabled
+		UI.syncWindUIFromConfig()
+	elseif UI.matchesHotkey(kc, Config.hkSpeed) then
 		Config.speedEnabled = not Config.speedEnabled
-		syncSpeedLoop()
-		syncWindUIFromConfig()
-		notifyUser("Micro-Speed", Config.speedEnabled and ("ON +" .. tostring(Config.speedPct) .. "%") or "OFF", "gauge", 1.8)
-	elseif matchesHotkey(kc, Config.hkSkillCheck) then
+		M.syncSpeedLoop()
+		UI.syncWindUIFromConfig()
+		UI.notifyUser("Micro-Speed", Config.speedEnabled and ("ON +" .. tostring(Config.speedPct) .. "%") or "OFF", "gauge", 1.8)
+	elseif UI.matchesHotkey(kc, Config.hkSkillCheck) then
 		Config.scEnabled = not Config.scEnabled
-		syncSkillCheckMode()
-		syncUiSpaceLoop()
-		syncWindUIFromConfig()
-		notifyUser("Auto SkillCheck", Config.scEnabled and ("ON (" .. Config.scMode .. ")") or "OFF", "zap", 1.8)
-	elseif matchesHotkey(kc, Config.hkProbe) then
-		runLiveProbe()
-		notifyUser("VD Probe", T("probe_msg"), "radar", 2.8)
+		M.syncSkillCheckMode()
+		M.syncUiSpaceLoop()
+		UI.syncWindUIFromConfig()
+		UI.notifyUser("Auto SkillCheck", Config.scEnabled and ("ON (" .. Config.scMode .. ")") or "OFF", "zap", 1.8)
+	elseif UI.matchesHotkey(kc, Config.hkProbe) then
+		M.runLiveProbe()
+		UI.notifyUser("VD Probe", T("probe_msg"), "radar", 2.8)
 	end
 end))
 
 -- === WINDUI BUILDER ===
-local FnUI = {}
-function FnUI.bindToggle(sec, title, cfgKey, onChange)
+UI.FnUI = {}
+function UI.FnUI.bindToggle(sec, title, cfgKey, onChange)
 	local el = sec:Toggle({
 		Title = title,
 		Value = Config[cfgKey] == true,
 		Callback = function(v)
-			if isUiSyncGuarded() then return end
+			if UI.isUiSyncGuarded() then return end
 			Config[cfgKey] = v == true
 			if onChange then onChange(v == true) end
 		end,
 	})
-	table.insert(uiSyncers, function() if el and type(el.Set) == "function" then el:Set(Config[cfgKey] == true) end end)
+	table.insert(UI.uiSyncers, function() if el and type(el.Set) == "function" then el:Set(Config[cfgKey] == true) end end)
 	return el
 end
 
-function FnUI.bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
+function UI.FnUI.bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
 	local el = sec:Slider({
 		Title = title,
 		Step = step,
 		Value = { Min = minV, Max = maxV, Default = Config[cfgKey] },
 		Callback = function(v)
-			if isUiSyncGuarded() then return end
+			if UI.isUiSyncGuarded() then return end
 			local num = tonumber(v)
 			if num then
 				Config[cfgKey] = num
@@ -4102,24 +4126,24 @@ function FnUI.bindSlider(sec, title, step, minV, maxV, cfgKey, onChange)
 			end
 		end,
 	})
-	table.insert(uiSyncers, function() if el and type(el.Set) == "function" then el:Set(Config[cfgKey]) end end)
+	table.insert(UI.uiSyncers, function() if el and type(el.Set) == "function" then el:Set(Config[cfgKey]) end end)
 	return el
 end
 
-function FnUI.bindDropdown(sec, title, values, cfgKey, onChange)
+function UI.FnUI.bindDropdown(sec, title, values, cfgKey, onChange)
 	local el = sec:Dropdown({
 		Title = title,
 		Values = values,
 		Value = Config[cfgKey],
 		Callback = function(v)
-			if isUiSyncGuarded() then return end
+			if UI.isUiSyncGuarded() then return end
 			if type(v) == "string" and v ~= "" then
 				Config[cfgKey] = v
 				if onChange then onChange(v) end
 			end
 		end,
 	})
-	table.insert(uiSyncers, function()
+	table.insert(UI.uiSyncers, function()
 		if el then
 			if type(el.Select) == "function" then pcall(function() el:Select(Config[cfgKey]) end)
 			elseif type(el.Set) == "function" then pcall(function() el:Set(Config[cfgKey]) end) end
@@ -4128,13 +4152,13 @@ function FnUI.bindDropdown(sec, title, values, cfgKey, onChange)
 	return el
 end
 
-function FnUI.bindHotkey(sec, title, cfgKey)
-	local cur = normalizeHotkeyName(Config[cfgKey])
+function UI.FnUI.bindHotkey(sec, title, cfgKey)
+	local cur = UI.normalizeHotkeyName(Config[cfgKey])
 	Config[cfgKey] = cur
 	local el = nil
 	local cb = function(v)
-		if isUiSyncGuarded() then return end
-		Config[cfgKey] = normalizeHotkeyName(v)
+		if UI.isUiSyncGuarded() then return end
+		Config[cfgKey] = UI.normalizeHotkeyName(v)
 	end
 	local ok, res = pcall(function()
 		return sec:Keybind({ Title = title, Value = cur, Callback = cb })
@@ -4146,9 +4170,9 @@ function FnUI.bindHotkey(sec, title, cfgKey)
 		end)
 		if ok2 and res2 then el = res2 end
 	end
-	table.insert(uiSyncers, function()
+	table.insert(UI.uiSyncers, function()
 		if el and type(el.Set) == "function" then
-			local val = normalizeHotkeyName(Config[cfgKey])
+			local val = UI.normalizeHotkeyName(Config[cfgKey])
 			local okS = pcall(function() el:Set(val) end)
 			if not okS and val == "None" then pcall(function() el:Set("Unknown") end) end
 		end
@@ -4156,44 +4180,44 @@ function FnUI.bindHotkey(sec, title, cfgKey)
 	return el
 end
 
-local rebuildWindUI = nil
-local LangChoices = {
+UI.rebuildWindUI = nil
+UI.LangChoices = {
 	{ label = "English", code = "en" },
 	{ label = "Русский", code = "ru" },
 	{ label = "Українська", code = "uk" },
 }
 
 -- All ESP sections Opened = true so every Style dropdown is immediately visible
-local function buildEspCategory(tab, secTitle, kOn, kStyle, styleList, kColor, kSize, kDist, extraFn)
+function UI.buildEspCategory(tab, secTitle, kOn, kStyle, styleList, kColor, kSize, kDist, extraFn)
 	local sec = tab:Section({ Title = secTitle, Opened = true })
-	FnUI.bindToggle(sec, T("opt_enabled"), kOn, function()
-		if kOn == "espGiftOn" then syncTracerLoop() end
+	UI.FnUI.bindToggle(sec, T("opt_enabled"), kOn, function()
+		if kOn == "espGiftOn" then M.syncTracerLoop() end
 	end)
-	FnUI.bindDropdown(sec, T("opt_style"), styleList, kStyle)
-	FnUI.bindDropdown(sec, T("opt_color"), COLOR_NAMES, kColor)
-	FnUI.bindSlider(sec, T("opt_size"), 10, 50, 250, kSize)
-	FnUI.bindSlider(sec, T("opt_maxdist"), 10, 0, 1000, kDist)
+	UI.FnUI.bindDropdown(sec, T("opt_style"), styleList, kStyle)
+	UI.FnUI.bindDropdown(sec, T("opt_color"), Const.COLOR_NAMES, kColor)
+	UI.FnUI.bindSlider(sec, T("opt_size"), 10, 50, 250, kSize)
+	UI.FnUI.bindSlider(sec, T("opt_maxdist"), 10, 0, 1000, kDist)
 	if extraFn then extraFn(sec) end
 end
 
-rebuildWindUI = function(silent)
+UI.rebuildWindUI = function(silent)
 	if State.unloaded then return end
-	local keepClosed = ((silent == true) and (activeWindow ~= nil) and (not State.menuOpen or isWindDefinitelyClosed())) or ((silent ~= true) and Config.startMinimized == true)
-	table.clear(uiSyncers)
-	if activeWindow then
-		pcall(function() activeWindow:Destroy() end)
-		activeWindow = nil
+	local keepClosed = ((silent == true) and (UI.activeWindow ~= nil) and (not State.menuOpen or UI.isWindDefinitelyClosed())) or ((silent ~= true) and Config.startMinimized == true)
+	table.clear(UI.uiSyncers)
+	if UI.activeWindow then
+		pcall(function() UI.activeWindow:Destroy() end)
+		UI.activeWindow = nil
 		State.windowRef = nil
-		if not loadFreshWindUI() then return end
-	elseif not WindUI then
-		if not loadFreshWindUI() then return end
+		if not UI.loadFreshWindUI() then return end
+	elseif not UI.WindUI then
+		if not UI.loadFreshWindUI() then return end
 	end
 
-	local Window = WindUI:CreateWindow({
+	local Window = UI.WindUI:CreateWindow({
 		Title = "Violence District",
 		Icon = "skull",
 		Author = "9icon",
-		Folder = PUBLIC_DIR,
+		Folder = Const.PUBLIC_DIR,
 		Size = UDim2.fromOffset(600, 460),
 		Transparent = true,
 		Theme = Config.uiTheme or "Dark",
@@ -4206,102 +4230,102 @@ rebuildWindUI = function(silent)
 			Enabled = false,
 		},
 	})
-	activeWindow = Window
+	UI.activeWindow = Window
 	State.windowRef = Window
 	State.syncGuardUntil = os.clock() + 0.45
 	pcall(function()
 		local safeMk = (typeof(Config.menuKey) == "EnumItem" and Config.menuKey.EnumType == Enum.KeyCode and Config.menuKey ~= Enum.KeyCode.Unknown) and Config.menuKey or Enum.KeyCode.RightShift
 		Config.menuKey = safeMk
 		if type(Window.SetToggleKey) == "function" then Window:SetToggleKey(safeMk) end
-		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
-		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
-		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.2.3 PC", Color = Color3.fromHex("#ff4a5e") })
-		bindWindPositionMemory(Window)
+		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); UI.onMenuStateChanged(true) end) end
+		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); UI.onMenuStateChanged(false) end) end
+		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() UI.onMenuStateChanged(false) end) end
+		Window:Tag({ Title = "v1.2.4 PC", Color = Color3.fromHex("#ff4a5e") })
+		UI.bindWindPositionMemory(Window)
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
 	local tabEsp1 = Window:Tab({ Title = T("tab_esp_main"), Icon = "users" })
 	do
 		local secM = tabEsp1:Section({ Title = T("sec_esp_master"), Opened = true })
-		FnUI.bindToggle(secM, T("opt_esp_master"), "espMaster", function(v) if not v then clearAllEsp() end; syncTracerLoop() end)
-		FnUI.bindToggle(secM, T("opt_esp_dist"), "espShowDist")
-		buildEspCategory(tabEsp1, T("sec_esp_killer"), "espKillerOn", "espKillerStyle", ESP_STYLES, "espKillerColor", "espKillerSize", "espKillerDist", function(s)
-			FnUI.bindToggle(s, T("opt_killer_reveal"), "espKillerReveal", function(v)
-				if v and State.killerVisModel then syncKillerReveal(State.killerVisModel)
-				elseif not v then restoreKillerReveal() end
+		UI.FnUI.bindToggle(secM, T("opt_esp_master"), "espMaster", function(v) if not v then M.clearAllEsp() end; M.syncTracerLoop() end)
+		UI.FnUI.bindToggle(secM, T("opt_esp_dist"), "espShowDist")
+		UI.buildEspCategory(tabEsp1, T("sec_esp_killer"), "espKillerOn", "espKillerStyle", Const.ESP_STYLES, "espKillerColor", "espKillerSize", "espKillerDist", function(s)
+			UI.FnUI.bindToggle(s, T("opt_killer_reveal"), "espKillerReveal", function(v)
+				if v and State.killerVisModel then M.syncKillerReveal(State.killerVisModel)
+				elseif not v then M.restoreKillerReveal() end
 			end)
 		end)
-		buildEspCategory(tabEsp1, T("sec_esp_surv"), "espSurvOn", "espSurvStyle", ESP_STYLES, "espSurvColor", "espSurvSize", "espSurvDist", function(s)
-			FnUI.bindToggle(s, T("opt_surv_trapped"), "espSurvStatus")
+		UI.buildEspCategory(tabEsp1, T("sec_esp_surv"), "espSurvOn", "espSurvStyle", Const.ESP_STYLES, "espSurvColor", "espSurvSize", "espSurvDist", function(s)
+			UI.FnUI.bindToggle(s, T("opt_surv_trapped"), "espSurvStatus")
 		end)
-		buildEspCategory(tabEsp1, T("sec_esp_gen"), "espGenOn", "espGenStyle", ESP_STYLES, "espGenColor", "espGenSize", "espGenDist", function(s)
-			FnUI.bindToggle(s, T("opt_gen_hide_done"), "espGenHideDone")
+		UI.buildEspCategory(tabEsp1, T("sec_esp_gen"), "espGenOn", "espGenStyle", Const.ESP_STYLES, "espGenColor", "espGenSize", "espGenDist", function(s)
+			UI.FnUI.bindToggle(s, T("opt_gen_hide_done"), "espGenHideDone")
 		end)
-		buildEspCategory(tabEsp1, T("sec_esp_gate"), "espGateOn", "espGateStyle", GATE_STYLES, "espGateColor", "espGateSize", "espGateDist")
+		UI.buildEspCategory(tabEsp1, T("sec_esp_gate"), "espGateOn", "espGateStyle", Const.GATE_STYLES, "espGateColor", "espGateSize", "espGateDist")
 	end
 
 	-- 2. ESP: WORLD OBJECTS (ALL SECTIONS OPEN)
 	local tabEsp2 = Window:Tab({ Title = T("tab_esp_world"), Icon = "map-pin" })
 	do
-		buildEspCategory(tabEsp2, T("sec_esp_gift"), "espGiftOn", "espGiftStyle", ESP_STYLES, "espGiftColor", "espGiftSize", "espGiftDist", function(s)
-			FnUI.bindToggle(s, T("opt_gift_tracer"), "espGiftTracer", syncTracerLoop)
+		UI.buildEspCategory(tabEsp2, T("sec_esp_gift"), "espGiftOn", "espGiftStyle", Const.ESP_STYLES, "espGiftColor", "espGiftSize", "espGiftDist", function(s)
+			UI.FnUI.bindToggle(s, T("opt_gift_tracer"), "espGiftTracer", M.syncTracerLoop)
 		end)
-		buildEspCategory(tabEsp2, T("sec_esp_pallet"), "espPalletOn", "espPalletStyle", ESP_STYLES, "espPalletColor", "espPalletSize", "espPalletDist", function(s)
-			FnUI.bindToggle(s, T("opt_pallet_intact"), "espPalletIntactOnly")
+		UI.buildEspCategory(tabEsp2, T("sec_esp_pallet"), "espPalletOn", "espPalletStyle", Const.ESP_STYLES, "espPalletColor", "espPalletSize", "espPalletDist", function(s)
+			UI.FnUI.bindToggle(s, T("opt_pallet_intact"), "espPalletIntactOnly")
 		end)
-		buildEspCategory(tabEsp2, T("sec_esp_trap"), "espTrapOn", "espTrapStyle", ESP_STYLES, "espTrapColor", "espTrapSize", "espTrapDist")
-		buildEspCategory(tabEsp2, T("sec_esp_hook"), "espHookOn", "espHookStyle", ESP_STYLES, "espHookColor", "espHookSize", "espHookDist")
+		UI.buildEspCategory(tabEsp2, T("sec_esp_trap"), "espTrapOn", "espTrapStyle", Const.ESP_STYLES, "espTrapColor", "espTrapSize", "espTrapDist")
+		UI.buildEspCategory(tabEsp2, T("sec_esp_hook"), "espHookOn", "espHookStyle", Const.ESP_STYLES, "espHookColor", "espHookSize", "espHookDist")
 	end
 
 	-- 3. ASSIST & INTEL HUD
 	local tabAs = Window:Tab({ Title = T("tab_assist"), Icon = "zap" })
 	do
 		local secSc = tabAs:Section({ Title = T("sec_sc"), Opened = true })
-		FnUI.bindToggle(secSc, T("opt_sc_en"), "scEnabled", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
-		FnUI.bindDropdown(secSc, T("opt_sc_mode"), SC_MODES, "scMode")
-		FnUI.bindDropdown(secSc, T("opt_sc_method"), SC_METHODS, "scMethod", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
-		FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal", syncSkillCheckMode)
-		FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
-		FnUI.bindToggle(secSc, T("opt_sc_sound"), "scSound")
-		FnUI.bindToggle(secSc, T("opt_sc_notify"), "scNotify")
-		FnUI.bindToggle(secSc, T("opt_sc_wheel"), "scShowWheel")
-		FnUI.bindSlider(secSc, T("opt_sc_offset"), 1, -45, 45, "scUiOffset")
+		UI.FnUI.bindToggle(secSc, T("opt_sc_en"), "scEnabled", function() M.syncSkillCheckMode(); M.syncUiSpaceLoop() end)
+		UI.FnUI.bindDropdown(secSc, T("opt_sc_mode"), Const.SC_MODES, "scMode")
+		UI.FnUI.bindDropdown(secSc, T("opt_sc_method"), Const.SC_METHODS, "scMethod", function() M.syncSkillCheckMode(); M.syncUiSpaceLoop() end)
+		UI.FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal", M.syncSkillCheckMode)
+		UI.FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", function() M.syncSkillCheckMode(); M.syncUiSpaceLoop() end)
+		UI.FnUI.bindToggle(secSc, T("opt_sc_sound"), "scSound")
+		UI.FnUI.bindToggle(secSc, T("opt_sc_notify"), "scNotify")
+		UI.FnUI.bindToggle(secSc, T("opt_sc_wheel"), "scShowWheel")
+		UI.FnUI.bindSlider(secSc, T("opt_sc_offset"), 1, -45, 45, "scUiOffset")
 
 		local secIn = tabAs:Section({ Title = T("sec_intel"), Opened = true })
-		FnUI.bindToggle(secIn, T("opt_intel_en"), "intelEnabled", function(v) intelFrame.Visible = v end)
-		FnUI.bindToggle(secIn, T("opt_intel_compact"), "intelCompact", applyIntelCompact)
-		FnUI.bindToggle(secIn, T("opt_heal_bar"), "healBarEnabled")
-		FnUI.bindToggle(secIn, T("opt_heal_always"), "healBarAlways")
+		UI.FnUI.bindToggle(secIn, T("opt_intel_en"), "intelEnabled", function(v) Hud.intelFrame.Visible = v end)
+		UI.FnUI.bindToggle(secIn, T("opt_intel_compact"), "intelCompact", M.applyIntelCompact)
+		UI.FnUI.bindToggle(secIn, T("opt_heal_bar"), "healBarEnabled")
+		UI.FnUI.bindToggle(secIn, T("opt_heal_always"), "healBarAlways")
 		secIn:Button({
 			Title = T("opt_intel_reset"),
 			Icon = "rotate-ccw",
 			Callback = function()
-				intelFrame.Position = DEFAULT_INTEL_POS
-				MenuPill.btn.Position = DEFAULT_PILL_POS
+				Hud.intelFrame.Position = Const.DEFAULT_INTEL_POS
+				Hud.MenuPill.btn.Position = Const.DEFAULT_PILL_POS
 				State.savedWinPos = nil
-				saveHudLayout()
+				M.saveHudLayout()
 			end,
 		})
 
 		local secSp = tabAs:Section({ Title = T("sec_speed"), Opened = true })
-		FnUI.bindToggle(secSp, T("opt_spd_en"), "speedEnabled", syncSpeedLoop)
-		FnUI.bindSlider(secSp, T("opt_spd_pct"), 0.5, 0, 5.0, "speedPct")
+		UI.FnUI.bindToggle(secSp, T("opt_spd_en"), "speedEnabled", M.syncSpeedLoop)
+		UI.FnUI.bindSlider(secSp, T("opt_spd_pct"), 0.5, 0, 5.0, "speedPct")
 	end
 
 	-- 4. VISUALS
 	local tabVis = Window:Tab({ Title = T("tab_visuals"), Icon = "sun" })
 	do
 		local secL = tabVis:Section({ Title = T("sec_vis_light"), Opened = true })
-		FnUI.bindDropdown(secL, T("opt_fb_level"), FB_LEVELS, "fullbright", function() applyLightingIfNeeded(true) end)
-		FnUI.bindToggle(secL, T("opt_nofog"), "noFog", function() applyLightingIfNeeded(true) end)
-		FnUI.bindToggle(secL, T("opt_noshadows"), "noShadows", function() applyLightingIfNeeded(true) end)
-		FnUI.bindToggle(secL, T("opt_antiblind"), "antiBlind", function(v) setGotBlindedConnections(v) end)
-		FnUI.bindToggle(secL, T("opt_nodark"), "noDarkOverlays", applyDarkOverlaysNow)
+		UI.FnUI.bindDropdown(secL, T("opt_fb_level"), Const.FB_LEVELS, "fullbright", function() M.applyLightingIfNeeded(true) end)
+		UI.FnUI.bindToggle(secL, T("opt_nofog"), "noFog", function() M.applyLightingIfNeeded(true) end)
+		UI.FnUI.bindToggle(secL, T("opt_noshadows"), "noShadows", function() M.applyLightingIfNeeded(true) end)
+		UI.FnUI.bindToggle(secL, T("opt_antiblind"), "antiBlind", function(v) M.setGotBlindedConnections(v) end)
+		UI.FnUI.bindToggle(secL, T("opt_nodark"), "noDarkOverlays", M.applyDarkOverlaysNow)
 
 		local secC = tabVis:Section({ Title = T("sec_vis_cam"), Opened = true })
-		FnUI.bindToggle(secC, T("opt_zoom_en"), "zoomEnabled", function() applyZoomIfNeeded(true) end)
-		FnUI.bindSlider(secC, T("opt_zoom_val"), 2, 12, 60, "zoomMax", function() applyZoomIfNeeded(true) end)
+		UI.FnUI.bindToggle(secC, T("opt_zoom_en"), "zoomEnabled", function() M.applyZoomIfNeeded(true) end)
+		UI.FnUI.bindSlider(secC, T("opt_zoom_val"), 2, 12, 60, "zoomMax", function() M.applyZoomIfNeeded(true) end)
 	end
 
 	-- 5. SETTINGS
@@ -4309,75 +4333,75 @@ rebuildWindUI = function(silent)
 	do
 		local secA = tabSet:Section({ Title = T("sec_appearance"), Opened = true })
 		local langLabels, curLbl = {}, "English"
-		for _, e in ipairs(LangChoices) do
+		for _, e in ipairs(UI.LangChoices) do
 			langLabels[#langLabels + 1] = e.label
 			if e.code == CurrentLang then curLbl = e.label end
 		end
 		secA:Dropdown({
 			Title = T("opt_lang"), Values = langLabels, Value = curLbl,
 			Callback = function(val)
-				for _, e in ipairs(LangChoices) do
+				for _, e in ipairs(UI.LangChoices) do
 					if e.label == val and e.code ~= CurrentLang then
 						CurrentLang = e.code
-						CfgSys.saveLang(e.code)
-						task.defer(function() rebuildWindUI(true) end)
+						UI.CfgSys.saveLang(e.code)
+						task.defer(function() UI.rebuildWindUI(true) end)
 						break
 					end
 				end
 			end,
 		})
 		local themes = { "Dark", "Light", "Rose", "Plant", "Red", "Indigo", "Sky", "Violet", "Amber", "Emerald", "Midnight" }
-		FnUI.bindDropdown(secA, T("opt_theme"), themes, "uiTheme", function(v)
-			if WindUI and type(WindUI.SetTheme) == "function" then pcall(function() WindUI:SetTheme(v) end) end
+		UI.FnUI.bindDropdown(secA, T("opt_theme"), themes, "uiTheme", function(v)
+			if UI.WindUI and type(UI.WindUI.SetTheme) == "function" then pcall(function() UI.WindUI:SetTheme(v) end) end
 		end)
 		local okMk, mkEl = pcall(function()
 			return secA:Keybind({
 				Title = T("opt_menukey"),
 				Value = Config.menuKey and Config.menuKey.Name or "RightShift",
 				Callback = function(v)
-					if isUiSyncGuarded() then return end
-					local nm = normalizeHotkeyName(v)
+					if UI.isUiSyncGuarded() then return end
+					local nm = UI.normalizeHotkeyName(v)
 					if nm == "None" then return end
 					local ok, kc = pcall(function() return Enum.KeyCode[nm] end)
 					if ok and kc and kc ~= Enum.KeyCode.Unknown then
 						Config.menuKey = kc
-						if activeWindow and type(activeWindow.SetToggleKey) == "function" then
-							pcall(function() activeWindow:SetToggleKey(kc) end)
+						if UI.activeWindow and type(UI.activeWindow.SetToggleKey) == "function" then
+							pcall(function() UI.activeWindow:SetToggleKey(kc) end)
 						end
-						refreshMenuPillVisual()
+						M.refreshMenuPillVisual()
 					end
 				end,
 			})
 		end)
 		if okMk and mkEl then
-			table.insert(uiSyncers, function()
+			table.insert(UI.uiSyncers, function()
 				if type(mkEl.Set) == "function" then pcall(function() mkEl:Set(Config.menuKey and Config.menuKey.Name or "RightShift") end) end
 			end)
 		end
-		FnUI.bindToggle(secA, T("opt_show_pill"), "showMenuPill", refreshMenuPillVisual)
-		FnUI.bindToggle(secA, T("opt_start_min"), "startMinimized")
+		UI.FnUI.bindToggle(secA, T("opt_show_pill"), "showMenuPill", M.refreshMenuPillVisual)
+		UI.FnUI.bindToggle(secA, T("opt_start_min"), "startMinimized")
 
 		local secHk = tabSet:Section({ Title = T("sec_hotkeys"), Opened = false })
-		FnUI.bindHotkey(secHk, T("hk_esp"), "hkEsp")
-		FnUI.bindHotkey(secHk, T("hk_fb"), "hkFullbright")
-		FnUI.bindHotkey(secHk, T("hk_intel"), "hkIntel")
-		FnUI.bindHotkey(secHk, T("hk_speed"), "hkSpeed")
-		FnUI.bindHotkey(secHk, T("hk_sc"), "hkSkillCheck")
-		FnUI.bindHotkey(secHk, T("hk_probe"), "hkProbe")
+		UI.FnUI.bindHotkey(secHk, T("hk_esp"), "hkEsp")
+		UI.FnUI.bindHotkey(secHk, T("hk_fb"), "hkFullbright")
+		UI.FnUI.bindHotkey(secHk, T("hk_intel"), "hkIntel")
+		UI.FnUI.bindHotkey(secHk, T("hk_speed"), "hkSpeed")
+		UI.FnUI.bindHotkey(secHk, T("hk_sc"), "hkSkillCheck")
+		UI.FnUI.bindHotkey(secHk, T("hk_probe"), "hkProbe")
 		secHk:Button({
 			Title = T("hk_clear"), Icon = "x",
 			Callback = function()
 				Config.hkEsp, Config.hkFullbright, Config.hkIntel = "None", "None", "None"
 				Config.hkSpeed, Config.hkSkillCheck, Config.hkProbe = "None", "None", "None"
-				syncWindUIFromConfig()
-				notifyUser("Hotkeys", T("hk_cleared"), "check", 2.0)
+				UI.syncWindUIFromConfig()
+				UI.notifyUser("Hotkeys", T("hk_cleared"), "check", 2.0)
 			end,
 		})
 
 		local secCfg = tabSet:Section({ Title = T("sec_configs"), Opened = false })
 		local function stripStar(s) return type(s) == "string" and s:gsub("%s*★$", "") or "" end
 		local typedName = State.activeConfigName or "default"
-		local saved, auto, disp = CfgSys.list(), CfgSys.getAuto(), {}
+		local saved, auto, disp = UI.CfgSys.list(), UI.CfgSys.getAuto(), {}
 		local selCfg, initVal = State.activeConfigName or saved[1] or "default", T("cfg_none")
 		for _, n in ipairs(saved) do
 			local lbl = (auto == n) and (n .. " ★") or n
@@ -4394,60 +4418,60 @@ rebuildWindUI = function(silent)
 			end,
 		})
 		local function refreshDd()
-			local l, a, d = CfgSys.list(), CfgSys.getAuto(), {}
+			local l, a, d = UI.CfgSys.list(), UI.CfgSys.getAuto(), {}
 			for _, n in ipairs(l) do d[#d + 1] = (a == n) and (n .. " ★") or n end
 			if #d == 0 then d = { T("cfg_none") } end
 			if dd and type(dd.Refresh) == "function" then pcall(function() dd:Refresh(d) end) end
 		end
 		secCfg:Button({ Title = T("cfg_save"), Icon = "save", Callback = function()
-			local ok, msg, sn = CfgSys.save(stripStar(typedName))
+			local ok, msg, sn = UI.CfgSys.save(stripStar(typedName))
 			if ok and sn then selCfg = sn end
 			refreshDd()
-			notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 2.5)
+			UI.notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 2.5)
 		end })
 		secCfg:Button({ Title = T("cfg_load"), Icon = "folder-open", Callback = function()
 			local tgt = stripStar(selCfg)
 			if tgt == "" or tgt == T("cfg_none") then tgt = stripStar(typedName) end
-			local ok, msg = CfgSys.load(tgt, false, function() rebuildWindUI(true) end)
-			notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 2.5)
+			local ok, msg = UI.CfgSys.load(tgt, false, function() UI.rebuildWindUI(true) end)
+			UI.notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 2.5)
 		end })
 		secCfg:Button({ Title = T("cfg_auto"), Icon = "star", Callback = function()
 			local tgt = stripStar(selCfg)
 			if tgt == "" or tgt == T("cfg_none") then tgt = stripStar(typedName) end
-			local _, msg = CfgSys.toggleAuto(tgt)
+			local _, msg = UI.CfgSys.toggleAuto(tgt)
 			refreshDd()
-			notifyUser(T("cfg_title"), msg, "star", 2.5)
+			UI.notifyUser(T("cfg_title"), msg, "star", 2.5)
 		end })
 		secCfg:Button({ Title = T("cfg_copy"), Icon = "copy", Callback = function()
 			local clip = setclipboard or toclipboard
-			if clip then pcall(clip, CfgSys.serialize()); notifyUser(T("cfg_title"), "JSON copied", "copy", 2.5) end
+			if clip then pcall(clip, UI.CfgSys.serialize()); UI.notifyUser(T("cfg_title"), "JSON copied", "copy", 2.5) end
 		end })
 		local impTxt = ""
 		secCfg:Input({ Title = T("cfg_imp"), Value = "", Placeholder = T("cfg_imp_ph"), Callback = function(txt) impTxt = tostring(txt or "") end })
 		secCfg:Button({ Title = T("cfg_imp"), Icon = "download", Callback = function()
-			local ok, msg, sn = CfgSys.importJson(impTxt, stripStar(typedName), function() rebuildWindUI(true) end)
+			local ok, msg, sn = UI.CfgSys.importJson(impTxt, stripStar(typedName), function() UI.rebuildWindUI(true) end)
 			if ok and sn then selCfg = sn end
 			refreshDd()
-			notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 2.5)
+			UI.notifyUser(T("cfg_title"), msg, ok and "check" or "alert-triangle", 2.5)
 		end })
 		secCfg:Button({ Title = T("cfg_del"), Icon = "trash-2", Callback = function()
 			local tgt = stripStar(selCfg)
 			if tgt == "" or tgt == T("cfg_none") then tgt = stripStar(typedName) end
-			local _, msg = CfgSys.delete(tgt)
+			local _, msg = UI.CfgSys.delete(tgt)
 			refreshDd()
-			notifyUser(T("cfg_title"), msg, "trash-2", 2.5)
+			UI.notifyUser(T("cfg_title"), msg, "trash-2", 2.5)
 		end })
 
 		local secT = tabSet:Section({ Title = T("sec_tools"), Opened = true })
 		secT:Button({ Title = T("opt_probe"), Icon = "radar", Callback = function()
-			runLiveProbe()
-			notifyUser("VD Probe", T("probe_msg"), "radar", 2.8)
+			M.runLiveProbe()
+			UI.notifyUser("VD Probe", T("probe_msg"), "radar", 2.8)
 		end })
 		secT:Button({ Title = T("opt_fixcam"), Icon = "mouse-pointer", Callback = function()
 			State.menuOpen = false
-			setCursorUnlocked(false)
-			if activeWindow and type(activeWindow.Close) == "function" then pcall(function() activeWindow:Close() end) end
-			if isInMatch() and not isInCutscene() then
+			UI.setCursorUnlocked(false)
+			if UI.activeWindow and type(UI.activeWindow.Close) == "function" then pcall(function() UI.activeWindow:Close() end) end
+			if M.isInMatch() and not M.isInCutscene() then
 				pcall(function()
 					UIS.MouseBehavior = Enum.MouseBehavior.LockCenter
 					UIS.MouseIconEnabled = false
@@ -4455,11 +4479,11 @@ rebuildWindUI = function(silent)
 			end
 		end })
 		secT:Button({ Title = T("opt_unstuck"), Icon = "unlock", Callback = function()
-			forceLeaveGenerator()
-			notifyUser("VD Unstuck", "Generator release / unanchor sent", "check", 2.0)
+			M.forceLeaveGenerator()
+			UI.notifyUser("VD Unstuck", "Generator release / unanchor sent", "check", 2.0)
 		end })
 		secT:Button({ Title = T("opt_console"), Icon = "code", Callback = function()
-			pcall(function() StarterGui:SetCore("DevConsoleVisible", true) end)
+			pcall(function() Svc.StarterGui:SetCore("DevConsoleVisible", true) end)
 		end })
 		secT:Button({ Title = T("opt_unload"), Icon = "power", Callback = function()
 			if ENV.__CsVdMainCleanup then pcall(ENV.__CsVdMainCleanup) end
@@ -4470,25 +4494,25 @@ rebuildWindUI = function(silent)
 	local tabC = Window:Tab({ Title = T("tab_credits"), Icon = "heart" })
 	do
 		tabC:Paragraph({ Title = T("cred_by") .. ": 9icon", Desc = T("cred_l1") .. "\n" .. T("cred_l2") })
-		tabC:Button({ Title = T("cred_copy"), Desc = CONTACT_URL, Icon = "send", Callback = function()
+		tabC:Button({ Title = T("cred_copy"), Desc = Const.CONTACT_URL, Icon = "send", Callback = function()
 			local clip = setclipboard or toclipboard
-			if clip then pcall(clip, CONTACT_URL) end
-			notifyUser(CONTACT_PLATFORM, T("copied") .. CONTACT_URL, "check", 2.5)
+			if clip then pcall(clip, Const.CONTACT_URL) end
+			UI.notifyUser(Const.CONTACT_PLATFORM, T("copied") .. CONTACT_URL, "check", 2.5)
 		end })
 	end
 
 	pcall(function() tabEsp1:Select() end)
 	if keepClosed then
 		State.menuOpen = false
-		refreshMenuPillVisual()
-		task.defer(function() if not State.unloaded and not State.menuOpen then setMenuOpen(false) end end)
-		task.delay(0.28, function() if not State.unloaded and not State.menuOpen then setMenuOpen(false) end end)
+		M.refreshMenuPillVisual()
+		task.defer(function() if not State.unloaded and not State.menuOpen then UI.setMenuOpen(false) end end)
+		task.delay(0.28, function() if not State.unloaded and not State.menuOpen then UI.setMenuOpen(false) end end)
 	else
-		onMenuStateChanged(true)
-		task.delay(0.22, function() if not State.unloaded and State.menuOpen then restoreWindMainPos(Window) end end)
+		UI.onMenuStateChanged(true)
+		task.delay(0.22, function() if not State.unloaded and State.menuOpen then UI.restoreWindMainPos(Window) end end)
 	end
 	if not silent then
-		notifyUser("Violence District", T("loaded_msg") .. (Config.menuKey and Config.menuKey.Name or "RightShift"), "skull", 3.5)
+		UI.notifyUser("Violence District", T("loaded_msg") .. (Config.menuKey and Config.menuKey.Name or "RightShift"), "skull", 3.5)
 	end
 end
 
@@ -4503,58 +4527,58 @@ ENV.__CsVdMainCleanup = function()
 	State.unloaded = true
 	State.scourgeActive = false
 	State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
-	disconnectList(State.scGuiWatcherConns)
-	disconnectList(State.selfHealConns)
-	disconnectList(State.winPosConns)
-	clearKillerRevealCache()
+	M.disconnectList(State.scGuiWatcherConns)
+	M.disconnectList(State.selfHealConns)
+	M.disconnectList(State.winPosConns)
+	M.clearKillerRevealCache()
 	State.menuOpen = false
-	setCursorUnlocked(false)
+	UI.setCursorUnlocked(false)
 	State.windowRef = nil
-	if cursorGui and cursorGui.Parent then pcall(function() cursorGui:Destroy() end) end
-	clearAllEsp()
-	syncTracerLoop()
-	syncSpeedLoop()
-	pcall(syncSkillCheckMode)
-	syncUiSpaceLoop()
+	if Hud.cursorGui and Hud.cursorGui.Parent then pcall(function() Hud.cursorGui:Destroy() end) end
+	M.clearAllEsp()
+	M.syncTracerLoop()
+	M.syncSpeedLoop()
+	pcall(M.syncSkillCheckMode)
+	M.syncUiSpaceLoop()
 	if State.giftTracerLine then pcall(function() State.giftTracerLine:Remove() end); State.giftTracerLine = nil end
-	pcall(setGotBlindedConnections, false)
+	pcall(M.setGotBlindedConnections, false)
 	Config.fullbright, Config.noFog, Config.noShadows, Config.zoomEnabled = "Off", false, false, false
-	pcall(applyLightingIfNeeded, true)
-	pcall(applyZoomIfNeeded, true)
-	disconnectList(State.giftFolderConns)
-	disconnectList(State.palletFolderConns)
-	disconnectList(State.mapFolderConns)
-	disconnectList(State.xmasFolderConns)
-	if activeWindow then pcall(function() activeWindow:Destroy() end); activeWindow = nil end
-	if espRootFolder and espRootFolder.Parent then pcall(function() espRootFolder:Destroy() end) end
-	if hudGui and hudGui.Parent then pcall(function() hudGui:Destroy() end) end
+	pcall(M.applyLightingIfNeeded, true)
+	pcall(M.applyZoomIfNeeded, true)
+	M.disconnectList(State.giftFolderConns)
+	M.disconnectList(State.palletFolderConns)
+	M.disconnectList(State.mapFolderConns)
+	M.disconnectList(State.xmasFolderConns)
+	if UI.activeWindow then pcall(function() UI.activeWindow:Destroy() end); activeWindow = nil end
+	if Hud.espRootFolder and Hud.espRootFolder.Parent then pcall(function() Hud.espRootFolder:Destroy() end) end
+	if Hud.hudGui and Hud.hudGui.Parent then pcall(function() Hud.hudGui:Destroy() end) end
 	for _, c in ipairs(State.connections) do pcall(function() c:Disconnect() end) end
 	table.clear(State.connections)
 end
 
 -- === STARTUP & ULTRA-LIGHT 0.25s LOOP ===
 do
-	local autoName = CfgSys.getAuto()
+	local autoName = UI.CfgSys.getAuto()
 	if autoName and autoName ~= "" then
-		CfgSys.load(autoName, true, nil, true)
+		UI.CfgSys.load(autoName, true, nil, true)
 	end
-	if not loadFreshWindUI() then
+	if not UI.loadFreshWindUI() then
 		warn("[VD Tactical] Failed to load WindUI!")
 		return
 	end
-	rebuildWindUI(false)
+	UI.rebuildWindUI(false)
 	task.defer(function()
-		if not State.unloaded then CfgSys.applyAll() end
+		if not State.unloaded then UI.CfgSys.applyAll() end
 	end)
 
 	task.spawn(function()
 		local lastLight = 0
 		while not State.unloaded do
-			pcall(updateEspAndIntel)
-			if State.cursorUnlocked and (not State.menuOpen or ((os.clock() - State.menuOpenedAt) >= 0.45 and isWindDefinitelyClosed())) then State.menuOpen = false; pcall(setCursorUnlocked, false) end
+			pcall(M.updateEspAndIntel)
+			if State.cursorUnlocked and (not State.menuOpen or ((os.clock() - State.menuOpenedAt) >= 0.45 and UI.isWindDefinitelyClosed())) then State.menuOpen = false; pcall(UI.setCursorUnlocked, false) end
 			local lc = localPlayer and localPlayer.Character
 			local lhrp = lc and lc:FindFirstChild("HumanoidRootPart")
-			if lc and lhrp and lhrp.Anchored and isInMatch() and not isInCutscene() then
+			if lc and lhrp and lhrp.Anchored and M.isInMatch() and not M.isInCutscene() then
 				local lact = tostring(lc:GetAttribute("ActionState") or "")
 				local okLock = (lact == "repair" or lact == "heal" or lact == "emote" or lact == "vault"
 					or lc:GetAttribute("AC_ServerAnchor") == true
@@ -4580,18 +4604,22 @@ do
 			local now = os.clock()
 			if (now - lastLight) >= 1.0 then
 				lastLight = now
-				pcall(refreshMapFolders)
-				if Config.scEnabled and Config.scMethod == "Silent (Auto)" and isInMatch() then
-					pcall(syncSkillCheckMode)
+				pcall(M.refreshMapFolders)
+				if Config.scEnabled and Config.scMethod == "Silent (Auto)" and M.isInMatch() then
+					pcall(M.syncSkillCheckMode)
 				end
 				if Config.fullbright ~= "Off" or Config.noFog or Config.noShadows then
-					pcall(applyLightingIfNeeded, false)
+					pcall(M.applyLightingIfNeeded, false)
 				end
 				if Config.zoomEnabled then
-					pcall(applyZoomIfNeeded, false)
+					pcall(M.applyZoomIfNeeded, false)
 				end
 				if Config.noDarkOverlays then
-					pcall(applyDarkOverlaysNow)
+					pcall(M.applyDarkOverlaysNow)
+				end
+				for ci = #State.connections, 1, -1 do
+					local cn = State.connections[ci]
+					if not (cn and cn.Connected) then table.remove(State.connections, ci) end
 				end
 			end
 			task.wait(0.25)
@@ -4599,5 +4627,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.2.3 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
-	tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns)))
+print(string.format("[Violence District Tactical v1.2.4 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
+	tostring(Config.scMethod), M.countTbl(State.mutedGenScConns), M.countTbl(State.mutedHealScConns)))
