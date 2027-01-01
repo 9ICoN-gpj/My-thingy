@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.0)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.2)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -186,6 +186,7 @@ local LangData = {
 		opt_esp_dist = "Показывать дистанцию",
 		opt_style = "Стиль отображения",
 		opt_color = "Цвет",
+		opt_size = "Размер (точка / текст, %)",
 		opt_maxdist = "Макс. дистанция (0 = бесконечно)",
 		opt_gen_hide_done = "Скрывать готовые (100%)",
 		opt_gift_tracer = "Линия до ближайшего подарка",
@@ -195,11 +196,9 @@ local LangData = {
 
 		opt_sc_en = "Авто-скиллчеки",
 		opt_sc_mode = "Режим попадания",
-		opt_sc_method = "Способ (Silent Auto — без фриза и колеса)",
-		opt_sc_delay = "Задержка ответа Silent (сек, 1.0–1.4)",
+		opt_sc_method = "Способ (Silent Auto — мгновенно без колеса)",
 		opt_sc_heal = "Также на лечении (Heal Skill Check)",
-		opt_sc_scourge = "Авто King's Scourge (85% гена — Silent!)",
-		opt_sc_scourge_delay = "Пауза между ударами King's Scourge (с)",
+		opt_sc_scourge = "Авто King's Scourge (85% гена — мгновенно!)",
 		opt_sc_sound = "Звук попадания Silent (Great/Confirm)",
 		opt_sc_notify = "Мини-уведомление при Silent скиллчеке",
 		opt_sc_wheel = "Показывать вспышку колеса при Silent",
@@ -209,7 +208,9 @@ local LangData = {
 		opt_intel_compact = "Компактный вид окна",
 		opt_heal_bar = "Полоска своего хила (% / Ambitious Medic)",
 		opt_heal_always = "Показывать полоску хила даже при 100% HP",
-		opt_intel_reset = "Сбросить позицию окна инфы",
+		opt_intel_reset = "Сбросить позиции компаса, кнопки и меню",
+		opt_show_pill = "Показывать кнопку меню (VD)",
+		opt_start_min = "Запускать меню свёрнутым",
 
 		opt_spd_en = "Микро-скорость",
 		opt_spd_pct = "Прибавка скорости (%)",
@@ -243,7 +244,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.2.0 загружен! Меню: ",
+		loaded_msg = "Violence District v1.2.2 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -334,6 +335,7 @@ local LangData = {
 		opt_esp_dist = "Show Distance",
 		opt_style = "Render Style",
 		opt_color = "Color",
+		opt_size = "Size (Dot / Text, %)",
 		opt_maxdist = "Max Distance (0 = infinite)",
 		opt_gen_hide_done = "Hide Finished (100%)",
 		opt_gift_tracer = "Line to Nearest Gift",
@@ -343,11 +345,9 @@ local LangData = {
 
 		opt_sc_en = "Auto Skill Checks",
 		opt_sc_mode = "Hit Mode",
-		opt_sc_method = "Method (Silent Auto — zero freeze)",
-		opt_sc_delay = "Silent Submit Delay (sec, 1.0–1.4)",
+		opt_sc_method = "Method (Silent Auto — instant win)",
 		opt_sc_heal = "Also on Healing Checks",
-		opt_sc_scourge = "Auto King's Scourge (85% gen — Silent!)",
-		opt_sc_scourge_delay = "King's Scourge Hit Interval (sec)",
+		opt_sc_scourge = "Auto King's Scourge (85% gen — instant!)",
 		opt_sc_sound = "Play Native Sound on Silent Hit",
 		opt_sc_notify = "Mini Toast on Silent Skill Check",
 		opt_sc_wheel = "Show Cosmetic Wheel Flash on Silent",
@@ -357,7 +357,9 @@ local LangData = {
 		opt_intel_compact = "Compact HUD Mode",
 		opt_heal_bar = "Self-Heal Progress Bar (% / Medic)",
 		opt_heal_always = "Always Show Heal Bar (Even Full HP)",
-		opt_intel_reset = "Reset Intel HUD Position",
+		opt_intel_reset = "Reset Compass, Pill & Menu Positions",
+		opt_show_pill = "Show Floating Menu Button (VD)",
+		opt_start_min = "Start Menu Minimized",
 
 		opt_spd_en = "Micro-Speed",
 		opt_spd_pct = "Speed Bonus (%)",
@@ -391,7 +393,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.2.0 loaded! Menu: ",
+		loaded_msg = "Violence District v1.2.2 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -482,6 +484,7 @@ local LangData = {
 		opt_esp_dist = "Показувати дистанцію",
 		opt_style = "Стиль відображення",
 		opt_color = "Колір",
+		opt_size = "Розмір (точка / текст, %)",
 		opt_maxdist = "Макс. дистанція (0 = безкінечно)",
 		opt_gen_hide_done = "Ховати готові (100%)",
 		opt_gift_tracer = "Лінія до найближчого подарунка",
@@ -491,11 +494,9 @@ local LangData = {
 
 		opt_sc_en = "Авто-скілчеки",
 		opt_sc_mode = "Режим попадання",
-		opt_sc_method = "Спосіб (Silent Auto — без фризу і колеса)",
-		opt_sc_delay = "Затримка відповіді Silent (сек, 1.0–1.4)",
+		opt_sc_method = "Спосіб (Silent Auto — миттєво без колеса)",
 		opt_sc_heal = "Також на лікуванні (Heal Skill Check)",
-		opt_sc_scourge = "Авто King's Scourge (85% гена — Silent!)",
-		opt_sc_scourge_delay = "Пауза між ударами King's Scourge (с)",
+		opt_sc_scourge = "Авто King's Scourge (85% гена — миттєво!)",
 		opt_sc_sound = "Звук влучання Silent (Great/Confirm)",
 		opt_sc_notify = "Міні-сповіщення при Silent скілчеку",
 		opt_sc_wheel = "Показувати спалах колеса при Silent",
@@ -505,7 +506,9 @@ local LangData = {
 		opt_intel_compact = "Компактний вигляд вікна",
 		opt_heal_bar = "Смужка свого хілу (% / Ambitious Medic)",
 		opt_heal_always = "Показувати смужку хілу навіть при 100% HP",
-		opt_intel_reset = "Скинути позицію вікна інфи",
+		opt_intel_reset = "Скинути позиції компаса, кнопки і меню",
+		opt_show_pill = "Показувати кнопку меню (VD)",
+		opt_start_min = "Запускати меню згорнутим",
 
 		opt_spd_en = "Мікро-швидкість",
 		opt_spd_pct = "Прибавка швидкості (%)",
@@ -539,7 +542,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.2.0 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.2.2 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -604,55 +607,61 @@ local Config = {
 	espKillerOn = true,
 	espKillerStyle = "Highlight+Tag",
 	espKillerColor = "Red",
+	espKillerSize = 110,
 	espKillerDist = 0,
 	espKillerReveal = true,
 
 	espSurvOn = true,
 	espSurvStyle = "Highlight+Tag",
 	espSurvColor = "Cyan",
+	espSurvSize = 100,
 	espSurvDist = 0,
 	espSurvStatus = true,
 
 	espGenOn = true,
 	espGenStyle = "Highlight+Tag",
 	espGenColor = "Blue",
+	espGenSize = 140,
 	espGenDist = 0,
 	espGenHideDone = true,
 
 	espGateOn = true,
 	espGateStyle = "Bar+Tag",
 	espGateColor = "Lime",
+	espGateSize = 110,
 	espGateDist = 0,
 
 	espGiftOn = true,
 	espGiftStyle = "Dot+Tag",
 	espGiftColor = "Gold",
+	espGiftSize = 80,
 	espGiftDist = 0,
 	espGiftTracer = true,
 
 	espPalletOn = true,
 	espPalletStyle = "Dot",
 	espPalletColor = "Yellow",
+	espPalletSize = 75,
 	espPalletDist = 180,
 	espPalletIntactOnly = true,
 
 	espTrapOn = true,
 	espTrapStyle = "Dot+Tag",
 	espTrapColor = "Orange",
+	espTrapSize = 140,
 	espTrapDist = 220,
 
 	espHookOn = false,
 	espHookStyle = "Dot",
 	espHookColor = "Pink",
+	espHookSize = 75,
 	espHookDist = 180,
 
 	scEnabled = true,
 	scMode = "Great",
 	scMethod = "Silent (Auto)",
-	scDelay = 1.15,
 	scHeal = true,
 	scKingScourge = true,
-	scScourgeDelay = 0.40,
 	scSound = true,
 	scNotify = true,
 	scShowWheel = false,
@@ -677,6 +686,8 @@ local Config = {
 
 	uiTheme = "Dark",
 	menuKey = Enum.KeyCode.RightShift,
+	showMenuPill = true,
+	startMinimized = false,
 
 	hkEsp = "None",
 	hkFullbright = "None",
@@ -785,6 +796,8 @@ local State = {
 	menuOpen = false,
 	menuOpenedAt = 0,
 	windowRef = nil,
+	savedWinPos = nil,
+	winPosConns = {},
 	cursorUnlocked = false,
 	cursorConn = nil,
 	savedMouseBehavior = nil,
@@ -1924,20 +1937,21 @@ local function ensureEspEntry(inst, kind, isGate)
 
 	e = {
 		kind = kind, inst = inst, adornee = adorneePart,
-		hl = nil, bb = bb, dot = dot, tagLbl = lbl,
+		hl = nil, bb = bb, dot = dot, dotStroke = dStroke, tagLbl = lbl,
 		barBg = barBg, barFill = barFill,
-		lastStyle = "", lastText = "", lastCol = nil, lastTxtCol = nil, lastBarPct = -1,
+		lastStyle = "", lastSize = -1, lastText = "", lastCol = nil, lastTxtCol = nil, lastBarPct = -1,
 	}
 	State.espObjects[inst] = e
 	return e
 end
 
-local function applyEspStyle(e, style, color, text, overrideTextCol, gatePct)
+local function applyEspStyle(e, style, color, text, overrideTextCol, gatePct, sizePct)
 	if not e or not e.adornee or not e.adornee.Parent then return end
 	local useHl = (style == "Highlight+Tag" or style == "Highlight" or style == "Highlight+Bar+Tag")
 	local useBar = (e.barBg ~= nil) and (style == "Bar+Tag" or style == "Highlight+Bar+Tag")
 	local useTag = (style == "Highlight+Tag" or style == "Tag" or style == "Dot+Tag" or style == "Bar+Tag" or style == "Highlight+Bar+Tag")
 	local useDot = (style == "Dot" or style == "Dot+Tag")
+	local sz = math.clamp(tonumber(sizePct) or 100, 50, 250)
 
 	if useHl then
 		if not (e.hl and e.hl.Parent) then
@@ -1964,22 +1978,49 @@ local function applyEspStyle(e, style, color, text, overrideTextCol, gatePct)
 	if useDot and e.lastCol ~= color then e.dot.BackgroundColor3 = color end
 
 	if e.tagLbl.Visible ~= useTag then e.tagLbl.Visible = useTag end
-	if useTag then
-		if e.lastStyle ~= style then
-			if useBar then
-				e.tagLbl.Position = UDim2.fromOffset(0, 0)
-				e.tagLbl.Size = UDim2.new(1, 0, 0, 16)
-				e.tagLbl.TextSize = 11
-			elseif useDot then
-				e.tagLbl.Position = UDim2.fromOffset(0, -11)
-				e.tagLbl.Size = UDim2.fromScale(1, 1)
-				e.tagLbl.TextSize = 10
-			else
-				e.tagLbl.Position = UDim2.fromOffset(0, 0)
-				e.tagLbl.Size = UDim2.fromScale(1, 1)
-				e.tagLbl.TextSize = 12
-			end
+
+	if needBb and (e.lastStyle ~= style or e.lastSize ~= sz) then
+		local scale = sz / 100
+		local dotPx = math.clamp(math.floor(9 * scale + 0.5), 4, 26)
+		if e.dotStroke then
+			e.dotStroke.Thickness = math.clamp(1.2 * scale, 0.8, 2.5)
 		end
+		if useBar then
+			local lblH = math.clamp(math.floor(16 * scale + 0.5), 10, 34)
+			local barH = math.clamp(math.floor(11 * scale + 0.5), 6, 24)
+			local bbW = math.clamp(math.floor(138 * scale + 0.5), 86, 330)
+			e.bb.Size = UDim2.fromOffset(bbW, lblH + barH + 8)
+			e.tagLbl.Position = UDim2.fromOffset(0, 0)
+			e.tagLbl.Size = UDim2.new(1, 0, 0, lblH)
+			e.tagLbl.TextSize = math.clamp(math.floor(11 * scale + 0.5), 7, 26)
+			if e.barBg then
+				e.barBg.Size = UDim2.new(1, -12, 0, barH)
+				e.barBg.Position = UDim2.fromOffset(6, lblH + 2)
+			end
+		elseif useDot and useTag then
+			local lblH = math.clamp(math.floor(14 * scale + 0.5), 10, 32)
+			local bbW = math.clamp(math.floor(200 * scale + 0.5), 110, 440)
+			e.bb.Size = UDim2.fromOffset(bbW, lblH + dotPx + 8)
+			e.dot.Size = UDim2.fromOffset(dotPx, dotPx)
+			e.dot.Position = UDim2.new(0.5, 0, 1, -math.floor(dotPx * 0.5 + 3))
+			e.tagLbl.Position = UDim2.fromOffset(0, 0)
+			e.tagLbl.Size = UDim2.new(1, 0, 0, lblH)
+			e.tagLbl.TextSize = math.clamp(math.floor(10 * scale + 0.5), 7, 24)
+		elseif useDot then
+			e.bb.Size = UDim2.fromOffset(dotPx + 10, dotPx + 10)
+			e.dot.Size = UDim2.fromOffset(dotPx, dotPx)
+			e.dot.Position = UDim2.fromScale(0.5, 0.5)
+		else
+			local bbW = math.clamp(math.floor(210 * scale + 0.5), 110, 460)
+			local bbH = math.clamp(math.floor(26 * scale + 0.5), 14, 52)
+			e.bb.Size = UDim2.fromOffset(bbW, bbH)
+			e.tagLbl.Position = UDim2.fromOffset(0, 0)
+			e.tagLbl.Size = UDim2.fromScale(1, 1)
+			e.tagLbl.TextSize = math.clamp(math.floor(12 * scale + 0.5), 8, 28)
+		end
+	end
+
+	if useTag then
 		if e.lastText ~= text then e.tagLbl.Text = text end
 		local tc = overrideTextCol or color
 		if e.lastTxtCol ~= tc then e.tagLbl.TextColor3 = tc; e.lastTxtCol = tc end
@@ -1997,6 +2038,7 @@ local function applyEspStyle(e, style, color, text, overrideTextCol, gatePct)
 	end
 
 	e.lastStyle = style
+	e.lastSize = sz
 	e.lastText = text
 	e.lastCol = color
 end
@@ -2085,7 +2127,7 @@ local function attachCursorGui()
 	pcall(function() cursorGui.Parent = CoreGui end)
 end
 
--- === FLOATING TACTICAL INTEL HUD ===
+-- === FLOATING TACTICAL INTEL HUD (HEADERLESS AUTO-FIT) + SLEEK DRAGGABLE MENU PILL ===
 local hudGui = Instance.new("ScreenGui")
 hudGui.Name = GUI_NAME
 hudGui.ResetOnSpawn = false
@@ -2094,13 +2136,17 @@ hudGui.DisplayOrder = 60
 hudGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 attachGuiSafely(hudGui)
 
+local DEFAULT_INTEL_POS = UDim2.fromOffset(18, 92)
+local DEFAULT_PILL_POS = UDim2.fromOffset(18, 56)
+
 local intelFrame = Instance.new("Frame")
 intelFrame.Name = "VdIntelWindow"
-intelFrame.Size = UDim2.fromOffset(330, 162)
-intelFrame.Position = UDim2.fromOffset(18, 92)
+intelFrame.Size = UDim2.fromOffset(344, 152)
+intelFrame.Position = DEFAULT_INTEL_POS
 intelFrame.BackgroundColor3 = Color3.fromRGB(12, 13, 18)
 intelFrame.BackgroundTransparency = 0.14
 intelFrame.BorderSizePixel = 0
+intelFrame.ClipsDescendants = true
 intelFrame.Active = true
 intelFrame.Visible = true
 intelFrame.ZIndex = 10
@@ -2110,34 +2156,23 @@ local intelStroke = Instance.new("UIStroke", intelFrame)
 intelStroke.Color = Color3.fromRGB(235, 72, 85)
 intelStroke.Thickness = 1.2
 
-local intelHeader = Instance.new("TextLabel")
-intelHeader.Size = UDim2.new(1, -40, 0, 22)
-intelHeader.Position = UDim2.fromOffset(10, 4)
-intelHeader.BackgroundTransparency = 1
-intelHeader.Font = Enum.Font.GothamBold
-intelHeader.TextSize = 11
-intelHeader.TextXAlignment = Enum.TextXAlignment.Left
-intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.2.0  •  9icon"
-intelHeader.ZIndex = 11
-intelHeader.Parent = intelFrame
-
 local btnIntelMin = Instance.new("TextButton")
-btnIntelMin.Size = UDim2.fromOffset(22, 18)
-btnIntelMin.Position = UDim2.new(1, -28, 0, 5)
-btnIntelMin.BackgroundColor3 = Color3.fromRGB(36, 38, 48)
+btnIntelMin.Size = UDim2.fromOffset(18, 16)
+btnIntelMin.Position = UDim2.new(1, -23, 0, 5)
+btnIntelMin.BackgroundColor3 = Color3.fromRGB(32, 34, 44)
+btnIntelMin.BackgroundTransparency = 0.25
 btnIntelMin.BorderSizePixel = 0
-btnIntelMin.Text = "_"
-btnIntelMin.TextColor3 = Color3.new(1, 1, 1)
+btnIntelMin.Text = "-"
+btnIntelMin.TextColor3 = Color3.fromRGB(220, 224, 235)
 btnIntelMin.Font = Enum.Font.GothamBold
 btnIntelMin.TextSize = 11
-btnIntelMin.ZIndex = 12
+btnIntelMin.ZIndex = 15
 btnIntelMin.Parent = intelFrame
 Instance.new("UICorner", btnIntelMin).CornerRadius = UDim.new(0, 4)
 
 local intelBody = Instance.new("TextLabel")
-intelBody.Size = UDim2.new(1, -16, 1, -30)
-intelBody.Position = UDim2.fromOffset(8, 26)
+intelBody.Size = UDim2.new(1, -30, 1, -12)
+intelBody.Position = UDim2.fromOffset(9, 6)
 intelBody.BackgroundTransparency = 1
 intelBody.Font = Enum.Font.Code
 intelBody.TextSize = 12
@@ -2185,25 +2220,114 @@ healBarLbl.Text = ""
 healBarLbl.ZIndex = 14
 healBarLbl.Parent = healBarWrap
 
-local DEFAULT_INTEL_POS = intelFrame.Position
+-- Sleek Draggable Menu Pill (replaces WindUI's default top-center OpenButton that overlapped the game timer!)
+local MenuPill = {}
+do
+	local pill = Instance.new("TextButton")
+	pill.Name = "VdMenuPill"
+	pill.Size = UDim2.fromOffset(118, 26)
+	pill.Position = DEFAULT_PILL_POS
+	pill.BackgroundColor3 = Color3.fromRGB(14, 15, 22)
+	pill.BackgroundTransparency = 0.12
+	pill.BorderSizePixel = 0
+	pill.AutoButtonColor = false
+	pill.Text = ""
+	pill.Active = true
+	pill.Visible = true
+	pill.ZIndex = 20
+	pill.Parent = hudGui
+	Instance.new("UICorner", pill).CornerRadius = UDim.new(0, 7)
+	local pStroke = Instance.new("UIStroke", pill)
+	pStroke.Color = Color3.fromRGB(235, 72, 85)
+	pStroke.Thickness = 1.2
+
+	local dot = Instance.new("Frame")
+	dot.Size = UDim2.fromOffset(8, 8)
+	dot.AnchorPoint = Vector2.new(0, 0.5)
+	dot.Position = UDim2.new(0, 9, 0.5, 0)
+	dot.BackgroundColor3 = Color3.fromRGB(235, 72, 85)
+	dot.BorderSizePixel = 0
+	dot.ZIndex = 21
+	dot.Parent = pill
+	Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+
+	local lbl = Instance.new("TextLabel")
+	lbl.Size = UDim2.new(1, -24, 1, 0)
+	lbl.Position = UDim2.fromOffset(22, 0)
+	lbl.BackgroundTransparency = 1
+	lbl.Font = Enum.Font.GothamBold
+	lbl.TextSize = 11
+	lbl.TextXAlignment = Enum.TextXAlignment.Left
+	lbl.TextColor3 = Color3.fromRGB(236, 240, 248)
+	lbl.Text = "VD · RShift"
+	lbl.ZIndex = 21
+	lbl.Parent = pill
+
+	MenuPill.btn = pill
+	MenuPill.dot = dot
+	MenuPill.lbl = lbl
+	MenuPill.stroke = pStroke
+end
+
+local function shortKeyName(kc)
+	local nm = (typeof(kc) == "EnumItem" and kc.Name) or "RightShift"
+	local map = {
+		RightShift = "RShift", LeftShift = "LShift",
+		RightControl = "RCtrl", LeftControl = "LCtrl",
+		RightAlt = "RAlt", LeftAlt = "LAlt",
+		Insert = "Ins", Delete = "Del", Backspace = "Bksp",
+	}
+	return map[nm] or (#nm > 7 and nm:sub(1, 7) or nm)
+end
+
+local function refreshMenuPillVisual()
+	if not (MenuPill.btn and MenuPill.btn.Parent) then return end
+	MenuPill.btn.Visible = (Config.showMenuPill ~= false)
+	local keyStr = shortKeyName(Config.menuKey)
+	MenuPill.lbl.Text = "VD · " .. keyStr
+	local isOpen = State.menuOpen == true
+	MenuPill.dot.BackgroundColor3 = isOpen and Color3.fromRGB(58, 220, 128) or Color3.fromRGB(235, 72, 85)
+	MenuPill.stroke.Color = isOpen and Color3.fromRGB(58, 220, 128) or Color3.fromRGB(235, 72, 85)
+end
+refreshMenuPillVisual()
 
 local function applyIntelCompact()
-	local extraH = State.healBarVisibleNow and 28 or 0
-	if Config.intelCompact then
-		intelFrame.Size = UDim2.fromOffset(286, 82 + extraH)
-		intelBody.Size = UDim2.new(1, -16, 1, -(30 + extraH))
-		intelBody.TextSize = 11
-	else
-		intelFrame.Size = UDim2.fromOffset(338, 178 + extraH)
-		intelBody.Size = UDim2.new(1, -16, 1, -(30 + extraH))
-		intelBody.TextSize = 12
-	end
+	local extraH = State.healBarVisibleNow and 26 or 0
+	local width = Config.intelCompact and 286 or 344
+	intelBody.TextSize = Config.intelCompact and 11 or 12
+	btnIntelMin.Text = Config.intelCompact and "+" or "-"
+	local minH = Config.intelCompact and 44 or 96
+	local measured = math.ceil(intelBody.TextBounds.Y)
+	local bodyH = math.clamp(measured > 0 and measured or minH, minH, 240)
+	intelFrame.Size = UDim2.fromOffset(width, bodyH + 14 + extraH)
+	intelBody.Size = UDim2.new(1, -30, 1, -(12 + extraH))
 end
 applyIntelCompact()
+addConn(intelBody:GetPropertyChangedSignal("TextBounds"):Connect(function()
+	if not State.unloaded then applyIntelCompact() end
+end))
+
+local function clampPosToViewport(xs, xo, ys, yo, marginX, marginY)
+	local cam = Workspace.CurrentCamera
+	local vs = cam and cam.ViewportSize
+	if vs and vs.X > 200 and vs.Y > 200 and math.abs(xs) < 0.001 and math.abs(ys) < 0.001 then
+		xo = math.clamp(xo, 0, math.max(0, vs.X - (marginX or 80)))
+		yo = math.clamp(yo, 0, math.max(0, vs.Y - (marginY or 40)))
+	end
+	return UDim2.new(xs or 0, xo, ys or 0, yo)
+end
 
 local function captureHudLayout()
 	local p = intelFrame.Position
-	return { intel = { xs = p.X.Scale, xo = p.X.Offset, ys = p.Y.Scale, yo = p.Y.Offset } }
+	local pp = MenuPill.btn.Position
+	local out = {
+		intel = { xs = p.X.Scale, xo = p.X.Offset, ys = p.Y.Scale, yo = p.Y.Offset },
+		pill  = { xs = pp.X.Scale, xo = pp.X.Offset, ys = pp.Y.Scale, yo = pp.Y.Offset },
+	}
+	if type(State.savedWinPos) == "table" then
+		out.win = State.savedWinPos
+	end
+	return out
 end
 
 local function saveHudLayout()
@@ -2216,10 +2340,24 @@ local function saveHudLayout()
 end
 
 local function applyHudLayout(tbl)
-	if type(tbl) ~= "table" or type(tbl.intel) ~= "table" then return end
-	local d = tbl.intel
-	if type(d.xo) == "number" and type(d.yo) == "number" then
-		intelFrame.Position = UDim2.new(d.xs or 0, d.xo, d.ys or 0, d.yo)
+	if type(tbl) ~= "table" then return end
+	if type(tbl.intel) == "table" then
+		local d = tbl.intel
+		if type(d.xo) == "number" and type(d.yo) == "number" then
+			intelFrame.Position = clampPosToViewport(d.xs or 0, d.xo, d.ys or 0, d.yo, 120, 48)
+		end
+	end
+	if type(tbl.pill) == "table" then
+		local pd = tbl.pill
+		if type(pd.xo) == "number" and type(pd.yo) == "number" then
+			MenuPill.btn.Position = clampPosToViewport(pd.xs or 0, pd.xo, pd.ys or 0, pd.yo, 118, 26)
+		end
+	end
+	if type(tbl.win) == "table" then
+		local wd = tbl.win
+		if type(wd.xo) == "number" and type(wd.yo) == "number" then
+			State.savedWinPos = { xs = wd.xs or 0, xo = wd.xo, ys = wd.ys or 0, yo = wd.yo }
+		end
 	end
 end
 
@@ -2237,6 +2375,7 @@ if isfile and readfile then
 	end
 end
 
+-- Drag Intel Compass
 do
 	local dragging, activeInp, dragStart, startPos, moved = false, nil, nil, nil, false
 	addConn(intelFrame.InputBegan:Connect(function(inp)
@@ -2258,6 +2397,38 @@ do
 		if dragging and inp == activeInp then
 			dragging, activeInp = false, nil
 			if moved then saveHudLayout() end
+		end
+	end))
+end
+
+local toggleMenuFromPill = nil
+-- Drag or Click MenuPill (saves position on drag; toggles WindUI menu on click!)
+do
+	local dragging, activeInp, dragStart, startPos, moved = false, nil, nil, nil, false
+	addConn(MenuPill.btn.InputBegan:Connect(function(inp)
+		if inp.UserInputType == Enum.UserInputType.MouseButton1 then
+			dragging, activeInp, dragStart, startPos, moved = true, inp, inp.Position, MenuPill.btn.Position, false
+		end
+	end))
+	addConn(UIS.InputChanged:Connect(function(inp)
+		if not dragging then return end
+		if inp == activeInp or inp.UserInputType == Enum.UserInputType.MouseMovement then
+			local delta = inp.Position - dragStart
+			if delta.Magnitude > 5 then moved = true end
+			if moved then
+				MenuPill.btn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+			end
+		end
+	end))
+	addConn(UIS.InputEnded:Connect(function(inp)
+		if dragging and inp == activeInp then
+			local wasMoved = moved
+			dragging, activeInp, moved = false, nil, false
+			if wasMoved then
+				saveHudLayout()
+			elseif toggleMenuFromPill then
+				toggleMenuFromPill()
+			end
 		end
 	end))
 end
@@ -2554,13 +2725,12 @@ local function bindSkillCheckRemotes()
 				if checkId == nil or checkId == State.lastScCheckId then return end
 				State.lastScCheckId = checkId
 				setSignalMuted(genIn.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, true)
-				local waitT = math.clamp(tonumber(Config.scDelay) or 1.15, 0.15, 1.90)
 				local wantGreat = (Config.scMode == "Great")
-				task.delay(waitT, function()
+				task.defer(function()
 					if State.unloaded or not (Config.scEnabled and Config.scMethod == "Silent (Auto)") then return end
-					if not isLocallyRepairing() then return end
 					local lc = localPlayer.Character
-					local goodTag = (lc and lc:GetAttribute("Retro")) and "good" or "neutral"
+					if not lc then return end
+					local goodTag = lc:GetAttribute("Retro") and "good" or "neutral"
 					State.scAutoFires = (State.scAutoFires or 0) + 1
 					State.scGenCountCur = (State.scGenCountCur or 0) + 1
 					State.scGenCountTotal = (State.scGenCountTotal or 0) + 1
@@ -2599,17 +2769,17 @@ local function bindSkillCheckRemotes()
 				if checkId == nil or checkId == State.lastScCheckId then return end
 				State.lastScCheckId = checkId
 				setSignalMuted(healIn.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, true)
-				local waitT = math.clamp(tonumber(Config.scDelay) or 1.15, 0.15, 1.90)
 				local wantGreat = (Config.scMode == "Great")
-				task.delay(waitT, function()
+				task.defer(function()
 					if State.unloaded or not (Config.scEnabled and Config.scHeal and Config.scMethod == "Silent (Auto)") then return end
-					if not isLocallyHealing() then return end
+					local lc = localPlayer.Character
+					if not lc then return end
 					State.scAutoFires = (State.scAutoFires or 0) + 1
 					State.scHealCountTotal = (State.scHealCountTotal or 0) + 1
 					State.scLastHitAt = os.clock()
 					State.scLastHitLabel = string.format("HEAL #%d %s", State.scHealCountTotal, wantGreat and "GREAT" or "GOOD")
 					pcall(function()
-						healOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, targetChar, checkId, localPlayer.Character)
+						healOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, targetChar, checkId, lc)
 					end)
 					playNativeScSound(wantGreat and "Great" or "Confirm", true)
 					flashCosmeticWheel(wantGreat)
@@ -2656,24 +2826,19 @@ local function bindSkillCheckRemotes()
 					State.scourgeId = scourgeId
 					State.scourgeTotal = cnt
 					State.scourgeDone = 0
-					playNativeScSound("Sound", false)
-					if Config.scNotify and notifyUser then
-						notifyUser("King's Scourge", string.format("Silent Auto: 0/%d...", cnt), "shield", 2.0)
-					end
 					task.spawn(function()
 						local hum = lc and lc:FindFirstChildOfClass("Humanoid")
 						local startHp = hum and hum.Health or 100
 						local wantGreat = (Config.scMode == "Great")
 						local resStr = wantGreat and "success" or "neutral"
-						task.wait(0.55)
 						for i = 1, cnt do
 							if State.unloaded or not State.scourgeActive or State.scourgeRunToken ~= myTok then break end
 							if not (Config.scEnabled and Config.scKingScourge and Config.scMethod == "Silent (Auto)") then break end
-							if not isLocallyRepairing() then break end
 							local curChar = localPlayer.Character
-							local curHum = curChar and curChar:FindFirstChildOfClass("Humanoid")
+							if not curChar then break end
+							local curHum = curChar:FindFirstChildOfClass("Humanoid")
 							if curHum and curHum.Health < startHp then break end
-							if curChar and curChar:GetAttribute("Locked") == true then break end
+							if curChar:GetAttribute("Locked") == true then break end
 
 							pcall(function()
 								ksHit:FireServer(genPoint, resStr, scourgeId, curChar)
@@ -2683,16 +2848,18 @@ local function bindSkillCheckRemotes()
 							State.scAutoFires = (State.scAutoFires or 0) + 1
 							State.scLastHitAt = os.clock()
 							State.scLastHitLabel = string.format("KING %d/%d %s", i, cnt, wantGreat and "GREAT" or "GOOD")
-							playNativeScSound(wantGreat and "Great" or "Confirm", false)
-							flashCosmeticWheel(wantGreat)
 							if i < cnt then
-								task.wait(math.clamp(tonumber(Config.scScourgeDelay) or 0.40, 0.12, 1.20))
+								task.wait()
 							end
 						end
 						if State.scourgeRunToken == myTok then
 							State.scourgeActive = false
-							if Config.scNotify and notifyUser and State.scourgeDone >= cnt then
-								notifyUser("King's Scourge", string.format("%d/%d %s!", State.scourgeDone, cnt, wantGreat and "GREAT" or "GOOD"), "check", 2.5)
+							if State.scourgeDone > 0 then
+								playNativeScSound(wantGreat and "Great" or "Confirm", false)
+								flashCosmeticWheel(wantGreat)
+								if Config.scNotify and notifyUser then
+									notifyUser("King's Scourge", string.format("%d/%d %s!", State.scourgeDone, cnt, wantGreat and "GREAT" or "GOOD"), "check", 2.4)
+								end
 							end
 						end
 					end)
@@ -2981,7 +3148,7 @@ local function updateEspAndIntel()
 				if #plainBadges > 0 then lbl = lbl .. " · " .. table.concat(plainBadges, " | ") end
 				local hlCol = COLOR_MAP[Config.espKillerColor] or COLOR_MAP.Red
 				local txtCol = (accentHex ~= "#ff9970") and Color3.fromHex(accentHex) or hlCol
-				applyEspStyle(e, Config.espKillerStyle, hlCol, lbl, txtCol, nil)
+				applyEspStyle(e, Config.espKillerStyle, hlCol, lbl, txtCol, nil, Config.espKillerSize)
 			end
 		end
 	end
@@ -3011,7 +3178,7 @@ local function updateEspAndIntel()
 					elseif marked then col = COLOR_MAP.Purple; extra = " [" .. T("lbl_marked") .. "]"
 					elseif CollectionService:HasTag(s, "EventDisguised") or s:GetAttribute("EventPowerActive") == "Gift" then extra = " [GIFT]" end
 				end
-				applyEspStyle(e, Config.espSurvStyle, col, s.Name .. extra .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+				applyEspStyle(e, Config.espSurvStyle, col, s.Name .. extra .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espSurvSize)
 			end
 		end
 	end
@@ -3041,7 +3208,7 @@ local function updateEspAndIntel()
 				if repairingN > 0 then txt = txt .. " (" .. tostring(repairingN) .. ")" end
 				if blocked then txt = txt .. " [" .. T("lbl_blocked") .. "]" end
 				if Config.espShowDist then txt = txt .. string.format(" %.0fm", d) end
-				applyEspStyle(e, Config.espGenStyle, col, txt, nil, nil)
+				applyEspStyle(e, Config.espGenStyle, col, txt, nil, nil, Config.espGenSize)
 			end
 		end
 	end
@@ -3070,7 +3237,7 @@ local function updateEspAndIntel()
 				if active then tag = "⚡" .. tag end
 				if blocked then tag = "[" .. T("lbl_blocked") .. "] " .. tag end
 				local txt = "GATE " .. tag .. (Config.espShowDist and string.format(" · %.0fm", d) or "")
-				applyEspStyle(e, Config.espGateStyle, barCol, txt, nil, pct)
+				applyEspStyle(e, Config.espGateStyle, barCol, txt, nil, pct, Config.espGateSize)
 			end
 		end
 	end
@@ -3094,7 +3261,7 @@ local function updateEspAndIntel()
 					local e = ensureEspEntry(gInst, "Gift", false)
 					if e then
 						applyEspStyle(e, Config.espGiftStyle, COLOR_MAP[Config.espGiftColor] or COLOR_MAP.Gold,
-							"GIFT" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+							"GIFT" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espGiftSize)
 					end
 				end
 			end
@@ -3116,7 +3283,7 @@ local function updateEspAndIntel()
 						local e = ensureEspEntry(p, "Pallet", false)
 						local col = (pState == "Dropped") and COLOR_MAP.Orange or (COLOR_MAP[Config.espPalletColor] or COLOR_MAP.Yellow)
 						local txt = (pState == "Dropped" and T("lbl_drop") or "P") .. (Config.espShowDist and string.format(" %.0fm", d) or "")
-						applyEspStyle(e, Config.espPalletStyle, col, txt, nil, nil)
+						applyEspStyle(e, Config.espPalletStyle, col, txt, nil, nil, Config.espPalletSize)
 					end
 				end
 			end
@@ -3133,7 +3300,7 @@ local function updateEspAndIntel()
 					seen[tInst] = true
 					local e = ensureEspEntry(tInst, "Trap", false)
 					applyEspStyle(e, Config.espTrapStyle, COLOR_MAP[Config.espTrapColor] or COLOR_MAP.Orange,
-						"TRAP" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+						"TRAP" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espTrapSize)
 				end
 			end
 		end
@@ -3145,7 +3312,7 @@ local function updateEspAndIntel()
 					seen[z] = true
 					local e = ensureEspEntry(z, "Zombie", false)
 					applyEspStyle(e, Config.espTrapStyle, COLOR_MAP.Orange,
-						"049-2" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+						"049-2" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espTrapSize)
 				end
 			end
 		end
@@ -3161,7 +3328,7 @@ local function updateEspAndIntel()
 					seen[hk] = true
 					local e = ensureEspEntry(hk, "Hook", false)
 					applyEspStyle(e, Config.espHookStyle, COLOR_MAP[Config.espHookColor] or COLOR_MAP.Pink,
-						"HOOK" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil)
+						"HOOK" .. (Config.espShowDist and string.format(" %.0fm", d) or ""), nil, nil, Config.espHookSize)
 				end
 			end
 		end
@@ -3293,7 +3460,7 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.2.0) ===" }
+	local out = { "=== VD LIVE PROBE (v1.2.2) ===" }
 	local mapCh = {}
 	local mf = Workspace:FindFirstChild("Map")
 	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
@@ -3455,6 +3622,7 @@ local CfgSys = (function()
 		if activeWindow and type(activeWindow.SetToggleKey) == "function" then
 			pcall(function() activeWindow:SetToggleKey(safeMk) end)
 		end
+		refreshMenuPillVisual()
 	end
 	local function save(rawName)
 		if not (hasFS and ensureDirs()) then return false, "No FS" end
@@ -3662,10 +3830,59 @@ local function setCursorUnlocked(want)
 	end
 end
 
+local function getWindMainFrame(w)
+	w = w or activeWindow
+	if not w then return nil end
+	local ui = w.UIElements
+	local m = ui and (ui.Main or ui.MainFrame or ui.Window)
+	if type(m) == "table" then m = m.Main or m.Frame or m.Root end
+	if m and typeof(m) == "Instance" and m:IsA("GuiObject") then return m end
+	return nil
+end
+
+local function restoreWindMainPos(w)
+	local sd = State.savedWinPos
+	if type(sd) ~= "table" then return end
+	local mf = getWindMainFrame(w)
+	if not mf then return end
+	pcall(function()
+		mf.Position = UDim2.new(sd.xs or 0, sd.xo or 0, sd.ys or 0, sd.yo or 0)
+	end)
+end
+
+local function bindWindPositionMemory(w)
+	disconnectList(State.winPosConns)
+	local mf = getWindMainFrame(w)
+	if not mf then return end
+	local lastPos = mf.Position
+	State.winPosConns[#State.winPosConns + 1] = UIS.InputEnded:Connect(function(inp)
+		if State.unloaded or not State.menuOpen or activeWindow ~= w then return end
+		if inp.UserInputType ~= Enum.UserInputType.MouseButton1 then return end
+		if (os.clock() - State.menuOpenedAt) < 0.55 then return end
+		if not mf.Parent or not mf.Visible then return end
+		local cur = mf.Position
+		if cur ~= lastPos then
+			local ap = mf.AbsolutePosition
+			local cam = Workspace.CurrentCamera
+			local vs = cam and cam.ViewportSize
+			if not vs or (ap.X > -mf.AbsoluteSize.X + 60 and ap.X < vs.X - 60 and ap.Y > -40 and ap.Y < vs.Y - 40) then
+				lastPos = cur
+				State.savedWinPos = { xs = cur.X.Scale, xo = cur.X.Offset, ys = cur.Y.Scale, yo = cur.Y.Offset }
+				saveHudLayout()
+			end
+		end
+	end)
+end
+
 local function onMenuStateChanged(open)
 	if open then
 		State.menuOpen = true
 		State.menuOpenedAt = os.clock()
+		if State.savedWinPos then
+			task.delay(0.18, function()
+				if not State.unloaded and State.menuOpen then restoreWindMainPos(activeWindow) end
+			end)
+		end
 		-- Unlock ONLY when cursor is actually locked or inside a match (lobby cursor is already free!)
 		if isInMatch() or UIS.MouseBehavior ~= Enum.MouseBehavior.Default or not UIS.MouseIconEnabled then
 			setCursorUnlocked(true)
@@ -3674,6 +3891,7 @@ local function onMenuStateChanged(open)
 		State.menuOpen = false
 		setCursorUnlocked(false)
 	end
+	refreshMenuPillVisual()
 end
 
 local function setMenuOpen(open)
@@ -3687,6 +3905,15 @@ local function setMenuOpen(open)
 		if type(activeWindow.Close) == "function" then pcall(function() activeWindow:Close() end)
 		elseif type(activeWindow.Toggle) == "function" then pcall(function() activeWindow:Toggle() end) end
 	end
+end
+
+toggleMenuFromPill = function()
+	if State.unloaded or not activeWindow then return end
+	local now = os.clock()
+	if (now - State.lastMenuToggleAt) < 0.22 then return end
+	State.lastMenuToggleAt = now
+	local currentlyOpen = State.menuOpen and (not isWindDefinitelyClosed())
+	setMenuOpen(not currentlyOpen)
 end
 
 -- Failsafe: switching between Lobby / Survivors / Killer clears any leftover modal lock
@@ -3872,20 +4099,21 @@ local LangChoices = {
 }
 
 -- All ESP sections Opened = true so every Style dropdown is immediately visible
-local function buildEspCategory(tab, secTitle, kOn, kStyle, styleList, kColor, kDist, extraFn)
+local function buildEspCategory(tab, secTitle, kOn, kStyle, styleList, kColor, kSize, kDist, extraFn)
 	local sec = tab:Section({ Title = secTitle, Opened = true })
 	FnUI.bindToggle(sec, T("opt_enabled"), kOn, function()
 		if kOn == "espGiftOn" then syncTracerLoop() end
 	end)
 	FnUI.bindDropdown(sec, T("opt_style"), styleList, kStyle)
 	FnUI.bindDropdown(sec, T("opt_color"), COLOR_NAMES, kColor)
+	FnUI.bindSlider(sec, T("opt_size"), 10, 50, 250, kSize)
 	FnUI.bindSlider(sec, T("opt_maxdist"), 10, 0, 1000, kDist)
 	if extraFn then extraFn(sec) end
 end
 
 rebuildWindUI = function(silent)
 	if State.unloaded then return end
-	local keepClosed = (silent == true) and (activeWindow ~= nil) and (not State.menuOpen or isWindDefinitelyClosed())
+	local keepClosed = ((silent == true) and (activeWindow ~= nil) and (not State.menuOpen or isWindDefinitelyClosed())) or ((silent ~= true) and Config.startMinimized == true)
 	table.clear(uiSyncers)
 	if activeWindow then
 		pcall(function() activeWindow:Destroy() end)
@@ -3910,11 +4138,7 @@ rebuildWindUI = function(silent)
 		OpenButton = {
 			Title = "VD Tactical",
 			Icon = "skull",
-			CornerRadius = UDim.new(0, 12),
-			StrokeThickness = 1.5,
-			Draggable = true,
-			OnlyMobile = false,
-			Enabled = true,
+			Enabled = false,
 		},
 	})
 	activeWindow = Window
@@ -3927,7 +4151,8 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.2.0 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.2.2 PC", Color = Color3.fromHex("#ff4a5e") })
+		bindWindPositionMemory(Window)
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -3936,32 +4161,32 @@ rebuildWindUI = function(silent)
 		local secM = tabEsp1:Section({ Title = T("sec_esp_master"), Opened = true })
 		FnUI.bindToggle(secM, T("opt_esp_master"), "espMaster", function(v) if not v then clearAllEsp() end; syncTracerLoop() end)
 		FnUI.bindToggle(secM, T("opt_esp_dist"), "espShowDist")
-		buildEspCategory(tabEsp1, T("sec_esp_killer"), "espKillerOn", "espKillerStyle", ESP_STYLES, "espKillerColor", "espKillerDist", function(s)
+		buildEspCategory(tabEsp1, T("sec_esp_killer"), "espKillerOn", "espKillerStyle", ESP_STYLES, "espKillerColor", "espKillerSize", "espKillerDist", function(s)
 			FnUI.bindToggle(s, T("opt_killer_reveal"), "espKillerReveal", function(v)
 				if v and State.killerVisModel then syncKillerReveal(State.killerVisModel)
 				elseif not v then restoreKillerReveal() end
 			end)
 		end)
-		buildEspCategory(tabEsp1, T("sec_esp_surv"), "espSurvOn", "espSurvStyle", ESP_STYLES, "espSurvColor", "espSurvDist", function(s)
+		buildEspCategory(tabEsp1, T("sec_esp_surv"), "espSurvOn", "espSurvStyle", ESP_STYLES, "espSurvColor", "espSurvSize", "espSurvDist", function(s)
 			FnUI.bindToggle(s, T("opt_surv_trapped"), "espSurvStatus")
 		end)
-		buildEspCategory(tabEsp1, T("sec_esp_gen"), "espGenOn", "espGenStyle", ESP_STYLES, "espGenColor", "espGenDist", function(s)
+		buildEspCategory(tabEsp1, T("sec_esp_gen"), "espGenOn", "espGenStyle", ESP_STYLES, "espGenColor", "espGenSize", "espGenDist", function(s)
 			FnUI.bindToggle(s, T("opt_gen_hide_done"), "espGenHideDone")
 		end)
-		buildEspCategory(tabEsp1, T("sec_esp_gate"), "espGateOn", "espGateStyle", GATE_STYLES, "espGateColor", "espGateDist")
+		buildEspCategory(tabEsp1, T("sec_esp_gate"), "espGateOn", "espGateStyle", GATE_STYLES, "espGateColor", "espGateSize", "espGateDist")
 	end
 
 	-- 2. ESP: WORLD OBJECTS (ALL SECTIONS OPEN)
 	local tabEsp2 = Window:Tab({ Title = T("tab_esp_world"), Icon = "map-pin" })
 	do
-		buildEspCategory(tabEsp2, T("sec_esp_gift"), "espGiftOn", "espGiftStyle", ESP_STYLES, "espGiftColor", "espGiftDist", function(s)
+		buildEspCategory(tabEsp2, T("sec_esp_gift"), "espGiftOn", "espGiftStyle", ESP_STYLES, "espGiftColor", "espGiftSize", "espGiftDist", function(s)
 			FnUI.bindToggle(s, T("opt_gift_tracer"), "espGiftTracer", syncTracerLoop)
 		end)
-		buildEspCategory(tabEsp2, T("sec_esp_pallet"), "espPalletOn", "espPalletStyle", ESP_STYLES, "espPalletColor", "espPalletDist", function(s)
+		buildEspCategory(tabEsp2, T("sec_esp_pallet"), "espPalletOn", "espPalletStyle", ESP_STYLES, "espPalletColor", "espPalletSize", "espPalletDist", function(s)
 			FnUI.bindToggle(s, T("opt_pallet_intact"), "espPalletIntactOnly")
 		end)
-		buildEspCategory(tabEsp2, T("sec_esp_trap"), "espTrapOn", "espTrapStyle", ESP_STYLES, "espTrapColor", "espTrapDist")
-		buildEspCategory(tabEsp2, T("sec_esp_hook"), "espHookOn", "espHookStyle", ESP_STYLES, "espHookColor", "espHookDist")
+		buildEspCategory(tabEsp2, T("sec_esp_trap"), "espTrapOn", "espTrapStyle", ESP_STYLES, "espTrapColor", "espTrapSize", "espTrapDist")
+		buildEspCategory(tabEsp2, T("sec_esp_hook"), "espHookOn", "espHookStyle", ESP_STYLES, "espHookColor", "espHookSize", "espHookDist")
 	end
 
 	-- 3. ASSIST & INTEL HUD
@@ -3971,10 +4196,8 @@ rebuildWindUI = function(silent)
 		FnUI.bindToggle(secSc, T("opt_sc_en"), "scEnabled", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
 		FnUI.bindDropdown(secSc, T("opt_sc_mode"), SC_MODES, "scMode")
 		FnUI.bindDropdown(secSc, T("opt_sc_method"), SC_METHODS, "scMethod", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
-		FnUI.bindSlider(secSc, T("opt_sc_delay"), 0.05, 0.15, 1.90, "scDelay")
 		FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal", syncSkillCheckMode)
 		FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
-		FnUI.bindSlider(secSc, T("opt_sc_scourge_delay"), 0.05, 0.15, 1.20, "scScourgeDelay")
 		FnUI.bindToggle(secSc, T("opt_sc_sound"), "scSound")
 		FnUI.bindToggle(secSc, T("opt_sc_notify"), "scNotify")
 		FnUI.bindToggle(secSc, T("opt_sc_wheel"), "scShowWheel")
@@ -3990,6 +4213,8 @@ rebuildWindUI = function(silent)
 			Icon = "rotate-ccw",
 			Callback = function()
 				intelFrame.Position = DEFAULT_INTEL_POS
+				MenuPill.btn.Position = DEFAULT_PILL_POS
+				State.savedWinPos = nil
 				saveHudLayout()
 			end,
 		})
@@ -4054,6 +4279,7 @@ rebuildWindUI = function(silent)
 						if activeWindow and type(activeWindow.SetToggleKey) == "function" then
 							pcall(function() activeWindow:SetToggleKey(kc) end)
 						end
+						refreshMenuPillVisual()
 					end
 				end,
 			})
@@ -4063,6 +4289,8 @@ rebuildWindUI = function(silent)
 				if type(mkEl.Set) == "function" then pcall(function() mkEl:Set(Config.menuKey and Config.menuKey.Name or "RightShift") end) end
 			end)
 		end
+		FnUI.bindToggle(secA, T("opt_show_pill"), "showMenuPill", refreshMenuPillVisual)
+		FnUI.bindToggle(secA, T("opt_start_min"), "startMinimized")
 
 		local secHk = tabSet:Section({ Title = T("sec_hotkeys"), Opened = false })
 		FnUI.bindHotkey(secHk, T("hk_esp"), "hkEsp")
@@ -4186,9 +4414,13 @@ rebuildWindUI = function(silent)
 
 	pcall(function() tabEsp1:Select() end)
 	if keepClosed then
-		task.defer(function() setMenuOpen(false) end)
+		State.menuOpen = false
+		refreshMenuPillVisual()
+		task.defer(function() if not State.unloaded and not State.menuOpen then setMenuOpen(false) end end)
+		task.delay(0.28, function() if not State.unloaded and not State.menuOpen then setMenuOpen(false) end end)
 	else
 		onMenuStateChanged(true)
+		task.delay(0.22, function() if not State.unloaded and State.menuOpen then restoreWindMainPos(Window) end end)
 	end
 	if not silent then
 		notifyUser("Violence District", T("loaded_msg") .. (Config.menuKey and Config.menuKey.Name or "RightShift"), "skull", 3.5)
@@ -4208,6 +4440,7 @@ ENV.__CsVdMainCleanup = function()
 	State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
 	disconnectList(State.scGuiWatcherConns)
 	disconnectList(State.selfHealConns)
+	disconnectList(State.winPosConns)
 	clearKillerRevealCache()
 	State.menuOpen = false
 	setCursorUnlocked(false)
@@ -4301,5 +4534,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.2.0 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
+print(string.format("[Violence District Tactical v1.2.2 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
 	tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns)))
