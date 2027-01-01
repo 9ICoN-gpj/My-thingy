@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.0.9)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.1.0)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -198,7 +198,8 @@ local LangData = {
 		opt_sc_method = "Способ (Silent Auto — без фриза и колеса)",
 		opt_sc_delay = "Задержка ответа Silent (сек, 1.0–1.4)",
 		opt_sc_heal = "Также на лечении (Heal Skill Check)",
-		opt_sc_offset = "Смещение угла для UI Space (°)",
+		opt_sc_scourge = "Авто King's Scourge (90% генератора)",
+		opt_sc_offset = "Тонкая подстройка угла колеса (°)",
 
 		opt_intel_en = "Показывать окно инфы",
 		opt_intel_compact = "Компактный вид окна",
@@ -236,7 +237,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.0.9 загружен! Меню: ",
+		loaded_msg = "Violence District v1.1.0 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -335,7 +336,8 @@ local LangData = {
 		opt_sc_method = "Method (Silent Auto — zero freeze)",
 		opt_sc_delay = "Silent Submit Delay (sec, 1.0–1.4)",
 		opt_sc_heal = "Also on Healing Checks",
-		opt_sc_offset = "UI Space Angle Offset (°)",
+		opt_sc_scourge = "Auto King's Scourge (90% gen perk)",
+		opt_sc_offset = "Dial Angle Fine-Tune (°)",
 
 		opt_intel_en = "Show Intel HUD",
 		opt_intel_compact = "Compact HUD Mode",
@@ -373,7 +375,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.0.9 loaded! Menu: ",
+		loaded_msg = "Violence District v1.1.0 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -472,7 +474,8 @@ local LangData = {
 		opt_sc_method = "Спосіб (Silent Auto — без фризу і колеса)",
 		opt_sc_delay = "Затримка відповіді Silent (сек, 1.0–1.4)",
 		opt_sc_heal = "Також на лікуванні (Heal Skill Check)",
-		opt_sc_offset = "Зсув кута для UI Space (°)",
+		opt_sc_scourge = "Авто King's Scourge (90% генератора)",
+		opt_sc_offset = "Тонке налаштування кута колеса (°)",
 
 		opt_intel_en = "Показувати вікно інфи",
 		opt_intel_compact = "Компактний вигляд вікна",
@@ -510,7 +513,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.0.9 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.1.0 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -618,6 +621,7 @@ local Config = {
 	scMethod = "Silent (Auto)",
 	scDelay = 1.15,
 	scHeal = true,
+	scKingScourge = true,
 	scUiOffset = 0,
 
 	intelEnabled = true,
@@ -696,11 +700,22 @@ local State = {
 	lastRepairSession = nil,
 	anchorStuckSince = 0,
 	lastWindCbAt = 0,
+	scourgeStartRemote = nil,
+	scourgeEndRemote = nil,
+	scourgeActive = false,
+	scourgeHits = 0,
+	scourgeLastStartArgs = "",
 	scWheelActive = false,
 	scWheelShownAt = 0,
 	scPressedWheel = false,
-	scLineStarted = false,
+	scPrevRot = nil,
+	scPrevTime = 0,
+	scLastGoalRot = nil,
+	scLastCheckPos = nil,
+	scArmedAt = 0,
 	scUiConn = nil,
+	scGuiWatcherConns = {},
+	scWatchedCheck = nil,
 	scRewrites = 0,
 	scAutoFires = 0,
 	lastIntelText = "",
@@ -1674,6 +1689,9 @@ local function getKillerMinimalIntel(kModel)
 	if State.killerIsInvis then
 		push("#00ffcc", T("lbl_invis"), true)
 	end
+	if (tonumber(kModel:GetAttribute("kings_scourge")) or 0) > 0 then
+		push("#ff5599", "KING", false)
+	end
 	if kModel:GetAttribute("IsCarrying") == true then
 		local cid = kModel:GetAttribute("CarriedSurvivorId")
 		local nm = (type(cid) == "number" and Players:GetPlayerByUserId(cid) and Players:GetPlayerByUserId(cid).Name) or "?"
@@ -2044,7 +2062,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.0.9  •  9icon"
+intelHeader.Text = "VD INTEL v1.1.0  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -2301,6 +2319,8 @@ local function forceLeaveGenerator()
 	end
 end
 
+local syncUiSpaceLoop = nil
+
 local function bindSkillCheckRemotes()
 	local rems = ReplicatedStorage:FindFirstChild("Remotes")
 	if not rems then return end
@@ -2387,6 +2407,39 @@ local function bindSkillCheckRemotes()
 			addConn(healIn.OnClientEvent:Connect(ownHFn))
 		end
 	end
+	local kpF = rems:FindFirstChild("KillerPerks")
+	local ksF = kpF and kpF:FindFirstChild("kingscourge")
+	if ksF then
+		local ksStart = ksF:FindFirstChild("KingScourgeStart")
+		local ksEnd = ksF:FindFirstChild("KingScourgeEnd")
+		if ksStart and ksStart:IsA("RemoteEvent") then
+			State.scourgeStartRemote = ksStart
+			addConn(ksStart.OnClientEvent:Connect(function(...)
+				if State.unloaded then return end
+				State.scourgeActive = true
+				State.lastScKind = "scourge"
+				State.scPressedWheel = false
+				State.scPrevRot = nil
+				State.scLastGoalRot = nil
+				State.scLastCheckPos = nil
+				local parts = {}
+				for i = 1, math.min(select("#", ...), 6) do
+					local v = select(i, ...)
+					parts[#parts + 1] = typeof(v) == "Instance" and v.Name or tostring(v)
+				end
+				State.scourgeLastStartArgs = table.concat(parts, ", ")
+				if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
+			end))
+		end
+		if ksEnd and ksEnd:IsA("RemoteEvent") then
+			State.scourgeEndRemote = ksEnd
+			addConn(ksEnd.OnClientEvent:Connect(function()
+				if State.unloaded then return end
+				State.scourgeActive = false
+				if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
+			end))
+		end
+	end
 	syncSkillCheckMode()
 end
 task.spawn(bindSkillCheckRemotes)
@@ -2408,7 +2461,7 @@ local function pressSkillCheckBind()
 		local cx, cy = math.floor(vs.X * 0.5), math.floor(vs.Y * 0.5)
 		pcall(function()
 			VirtualInputManager:SendMouseButtonEvent(cx, cy, btn, true, game, 0)
-			task.delay(0.035, function()
+			task.delay(0.024, function()
 				pcall(function() VirtualInputManager:SendMouseButtonEvent(cx, cy, btn, false, game, 0) end)
 			end)
 		end)
@@ -2421,7 +2474,7 @@ local function pressSkillCheckBind()
 	end
 	pcall(function()
 		VirtualInputManager:SendKeyEvent(true, kc, false, game)
-		task.delay(0.035, function()
+		task.delay(0.024, function()
 			pcall(function() VirtualInputManager:SendKeyEvent(false, kc, false, game) end)
 		end)
 	end)
@@ -2454,57 +2507,157 @@ local function syncSpeedLoop()
 	end
 end
 
--- === CONDITIONAL KEY-PRESS SKILLCHECK (USED BY "Hook + Key" & "UI Space") ===
-local function syncUiSpaceLoop()
-	local want = (not State.unloaded) and Config.scEnabled and Config.scMethod == "UI Space" and VirtualInputManager ~= nil
-	if want and not State.scUiConn then
+-- === EVENT-DRIVEN DIAL SKILLCHECK ENGINE (KING'S SCOURGE 90% + UI SPACE — EXACT +130.5° BIDIRECTIONAL!) ===
+local function signedAngDiff(a, b)
+	return ((a - b + 180) % 360) - 180
+end
+
+local function resetDialTrackState()
+	State.scWheelActive = false
+	State.scPressedWheel = false
+	State.scPrevRot = nil
+	State.scPrevTime = 0
+	State.scLastGoalRot = nil
+	State.scLastCheckPos = nil
+	State.scArmedAt = 0
+end
+
+local function getSkillCheckFrame()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
+	return sg and sg:FindFirstChild("Check") or nil
+end
+
+syncUiSpaceLoop = function()
+	local chk = getSkillCheckFrame()
+	local wheelVis = (chk ~= nil and chk.Visible == true)
+	local featureWanted = (not State.unloaded) and Config.scEnabled and VirtualInputManager ~= nil
+		and (Config.scMethod == "UI Space" or Config.scKingScourge)
+	local wantStep = featureWanted and (State.scourgeActive or wheelVis)
+
+	if wantStep and not State.scUiConn then
 		State.scUiConn = RunService.RenderStepped:Connect(function()
-			if State.unloaded or not Config.scEnabled then return end
-			local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
-			local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
-			local chk = sg and sg:FindFirstChild("Check")
-			if not (chk and chk.Visible) then
-				State.scWheelActive = false
-				State.scPressedWheel = false
-				State.scLineStarted = false
+			if State.unloaded or not Config.scEnabled then
+				syncUiSpaceLoop()
 				return
 			end
-			local now = os.clock()
-			if not State.scWheelActive then
-				State.scWheelActive = true
-				State.scWheelShownAt = now
-				State.scPressedWheel = false
-				State.scLineStarted = false
+			local curChk = getSkillCheckFrame()
+			if not (curChk and curChk.Visible) then
+				resetDialTrackState()
+				if not State.scourgeActive and State.scUiConn then
+					pcall(function() State.scUiConn:Disconnect() end)
+					State.scUiConn = nil
+				end
+				return
 			end
-			if State.scPressedWheel then return end
-			if State.lastScKind == "heal" and not Config.scHeal then return end
+			-- Handle King's Scourge (active OR mid-gen fallback while Silent mutes normal checks) and UI Space
+			local isUiSpace = (Config.scMethod == "UI Space")
+			local isScourgeRun = Config.scKingScourge and (State.scourgeActive or (Config.scMethod == "Silent (Auto)" and isLocallyRepairing()))
+			if not isUiSpace and not isScourgeRun then return end
+			if (not State.scourgeActive) and State.lastScKind == "heal" and not Config.scHeal then return end
 			if UIS:GetFocusedTextBox() then return end
-			local line = chk:FindFirstChild("Line")
+
+			local line = curChk:FindFirstChild("Line")
 			if not line then return end
-			local curRot = line.Rotation % 360
-			if curRot > 3 and curRot < 350 then State.scLineStarted = true end
-			if not State.scLineStarted then return end
-			local tp = chk:FindFirstChild("TrapPerfect")
-			local tg = chk:FindFirstChild("TrapGoal")
+			local tp = curChk:FindFirstChild("TrapPerfect")
+			local tg = curChk:FindFirstChild("TrapGoal")
 			local goal = (Config.scMode == "Great" and tp and tp.Visible) and tp
 				or (tg and tg.Visible and tg)
-				or chk:FindFirstChild("Goal")
+				or curChk:FindFirstChild("Goal")
 			if not goal then return end
-			local targetRot = (goal.Rotation + (tonumber(Config.scUiOffset) or 0)) % 360
-			local diff = math.abs((curRot - targetRot + 180) % 360 - 180)
-			if diff <= 12 then
+
+			local now = os.clock()
+			local goalRot = goal.Rotation % 360
+			local chkPos = curChk.Position
+			-- Chained check detection: ScourgeDial.place jumps Check.Position & changes Goal.Rotation while Check.Visible stays true!
+			local isNewCheck = (not State.scWheelActive)
+				or (State.scLastGoalRot == nil)
+				or (math.abs(signedAngDiff(goalRot, State.scLastGoalRot)) > 2.0)
+				or (State.scLastCheckPos ~= chkPos)
+			if isNewCheck then
+				State.scWheelActive = true
+				State.scWheelShownAt = now
+				State.scLastGoalRot = goalRot
+				State.scLastCheckPos = chkPos
+				State.scPressedWheel = false
+				State.scPrevRot = nil
+				State.scPrevTime = now
+				State.scArmedAt = now + 0.035
+			end
+			if State.scPressedWheel then return end
+
+			local curRot = line.Rotation % 360
+			if State.scPrevRot == nil then
+				State.scPrevRot = curRot
+				State.scPrevTime = now
+				return
+			end
+			local prevRot = State.scPrevRot
+			local dt = math.clamp(now - State.scPrevTime, 0.004, 0.05)
+			local step = signedAngDiff(curRot, prevRot)
+			State.scPrevRot = curRot
+			State.scPrevTime = now
+
+			if now < State.scArmedAt then return end
+			if math.abs(step) < 0.05 or math.abs(step) > 90 then return end
+
+			-- Exact symmetric Goal center offset (+130.5° verified from ScourgeDial.place!) + user fine-tune
+			local targetRot = (goalRot + 130.5 + (tonumber(Config.scUiOffset) or 0)) % 360
+			local vel = step / dt
+			local lead = math.clamp(vel * 0.018, -12, 12)
+			local predRot = (curRot + lead) % 360
+
+			local crossed = false
+			if step > 0 then
+				local distToTarget = (targetRot - prevRot) % 360
+				local span = (predRot - prevRot) % 360
+				crossed = (span < 95) and (distToTarget <= span + 2.5)
+			else
+				local distToTarget = (prevRot - targetRot) % 360
+				local span = (prevRot - predRot) % 360
+				crossed = (span < 95) and (distToTarget <= span + 2.5)
+			end
+
+			if crossed then
 				State.scPressedWheel = true
+				if isScourgeRun then
+					State.scourgeHits = (State.scourgeHits or 0) + 1
+				end
 				pressSkillCheckBind()
 			end
 		end)
-	elseif not want and State.scUiConn then
+	elseif not wantStep and State.scUiConn then
 		pcall(function() State.scUiConn:Disconnect() end)
 		State.scUiConn = nil
-		State.scWheelActive = false
-		State.scPressedWheel = false
-		State.scLineStarted = false
+		resetDialTrackState()
 	end
 end
+
+local function watchSkillCheckGui()
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	if not pg then return end
+	local function hookCheckObj(sg)
+		if not (sg and sg.Name == "SkillCheckPromptGui") then return end
+		local chk = sg:FindFirstChild("Check") or sg:WaitForChild("Check", 5)
+		if not (chk and chk:IsA("GuiObject")) or chk == State.scWatchedCheck then return end
+		disconnectList(State.scGuiWatcherConns)
+		State.scWatchedCheck = chk
+		State.scGuiWatcherConns[#State.scGuiWatcherConns + 1] = chk:GetPropertyChangedSignal("Visible"):Connect(function()
+			if State.unloaded then return end
+			if not chk.Visible then resetDialTrackState() end
+			syncUiSpaceLoop()
+		end)
+		syncUiSpaceLoop()
+	end
+	local curSg = pg:FindFirstChild("SkillCheckPromptGui")
+	if curSg then task.spawn(hookCheckObj, curSg) end
+	addConn(pg.ChildAdded:Connect(function(ch)
+		if not State.unloaded and ch.Name == "SkillCheckPromptGui" then
+			task.spawn(hookCheckObj, ch)
+		end
+	end))
+end
+task.defer(watchSkillCheckGui)
 
 -- === MAIN 4 Hz ESP & INTEL UPDATE (EVENT-CACHE ONLY!) ===
 local function updateEspAndIntel()
@@ -2806,7 +2959,7 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.0.9) ===" }
+	local out = { "=== VD LIVE PROBE (v1.1.0) ===" }
 	local mapCh = {}
 	local mf = Workspace:FindFirstChild("Map")
 	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
@@ -2838,6 +2991,13 @@ local function runLiveProbe()
 		tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns),
 		State.scAutoFires or 0, State.scRewrites or 0, tostring(ENV.__CsVdNcV9Installed == true),
 		#State.giftList, #State.trapList, #CollectionService:GetTagged("BearTrap"), #State.palletList)
+	local ksConnCnt = 0
+	if State.scourgeStartRemote and type(getconnections) == "function" then
+		local okK, cs = pcall(getconnections, State.scourgeStartRemote.OnClientEvent)
+		if okK and type(cs) == "table" then ksConnCnt = #cs end
+	end
+	out[#out + 1] = string.format("KingScourge: Enabled=%s Active=%s Hits=%d StartConns=%d LastArgs=[%s]",
+		tostring(Config.scKingScourge), tostring(State.scourgeActive), State.scourgeHits or 0, ksConnCnt, tostring(State.scourgeLastStartArgs or ""))
 	out[#out + 1] = string.format("LocalChar: Act=%s Rep=%s Anch=%s WS=%.1f ServerAnch=%s Locked=%s",
 		tostring(pc and pc:GetAttribute("ActionState")), tostring(pc and pc:GetAttribute("repairing")),
 		tostring(phrp and phrp.Anchored), phum and phum.WalkSpeed or -1,
@@ -3432,7 +3592,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.0.9 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.1.0 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -3478,7 +3638,8 @@ rebuildWindUI = function(silent)
 		FnUI.bindDropdown(secSc, T("opt_sc_method"), SC_METHODS, "scMethod", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
 		FnUI.bindSlider(secSc, T("opt_sc_delay"), 0.05, 0.15, 1.90, "scDelay")
 		FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal", syncSkillCheckMode)
-		FnUI.bindSlider(secSc, T("opt_sc_offset"), 5, -60, 140, "scUiOffset")
+		FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", syncUiSpaceLoop)
+		FnUI.bindSlider(secSc, T("opt_sc_offset"), 1, -45, 45, "scUiOffset")
 
 		local secIn = tabAs:Section({ Title = T("sec_intel"), Opened = true })
 		FnUI.bindToggle(secIn, T("opt_intel_en"), "intelEnabled", function(v) intelFrame.Visible = v end)
@@ -3702,6 +3863,8 @@ ENV.__CsVdMainCleanup = function()
 	ENV.__CsVdGenOut = nil
 	ENV.__CsVdHealOut = nil
 	State.unloaded = true
+	State.scourgeActive = false
+	disconnectList(State.scGuiWatcherConns)
 	clearKillerRevealCache()
 	State.menuOpen = false
 	setCursorUnlocked(false)
@@ -3795,5 +3958,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.0.9 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
+print(string.format("[Violence District Tactical v1.1.0 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
 	tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns)))
