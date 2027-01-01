@@ -2,6 +2,9 @@ local ENV = (type(getgenv) == "function" and getgenv()) or _G
 if ENV.__CsRtdCleanup then
 	pcall(ENV.__CsRtdCleanup)
 end
+if ENV.__CsRtdXmasCleanup then
+	pcall(ENV.__CsRtdXmasCleanup)
+end
 if _G ~= ENV then
 	if _G.__CsRtdCleanup then
 		pcall(_G.__CsRtdCleanup)
@@ -125,7 +128,7 @@ local LangData = {
 		opt_tg_report_now = "Отправить точный отчёт фарма сейчас",
 		opt_tg_reset_session = "Сбросить счётчик сессии (начать подсчёт с 0)",
 		tg_session_reset = "Счётчик сессии фарма сброшен!",
-		tg_test_msg = "🔔 Reverse TD v3.16 — Тест уведомления со звуком! Бот на связи.",
+		tg_test_msg = "🔔 Reverse TD v3.17 — Тест уведомления со звуком! Бот на связи.",
 		tg_rep_title = "📊 Reverse TD — Отчёт фарма",
 		tg_rep_manual = "📊 Reverse TD — Текущий отчёт",
 		tg_rep_end = "🏁 Reverse TD — Итоги сессии",
@@ -145,6 +148,51 @@ local LangData = {
 		tg_lbl_rune_crates = "Ящики рун",
 		tg_lbl_echoes = "Эхо",
 		tg_lbl_evo = "Эволюции",
+		tg_lbl_snowballs = "Снежки",
+
+		tab_xmas = "Ивент (Подарки)",
+		sec_xmas_tp = "Новогодние подарки и ТП (Лобби)",
+		sec_xmas_auto = "Авто-сбор подарков",
+		sec_xmas_esp = "Подсветка подарков (ESP) и HUD",
+		sec_xmas_info = "Сводка наград и Дамп",
+		opt_xmas_move = "Способ перемещения к подаркам",
+		opt_xmas_speed = "Скорость Safe Fly (st/s)",
+		opt_xmas_sel = "Выбрать подарок из списка",
+		btn_xmas_tp_near = "ТП к ближайшему подарку",
+		btn_xmas_tp_sel = "ТП к выбранному подарку",
+		btn_xmas_open_near = "Открыть ближайший (OpenChristmasGift)",
+		btn_xmas_collect_all = "Собрать ВСЕ активные подарки",
+		btn_xmas_test_rem = "Тест: открыть удалённо (без ТП)",
+		btn_xmas_refresh = "Обновить список подарков",
+		opt_xmas_auto = "Авто-сбор новых подарков в Лобби (AFK)",
+		opt_xmas_before_match = "Забирать подарки перед авто-входом в матч",
+		opt_xmas_inc_static = "Включать статичные (MerchantIsland)",
+		opt_xmas_return = "Возвращаться обратно после сбора",
+		opt_xmas_delay = "Пауза перед открытием (с)",
+		opt_xmas_esp_on = "Включить ESP подарков",
+		opt_xmas_esp_style = "Стиль ESP подарков",
+		opt_xmas_esp_dist = "Показывать дистанцию до подарков",
+		opt_xmas_esp_tracer = "Линия до ближайшего подарка",
+		opt_xmas_col_rand = "Цвет рандомных подарков",
+		opt_xmas_col_stat = "Цвет статичных подарков",
+		opt_xmas_show_open = "Показывать открытые статичные",
+		opt_xmas_hud_on = "Плавающий HUD подарков и снежков",
+		opt_xmas_hud_lobby = "Показывать Xmas HUD только в Лобби",
+		opt_xmas_hud_compact = "Компактный Xmas HUD",
+		btn_xmas_hud_reset = "Сбросить позицию Xmas HUD",
+		btn_xmas_dump = "Сделать полный дамп ивента (rtd_xmas_dump.txt)",
+		xmas_lbl_snow = "СНЕЖКИ",
+		xmas_lbl_wait = "ЖДУТ",
+		xmas_lbl_stat = "СТАТ.",
+		xmas_lbl_near = "БЛИЖАЙШИЙ",
+		xmas_lbl_none = "нет подарков",
+		xmas_lbl_open = "открыто",
+		xmas_new_gift = "В Лобби появился новый подарок!",
+		xmas_no_gifts = "Активных подарков сейчас нет",
+		xmas_busy = "Уже идёт сбор подарков...",
+		xmas_dump_ok = "Дамп сохранён в workspace/rtd_xmas_dump.txt и скопирован!",
+		xmas_dir_n = "прямо", xmas_dir_ne = "спереди-справа", xmas_dir_e = "справа", xmas_dir_se = "сзади-справа",
+		xmas_dir_s = "сзади", xmas_dir_sw = "сзади-слева", xmas_dir_w = "слева", xmas_dir_nw = "спереди-слева",
 		tg_kick_title = "🚨 ВЫЛЕТ / КИК ИЗ ROBLOX!",
 		tg_kick_reason = "Причина",
 		tg_kick_rejoin_on = "🔄 Пробую Auto-Rejoin в Лобби...",
@@ -292,7 +340,7 @@ local LangData = {
 		cfg_auto_off = "Автозагрузка снята",
 
 		lbl_none = "Нет",
-		wind_loaded = "Reverse TD v3.16 загружен! Меню: ",
+		wind_loaded = "Reverse TD v3.17 загружен! Меню: ",
 		scan_copied = "Лог скопирован и сохранён в workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищен.",
 		notes_not_lobby = "Зайди в лобби, чтобы собрать 10 нот.",
@@ -358,7 +406,7 @@ local LangData = {
 		opt_tg_report_now = "Send Exact Farm Report Now",
 		opt_tg_reset_session = "Reset Session Counter (Start From 0)",
 		tg_session_reset = "Farm session counter reset!",
-		tg_test_msg = "🔔 Reverse TD v3.16 — Sound test notification! Bot is online.",
+		tg_test_msg = "🔔 Reverse TD v3.17 — Sound test notification! Bot is online.",
 		tg_rep_title = "📊 Reverse TD — Farm Report",
 		tg_rep_manual = "📊 Reverse TD — Live Report",
 		tg_rep_end = "🏁 Reverse TD — Session Summary",
@@ -378,6 +426,51 @@ local LangData = {
 		tg_lbl_rune_crates = "Rune Crates",
 		tg_lbl_echoes = "Echoes",
 		tg_lbl_evo = "Evo Items",
+		tg_lbl_snowballs = "Snowballs",
+
+		tab_xmas = "Christmas",
+		sec_xmas_tp = "Christmas Gifts & TP (Lobby)",
+		sec_xmas_auto = "Auto-Collect Gifts",
+		sec_xmas_esp = "Gift ESP & Floating HUD",
+		sec_xmas_info = "Rewards Summary & Dump",
+		opt_xmas_move = "Movement Method",
+		opt_xmas_speed = "Safe Fly Speed (st/s)",
+		opt_xmas_sel = "Select Gift",
+		btn_xmas_tp_near = "TP to Nearest Gift",
+		btn_xmas_tp_sel = "TP to Selected Gift",
+		btn_xmas_open_near = "Open Nearest (OpenChristmasGift)",
+		btn_xmas_collect_all = "Collect ALL Active Gifts",
+		btn_xmas_test_rem = "Test: Remote Open (No TP)",
+		btn_xmas_refresh = "Refresh Gift List",
+		opt_xmas_auto = "Auto-Collect New Gifts in Lobby (AFK)",
+		opt_xmas_before_match = "Collect Gifts Before Auto-Farm Join",
+		opt_xmas_inc_static = "Include Static Gifts (MerchantIsland)",
+		opt_xmas_return = "Return to Start Position",
+		opt_xmas_delay = "Delay Before Opening (sec)",
+		opt_xmas_esp_on = "Enable Gift ESP",
+		opt_xmas_esp_style = "Gift ESP Style",
+		opt_xmas_esp_dist = "Show Distance",
+		opt_xmas_esp_tracer = "Line to Nearest Gift",
+		opt_xmas_col_rand = "Random Gift Color",
+		opt_xmas_col_stat = "Static Gift Color",
+		opt_xmas_show_open = "Show Opened Static Gifts",
+		opt_xmas_hud_on = "Floating Xmas & Snowballs HUD",
+		opt_xmas_hud_lobby = "Show Xmas HUD in Lobby Only",
+		opt_xmas_hud_compact = "Compact Xmas HUD",
+		btn_xmas_hud_reset = "Reset Xmas HUD Position",
+		btn_xmas_dump = "Full Event Dump (rtd_xmas_dump.txt)",
+		xmas_lbl_snow = "SNOWBALLS",
+		xmas_lbl_wait = "WAITING",
+		xmas_lbl_stat = "STATIC",
+		xmas_lbl_near = "NEAREST",
+		xmas_lbl_none = "no gifts",
+		xmas_lbl_open = "opened",
+		xmas_new_gift = "New gift spawned in Lobby!",
+		xmas_no_gifts = "No active gifts right now",
+		xmas_busy = "Already collecting gifts...",
+		xmas_dump_ok = "Dump saved to workspace/rtd_xmas_dump.txt & copied!",
+		xmas_dir_n = "ahead", xmas_dir_ne = "front-right", xmas_dir_e = "right", xmas_dir_se = "back-right",
+		xmas_dir_s = "behind", xmas_dir_sw = "back-left", xmas_dir_w = "left", xmas_dir_nw = "front-left",
 		tg_kick_title = "🚨 ROBLOX DISCONNECT / KICK!",
 		tg_kick_reason = "Reason",
 		tg_kick_rejoin_on = "🔄 Attempting Auto-Rejoin to Lobby...",
@@ -525,7 +618,7 @@ local LangData = {
 		cfg_auto_off = "Auto-load cleared",
 
 		lbl_none = "None",
-		wind_loaded = "Reverse TD v3.16 loaded! Menu: ",
+		wind_loaded = "Reverse TD v3.17 loaded! Menu: ",
 		scan_copied = "Log copied & saved to workspace/rtd_diag.txt",
 		scan_cleared = "Log cleared.",
 		notes_not_lobby = "Enter the lobby to collect all 10 notes.",
@@ -591,7 +684,7 @@ local LangData = {
 		opt_tg_report_now = "Надіслати точний звіт фарму зараз",
 		opt_tg_reset_session = "Скинути лічильник сесії (почати з 0)",
 		tg_session_reset = "Лічильник сесії фарму скинуто!",
-		tg_test_msg = "🔔 Reverse TD v3.16 — Тест сповіщення зі звуком! Бот на зв'язку.",
+		tg_test_msg = "🔔 Reverse TD v3.17 — Тест сповіщення зі звуком! Бот на зв'язку.",
 		tg_rep_title = "📊 Reverse TD — Звіт фарму",
 		tg_rep_manual = "📊 Reverse TD — Поточний звіт",
 		tg_rep_end = "🏁 Reverse TD — Підсумки сесії",
@@ -611,6 +704,51 @@ local LangData = {
 		tg_lbl_rune_crates = "Ящики рун",
 		tg_lbl_echoes = "Ехо",
 		tg_lbl_evo = "Еволюції",
+		tg_lbl_snowballs = "Сніжки",
+
+		tab_xmas = "Івент (Подарунки)",
+		sec_xmas_tp = "Новорічні подарунки і ТП (Лобі)",
+		sec_xmas_auto = "Авто-збір подарунків",
+		sec_xmas_esp = "Підсвітка подарунків (ESP) і HUD",
+		sec_xmas_info = "Зведення нагород і Дамп",
+		opt_xmas_move = "Спосіб переміщення до подарунків",
+		opt_xmas_speed = "Швидкість Safe Fly (st/s)",
+		opt_xmas_sel = "Обрати подарунок зі списку",
+		btn_xmas_tp_near = "ТП до найближчого подарунка",
+		btn_xmas_tp_sel = "ТП до обраного подарунка",
+		btn_xmas_open_near = "Відкрити найближчий (OpenChristmasGift)",
+		btn_xmas_collect_all = "Зібрати ВСІ активні подарунки",
+		btn_xmas_test_rem = "Тест: відкрити віддалено (без ТП)",
+		btn_xmas_refresh = "Оновити список подарунків",
+		opt_xmas_auto = "Авто-збір нових подарунків у Лобі (AFK)",
+		opt_xmas_before_match = "Забирати подарунки перед авто-входом у матч",
+		opt_xmas_inc_static = "Включати статичні (MerchantIsland)",
+		opt_xmas_return = "Повертатися назад після збору",
+		opt_xmas_delay = "Пауза перед відкриттям (с)",
+		opt_xmas_esp_on = "Увімкнути ESP подарунків",
+		opt_xmas_esp_style = "Стиль ESP подарунків",
+		opt_xmas_esp_dist = "Показувати дистанцію до подарунків",
+		opt_xmas_esp_tracer = "Лінія до найближчого подарунка",
+		opt_xmas_col_rand = "Колір рандомних подарунків",
+		opt_xmas_col_stat = "Колір статичних подарунків",
+		opt_xmas_show_open = "Показувати відкриті статичні",
+		opt_xmas_hud_on = "Плаваючий HUD подарунків і сніжків",
+		opt_xmas_hud_lobby = "Показувати Xmas HUD лише в Лобі",
+		opt_xmas_hud_compact = "Компактний Xmas HUD",
+		btn_xmas_hud_reset = "Скинути позицію Xmas HUD",
+		btn_xmas_dump = "Зробити повний дамп івенту (rtd_xmas_dump.txt)",
+		xmas_lbl_snow = "СНІЖКИ",
+		xmas_lbl_wait = "ЧЕКАЮТЬ",
+		xmas_lbl_stat = "СТАТ.",
+		xmas_lbl_near = "НАЙБЛИЖЧИЙ",
+		xmas_lbl_none = "немає подарунків",
+		xmas_lbl_open = "відкрито",
+		xmas_new_gift = "У Лобі з'явився новий подарунок!",
+		xmas_no_gifts = "Активних подарунків зараз немає",
+		xmas_busy = "Уже йде збір подарунків...",
+		xmas_dump_ok = "Дамп збережено у workspace/rtd_xmas_dump.txt і скопійовано!",
+		xmas_dir_n = "прямо", xmas_dir_ne = "спереду-справа", xmas_dir_e = "справа", xmas_dir_se = "ззаду-справа",
+		xmas_dir_s = "ззаду", xmas_dir_sw = "ззаду-зліва", xmas_dir_w = "зліва", xmas_dir_nw = "спереду-зліва",
 		tg_kick_title = "🚨 ВИЛІТ / КІК ІЗ ROBLOX!",
 		tg_kick_reason = "Причина",
 		tg_kick_rejoin_on = "🔄 Пробую Auto-Rejoin у Лобі...",
@@ -758,7 +896,7 @@ local LangData = {
 		cfg_auto_off = "Автозавантаження знято",
 
 		lbl_none = "Нічого",
-		wind_loaded = "Reverse TD v3.16 завантажено! Меню: ",
+		wind_loaded = "Reverse TD v3.17 завантажено! Меню: ",
 		scan_copied = "Лог скопійовано й збережено у workspace/rtd_diag.txt",
 		scan_cleared = "Лог очищено.",
 		notes_not_lobby = "Зайди в лобі, щоб зібрати 10 нот.",
@@ -859,6 +997,24 @@ local Config = {
 	merchantMinGold = 0,
 	autoBuyMerchant = false,
 	autoClaimAchievementsLobby = false,
+
+	xmasEspEnabled = true,
+	xmasEspStyle = "Highlight+Tag",
+	xmasEspShowDist = true,
+	xmasEspTracer = true,
+	xmasEspRandColor = "Gold",
+	xmasEspStatColor = "Cyan",
+	xmasEspShowOpened = false,
+	xmasMoveMode = "Safe Fly (Tween)",
+	xmasFlySpeed = 65,
+	xmasOpenDelay = 0.35,
+	xmasAutoCollect = false,
+	xmasCollectBeforeMatch = false,
+	xmasAutoIncludeStatic = false,
+	xmasReturnAfter = true,
+	xmasHudEnabled = true,
+	xmasHudLobbyOnly = true,
+	xmasHudCompact = false,
 
 	spyOutgoing = true,
 	spyIncoming = true,
@@ -1279,7 +1435,7 @@ ScanUI.status.Font = Enum.Font.Gotham
 ScanUI.status.TextSize = 11
 ScanUI.status.TextXAlignment = Enum.TextXAlignment.Left
 ScanUI.status.TextColor3 = Color3.fromRGB(180, 225, 255)
-ScanUI.status.Text = "[Reverse TD v3.16] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
+ScanUI.status.Text = "[Reverse TD v3.17] Camera & RMB 100% free. Press SCAN NOW or START LIVE."
 ScanUI.status.ZIndex = 131
 ScanUI.status.Parent = scanWin
 
@@ -1308,7 +1464,7 @@ ScanUI.box.TextWrapped = true
 ScanUI.box.MultiLine = true
 ScanUI.box.ClearTextOnFocus = false
 ScanUI.box.TextEditable = false
-ScanUI.box.Text = "[Reverse TD v3.16] Ready."
+ScanUI.box.Text = "[Reverse TD v3.17] Ready."
 ScanUI.box.ZIndex = 132
 ScanUI.box.Parent = ScanUI.scroll
 
@@ -1337,7 +1493,15 @@ end
 
 local function captureHudLayout()
 	local p = scanWin.Position
-	return { scanner = { xs = p.X.Scale, xo = p.X.Offset, ys = p.Y.Scale, yo = p.Y.Offset } }
+	local out = { scanner = { xs = p.X.Scale, xo = p.X.Offset, ys = p.Y.Scale, yo = p.Y.Offset } }
+	local xf = State.xmasHudFrameRef
+	if xf and xf.Parent then
+		local xp = xf.Position
+		out.xmas = { xs = xp.X.Scale, xo = xp.X.Offset, ys = xp.Y.Scale, yo = xp.Y.Offset }
+	elseif type(State.savedXmasLayout) == "table" then
+		out.xmas = State.savedXmasLayout
+	end
+	return out
 end
 
 local function saveHudLayout()
@@ -1350,10 +1514,22 @@ local function saveHudLayout()
 end
 
 local function applyHudLayout(tbl)
-	if type(tbl) ~= "table" or type(tbl.scanner) ~= "table" then return end
-	local d = tbl.scanner
-	if type(d.xo) == "number" and type(d.yo) == "number" then
-		scanWin.Position = UDim2.new(d.xs or 0, d.xo, d.ys or 0, d.yo)
+	if type(tbl) ~= "table" then return end
+	if type(tbl.scanner) == "table" then
+		local d = tbl.scanner
+		if type(d.xo) == "number" and type(d.yo) == "number" then
+			scanWin.Position = UDim2.new(d.xs or 0, d.xo, d.ys or 0, d.yo)
+		end
+	end
+	if type(tbl.xmas) == "table" then
+		local xd = tbl.xmas
+		if type(xd.xo) == "number" and type(xd.yo) == "number" then
+			State.savedXmasLayout = xd
+			local xf = State.xmasHudFrameRef
+			if xf and xf.Parent then
+				xf.Position = UDim2.new(xd.xs or 0, xd.xo, xd.ys or 0, xd.yo)
+			end
+		end
 	end
 end
 
@@ -3444,7 +3620,7 @@ do
 			end))
 		end
 
-		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.16) ===
+		-- === ENDLESS-AWARE SKIP + STRICT SAME-DIFFICULTY AUTO-RETRY (v3.17) ===
 		-- Normal difficulties (Chill..Nightmare): NEVER clicks "Next" / "Next Difficulty" / "Continue"! Only skips cutscene & fires Retry (strict repeat!).
 		-- Endless mode: NEVER fires Retry on round clears! Skips 10s wait via server+client Skip/Continue + safe screen clicks, stops on Curse GUI, and auto-restarts / re-enters via Lobby on true Defeat!
 		local function isGuiDeepVisible(guiObj, stopAt)
@@ -5487,6 +5663,910 @@ function LobbyTP.toTarget(kind)
 	return false, "Unknown TP"
 end
 
+-- === FEATURE 11B: CHRISTMAS GIFTS & SNOWBALLS HELPER (INTEGRATED INTO RTD v3.17) ===
+local XmasBot = (function()
+	local ANCHOR_FOLDER_NAME = "__CsRtdXmasAnchors"
+	local DUMP_FILE = "rtd_xmas_dump.txt"
+	local COLOR_NAMES = { "Gold", "Yellow", "Orange", "Red", "Lime", "Green", "Cyan", "Blue", "Purple", "Pink", "White" }
+	local COLOR_MAP = {
+		Gold   = Color3.fromRGB(255, 205, 64),
+		Yellow = Color3.fromRGB(255, 240, 80),
+		Orange = Color3.fromRGB(255, 145, 48),
+		Red    = Color3.fromRGB(255, 64, 72),
+		Lime   = Color3.fromRGB(130, 255, 90),
+		Green  = Color3.fromRGB(58, 220, 128),
+		Cyan   = Color3.fromRGB(70, 225, 255),
+		Blue   = Color3.fromRGB(95, 145, 255),
+		Purple = Color3.fromRGB(190, 105, 255),
+		Pink   = Color3.fromRGB(255, 105, 210),
+		White  = Color3.fromRGB(245, 248, 255),
+	}
+	local ESP_STYLES = { "Highlight+Tag", "Highlight", "Tag", "Dot+Tag", "Dot" }
+	local MOVE_MODES = { "Safe Fly (Tween)", "Instant TP", "Remote Only (No TP)" }
+
+	local X = {
+		COLOR_NAMES = COLOR_NAMES,
+		ESP_STYLES = ESP_STYLES,
+		MOVE_MODES = MOVE_MODES,
+		espEntries = {},
+		activeGifts = {},
+		nearestGift = nil,
+		tracerLine = nil,
+		tracerConn = nil,
+		isCollecting = false,
+		lastHudText = "",
+		startSnowballs = localPlayer and (tonumber(localPlayer:GetAttribute("Snowballs")) or 0) or 0,
+		openedSession = 0,
+		lastWaitingCount = -1,
+		giftMod = nil,
+		snowMod = nil,
+		openRemote = nil,
+		selectedGiftKey = nil,
+		dropdownRef = nil,
+	}
+
+	local espRootFolder = Instance.new("Folder")
+	espRootFolder.Name = "CsRtdXmasEspStore"
+	espRootFolder.Parent = screenGui
+
+	local oldAnch = Workspace:FindFirstChild(ANCHOR_FOLDER_NAME)
+	if oldAnch then pcall(function() oldAnch:Destroy() end) end
+	local anchorFolder = Instance.new("Folder")
+	anchorFolder.Name = ANCHOR_FOLDER_NAME
+	anchorFolder.Parent = Workspace
+
+	-- Floating Xmas HUD inside existing screenGui
+	local hudFrame = Instance.new("Frame")
+	hudFrame.Name = "RtdXmasHud"
+	hudFrame.Size = UDim2.fromOffset(296, 122)
+	hudFrame.Position = UDim2.fromOffset(18, 92)
+	hudFrame.BackgroundColor3 = Color3.fromRGB(14, 16, 22)
+	hudFrame.BackgroundTransparency = 0.14
+	hudFrame.BorderSizePixel = 0
+	hudFrame.Active = true
+	hudFrame.Visible = false
+	hudFrame.ZIndex = 120
+	hudFrame.Parent = screenGui
+	Instance.new("UICorner", hudFrame).CornerRadius = UDim.new(0, 8)
+	local hudStroke = Instance.new("UIStroke", hudFrame)
+	hudStroke.Color = Color3.fromRGB(255, 200, 70)
+	hudStroke.Thickness = 1.2
+
+	local hudHeader = Instance.new("TextLabel")
+	hudHeader.Size = UDim2.new(1, -36, 0, 22)
+	hudHeader.Position = UDim2.fromOffset(10, 4)
+	hudHeader.BackgroundTransparency = 1
+	hudHeader.Font = Enum.Font.GothamBold
+	hudHeader.TextSize = 11
+	hudHeader.TextXAlignment = Enum.TextXAlignment.Left
+	hudHeader.TextColor3 = Color3.fromRGB(255, 210, 80)
+	hudHeader.Text = "RTD XMAS • v3.17"
+	hudHeader.ZIndex = 121
+	hudHeader.Parent = hudFrame
+
+	local btnMin = Instance.new("TextButton")
+	btnMin.Size = UDim2.fromOffset(22, 18)
+	btnMin.Position = UDim2.new(1, -28, 0, 5)
+	btnMin.BackgroundColor3 = Color3.fromRGB(38, 42, 54)
+	btnMin.BorderSizePixel = 0
+	btnMin.Text = "_"
+	btnMin.TextColor3 = Color3.new(1, 1, 1)
+	btnMin.Font = Enum.Font.GothamBold
+	btnMin.TextSize = 11
+	btnMin.ZIndex = 122
+	btnMin.Parent = hudFrame
+	Instance.new("UICorner", btnMin).CornerRadius = UDim.new(0, 4)
+
+	local hudBody = Instance.new("TextLabel")
+	hudBody.Size = UDim2.new(1, -16, 1, -28)
+	hudBody.Position = UDim2.fromOffset(8, 26)
+	hudBody.BackgroundTransparency = 1
+	hudBody.Font = Enum.Font.Code
+	hudBody.TextSize = 12
+	hudBody.TextXAlignment = Enum.TextXAlignment.Left
+	hudBody.TextYAlignment = Enum.TextYAlignment.Top
+	hudBody.TextWrapped = true
+	hudBody.RichText = true
+	hudBody.TextColor3 = Color3.fromRGB(232, 236, 244)
+	hudBody.Text = "..."
+	hudBody.ZIndex = 121
+	hudBody.Parent = hudFrame
+
+	local defaultHudPos = hudFrame.Position
+	State.xmasHudFrameRef = hudFrame
+	if type(State.savedXmasLayout) == "table" then
+		local xd = State.savedXmasLayout
+		if type(xd.xo) == "number" and type(xd.yo) == "number" then
+			hudFrame.Position = UDim2.new(xd.xs or 0, xd.xo, xd.ys or 0, xd.yo)
+		end
+	end
+
+	function X.applyHudCompact()
+		if Config.xmasHudCompact then
+			hudFrame.Size = UDim2.fromOffset(248, 60)
+			hudBody.TextSize = 11
+		else
+			hudFrame.Size = UDim2.fromOffset(296, 122)
+			hudBody.TextSize = 12
+		end
+	end
+	X.applyHudCompact()
+
+	function X.resetHudPosition()
+		hudFrame.Position = defaultHudPos
+		saveHudLayout()
+	end
+
+	do
+		local dragging, activeInp, dragStart, startPos, moved = false, nil, nil, nil, false
+		addConn(hudFrame.InputBegan:Connect(function(inp)
+			if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+				dragging, activeInp, dragStart, startPos, moved = true, inp, inp.Position, hudFrame.Position, false
+			end
+		end))
+		addConn(UIS.InputChanged:Connect(function(inp)
+			if not dragging then return end
+			if inp == activeInp or (activeInp and activeInp.UserInputType == Enum.UserInputType.MouseButton1 and inp.UserInputType == Enum.UserInputType.MouseMovement) then
+				local delta = inp.Position - dragStart
+				if delta.Magnitude > 4 then moved = true end
+				if moved then
+					hudFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+				end
+			end
+		end))
+		addConn(UIS.InputEnded:Connect(function(inp)
+			if dragging and inp == activeInp then
+				dragging, activeInp = false, nil
+				if moved then saveHudLayout() end
+			end
+		end))
+	end
+
+	addConn(btnMin.MouseButton1Click:Connect(function()
+		Config.xmasHudCompact = not Config.xmasHudCompact
+		X.applyHudCompact()
+		if State.syncWindFn then pcall(State.syncWindFn) end
+	end))
+
+	local function loadModules()
+		local mods = ReplicatedStorage:FindFirstChild("Modules")
+		if mods then
+			if not X.giftMod then
+				local gm = mods:FindFirstChild("ChristmasGiftsInfo")
+				if gm and gm:IsA("ModuleScript") then
+					local ok, res = pcall(require, gm)
+					if ok and type(res) == "table" then X.giftMod = res end
+				end
+			end
+			if not X.snowMod then
+				local sm = mods:FindFirstChild("SnowballsInfo")
+				if sm and sm:IsA("ModuleScript") then
+					local ok, res = pcall(require, sm)
+					if ok and type(res) == "table" then X.snowMod = res end
+				end
+			end
+		end
+		local evs = getEvents()
+		if evs then
+			local og = evs:FindFirstChild("OpenChristmasGift")
+			if og and og:IsA("RemoteFunction") then X.openRemote = og end
+		end
+	end
+	loadModules()
+
+	local function getGiftCfg()
+		return X.giftMod and type(X.giftMod.Config) == "table" and X.giftMod.Config or nil
+	end
+
+	local function getMyCharParts()
+		local c = localPlayer and localPlayer.Character
+		if not c then return nil, nil, nil end
+		local hrp = c:FindFirstChild("HumanoidRootPart") or c.PrimaryPart
+		local hum = c:FindFirstChildOfClass("Humanoid")
+		return c, hrp, hum
+	end
+
+	local function getMyPos()
+		local _, hrp = getMyCharParts()
+		if hrp then return hrp.Position end
+		local cam = Workspace.CurrentCamera
+		return cam and cam.CFrame.Position or Vector3.zero
+	end
+
+	local function resolvePart(obj)
+		if not (obj and obj.Parent) then return nil end
+		if obj:IsA("BasePart") then return obj end
+		if obj:IsA("Model") and obj.PrimaryPart then return obj.PrimaryPart end
+		return obj:FindFirstChildWhichIsA("BasePart", true)
+	end
+
+	local function getObjPos(obj)
+		if not (obj and obj.Parent) then return nil end
+		local p = resolvePart(obj)
+		if p then return p.Position end
+		if obj:IsA("Model") then
+			local ok, cf = pcall(function() return obj:GetPivot() end)
+			if ok and typeof(cf) == "CFrame" then return cf.Position end
+		end
+		return nil
+	end
+
+	local function parseVec3String(s)
+		if type(s) ~= "string" then return nil end
+		local x, y, z = s:match("^%s*([%-%.%d]+)%s*,%s*([%-%.%d]+)%s*,%s*([%-%.%d]+)%s*$")
+		if x and y and z then
+			local nx, ny, nz = tonumber(x), tonumber(y), tonumber(z)
+			if nx and ny and nz then return Vector3.new(nx, ny, nz) end
+		end
+		return nil
+	end
+
+	local function getRelDir(targetPos)
+		local cam = Workspace.CurrentCamera
+		if not cam then return "?", "" end
+		local myPos = getMyPos()
+		local delta = Vector3.new(targetPos.X - myPos.X, 0, targetPos.Z - myPos.Z)
+		if delta.Magnitude < 2 then return "•", "0m" end
+		local look = cam.CFrame.LookVector
+		local flatFwd = Vector3.new(look.X, 0, look.Z)
+		if flatFwd.Magnitude < 0.01 then flatFwd = Vector3.new(0, 0, -1) else flatFwd = flatFwd.Unit end
+		local flatRight = Vector3.new(-flatFwd.Z, 0, flatFwd.X)
+		local u = delta.Unit
+		local ang = math.deg(math.atan2(u:Dot(flatRight), u:Dot(flatFwd)))
+		if math.abs(ang) <= 22.5 then return "↑", T("xmas_dir_n")
+		elseif ang > 22.5 and ang <= 67.5 then return "↗", T("xmas_dir_ne")
+		elseif ang > 67.5 and ang <= 112.5 then return "→", T("xmas_dir_e")
+		elseif ang > 112.5 and ang <= 157.5 then return "↘", T("xmas_dir_se")
+		elseif ang > 157.5 or ang < -157.5 then return "↓", T("xmas_dir_s")
+		elseif ang >= -157.5 and ang < -112.5 then return "↙", T("xmas_dir_sw")
+		elseif ang >= -112.5 and ang < -67.5 then return "←", T("xmas_dir_w")
+		else return "↖", T("xmas_dir_nw") end
+	end
+
+	local function dumpValue(val, depth, maxDepth, seen)
+		depth = depth or 0
+		maxDepth = maxDepth or 6
+		seen = seen or {}
+		local tv = typeof(val)
+		if tv == "string" then return string.format("%q", val)
+		elseif tv == "number" then
+			if math.floor(val) == val then return tostring(val) end
+			return string.format("%.3f", val)
+		elseif tv == "boolean" or tv == "nil" then return tostring(val)
+		elseif tv == "Vector3" then return string.format("V3(%.2f, %.2f, %.2f)", val.X, val.Y, val.Z)
+		elseif tv == "CFrame" then return string.format("CF(%.2f, %.2f, %.2f)", val.X, val.Y, val.Z)
+		elseif tv == "Instance" then return val:GetFullName() .. " [" .. val.ClassName .. "]"
+		elseif tv == "table" then
+			if seen[val] then return "<cycle>" end
+			if depth >= maxDepth then return "{...}" end
+			seen[val] = true
+			local indent = string.rep("  ", depth + 1)
+			local closeIndent = string.rep("  ", depth)
+			local keys = {}
+			for k in pairs(val) do keys[#keys + 1] = k end
+			table.sort(keys, function(a, b)
+				local ta, tb = type(a), type(b)
+				if ta == tb and (ta == "number" or ta == "string") then return a < b end
+				return tostring(a) < tostring(b)
+			end)
+			if #keys == 0 then seen[val] = nil return "{}" end
+			local parts = {}
+			for _, k in ipairs(keys) do
+				local ks = type(k) == "number" and ("[" .. k .. "]") or tostring(k)
+				parts[#parts + 1] = indent .. ks .. " = " .. dumpValue(val[k], depth + 1, maxDepth, seen)
+			end
+			seen[val] = nil
+			return "{\n" .. table.concat(parts, ",\n") .. "\n" .. closeIndent .. "}"
+		end
+		return tostring(val)
+	end
+
+	local function getOpenedSet()
+		local cfg = getGiftCfg()
+		local attrName = (cfg and cfg.OpenedAttribute) or "ChristmasGiftsOpened"
+		local out = {}
+		if X.giftMod and type(X.giftMod.GetOpened) == "function" then
+			local ok, res = pcall(X.giftMod.GetOpened, localPlayer)
+			if ok and type(res) == "table" then
+				for k, v in pairs(res) do
+					if type(k) == "string" and v then out[k] = true
+					elseif type(v) == "string" and v ~= "" then out[v] = true end
+				end
+			end
+		end
+		local raw = localPlayer and localPlayer:GetAttribute(attrName)
+		if type(raw) == "string" and raw ~= "" then
+			for token in raw:gmatch("[^,|;]+") do
+				local s = token:gsub("^%s+", ""):gsub("%s+$", "")
+				if s ~= "" then out[s] = true end
+			end
+		end
+		return out
+	end
+
+	local function findWorkspaceGiftFolder()
+		local cfg = getGiftCfg()
+		local folderName = (cfg and cfg.FolderName) or "ChristmasGifts"
+		local direct = Workspace:FindFirstChild(folderName)
+		if direct then return direct end
+		for _, ch in ipairs(Workspace:GetChildren()) do
+			if ch:IsA("Folder") or ch:IsA("Model") then
+				local sub = ch:FindFirstChild(folderName)
+				if sub then return sub end
+			end
+		end
+		return nil
+	end
+
+	function X.scanActiveGifts()
+		if not isInLobby() then
+			table.clear(X.activeGifts)
+			X.nearestGift = nil
+			return X.activeGifts
+		end
+		local cfg = getGiftCfg()
+		local idAttr = (cfg and cfg.IdAttribute) or "GiftId"
+		local waitAttr = (cfg and cfg.Random and cfg.Random.WaitingAttribute) or "ChristmasGiftsWaiting"
+		local openedSet = getOpenedSet()
+		local myPos = getMyPos()
+
+		local physModels = {}
+		local gf = findWorkspaceGiftFolder()
+		if gf then
+			for _, ch in ipairs(gf:GetChildren()) do
+				if ch:IsA("Model") or ch:IsA("BasePart") then
+					local p = getObjPos(ch)
+					local gid = ch:GetAttribute(idAttr) or ch:GetAttribute("GiftId")
+					if (type(gid) ~= "string" or gid == "") and X.giftMod and type(X.giftMod.GetId) == "function" then
+						local okI, resI = pcall(X.giftMod.GetId, ch)
+						if okI and type(resI) == "string" and resI ~= "" then gid = resI end
+					end
+					if type(gid) ~= "string" or gid == "" then gid = ch.Name end
+					if p then physModels[#physModels + 1] = { obj = ch, id = gid, pos = p } end
+				end
+			end
+		end
+
+		local result = {}
+		local usedPhys = {}
+		local waitRaw = localPlayer and localPlayer:GetAttribute(waitAttr)
+		if type(waitRaw) == "string" and waitRaw ~= "" then
+			for token in waitRaw:gmatch("[^|]+") do
+				local idStr = token:gsub("^%s+", ""):gsub("%s+$", "")
+				local pos = parseVec3String(idStr)
+				if pos then
+					local matchedObj = nil
+					for idx, pm in ipairs(physModels) do
+						if not usedPhys[idx] and (pm.id == idStr or (pm.pos - pos).Magnitude < 6.0) then
+							matchedObj = pm.obj
+							usedPhys[idx] = true
+							pos = pm.pos
+							break
+						end
+					end
+					local d = (pos - myPos).Magnitude
+					result[#result + 1] = {
+						key = "rand:" .. idStr,
+						id = idStr,
+						kind = "random",
+						pos = pos,
+						obj = matchedObj,
+						opened = false,
+						dist = d,
+						label = string.format("[RAND] %.0fm (%s)", d, idStr),
+					}
+				end
+			end
+		end
+
+		for idx, pm in ipairs(physModels) do
+			if not usedPhys[idx] then
+				local isRand = parseVec3String(pm.id) ~= nil
+				local isOpened = (not isRand) and (openedSet[pm.id] == true)
+				if not isOpened or Config.xmasEspShowOpened then
+					local d = (pm.pos - myPos).Magnitude
+					result[#result + 1] = {
+						key = (isRand and "rand:" or "stat:") .. pm.id,
+						id = pm.id,
+						kind = isRand and "random" or "static",
+						pos = pm.pos,
+						obj = pm.obj,
+						opened = isOpened,
+						dist = d,
+						label = string.format("[%s%s] %s (%.0fm)",
+							isRand and "RAND" or "STATIC",
+							isOpened and " ✓" or "",
+							pm.id, d),
+					}
+				end
+			end
+		end
+
+		table.sort(result, function(a, b)
+			if a.opened ~= b.opened then return not a.opened end
+			return a.dist < b.dist
+		end)
+
+		X.activeGifts = result
+		X.nearestGift = nil
+		for _, g in ipairs(result) do
+			if not g.opened then X.nearestGift = g break end
+		end
+		return result
+	end
+
+	local function removeEspEntry(key)
+		local e = X.espEntries[key]
+		if not e then return end
+		if e.hl and e.hl.Parent then pcall(function() e.hl:Destroy() end) end
+		if e.bb and e.bb.Parent then pcall(function() e.bb:Destroy() end) end
+		if e.anchor and e.anchor.Parent then pcall(function() e.anchor:Destroy() end) end
+		X.espEntries[key] = nil
+	end
+
+	function X.clearAllEsp()
+		for k in pairs(X.espEntries) do removeEspEntry(k) end
+	end
+
+	local function ensureGiftEsp(g)
+		local e = X.espEntries[g.key]
+		local targetPart = g.obj and resolvePart(g.obj) or nil
+		if not e then
+			local anchor = nil
+			if not targetPart then
+				anchor = Instance.new("Part")
+				anchor.Name = "GiftAnchor"
+				anchor.Size = Vector3.new(1, 1, 1)
+				anchor.CFrame = CFrame.new(g.pos)
+				anchor.Anchored = true
+				anchor.CanCollide = false
+				anchor.CanQuery = false
+				anchor.CanTouch = false
+				anchor.Transparency = 1
+				anchor.Parent = anchorFolder
+				targetPart = anchor
+			end
+			local bb = Instance.new("BillboardGui")
+			bb.AlwaysOnTop = true
+			bb.LightInfluence = 0
+			bb.Adornee = targetPart
+			bb.Size = UDim2.fromOffset(210, 32)
+			bb.StudsOffset = Vector3.new(0, 3.0, 0)
+			bb.MaxDistance = 1e6
+			bb.Enabled = false
+			bb.Parent = espRootFolder
+
+			local dot = Instance.new("Frame")
+			dot.Size = UDim2.fromOffset(10, 10)
+			dot.AnchorPoint = Vector2.new(0.5, 0.5)
+			dot.Position = UDim2.fromScale(0.5, 0.5)
+			dot.BorderSizePixel = 0
+			dot.Visible = false
+			dot.Parent = bb
+			Instance.new("UICorner", dot).CornerRadius = UDim.new(1, 0)
+			local ds = Instance.new("UIStroke", dot)
+			ds.Color = Color3.new(0, 0, 0)
+			ds.Thickness = 1.4
+
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.fromScale(1, 1)
+			lbl.BackgroundTransparency = 1
+			lbl.Font = Enum.Font.GothamBold
+			lbl.TextSize = 12
+			lbl.TextStrokeTransparency = 0.2
+			lbl.TextStrokeColor3 = Color3.new(0, 0, 0)
+			lbl.Text = ""
+			lbl.Visible = false
+			lbl.Parent = bb
+
+			e = { key = g.key, anchor = anchor, hl = nil, bb = bb, dot = dot, lbl = lbl, lastStyle = "", lastText = "", lastCol = nil }
+			X.espEntries[g.key] = e
+		else
+			if targetPart and e.bb.Adornee ~= targetPart then
+				e.bb.Adornee = targetPart
+				if e.anchor and e.anchor.Parent then pcall(function() e.anchor:Destroy() end); e.anchor = nil end
+			elseif not targetPart then
+				if not (e.anchor and e.anchor.Parent) then
+					local anchor = Instance.new("Part")
+					anchor.Name = "GiftAnchor"
+					anchor.Size = Vector3.new(1, 1, 1)
+					anchor.Anchored = true
+					anchor.CanCollide = false
+					anchor.CanQuery = false
+					anchor.CanTouch = false
+					anchor.Transparency = 1
+					anchor.Parent = anchorFolder
+					e.anchor = anchor
+					e.bb.Adornee = anchor
+				end
+				if (e.anchor.Position - g.pos).Magnitude > 0.2 then
+					e.anchor.CFrame = CFrame.new(g.pos)
+				end
+			end
+		end
+
+		local style = Config.xmasEspStyle or "Highlight+Tag"
+		local useHl = (style == "Highlight+Tag" or style == "Highlight") and (g.obj ~= nil and g.obj.Parent ~= nil)
+		local useTag = (style == "Highlight+Tag" or style == "Tag" or style == "Dot+Tag")
+		local useDot = (style == "Dot" or style == "Dot+Tag") or (style == "Highlight" and not useHl)
+
+		local col = (g.kind == "static")
+			and (COLOR_MAP[Config.xmasEspStatColor] or COLOR_MAP.Cyan)
+			or (COLOR_MAP[Config.xmasEspRandColor] or COLOR_MAP.Gold)
+		if g.opened then col = Color3.fromRGB(145, 152, 165) end
+
+		if useHl then
+			if not (e.hl and e.hl.Parent) then
+				local hl = Instance.new("Highlight")
+				hl.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				hl.FillTransparency = 0.65
+				hl.OutlineTransparency = 0.05
+				hl.Adornee = g.obj
+				hl.Parent = espRootFolder
+				e.hl = hl
+			elseif e.hl.Adornee ~= g.obj then
+				e.hl.Adornee = g.obj
+			end
+			if e.lastCol ~= col then e.hl.FillColor = col; e.hl.OutlineColor = col end
+		elseif e.hl then
+			pcall(function() e.hl:Destroy() end)
+			e.hl = nil
+		end
+
+		local needBb = useTag or useDot
+		if e.bb.Enabled ~= needBb then e.bb.Enabled = needBb end
+		if e.dot.Visible ~= useDot then e.dot.Visible = useDot end
+		if useDot and e.lastCol ~= col then e.dot.BackgroundColor3 = col end
+		if e.lbl.Visible ~= useTag then e.lbl.Visible = useTag end
+		if useTag then
+			if e.lastStyle ~= style then
+				e.lbl.Position = useDot and UDim2.fromOffset(0, -12) or UDim2.fromOffset(0, 0)
+				e.lbl.TextSize = useDot and 11 or 12
+			end
+			local txt = (g.kind == "static") and ("★ " .. g.id) or "GIFT"
+			if g.opened then txt = txt .. " [✓]" end
+			if Config.xmasEspShowDist then txt = txt .. string.format(" %.0fm", g.dist) end
+			if e.lastText ~= txt then e.lbl.Text = txt; e.lastText = txt end
+			if e.lastCol ~= col then e.lbl.TextColor3 = col end
+		end
+		e.lastStyle = style
+		e.lastCol = col
+	end
+
+	pcall(function()
+		if type(Drawing) == "table" and type(Drawing.new) == "function" then
+			local ln = Drawing.new("Line")
+			ln.Thickness = 1.6
+			ln.Transparency = 0.88
+			ln.Visible = false
+			X.tracerLine = ln
+		end
+	end)
+
+	function X.syncTracerLoop()
+		local want = (not State.unloaded) and isInLobby() and X.tracerLine ~= nil and Config.xmasEspEnabled and Config.xmasEspTracer
+		if want and not X.tracerConn then
+			X.tracerConn = RunService.RenderStepped:Connect(function()
+				local ln = X.tracerLine
+				local ng = X.nearestGift
+				if not ln or not ng or State.unloaded or not isInLobby() then
+					if ln and ln.Visible then ln.Visible = false end
+					return
+				end
+				local cam = Workspace.CurrentCamera
+				if not cam then ln.Visible = false return end
+				local sp, onScr = cam:WorldToViewportPoint(ng.pos)
+				if onScr and sp.Z > 0 then
+					local vs = cam.ViewportSize
+					ln.From = Vector2.new(vs.X * 0.5, vs.Y * 0.90)
+					ln.To = Vector2.new(sp.X, sp.Y)
+					ln.Color = (ng.kind == "static")
+						and (COLOR_MAP[Config.xmasEspStatColor] or COLOR_MAP.Cyan)
+						or (COLOR_MAP[Config.xmasEspRandColor] or COLOR_MAP.Gold)
+					ln.Visible = true
+				else
+					ln.Visible = false
+				end
+			end)
+		elseif not want and X.tracerConn then
+			pcall(function() X.tracerConn:Disconnect() end)
+			X.tracerConn = nil
+			if X.tracerLine then X.tracerLine.Visible = false end
+		end
+	end
+
+	function X.moveToPosition(targetPos)
+		local char, hrp, hum = getMyCharParts()
+		if not (char and hrp) then return false, "No character" end
+		local dest = targetPos + Vector3.new(0, 3.2, 0)
+		if Config.xmasMoveMode == "Instant TP" then
+			return LobbyTP.pivotSafe(dest)
+		end
+		local speed = math.clamp(tonumber(Config.xmasFlySpeed) or 65, 20, 200)
+		local origCollide = {}
+		for _, p in ipairs(char:GetDescendants()) do
+			if p:IsA("BasePart") and p.CanCollide then
+				origCollide[p] = true
+				p.CanCollide = false
+			end
+		end
+		local startPos = hrp.Position
+		local totalDist = (dest - startPos).Magnitude
+		if totalDist > 2 then
+			local dur = math.clamp(totalDist / speed, 0.08, 12.0)
+			local t0 = os.clock()
+			while not State.unloaded do
+				local c2, h2 = getMyCharParts()
+				if not (c2 and h2) then break end
+				local alpha = math.min((os.clock() - t0) / dur, 1)
+				local cur = startPos:Lerp(dest, alpha)
+				local arc = (totalDist > 25) and (math.sin(alpha * math.pi) * math.min(totalDist * 0.12, 14)) or 0
+				h2.AssemblyLinearVelocity = Vector3.zero
+				h2.AssemblyAngularVelocity = Vector3.zero
+				c2:PivotTo(CFrame.new(cur + Vector3.new(0, arc, 0)))
+				if alpha >= 1 then break end
+				RunService.Heartbeat:Wait()
+			end
+		else
+			pcall(function() char:PivotTo(CFrame.new(dest)) end)
+		end
+		for p in pairs(origCollide) do
+			if p and p.Parent then pcall(function() p.CanCollide = true end) end
+		end
+		if hum then pcall(function() hum:ChangeState(Enum.HumanoidStateType.GettingUp) end) end
+		return true
+	end
+
+	local function invokeOpenGift(gift)
+		if not gift then return false, "No gift" end
+		if not X.openRemote then loadModules() end
+		if not X.openRemote then return false, "OpenChristmasGift remote missing" end
+		local ok, r1, r2 = pcall(function() return X.openRemote:InvokeServer(gift.id) end)
+		if ok then return true, r1, r2 end
+		return false, tostring(r1)
+	end
+
+	function X.refreshDropdown()
+		local dd = X.dropdownRef
+		if not dd then return end
+		local vals = {}
+		for _, g in ipairs(X.activeGifts) do vals[#vals + 1] = g.label end
+		if #vals == 0 then vals = { T("xmas_lbl_none") } end
+		if type(dd.Refresh) == "function" then pcall(function() dd:Refresh(vals) end) end
+	end
+
+	function X.collectSingle(g, allowMove)
+		if not g or not isInLobby() then return false, "Not in lobby" end
+		if allowMove and Config.xmasMoveMode ~= "Remote Only (No TP)" then
+			X.moveToPosition(g.pos)
+			task.wait(math.clamp(tonumber(Config.xmasOpenDelay) or 0.35, 0.05, 3.0))
+		end
+		local beforeSnow = tonumber(localPlayer:GetAttribute("Snowballs")) or 0
+		local ok, r1, r2 = invokeOpenGift(g)
+		if not ok and g.obj and g.obj.Parent then
+			local pp = g.obj:FindFirstChildWhichIsA("ProximityPrompt", true)
+			if pp and type(fireproximityprompt) == "function" then pcall(fireproximityprompt, pp) end
+		end
+		task.wait(0.22)
+		local afterSnow = tonumber(localPlayer:GetAttribute("Snowballs")) or 0
+		local gain = math.max(0, afterSnow - beforeSnow)
+		X.openedSession = X.openedSession + 1
+		if State.farmRefreshFn then State.farmRefreshFn() end
+		return ok, r1, r2, gain
+	end
+
+	function X.collectAllSync(includeStatic, silentNotif)
+		if not isInLobby() then return 0, 0 end
+		if X.isCollecting then
+			if not silentNotif then notifyUser("Christmas", T("xmas_busy"), "clock", 2.0) end
+			return 0, 0
+		end
+		X.scanActiveGifts()
+		local targets = {}
+		for _, g in ipairs(X.activeGifts) do
+			if not g.opened and (g.kind == "random" or includeStatic) then
+				targets[#targets + 1] = g
+			end
+		end
+		if #targets == 0 then
+			if not silentNotif then notifyUser("Christmas", T("xmas_no_gifts"), "info", 2.0) end
+			return 0, 0
+		end
+		X.isCollecting = true
+		local startPos = getMyPos()
+		local collected, totalSnow = 0, 0
+		for _, g in ipairs(targets) do
+			if State.unloaded or not isInLobby() then break end
+			local ok, _, _, gain = X.collectSingle(g, true)
+			if ok then collected = collected + 1 end
+			if type(gain) == "number" and gain > 0 then totalSnow = totalSnow + gain end
+			task.wait(0.40)
+		end
+		if Config.xmasReturnAfter and Config.xmasMoveMode ~= "Remote Only (No TP)" and not State.unloaded and isInLobby() then
+			X.moveToPosition(startPos - Vector3.new(0, 3.0, 0))
+		end
+		X.isCollecting = false
+		X.scanActiveGifts()
+		X.refreshDropdown()
+		if not silentNotif then
+			notifyUser("Christmas", string.format("Done: %d/%d | +%d Snowballs", collected, #targets, totalSnow), "gift", 3.0)
+		end
+		return collected, totalSnow
+	end
+
+	function X.buildSummaryText()
+		loadModules()
+		local out = {}
+		local gcfg = getGiftCfg()
+		if gcfg then
+			local rnd = gcfg.Random or {}
+			out[#out + 1] = string.format("Gifts: New every %ds | MaxWaiting=%s | PerDay=%s",
+				tonumber(rnd.NewAfter) or 600, tostring(rnd.MaxWaiting or 3), tostring(rnd.PerDay or 10))
+			if type(rnd.Rewards) == "table" then
+				local parts = {}
+				for _, r in ipairs(rnd.Rewards) do
+					if type(r) == "table" then
+						local nm = r.Item or r.Title or r.Kind or "?"
+						local amt = (r.Min and r.Max) and (tostring(r.Min) .. "-" .. tostring(r.Max)) or nil
+						local s = tostring(nm) .. (amt and (" " .. amt) or "") .. string.format(" (%.1f%%)", tonumber(r.Chance) or 0)
+						parts[#parts + 1] = s
+					end
+				end
+				if #parts > 0 then out[#out + 1] = "Drops: " .. table.concat(parts, " | ") end
+			end
+		end
+		local scfg = X.snowMod and X.snowMod.Config
+		if scfg then
+			out[#out + 1] = string.format("Snowballs/Tower: Normal=%s | Endless=%s | SpecialEndless=%s",
+				tostring(scfg.PerTower), tostring(scfg.PerEndlessTower), tostring(scfg.PerSpecialEndlessTower))
+		end
+		return #out > 0 and table.concat(out, "\n") or "ChristmasGiftsInfo / SnowballsInfo not found"
+	end
+
+	function X.runFullDump()
+		loadModules()
+		local out = { "=== RTD CHRISTMAS FULL DUMP (v3.17) ===" }
+		out[#out + 1] = string.format("PlaceId=%d | Snowballs=%s | Opened=%q | Waiting=%q",
+			game.PlaceId,
+			tostring(localPlayer and localPlayer:GetAttribute("Snowballs")),
+			tostring(localPlayer and localPlayer:GetAttribute("ChristmasGiftsOpened") or ""),
+			tostring(localPlayer and localPlayer:GetAttribute("ChristmasGiftsWaiting") or ""))
+		if X.giftMod then
+			out[#out + 1] = "\n--- ChristmasGiftsInfo.Config ---"
+			out[#out + 1] = dumpValue(X.giftMod.Config, 0, 6)
+		end
+		if X.snowMod then
+			out[#out + 1] = "\n--- SnowballsInfo.Config ---"
+			out[#out + 1] = dumpValue(X.snowMod.Config, 0, 6)
+		end
+		local gf = findWorkspaceGiftFolder()
+		out[#out + 1] = "\n--- Workspace Gift Folder: " .. (gf and gf:GetFullName() or "nil") .. " ---"
+		if gf then
+			for _, ch in ipairs(gf:GetChildren()) do
+				local p = getObjPos(ch)
+				out[#out + 1] = string.format("  %s [%s] pos=%s%s",
+					ch:GetFullName(), ch.ClassName,
+					p and string.format("%.2f,%.2f,%.2f", p.X, p.Y, p.Z) or "nil", fmtAttrs(ch))
+			end
+		end
+		local txt = table.concat(out, "\n")
+		if writefile then pcall(writefile, DUMP_FILE, txt) end
+		local clip = setclipboard or toclipboard or (Clipboard and Clipboard.set)
+		if clip then pcall(clip, txt) end
+		return txt
+	end
+
+	function X.tick()
+		if State.unloaded then return end
+		local inLob = isInLobby()
+		if not inLob then
+			if next(X.espEntries) ~= nil then X.clearAllEsp() end
+			if X.tracerLine and X.tracerLine.Visible then X.tracerLine.Visible = false end
+		end
+
+		local gifts = inLob and X.scanActiveGifts() or {}
+		local seenKeys = {}
+		local randCnt, statAvailCnt = 0, 0
+		for _, g in ipairs(gifts) do
+			if g.kind == "random" then randCnt = randCnt + 1
+			elseif not g.opened then statAvailCnt = statAvailCnt + 1 end
+			if inLob and Config.xmasEspEnabled then
+				seenKeys[g.key] = true
+				ensureGiftEsp(g)
+			end
+		end
+		for k in pairs(X.espEntries) do
+			if not seenKeys[k] then removeEspEntry(k) end
+		end
+
+		if inLob then
+			if X.lastWaitingCount ~= -1 and randCnt > X.lastWaitingCount then
+				notifyUser("Christmas", T("xmas_new_gift") .. " (" .. tostring(randCnt) .. "/3)", "gift", 3.0)
+				X.refreshDropdown()
+			elseif X.lastWaitingCount ~= randCnt then
+				X.refreshDropdown()
+			end
+			X.lastWaitingCount = randCnt
+
+			-- Auto-collect AFK in Lobby (never conflicts with AutoFarm.enterMatchNow!)
+			if Config.xmasAutoCollect and not X.isCollecting and not State.autoFarmJoining then
+				local hasTarget = false
+				for _, g in ipairs(gifts) do
+					if not g.opened and (g.kind == "random" or Config.xmasAutoIncludeStatic) then
+						hasTarget = true
+						break
+					end
+				end
+				if hasTarget then
+					task.spawn(X.collectAllSync, Config.xmasAutoIncludeStatic, false)
+				end
+			end
+		end
+
+		local showHud = Config.xmasHudEnabled and (inLob or not Config.xmasHudLobbyOnly)
+		if hudFrame.Visible ~= showHud then hudFrame.Visible = showHud end
+		if showHud then
+			local curSnow = tonumber(localPlayer and localPlayer:GetAttribute("Snowballs")) or 0
+			local deltaSnow = curSnow - X.startSnowballs
+			local deltaStr = (deltaSnow > 0) and string.format(" (+%d)", deltaSnow) or ""
+			local lines = {}
+			lines[#lines + 1] = string.format('<font color="#7ce8ff"><b>%s:</b> %d%s</font>', T("xmas_lbl_snow"), curSnow, deltaStr)
+			if inLob and X.nearestGift then
+				local arr, dir = getRelDir(X.nearestGift.pos)
+				local col = (X.nearestGift.kind == "static") and "#46e1ff" or "#ffd24d"
+				lines[#lines + 1] = string.format('<font color="%s"><b>%s:</b> %.0fm %s %s</font>',
+					col, T("xmas_lbl_near"), X.nearestGift.dist, arr, dir)
+			else
+				lines[#lines + 1] = string.format('<font color="#9aa0ad"><b>%s:</b> %s</font>', T("xmas_lbl_near"), T("xmas_lbl_none"))
+			end
+			if not Config.xmasHudCompact then
+				lines[#lines + 1] = string.format('<font color="#ffd24d"><b>%s:</b> %d/3</font>  <font color="#70e1ff"><b>%s:</b> %d</font>',
+					T("xmas_lbl_wait"), randCnt, T("xmas_lbl_stat"), statAvailCnt)
+				lines[#lines + 1] = string.format('<font color="#98f590"><b>%s:</b> %d | %s</font>',
+					T("xmas_lbl_open"), X.openedSession, Config.xmasAutoCollect and "AFK: ON" or "AFK: OFF")
+			end
+			local newTxt = table.concat(lines, "\n")
+			if newTxt ~= X.lastHudText then
+				X.lastHudText = newTxt
+				hudBody.Text = newTxt
+			end
+		end
+	end
+
+	function X.applyConfig()
+		X.applyHudCompact()
+		if not Config.xmasEspEnabled then X.clearAllEsp() end
+		X.syncTracerLoop()
+		pcall(X.tick)
+	end
+
+	function X.cleanup()
+		X.isCollecting = false
+		X.clearAllEsp()
+		if X.tracerConn then pcall(function() X.tracerConn:Disconnect() end); X.tracerConn = nil end
+		if X.tracerLine then pcall(function() X.tracerLine:Remove() end); X.tracerLine = nil end
+		if anchorFolder and anchorFolder.Parent then pcall(function() anchorFolder:Destroy() end) end
+		if espRootFolder and espRootFolder.Parent then pcall(function() espRootFolder:Destroy() end) end
+		if hudFrame and hudFrame.Parent then pcall(function() hudFrame:Destroy() end) end
+	end
+
+	if localPlayer then
+		for _, attr in ipairs({ "ChristmasGiftsWaiting", "ChristmasGiftsOpened", "Snowballs" }) do
+			addConn(localPlayer:GetAttributeChangedSignal(attr):Connect(function()
+				if not State.unloaded then task.defer(X.tick) end
+			end))
+		end
+	end
+	task.spawn(function()
+		while not State.unloaded do
+			pcall(X.tick)
+			task.wait(0.40)
+		end
+	end)
+
+	return X
+end)()
+
 -- === FEATURE 12: EXACT PERSISTENT FARM TRACKER + GRANULAR TELEGRAM BOT + HEALTHCHECKS.IO ===
 local SESSION_FILE = PUBLIC_DIR .. "/_farm_session.json"
 
@@ -5494,6 +6574,8 @@ local FarmStats = {
 	sessionStartUnix = os.time(),
 	startGold = nil,
 	curGold = nil,
+	startSnowballs = nil,
+	curSnowballs = nil,
 	startInv = nil,
 	curInv = {},
 	matchesDone = 0,
@@ -5634,6 +6716,8 @@ function FarmStats.saveSession(force, markClosed)
 		lastSeenUnix = os.time(),
 		startGold = FarmStats.startGold,
 		curGold = FarmStats.curGold,
+		startSnowballs = FarmStats.startSnowballs,
+		curSnowballs = FarmStats.curSnowballs,
 		startInv = FarmStats.startInv,
 		curInv = FarmStats.curInv,
 		matchesDone = FarmStats.matchesDone,
@@ -5660,6 +6744,8 @@ function FarmStats.tryLoadSavedSession()
 		FarmStats.sessionStartUnix = tonumber(dec.startedAtUnix) or os.time()
 		if type(dec.startGold) == "number" then FarmStats.startGold = dec.startGold end
 		if type(dec.curGold) == "number" then FarmStats.curGold = dec.curGold end
+		if type(dec.startSnowballs) == "number" then FarmStats.startSnowballs = dec.startSnowballs end
+		if type(dec.curSnowballs) == "number" then FarmStats.curSnowballs = dec.curSnowballs end
 		if type(dec.startInv) == "table" then FarmStats.startInv = FarmStats.copyNumMap(dec.startInv) end
 		if type(dec.curInv) == "table" then FarmStats.curInv = FarmStats.copyNumMap(dec.curInv) end
 		FarmStats.matchesDone = tonumber(dec.matchesDone) or 0
@@ -5707,6 +6793,13 @@ function FarmStats.refreshAllSync()
 			FarmStats.curInv = snap
 		end
 	end
+	local sb = localPlayer and tonumber(localPlayer:GetAttribute("Snowballs"))
+	if sb ~= nil then
+		if FarmStats.startSnowballs == nil then FarmStats.startSnowballs = sb end
+		if FarmStats.curSnowballs ~= nil and sb > FarmStats.curSnowballs then FarmStats.markActivity() end
+		if FarmStats.curSnowballs ~= sb then changed = true end
+		FarmStats.curSnowballs = sb
+	end
 	FarmStats.lastRefreshAt = os.clock()
 	if changed or FarmStats.lastSaveAt == 0 then
 		FarmStats.saveSession(false, false)
@@ -5727,6 +6820,7 @@ function FarmStats.resetSession()
 	FarmStats.refreshAllSync()
 	FarmStats.sessionStartUnix = os.time()
 	FarmStats.startGold = FarmStats.curGold
+	FarmStats.startSnowballs = FarmStats.curSnowballs
 	FarmStats.startInv = FarmStats.copyNumMap(FarmStats.curInv)
 	FarmStats.matchesDone = 0
 	FarmStats.endlessRoundsCleared = 0
@@ -5880,6 +6974,11 @@ function FarmStats.buildReportText(prefixTitle, isFinal)
 	end
 
 	lines[#lines + 1] = string.format("💰 %s: %s", T("tg_lbl_gold"), goldLine)
+	local curSb = (localPlayer and tonumber(localPlayer:GetAttribute("Snowballs"))) or FarmStats.curSnowballs
+	if curSb ~= nil and curSb > 0 then
+		local stSb = FarmStats.startSnowballs or curSb
+		lines[#lines + 1] = string.format("❄️ %s: %s (%s: %s)", T("tg_lbl_snowballs"), FarmStats.formatDelta(curSb - stSb), T("tg_lbl_total"), FarmStats.formatNum(curSb))
+	end
 
 	local crateLine = FarmStats.buildCategoryLine("loc_crate", true)
 	if crateLine then
@@ -6644,6 +7743,7 @@ function AutoFarm.enterMatchNow()
 			if State.setMenuOpenFn then pcall(State.setMenuOpenFn, false) end
 
 			-- Quick optional lobby maintenance before entering match
+			if Config.xmasCollectBeforeMatch then pcall(XmasBot.collectAllSync, Config.xmasAutoIncludeStatic, true) end
 			if Config.autoBuyMerchant then pcall(MerchantBot.buySelectedOffers) end
 			if Config.autoUpgradeUnits then pcall(upgradeAllReadyUnits) end
 			if Config.autoUpgradeRunes then pcall(RuneUpg.upgradeAllReadyRunes) end
@@ -7378,7 +8478,7 @@ local function runTdSnapshotAsync(onDone)
 		local out = {}
 		local function add(s) out[#out + 1] = s end
 
-		add("=== [REVERSE TOWER DEFENSE SCANNER v3.16 | WindUI] ===")
+		add("=== [REVERSE TOWER DEFENSE SCANNER v3.17 | WindUI] ===")
 		add(string.format("PlaceId=%d | GameId=%d | NcSpy=%s | FnSpy=%s | Players=%d",
 			game.PlaceId, game.GameId, tostring(State.ncHookActive), tostring(State.fnHookActive), #Players:GetPlayers()))
 
@@ -7574,7 +8674,7 @@ local function buildFullDiagnosticText()
 	if State.snapshotText ~= "" then
 		parts[#parts + 1] = State.snapshotText
 	else
-		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.16] ==="
+		parts[#parts + 1] = "=== [REVERSE TOWER DEFENSE LIVE LOG v3.17] ==="
 	end
 	if #State.liveLogs > 0 then
 		parts[#parts + 1] = string.format("\n=== LIVE REMOTE SPY & ACTION LOG (%d unique | %d dupes cut) ===",
@@ -7644,6 +8744,7 @@ local function syncWindUIFromConfig()
 	for _, fn in ipairs(uiSyncers) do pcall(fn) end
 	isSyncingUI = false
 end
+State.syncWindFn = syncWindUIFromConfig
 
 notifyUser = function(title, content, icon, duration)
 	if WindUI and type(WindUI.Notify) == "function" then
@@ -8001,6 +9102,7 @@ local CfgSys = (function()
 		syncSkipUpgradeCutscene(Config.skipUpgradeCutscene)
 		syncShiftLockGuard()
 		if Config.exactTowerHp then refreshTowerHpLabels() else clearTowerHpLabels() end
+		pcall(XmasBot.applyConfig)
 		if WindUI and type(WindUI.SetTheme) == "function" then
 			pcall(function() WindUI:SetTheme(Config.uiTheme) end)
 		end
@@ -8296,7 +9398,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() windOpenHint = true end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() windOpenHint = false end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() windOpenHint = false end) end
-		Window:Tag({ Title = "v3.16 Public", Color = Color3.fromHex("#30ff6a") })
+		Window:Tag({ Title = "v3.17 Public", Color = Color3.fromHex("#30ff6a") })
 	end)
 
 	-- 0. AUTO-FARM, TELEPORTS & TELEGRAM
@@ -8793,6 +9895,116 @@ rebuildWindUI = function(silent)
 		end)
 	end
 
+	-- 2B. CHRISTMAS GIFTS & SNOWBALLS
+	local tabXmas = Window:Tab({ Title = T("tab_xmas"), Icon = "gift" })
+	do
+		XmasBot.scanActiveGifts()
+		local secXtp = tabXmas:Section({ Title = T("sec_xmas_tp"), Opened = true })
+		FnUI.bindDropdown(secXtp, { Title = T("opt_xmas_move"), Values = XmasBot.MOVE_MODES },
+			function() return Config.xmasMoveMode or "Safe Fly (Tween)" end,
+			function(val) Config.xmasMoveMode = tostring(val or "Safe Fly (Tween)") end)
+		FnUI.bindSlider(secXtp, T("opt_xmas_speed"), 5, 20, 200, "xmasFlySpeed")
+
+		local initGifts = {}
+		for _, g in ipairs(XmasBot.activeGifts) do initGifts[#initGifts + 1] = g.label end
+		if #initGifts == 0 then initGifts = { T("xmas_lbl_none") } end
+		local selGiftLbl = initGifts[1]
+		XmasBot.dropdownRef = secXtp:Dropdown({
+			Title = T("opt_xmas_sel"),
+			Values = initGifts,
+			Value = selGiftLbl,
+			Callback = function(v)
+				if type(v) == "string" then
+					selGiftLbl = v
+					for _, g in ipairs(XmasBot.activeGifts) do
+						if g.label == v then XmasBot.selectedGiftKey = g.key break end
+					end
+				end
+			end,
+		})
+		secXtp:Button({ Title = T("btn_xmas_tp_near"), Icon = "navigation", Callback = function()
+			if not isInLobby() then notifyUser("Christmas", T("tp_not_lobby"), "alert-triangle", 2.5) return end
+			XmasBot.scanActiveGifts()
+			if not XmasBot.nearestGift then notifyUser("Christmas", T("xmas_no_gifts"), "info", 2.0) return end
+			task.spawn(XmasBot.moveToPosition, XmasBot.nearestGift.pos)
+		end })
+		secXtp:Button({ Title = T("btn_xmas_tp_sel"), Icon = "map-pin", Callback = function()
+			if not isInLobby() then notifyUser("Christmas", T("tp_not_lobby"), "alert-triangle", 2.5) return end
+			XmasBot.scanActiveGifts()
+			local target = nil
+			for _, g in ipairs(XmasBot.activeGifts) do
+				if g.key == XmasBot.selectedGiftKey or g.label == selGiftLbl then target = g break end
+			end
+			if not target then target = XmasBot.nearestGift end
+			if not target then notifyUser("Christmas", T("xmas_no_gifts"), "info", 2.0) return end
+			task.spawn(XmasBot.moveToPosition, target.pos)
+		end })
+		secXtp:Button({ Title = T("btn_xmas_open_near"), Icon = "package-open", Callback = function()
+			if not isInLobby() then notifyUser("Christmas", T("tp_not_lobby"), "alert-triangle", 2.5) return end
+			XmasBot.scanActiveGifts()
+			if not XmasBot.nearestGift then notifyUser("Christmas", T("xmas_no_gifts"), "info", 2.0) return end
+			task.spawn(function()
+				local ok, r1, _, gain = XmasBot.collectSingle(XmasBot.nearestGift, true)
+				notifyUser("Christmas", string.format("ok=%s | +%d Snowballs | %s", tostring(ok), gain or 0, tostring(r1)), ok and "check" or "alert-triangle", 3.0)
+			end)
+		end })
+		secXtp:Button({ Title = T("btn_xmas_collect_all"), Icon = "sparkles", Callback = function()
+			if not isInLobby() then notifyUser("Christmas", T("tp_not_lobby"), "alert-triangle", 2.5) return end
+			task.spawn(XmasBot.collectAllSync, true, false)
+		end })
+		secXtp:Button({ Title = T("btn_xmas_test_rem"), Icon = "radio", Callback = function()
+			if not isInLobby() then notifyUser("Christmas", T("tp_not_lobby"), "alert-triangle", 2.5) return end
+			XmasBot.scanActiveGifts()
+			if not XmasBot.nearestGift then notifyUser("Christmas", T("xmas_no_gifts"), "info", 2.0) return end
+			task.spawn(function()
+				local ok, r1, _, gain = XmasBot.collectSingle(XmasBot.nearestGift, false)
+				notifyUser("Remote Open Test", string.format("ok=%s | +%d Snowballs | %s", tostring(ok), gain or 0, tostring(r1)), "radio", 3.5)
+			end)
+		end })
+		secXtp:Button({ Title = T("btn_xmas_refresh"), Icon = "refresh-cw", Callback = function()
+			XmasBot.scanActiveGifts()
+			XmasBot.refreshDropdown()
+		end })
+
+		local secXauto = tabXmas:Section({ Title = T("sec_xmas_auto"), Opened = true })
+		FnUI.bindToggle(secXauto, T("opt_xmas_auto"), "xmasAutoCollect")
+		FnUI.bindToggle(secXauto, T("opt_xmas_before_match"), "xmasCollectBeforeMatch")
+		FnUI.bindToggle(secXauto, T("opt_xmas_inc_static"), "xmasAutoIncludeStatic")
+		FnUI.bindToggle(secXauto, T("opt_xmas_return"), "xmasReturnAfter")
+		FnUI.bindSlider(secXauto, T("opt_xmas_delay"), 0.05, 0.10, 2.00, "xmasOpenDelay")
+
+		local secXesp = tabXmas:Section({ Title = T("sec_xmas_esp"), Opened = true })
+		FnUI.bindToggle(secXesp, T("opt_xmas_esp_on"), "xmasEspEnabled", function() XmasBot.applyConfig() end)
+		FnUI.bindDropdown(secXesp, { Title = T("opt_xmas_esp_style"), Values = XmasBot.ESP_STYLES },
+			function() return Config.xmasEspStyle or "Highlight+Tag" end,
+			function(val) Config.xmasEspStyle = tostring(val or "Highlight+Tag") end)
+		FnUI.bindToggle(secXesp, T("opt_xmas_esp_dist"), "xmasEspShowDist")
+		FnUI.bindToggle(secXesp, T("opt_xmas_esp_tracer"), "xmasEspTracer", function() XmasBot.syncTracerLoop() end)
+		FnUI.bindDropdown(secXesp, { Title = T("opt_xmas_col_rand"), Values = XmasBot.COLOR_NAMES },
+			function() return Config.xmasEspRandColor or "Gold" end,
+			function(val) Config.xmasEspRandColor = tostring(val or "Gold") end)
+		FnUI.bindDropdown(secXesp, { Title = T("opt_xmas_col_stat"), Values = XmasBot.COLOR_NAMES },
+			function() return Config.xmasEspStatColor or "Cyan" end,
+			function(val) Config.xmasEspStatColor = tostring(val or "Cyan") end)
+		FnUI.bindToggle(secXesp, T("opt_xmas_show_open"), "xmasEspShowOpened")
+		FnUI.bindToggle(secXesp, T("opt_xmas_hud_on"), "xmasHudEnabled", function() XmasBot.tick() end)
+		FnUI.bindToggle(secXesp, T("opt_xmas_hud_lobby"), "xmasHudLobbyOnly", function() XmasBot.tick() end)
+		FnUI.bindToggle(secXesp, T("opt_xmas_hud_compact"), "xmasHudCompact", function() XmasBot.applyHudCompact() end)
+		secXesp:Button({ Title = T("btn_xmas_hud_reset"), Icon = "rotate-ccw", Callback = function()
+			XmasBot.resetHudPosition()
+		end })
+
+		local secXinfo = tabXmas:Section({ Title = T("sec_xmas_info"), Opened = false })
+		secXinfo:Paragraph({
+			Title = "ChristmasGiftsInfo & SnowballsInfo",
+			Desc = XmasBot.buildSummaryText(),
+		})
+		secXinfo:Button({ Title = T("btn_xmas_dump"), Icon = "download", Callback = function()
+			XmasBot.runFullDump()
+			notifyUser("Christmas Dump", T("xmas_dump_ok"), "check", 3.5)
+		end })
+	end
+
 	-- 3. SCANNER & REMOTE SPY
 	local tabScan = Window:Tab({ Title = T("tab_scanner"), Icon = "terminal" })
 	do
@@ -9105,6 +10317,7 @@ ENV.__CsRtdCleanup = function()
 	ENV.__CsRtdFnHandler = nil
 	stopLiveScanner()
 	clearTowerHpLabels()
+	pcall(XmasBot.cleanup)
 	AutoFarm.hideStartupPrompt()
 	if State.origBoundKeysObj and State.origBoundKeysObj.Parent and State.origBoundKeysVal ~= nil then
 		pcall(function() State.origBoundKeysObj.Value = State.origBoundKeysVal end)
@@ -9181,4 +10394,4 @@ do
 	end)
 end
 
-print("[Reverse TD v3.16 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
+print("[Reverse TD v3.17 | WindUI] Loaded into:", attachedParent and attachedParent:GetFullName() or "FAILED")
