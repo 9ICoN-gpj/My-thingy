@@ -1,5 +1,5 @@
 -- =====================================================================
--- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.1.0)
+-- VIOLENCE DISTRICT — TACTICAL ASSIST, INTEL HUD & ESP (v1.2.0)
 -- Author: 9icon | WindUI | PC Only (Zero-Stutter Event-Driven Build)
 -- =====================================================================
 local ENV = (type(getgenv) == "function" and getgenv()) or _G
@@ -198,11 +198,17 @@ local LangData = {
 		opt_sc_method = "Способ (Silent Auto — без фриза и колеса)",
 		opt_sc_delay = "Задержка ответа Silent (сек, 1.0–1.4)",
 		opt_sc_heal = "Также на лечении (Heal Skill Check)",
-		opt_sc_scourge = "Авто King's Scourge (90% генератора)",
-		opt_sc_offset = "Тонкая подстройка угла колеса (°)",
+		opt_sc_scourge = "Авто King's Scourge (85% гена — Silent!)",
+		opt_sc_scourge_delay = "Пауза между ударами King's Scourge (с)",
+		opt_sc_sound = "Звук попадания Silent (Great/Confirm)",
+		opt_sc_notify = "Мини-уведомление при Silent скиллчеке",
+		opt_sc_wheel = "Показывать вспышку колеса при Silent",
+		opt_sc_offset = "Тонкая подстройка угла UI Space (°)",
 
 		opt_intel_en = "Показывать окно инфы",
 		opt_intel_compact = "Компактный вид окна",
+		opt_heal_bar = "Полоска своего хила (% / Ambitious Medic)",
+		opt_heal_always = "Показывать полоску хила даже при 100% HP",
 		opt_intel_reset = "Сбросить позицию окна инфы",
 
 		opt_spd_en = "Микро-скорость",
@@ -237,7 +243,7 @@ local LangData = {
 		cfg_del = "Удалить",
 		cfg_none = "Нет",
 
-		loaded_msg = "Violence District v1.1.0 загружен! Меню: ",
+		loaded_msg = "Violence District v1.2.0 загружен! Меню: ",
 		probe_msg = "Дамп сохранён в workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватный PC-скрипт для Violence District от 9icon.",
@@ -251,6 +257,10 @@ local LangData = {
 		lbl_gift = "ПОДАРКИ",
 		lbl_gate = "ВОРОТА",
 		lbl_alert = "СТАТУС",
+		lbl_sc = "СКИЛЛЧЕК",
+		lbl_heal = "ХИЛ",
+		lbl_full_hp = "ФУЛЛ HP",
+		lbl_chk = "чек",
 		lbl_wait = "ожидание раунда...",
 		lbl_carry = "НЕСЁТ",
 		lbl_stun = "ОГЛУШЁН",
@@ -336,11 +346,17 @@ local LangData = {
 		opt_sc_method = "Method (Silent Auto — zero freeze)",
 		opt_sc_delay = "Silent Submit Delay (sec, 1.0–1.4)",
 		opt_sc_heal = "Also on Healing Checks",
-		opt_sc_scourge = "Auto King's Scourge (90% gen perk)",
-		opt_sc_offset = "Dial Angle Fine-Tune (°)",
+		opt_sc_scourge = "Auto King's Scourge (85% gen — Silent!)",
+		opt_sc_scourge_delay = "King's Scourge Hit Interval (sec)",
+		opt_sc_sound = "Play Native Sound on Silent Hit",
+		opt_sc_notify = "Mini Toast on Silent Skill Check",
+		opt_sc_wheel = "Show Cosmetic Wheel Flash on Silent",
+		opt_sc_offset = "UI Space Angle Fine-Tune (°)",
 
 		opt_intel_en = "Show Intel HUD",
 		opt_intel_compact = "Compact HUD Mode",
+		opt_heal_bar = "Self-Heal Progress Bar (% / Medic)",
+		opt_heal_always = "Always Show Heal Bar (Even Full HP)",
 		opt_intel_reset = "Reset Intel HUD Position",
 
 		opt_spd_en = "Micro-Speed",
@@ -375,7 +391,7 @@ local LangData = {
 		cfg_del = "Delete",
 		cfg_none = "None",
 
-		loaded_msg = "Violence District v1.1.0 loaded! Menu: ",
+		loaded_msg = "Violence District v1.2.0 loaded! Menu: ",
 		probe_msg = "Probe saved to workspace/vd_live_check.txt",
 		cred_by = "Author",
 		cred_l1 = "Private PC Tactical Script for Violence District by 9icon.",
@@ -389,6 +405,10 @@ local LangData = {
 		lbl_gift = "GIFTS",
 		lbl_gate = "GATES",
 		lbl_alert = "ALERT",
+		lbl_sc = "SKILLCHK",
+		lbl_heal = "HEAL",
+		lbl_full_hp = "FULL HP",
+		lbl_chk = "chk",
 		lbl_wait = "waiting for match...",
 		lbl_carry = "CARRYING",
 		lbl_stun = "STUNNED",
@@ -474,11 +494,17 @@ local LangData = {
 		opt_sc_method = "Спосіб (Silent Auto — без фризу і колеса)",
 		opt_sc_delay = "Затримка відповіді Silent (сек, 1.0–1.4)",
 		opt_sc_heal = "Також на лікуванні (Heal Skill Check)",
-		opt_sc_scourge = "Авто King's Scourge (90% генератора)",
-		opt_sc_offset = "Тонке налаштування кута колеса (°)",
+		opt_sc_scourge = "Авто King's Scourge (85% гена — Silent!)",
+		opt_sc_scourge_delay = "Пауза між ударами King's Scourge (с)",
+		opt_sc_sound = "Звук влучання Silent (Great/Confirm)",
+		opt_sc_notify = "Міні-сповіщення при Silent скілчеку",
+		opt_sc_wheel = "Показувати спалах колеса при Silent",
+		opt_sc_offset = "Тонке налаштування кута UI Space (°)",
 
 		opt_intel_en = "Показувати вікно інфи",
 		opt_intel_compact = "Компактний вигляд вікна",
+		opt_heal_bar = "Смужка свого хілу (% / Ambitious Medic)",
+		opt_heal_always = "Показувати смужку хілу навіть при 100% HP",
 		opt_intel_reset = "Скинути позицію вікна інфи",
 
 		opt_spd_en = "Мікро-швидкість",
@@ -513,7 +539,7 @@ local LangData = {
 		cfg_del = "Видалити",
 		cfg_none = "Нічого",
 
-		loaded_msg = "Violence District v1.1.0 завантажено! Меню: ",
+		loaded_msg = "Violence District v1.2.0 завантажено! Меню: ",
 		probe_msg = "Дамп збережено у workspace/vd_live_check.txt",
 		cred_by = "Автор",
 		cred_l1 = "Приватний PC-скрипт для Violence District від 9icon.",
@@ -527,6 +553,10 @@ local LangData = {
 		lbl_gift = "ПОДАРУНКИ",
 		lbl_gate = "ВОРОТА",
 		lbl_alert = "СТАТУС",
+		lbl_sc = "СКІЛЧЕК",
+		lbl_heal = "ХІЛ",
+		lbl_full_hp = "ФУЛ HP",
+		lbl_chk = "чек",
 		lbl_wait = "очікування матчу...",
 		lbl_carry = "НЕСЕ",
 		lbl_stun = "ОГЛУШЕНИЙ",
@@ -622,10 +652,16 @@ local Config = {
 	scDelay = 1.15,
 	scHeal = true,
 	scKingScourge = true,
+	scScourgeDelay = 0.40,
+	scSound = true,
+	scNotify = true,
+	scShowWheel = false,
 	scUiOffset = 0,
 
 	intelEnabled = true,
 	intelCompact = false,
+	healBarEnabled = true,
+	healBarAlways = false,
 
 	speedEnabled = false,
 	speedPct = 2.0,
@@ -701,10 +737,30 @@ local State = {
 	anchorStuckSince = 0,
 	lastWindCbAt = 0,
 	scourgeStartRemote = nil,
+	scourgeHitRemote = nil,
 	scourgeEndRemote = nil,
+	ownScourgeFn = nil,
+	mutedScourgeConns = {},
 	scourgeActive = false,
+	scourgeRunToken = 0,
+	scourgeId = nil,
+	scourgeTotal = 0,
+	scourgeDone = 0,
 	scourgeHits = 0,
 	scourgeLastStartArgs = "",
+	scGenCountCur = 0,
+	scGenCountTotal = 0,
+	scHealCountTotal = 0,
+	scLastHitLabel = "",
+	scLastHitAt = 0,
+	scWheelFlashToken = 0,
+	selfHealProg = 0,
+	selfHealMax = nil,
+	selfHealLastDelta = 0,
+	selfHealPerCheckDelta = 0,
+	selfHealLastAt = 0,
+	selfHealConns = {},
+	healBarVisibleNow = false,
 	scWheelActive = false,
 	scWheelShownAt = 0,
 	scPressedWheel = false,
@@ -2062,7 +2118,7 @@ intelHeader.Font = Enum.Font.GothamBold
 intelHeader.TextSize = 11
 intelHeader.TextXAlignment = Enum.TextXAlignment.Left
 intelHeader.TextColor3 = Color3.fromRGB(240, 95, 105)
-intelHeader.Text = "VD INTEL v1.1.0  •  9icon"
+intelHeader.Text = "VD INTEL v1.2.0  •  9icon"
 intelHeader.ZIndex = 11
 intelHeader.Parent = intelFrame
 
@@ -2094,14 +2150,52 @@ intelBody.Text = "..."
 intelBody.ZIndex = 11
 intelBody.Parent = intelFrame
 
+-- Self-Heal Progress Bar (Ambitious Medic / HealProgress % readout pinned at bottom of Intel HUD)
+local healBarWrap = Instance.new("Frame")
+healBarWrap.Name = "HealProgressBar"
+healBarWrap.Size = UDim2.new(1, -16, 0, 20)
+healBarWrap.Position = UDim2.new(0, 8, 1, -26)
+healBarWrap.BackgroundColor3 = Color3.fromRGB(22, 26, 34)
+healBarWrap.BorderSizePixel = 0
+healBarWrap.Visible = false
+healBarWrap.ZIndex = 12
+healBarWrap.Parent = intelFrame
+Instance.new("UICorner", healBarWrap).CornerRadius = UDim.new(0, 5)
+local healBarStroke = Instance.new("UIStroke", healBarWrap)
+healBarStroke.Color = Color3.fromRGB(64, 210, 130)
+healBarStroke.Thickness = 1
+
+local healBarFill = Instance.new("Frame")
+healBarFill.Size = UDim2.fromScale(0, 1)
+healBarFill.BackgroundColor3 = Color3.fromRGB(48, 196, 118)
+healBarFill.BorderSizePixel = 0
+healBarFill.ZIndex = 13
+healBarFill.Parent = healBarWrap
+Instance.new("UICorner", healBarFill).CornerRadius = UDim.new(0, 5)
+
+local healBarLbl = Instance.new("TextLabel")
+healBarLbl.Size = UDim2.fromScale(1, 1)
+healBarLbl.BackgroundTransparency = 1
+healBarLbl.Font = Enum.Font.GothamBold
+healBarLbl.TextSize = 11
+healBarLbl.TextColor3 = Color3.fromRGB(245, 250, 255)
+healBarLbl.TextStrokeTransparency = 0.25
+healBarLbl.TextStrokeColor3 = Color3.new(0, 0, 0)
+healBarLbl.Text = ""
+healBarLbl.ZIndex = 14
+healBarLbl.Parent = healBarWrap
+
 local DEFAULT_INTEL_POS = intelFrame.Position
 
 local function applyIntelCompact()
+	local extraH = State.healBarVisibleNow and 28 or 0
 	if Config.intelCompact then
-		intelFrame.Size = UDim2.fromOffset(275, 76)
+		intelFrame.Size = UDim2.fromOffset(286, 82 + extraH)
+		intelBody.Size = UDim2.new(1, -16, 1, -(30 + extraH))
 		intelBody.TextSize = 11
 	else
-		intelFrame.Size = UDim2.fromOffset(330, 162)
+		intelFrame.Size = UDim2.fromOffset(338, 178 + extraH)
+		intelBody.Size = UDim2.new(1, -16, 1, -(30 + extraH))
 		intelBody.TextSize = 12
 	end
 end
@@ -2169,6 +2263,7 @@ do
 end
 
 local syncWindUIFromConfig = nil
+local notifyUser = nil
 addConn(btnIntelMin.MouseButton1Click:Connect(function()
 	Config.intelCompact = not Config.intelCompact
 	applyIntelCompact()
@@ -2185,6 +2280,8 @@ ENV.__CsVdMainInRewrite = false
 local function isLocallyRepairing()
 	local c = localPlayer and localPlayer.Character
 	if not c then return false end
+	local ci = c:FindFirstChild("CheckInterractable")
+	if ci and ci:GetAttribute("isRepairing") == true then return true end
 	if c:GetAttribute("ActionState") == "repair" then return true end
 	local rep = tonumber(c:GetAttribute("repairing"))
 	return rep ~= nil and rep > 0
@@ -2193,10 +2290,103 @@ end
 local function isLocallyHealing()
 	local c = localPlayer and localPlayer.Character
 	if not c then return false end
+	local ci = c:FindFirstChild("CheckInterractable")
+	if ci and ci:GetAttribute("isHealing") == true then return true end
 	if c:GetAttribute("ActionState") == "heal" then return true end
 	local hl = tonumber(c:GetAttribute("healing"))
 	return hl ~= nil and hl > 0
 end
+
+-- Play native game SkillCheck sound ("Great" / "Confirm" / "Sound") so Silent mode has crisp audio feedback!
+local audioBusMod = nil
+local function playNativeScSound(soundName, isHeal)
+	if not Config.scSound or State.unloaded then return end
+	local c = localPlayer and localPlayer.Character
+	if not c then return end
+	local scScript = c:FindFirstChild(isHeal and "Skillcheck-player" or "Skillcheck-gen")
+		or c:FindFirstChild("Skillcheck-gen") or c:FindFirstChild("Skillcheck-player")
+	local snd = scScript and scScript:FindFirstChild(soundName)
+	if not (snd and snd:IsA("Sound")) then return end
+	if audioBusMod == nil then
+		audioBusMod = false
+		pcall(function()
+			local m = ReplicatedStorage:FindFirstChild("Modules")
+			local a = m and m:FindFirstChild("Audio")
+			local b = a and a:FindFirstChild("AudioBus")
+			if b and b:IsA("ModuleScript") then audioBusMod = require(b) end
+		end)
+	end
+	if type(audioBusMod) == "table" and type(audioBusMod.restart) == "function" then
+		pcall(audioBusMod.restart, snd)
+	else
+		pcall(function() snd.TimePosition = 0; snd:Play() end)
+	end
+end
+
+-- Cosmetic wheel flash during Silent (Auto): zero game state touched, auto-hides cleanly!
+local function flashCosmeticWheel(wantGreat)
+	if not Config.scShowWheel or State.unloaded then return end
+	local pg = localPlayer and localPlayer:FindFirstChildOfClass("PlayerGui")
+	local sg = pg and pg:FindFirstChild("SkillCheckPromptGui")
+	local chk = sg and sg:FindFirstChild("Check")
+	if not chk then return end
+	local line = chk:FindFirstChild("Line")
+	local goal = chk:FindFirstChild("Goal")
+	State.scWheelFlashToken = (State.scWheelFlashToken or 0) + 1
+	local tok = State.scWheelFlashToken
+	pcall(function()
+		local gRot = math.random(15, 195)
+		if goal then goal.Rotation = gRot end
+		if line then line.Rotation = gRot + (wantGreat and 109 or 137.5) end
+		chk.Visible = true
+	end)
+	task.delay(0.28, function()
+		if State.unloaded or State.scWheelFlashToken ~= tok then return end
+		if not State.scourgeActive and Config.scMethod == "Silent (Auto)" then
+			pcall(function() chk.Visible = false end)
+		end
+	end)
+end
+
+-- Self-Heal Progress Watcher (tracks HealProgress + auto-detects 16-charge vs 100% scale + exact +Δ per Great check!)
+local function bindSelfHealTracker(char)
+	disconnectList(State.selfHealConns)
+	State.selfHealProg = 0
+	State.selfHealLastDelta = 0
+	State.selfHealPerCheckDelta = 0
+	if not (char and char.Parent) then return end
+
+	local function onHealChanged()
+		if State.unloaded or not char.Parent then return end
+		local cur = tonumber(char:GetAttribute("HealProgress")) or 0
+		local prev = State.selfHealProg or 0
+		local diff = cur - prev
+		if cur > 16.5 then
+			State.selfHealMax = 100
+		end
+		if diff > 0.05 then
+			State.selfHealLastDelta = diff
+			State.selfHealLastAt = os.clock()
+			if (os.clock() - (State.scLastHitAt or 0)) <= 1.8 then
+				State.selfHealPerCheckDelta = diff
+			end
+		elseif prev > 5 and cur <= 0.01 then
+			local hum = char:FindFirstChildOfClass("Humanoid")
+			if hum and hum.Health >= (hum.MaxHealth - 1) then
+				if State.selfHealMax == nil then
+					State.selfHealMax = (prev <= 16.5) and 16 or 100
+				end
+			end
+		end
+		State.selfHealProg = cur
+	end
+
+	State.selfHealProg = tonumber(char:GetAttribute("HealProgress")) or 0
+	if State.selfHealProg > 16.5 then State.selfHealMax = 100 end
+	State.selfHealConns[#State.selfHealConns + 1] = char:GetAttributeChangedSignal("HealProgress"):Connect(onHealChanged)
+end
+
+if localPlayer.Character then task.defer(bindSelfHealTracker, localPlayer.Character) end
 
 local function isGameScriptClosure(fn, ownFn)
 	if type(fn) ~= "function" then return false end
@@ -2287,11 +2477,15 @@ local function syncSkillCheckMode()
 	local wantSilent = (not State.unloaded) and Config.scEnabled and Config.scMethod == "Silent (Auto)"
 	local wantGenMute = wantSilent
 	local wantHealMute = wantSilent and Config.scHeal
+	local wantScourgeMute = wantSilent and Config.scKingScourge
 	if State.genInRemote then
 		setSignalMuted(State.genInRemote.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, wantGenMute)
 	end
 	if State.healInRemote then
 		setSignalMuted(State.healInRemote.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, wantHealMute)
+	end
+	if State.scourgeStartRemote then
+		setSignalMuted(State.scourgeStartRemote.OnClientEvent, State.ownScourgeFn, State.mutedScourgeConns, wantScourgeMute)
 	end
 	if (not State.unloaded) and Config.scEnabled and Config.scMethod == "Hook (Great Only)" then
 		ENV.__CsVdScV9Handler = decideGreatOnlyUpgrade
@@ -2333,6 +2527,9 @@ local function bindSkillCheckRemotes()
 			addConn(repAnim.OnClientEvent:Connect(function(_, active, genPoint, _, _, _, sessionId, char)
 				if char == nil or char == localPlayer.Character then
 					if active then
+						if genPoint ~= State.lastRepairPoint then
+							State.scGenCountCur = 0
+						end
 						State.lastRepairPoint = genPoint
 						State.lastRepairSession = sessionId
 					end
@@ -2354,19 +2551,29 @@ local function bindSkillCheckRemotes()
 				if genPoint then State.lastRepairPoint = genPoint end
 				if sessionId then State.lastRepairSession = sessionId end
 				if not (Config.scEnabled and Config.scMethod == "Silent (Auto)") then return end
-				if type(checkId) ~= "string" or checkId == State.lastScCheckId then return end
+				if checkId == nil or checkId == State.lastScCheckId then return end
 				State.lastScCheckId = checkId
-				-- Ensure game's wheel handler stays muted for any future checks too
 				setSignalMuted(genIn.OnClientEvent, State.ownGenScFn, State.mutedGenScConns, true)
 				local waitT = math.clamp(tonumber(Config.scDelay) or 1.15, 0.15, 1.90)
 				local wantGreat = (Config.scMode == "Great")
 				task.delay(waitT, function()
 					if State.unloaded or not (Config.scEnabled and Config.scMethod == "Silent (Auto)") then return end
 					if not isLocallyRepairing() then return end
+					local lc = localPlayer.Character
+					local goodTag = (lc and lc:GetAttribute("Retro")) and "good" or "neutral"
 					State.scAutoFires = (State.scAutoFires or 0) + 1
+					State.scGenCountCur = (State.scGenCountCur or 0) + 1
+					State.scGenCountTotal = (State.scGenCountTotal or 0) + 1
+					State.scLastHitAt = os.clock()
+					State.scLastHitLabel = string.format("GEN #%d %s", State.scGenCountCur, wantGreat and "GREAT" or "GOOD")
 					pcall(function()
-						genOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, genModel, genPoint, checkId, localPlayer.Character)
+						genOut:FireServer(wantGreat and "success" or goodTag, wantGreat and 1 or 0, genModel, genPoint, checkId, lc)
 					end)
+					playNativeScSound(wantGreat and "Great" or "Confirm", false)
+					flashCosmeticWheel(wantGreat)
+					if Config.scNotify and notifyUser then
+						notifyUser("SkillCheck", string.format("GEN #%d · %s (total %d)", State.scGenCountCur, wantGreat and "GREAT" or "GOOD", State.scGenCountTotal), "zap", 1.6)
+					end
 				end)
 			end
 			State.ownGenScFn = ownFn
@@ -2389,7 +2596,7 @@ local function bindSkillCheckRemotes()
 				if char ~= nil and char ~= localPlayer.Character then return end
 				State.lastScKind = "heal"
 				if not (Config.scEnabled and Config.scHeal and Config.scMethod == "Silent (Auto)") then return end
-				if type(checkId) ~= "string" or checkId == State.lastScCheckId then return end
+				if checkId == nil or checkId == State.lastScCheckId then return end
 				State.lastScCheckId = checkId
 				setSignalMuted(healIn.OnClientEvent, State.ownHealScFn, State.mutedHealScConns, true)
 				local waitT = math.clamp(tonumber(Config.scDelay) or 1.15, 0.15, 1.90)
@@ -2398,45 +2605,124 @@ local function bindSkillCheckRemotes()
 					if State.unloaded or not (Config.scEnabled and Config.scHeal and Config.scMethod == "Silent (Auto)") then return end
 					if not isLocallyHealing() then return end
 					State.scAutoFires = (State.scAutoFires or 0) + 1
+					State.scHealCountTotal = (State.scHealCountTotal or 0) + 1
+					State.scLastHitAt = os.clock()
+					State.scLastHitLabel = string.format("HEAL #%d %s", State.scHealCountTotal, wantGreat and "GREAT" or "GOOD")
 					pcall(function()
 						healOut:FireServer(wantGreat and "success" or "neutral", wantGreat and 1 or 0, targetChar, checkId, localPlayer.Character)
 					end)
+					playNativeScSound(wantGreat and "Great" or "Confirm", true)
+					flashCosmeticWheel(wantGreat)
+					if Config.scNotify and notifyUser then
+						notifyUser("SkillCheck", string.format("HEAL #%d · %s", State.scHealCountTotal, wantGreat and "GREAT" or "GOOD"), "heart", 1.6)
+					end
 				end)
 			end
 			State.ownHealScFn = ownHFn
 			addConn(healIn.OnClientEvent:Connect(ownHFn))
 		end
 	end
+
+	-- KING'S SCOURGE (85% GEN PERK): 100% SILENT AUTO VIA EXACT KingScourgeHit(genPoint, "success", scourgeId, char)!
 	local kpF = rems:FindFirstChild("KillerPerks")
 	local ksF = kpF and kpF:FindFirstChild("kingscourge")
 	if ksF then
 		local ksStart = ksF:FindFirstChild("KingScourgeStart")
+		local ksHit = ksF:FindFirstChild("KingScourgeHit")
 		local ksEnd = ksF:FindFirstChild("KingScourgeEnd")
+		if ksHit and ksHit:IsA("RemoteEvent") then State.scourgeHitRemote = ksHit end
 		if ksStart and ksStart:IsA("RemoteEvent") then
 			State.scourgeStartRemote = ksStart
-			addConn(ksStart.OnClientEvent:Connect(function(...)
+			local ownScourgeFn = function(genModel, genPoint, totalCount, scourgeId, char, repairReqId)
 				if State.unloaded then return end
-				State.scourgeActive = true
+				if char ~= nil and char ~= localPlayer.Character then return end
+				local lc = localPlayer.Character
+				if repairReqId and lc then
+					local ci = lc:FindFirstChild("CheckInterractable")
+					if ci and ci:GetAttribute("RepairRequestId") ~= repairReqId then return end
+				end
+				local cnt = math.max(1, math.floor(tonumber(totalCount) or 1))
 				State.lastScKind = "scourge"
+				State.scourgeLastStartArgs = string.format("cnt=%d id=%s", cnt, tostring(scourgeId))
+
+				-- Mode A: Silent (Auto) -> mute game wheel & fire exact KingScourgeHit packets cleanly!
+				if Config.scEnabled and Config.scKingScourge and Config.scMethod == "Silent (Auto)" and ksHit then
+					if not isLocallyRepairing() then return end
+					if scourgeId ~= nil and scourgeId == State.scourgeId and State.scourgeActive then return end
+					setSignalMuted(ksStart.OnClientEvent, State.ownScourgeFn, State.mutedScourgeConns, true)
+					State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
+					local myTok = State.scourgeRunToken
+					State.scourgeActive = true
+					State.scourgeId = scourgeId
+					State.scourgeTotal = cnt
+					State.scourgeDone = 0
+					playNativeScSound("Sound", false)
+					if Config.scNotify and notifyUser then
+						notifyUser("King's Scourge", string.format("Silent Auto: 0/%d...", cnt), "shield", 2.0)
+					end
+					task.spawn(function()
+						local hum = lc and lc:FindFirstChildOfClass("Humanoid")
+						local startHp = hum and hum.Health or 100
+						local wantGreat = (Config.scMode == "Great")
+						local resStr = wantGreat and "success" or "neutral"
+						task.wait(0.55)
+						for i = 1, cnt do
+							if State.unloaded or not State.scourgeActive or State.scourgeRunToken ~= myTok then break end
+							if not (Config.scEnabled and Config.scKingScourge and Config.scMethod == "Silent (Auto)") then break end
+							if not isLocallyRepairing() then break end
+							local curChar = localPlayer.Character
+							local curHum = curChar and curChar:FindFirstChildOfClass("Humanoid")
+							if curHum and curHum.Health < startHp then break end
+							if curChar and curChar:GetAttribute("Locked") == true then break end
+
+							pcall(function()
+								ksHit:FireServer(genPoint, resStr, scourgeId, curChar)
+							end)
+							State.scourgeDone = i
+							State.scourgeHits = (State.scourgeHits or 0) + 1
+							State.scAutoFires = (State.scAutoFires or 0) + 1
+							State.scLastHitAt = os.clock()
+							State.scLastHitLabel = string.format("KING %d/%d %s", i, cnt, wantGreat and "GREAT" or "GOOD")
+							playNativeScSound(wantGreat and "Great" or "Confirm", false)
+							flashCosmeticWheel(wantGreat)
+							if i < cnt then
+								task.wait(math.clamp(tonumber(Config.scScourgeDelay) or 0.40, 0.12, 1.20))
+							end
+						end
+						if State.scourgeRunToken == myTok then
+							State.scourgeActive = false
+							if Config.scNotify and notifyUser and State.scourgeDone >= cnt then
+								notifyUser("King's Scourge", string.format("%d/%d %s!", State.scourgeDone, cnt, wantGreat and "GREAT" or "GOOD"), "check", 2.5)
+							end
+						end
+					end)
+					return
+				end
+
+				-- Mode B: UI Space fallback (game wheel visible, auto Space on exact 109° Great zone)
+				State.scourgeActive = true
+				State.scourgeId = scourgeId
+				State.scourgeTotal = cnt
+				State.scourgeDone = 0
 				State.scPressedWheel = false
 				State.scPrevRot = nil
 				State.scLastGoalRot = nil
 				State.scLastCheckPos = nil
-				local parts = {}
-				for i = 1, math.min(select("#", ...), 6) do
-					local v = select(i, ...)
-					parts[#parts + 1] = typeof(v) == "Instance" and v.Name or tostring(v)
-				end
-				State.scourgeLastStartArgs = table.concat(parts, ", ")
 				if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
-			end))
+			end
+			State.ownScourgeFn = ownScourgeFn
+			addConn(ksStart.OnClientEvent:Connect(ownScourgeFn))
 		end
 		if ksEnd and ksEnd:IsA("RemoteEvent") then
 			State.scourgeEndRemote = ksEnd
-			addConn(ksEnd.OnClientEvent:Connect(function()
+			addConn(ksEnd.OnClientEvent:Connect(function(_, scourgeId, char)
 				if State.unloaded then return end
-				State.scourgeActive = false
-				if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
+				if char ~= nil and char ~= localPlayer.Character then return end
+				if scourgeId == nil or scourgeId == State.scourgeId then
+					State.scourgeActive = false
+					State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
+					if syncUiSpaceLoop then task.defer(syncUiSpaceLoop) end
+				end
 			end))
 		end
 	end
@@ -2444,8 +2730,12 @@ local function bindSkillCheckRemotes()
 end
 task.spawn(bindSkillCheckRemotes)
 
--- Re-mute newly spawned Survivor SkillCheck handlers when character spawns (zero lag!)
-addConn(localPlayer.CharacterAdded:Connect(function()
+-- Re-mute newly spawned Survivor SkillCheck handlers & bind Self-Heal tracker on spawn!
+addConn(localPlayer.CharacterAdded:Connect(function(ch)
+	State.scGenCountCur = 0
+	State.scourgeActive = false
+	State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
+	task.defer(bindSelfHealTracker, ch)
 	task.delay(0.8, function() if not State.unloaded then pcall(syncSkillCheckMode) end end)
 	task.delay(2.5, function() if not State.unloaded then pcall(syncSkillCheckMode) end end)
 end))
@@ -2507,11 +2797,7 @@ local function syncSpeedLoop()
 	end
 end
 
--- === EVENT-DRIVEN DIAL SKILLCHECK ENGINE (KING'S SCOURGE 90% + UI SPACE — EXACT +130.5° BIDIRECTIONAL!) ===
-local function signedAngDiff(a, b)
-	return ((a - b + 180) % 360) - 180
-end
-
+-- === EVENT-DRIVEN DIAL SKILLCHECK ENGINE (UI SPACE MODE — EXACT DECOMPILED 109° GREAT / 137.5° GOOD!) ===
 local function resetDialTrackState()
 	State.scWheelActive = false
 	State.scPressedWheel = false
@@ -2531,13 +2817,14 @@ end
 syncUiSpaceLoop = function()
 	local chk = getSkillCheckFrame()
 	local wheelVis = (chk ~= nil and chk.Visible == true)
-	local featureWanted = (not State.unloaded) and Config.scEnabled and VirtualInputManager ~= nil
-		and (Config.scMethod == "UI Space" or Config.scKingScourge)
+	local isSilent = (Config.scMethod == "Silent (Auto)")
+	local featureWanted = (not State.unloaded) and Config.scEnabled and VirtualInputManager ~= nil and (not isSilent)
+		and (Config.scMethod == "UI Space" or (Config.scKingScourge and State.scourgeActive))
 	local wantStep = featureWanted and (State.scourgeActive or wheelVis)
 
 	if wantStep and not State.scUiConn then
 		State.scUiConn = RunService.RenderStepped:Connect(function()
-			if State.unloaded or not Config.scEnabled then
+			if State.unloaded or not Config.scEnabled or Config.scMethod == "Silent (Auto)" then
 				syncUiSpaceLoop()
 				return
 			end
@@ -2550,10 +2837,6 @@ syncUiSpaceLoop = function()
 				end
 				return
 			end
-			-- Handle King's Scourge (active OR mid-gen fallback while Silent mutes normal checks) and UI Space
-			local isUiSpace = (Config.scMethod == "UI Space")
-			local isScourgeRun = Config.scKingScourge and (State.scourgeActive or (Config.scMethod == "Silent (Auto)" and isLocallyRepairing()))
-			if not isUiSpace and not isScourgeRun then return end
 			if (not State.scourgeActive) and State.lastScKind == "heal" and not Config.scHeal then return end
 			if UIS:GetFocusedTextBox() then return end
 
@@ -2567,60 +2850,55 @@ syncUiSpaceLoop = function()
 			if not goal then return end
 
 			local now = os.clock()
-			local goalRot = goal.Rotation % 360
+			local rawGoal = goal.Rotation
 			local chkPos = curChk.Position
-			-- Chained check detection: ScourgeDial.place jumps Check.Position & changes Goal.Rotation while Check.Visible stays true!
 			local isNewCheck = (not State.scWheelActive)
 				or (State.scLastGoalRot == nil)
-				or (math.abs(signedAngDiff(goalRot, State.scLastGoalRot)) > 2.0)
+				or (math.abs(rawGoal - State.scLastGoalRot) > 2.0)
 				or (State.scLastCheckPos ~= chkPos)
 			if isNewCheck then
 				State.scWheelActive = true
 				State.scWheelShownAt = now
-				State.scLastGoalRot = goalRot
+				State.scLastGoalRot = rawGoal
 				State.scLastCheckPos = chkPos
 				State.scPressedWheel = false
 				State.scPrevRot = nil
 				State.scPrevTime = now
-				State.scArmedAt = now + 0.035
+				State.scArmedAt = now + 0.03
 			end
 			if State.scPressedWheel then return end
 
-			local curRot = line.Rotation % 360
+			local rawLine = line.Rotation
 			if State.scPrevRot == nil then
-				State.scPrevRot = curRot
+				State.scPrevRot = rawLine
 				State.scPrevTime = now
 				return
 			end
 			local prevRot = State.scPrevRot
 			local dt = math.clamp(now - State.scPrevTime, 0.004, 0.05)
-			local step = signedAngDiff(curRot, prevRot)
-			State.scPrevRot = curRot
+			local step = rawLine - prevRot
+			State.scPrevRot = rawLine
 			State.scPrevTime = now
 
 			if now < State.scArmedAt then return end
 			if math.abs(step) < 0.05 or math.abs(step) > 90 then return end
 
-			-- Exact symmetric Goal center offset (+130.5° verified from ScourgeDial.place!) + user fine-tune
-			local targetRot = (goalRot + 130.5 + (tonumber(Config.scUiOffset) or 0)) % 360
+			-- Exact decompiled zone from Skillcheck-gen: Great = [102..116] (center 109°), Good = (116..159] (center 137.5°)
+			local zoneCenter = (Config.scMode == "Great") and 109.0 or 137.5
+			local targetRaw = rawGoal + zoneCenter + (tonumber(Config.scUiOffset) or 0)
 			local vel = step / dt
-			local lead = math.clamp(vel * 0.018, -12, 12)
-			local predRot = (curRot + lead) % 360
+			local predRaw = rawLine + math.clamp(vel * 0.016, -10, 10)
 
 			local crossed = false
 			if step > 0 then
-				local distToTarget = (targetRot - prevRot) % 360
-				local span = (predRot - prevRot) % 360
-				crossed = (span < 95) and (distToTarget <= span + 2.5)
+				crossed = (prevRot <= targetRaw + 2.0) and (predRaw >= targetRaw - 2.0)
 			else
-				local distToTarget = (prevRot - targetRot) % 360
-				local span = (prevRot - predRot) % 360
-				crossed = (span < 95) and (distToTarget <= span + 2.5)
+				crossed = (prevRot >= targetRaw - 2.0) and (predRaw <= targetRaw + 2.0)
 			end
 
 			if crossed then
 				State.scPressedWheel = true
-				if isScourgeRun then
+				if State.scourgeActive then
 					State.scourgeHits = (State.scourgeHits or 0) + 1
 				end
 				pressSkillCheckBind()
@@ -2948,7 +3226,63 @@ local function updateEspAndIntel()
 			if #survAlerts > 0 then
 				lines[#lines + 1] = string.format('<font color="#ffb060"><b>%s:</b></font> %s', T("lbl_alert"), table.concat(survAlerts, " "))
 			end
+
+			if Config.scEnabled then
+				local scTail = ""
+				if State.scourgeActive then
+					scTail = string.format(" · KING %d/%d", State.scourgeDone or 0, State.scourgeTotal or 0)
+				elseif State.scLastHitLabel ~= "" and (os.clock() - (State.scLastHitAt or 0)) < 12 then
+					scTail = " · " .. State.scLastHitLabel
+				end
+				lines[#lines + 1] = string.format('<font color="#90e8ff"><b>%s:</b> #%d (%d)%s</font>',
+					T("lbl_sc"), State.scGenCountCur or 0, State.scAutoFires or 0, scTail)
+			end
 		end
+
+		-- Self-Heal Progress Bar update (HealProgress + Ambitious Medic exact +Δ/check!)
+		local lc = localPlayer and localPlayer.Character
+		local lhum = lc and lc:FindFirstChildOfClass("Humanoid")
+		local hpVal = lhum and lhum.Health or 100
+		local maxHpVal = lhum and lhum.MaxHealth or 100
+		local hProg = lc and (tonumber(lc:GetAttribute("HealProgress")) or 0) or 0
+		local injured = (lhum ~= nil and hpVal > 0 and hpVal < (maxHpVal - 1))
+		local showHealBar = Config.healBarEnabled and (injured or hProg > 0.01 or Config.healBarAlways)
+		if showHealBar ~= State.healBarVisibleNow then
+			State.healBarVisibleNow = showHealBar
+			healBarWrap.Visible = showHealBar
+			applyIntelCompact()
+		end
+		if showHealBar then
+			local denom = State.selfHealMax
+			if denom == nil then
+				local dCheck = State.selfHealPerCheckDelta or State.selfHealLastDelta or 0
+				if hProg > 16.5 or dCheck > 3.0 then denom = 100
+				elseif dCheck >= 0.8 and dCheck <= 2.5 then denom = 16
+				else denom = 100 end
+			end
+			local pct = (not injured and hProg <= 0.01) and 100 or math.clamp((hProg / denom) * 100, 0, 100)
+			healBarFill.Size = UDim2.fromScale(math.clamp(pct / 100, 0, 1), 1)
+			if not injured and hProg <= 0.01 then
+				healBarFill.BackgroundColor3 = Color3.fromRGB(58, 210, 130)
+				healBarLbl.Text = string.format("%s: %s (100%%)", T("lbl_heal"), T("lbl_full_hp"))
+			else
+				healBarFill.BackgroundColor3 = (pct >= 75) and Color3.fromRGB(70, 230, 120)
+					or ((pct >= 40) and Color3.fromRGB(240, 200, 65) or Color3.fromRGB(235, 115, 75))
+				local perChk = State.selfHealPerCheckDelta or 0
+				local deltaPart = ""
+				if perChk > 0.05 then
+					local perPct = (perChk / denom) * 100
+					local leftChk = math.max(0, math.ceil((denom - hProg) / perChk))
+					deltaPart = string.format(" · +%.1f%%/ч (~%d %s)", perPct, leftChk, T("lbl_chk"))
+				end
+				if denom == 16 then
+					healBarLbl.Text = string.format("%s: %.1f%% (%.1f/16)%s", T("lbl_heal"), pct, hProg, deltaPart)
+				else
+					healBarLbl.Text = string.format("%s: %.1f%%%s", T("lbl_heal"), pct, deltaPart)
+				end
+			end
+		end
+
 		local newTxt = table.concat(lines, "\n")
 		if newTxt ~= State.lastIntelText then
 			State.lastIntelText = newTxt
@@ -2959,7 +3293,7 @@ end
 
 -- === QUICK LIVE PROBE ===
 local function runLiveProbe()
-	local out = { "=== VD LIVE PROBE (v1.1.0) ===" }
+	local out = { "=== VD LIVE PROBE (v1.2.0) ===" }
 	local mapCh = {}
 	local mf = Workspace:FindFirstChild("Map")
 	if mf then for i, c in ipairs(mf:GetChildren()) do if i <= 25 then mapCh[#mapCh + 1] = c.Name end end end
@@ -2996,8 +3330,9 @@ local function runLiveProbe()
 		local okK, cs = pcall(getconnections, State.scourgeStartRemote.OnClientEvent)
 		if okK and type(cs) == "table" then ksConnCnt = #cs end
 	end
-	out[#out + 1] = string.format("KingScourge: Enabled=%s Active=%s Hits=%d StartConns=%d LastArgs=[%s]",
-		tostring(Config.scKingScourge), tostring(State.scourgeActive), State.scourgeHits or 0, ksConnCnt, tostring(State.scourgeLastStartArgs or ""))
+	out[#out + 1] = string.format("KingScourge: Enabled=%s Active=%s Hits=%d Muted=%d StartConns=%d LastArgs=[%s] | SelfHeal=%.2f (max=%s d=%.2f/chk)",
+		tostring(Config.scKingScourge), tostring(State.scourgeActive), State.scourgeHits or 0, countTbl(State.mutedScourgeConns), ksConnCnt, tostring(State.scourgeLastStartArgs or ""),
+		pc and (tonumber(pc:GetAttribute("HealProgress")) or 0) or 0, tostring(State.selfHealMax), State.selfHealPerCheckDelta or 0)
 	out[#out + 1] = string.format("LocalChar: Act=%s Rep=%s Anch=%s WS=%.1f ServerAnch=%s Locked=%s",
 		tostring(pc and pc:GetAttribute("ActionState")), tostring(pc and pc:GetAttribute("repairing")),
 		tostring(phrp and phrp.Anchored), phum and phum.WalkSpeed or -1,
@@ -3063,7 +3398,7 @@ syncWindUIFromConfig = function()
 	isSyncingUI = false
 end
 
-local function notifyUser(title, content, icon, duration)
+notifyUser = function(title, content, icon, duration)
 	if WindUI and type(WindUI.Notify) == "function" then
 		pcall(function()
 			WindUI:Notify({ Title = tostring(title), Content = tostring(content), Icon = icon or "info", Duration = duration or 3 })
@@ -3592,7 +3927,7 @@ rebuildWindUI = function(silent)
 		if type(Window.OnOpen) == "function" then Window:OnOpen(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(true) end) end
 		if type(Window.OnClose) == "function" then Window:OnClose(function() State.lastWindCbAt = os.clock(); State.lastMenuToggleAt = os.clock(); onMenuStateChanged(false) end) end
 		if type(Window.OnDestroy) == "function" then Window:OnDestroy(function() onMenuStateChanged(false) end) end
-		Window:Tag({ Title = "v1.1.0 PC", Color = Color3.fromHex("#ff4a5e") })
+		Window:Tag({ Title = "v1.2.0 PC", Color = Color3.fromHex("#ff4a5e") })
 	end)
 
 	-- 1. ESP: PLAYERS & OBJECTIVES (ALL SECTIONS OPEN)
@@ -3638,12 +3973,18 @@ rebuildWindUI = function(silent)
 		FnUI.bindDropdown(secSc, T("opt_sc_method"), SC_METHODS, "scMethod", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
 		FnUI.bindSlider(secSc, T("opt_sc_delay"), 0.05, 0.15, 1.90, "scDelay")
 		FnUI.bindToggle(secSc, T("opt_sc_heal"), "scHeal", syncSkillCheckMode)
-		FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", syncUiSpaceLoop)
+		FnUI.bindToggle(secSc, T("opt_sc_scourge"), "scKingScourge", function() syncSkillCheckMode(); syncUiSpaceLoop() end)
+		FnUI.bindSlider(secSc, T("opt_sc_scourge_delay"), 0.05, 0.15, 1.20, "scScourgeDelay")
+		FnUI.bindToggle(secSc, T("opt_sc_sound"), "scSound")
+		FnUI.bindToggle(secSc, T("opt_sc_notify"), "scNotify")
+		FnUI.bindToggle(secSc, T("opt_sc_wheel"), "scShowWheel")
 		FnUI.bindSlider(secSc, T("opt_sc_offset"), 1, -45, 45, "scUiOffset")
 
 		local secIn = tabAs:Section({ Title = T("sec_intel"), Opened = true })
 		FnUI.bindToggle(secIn, T("opt_intel_en"), "intelEnabled", function(v) intelFrame.Visible = v end)
 		FnUI.bindToggle(secIn, T("opt_intel_compact"), "intelCompact", applyIntelCompact)
+		FnUI.bindToggle(secIn, T("opt_heal_bar"), "healBarEnabled")
+		FnUI.bindToggle(secIn, T("opt_heal_always"), "healBarAlways")
 		secIn:Button({
 			Title = T("opt_intel_reset"),
 			Icon = "rotate-ccw",
@@ -3864,7 +4205,9 @@ ENV.__CsVdMainCleanup = function()
 	ENV.__CsVdHealOut = nil
 	State.unloaded = true
 	State.scourgeActive = false
+	State.scourgeRunToken = (State.scourgeRunToken or 0) + 1
 	disconnectList(State.scGuiWatcherConns)
+	disconnectList(State.selfHealConns)
 	clearKillerRevealCache()
 	State.menuOpen = false
 	setCursorUnlocked(false)
@@ -3958,5 +4301,5 @@ do
 	end)
 end
 
-print(string.format("[Violence District Tactical v1.1.0 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
+print(string.format("[Violence District Tactical v1.2.0 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
 	tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns)))
