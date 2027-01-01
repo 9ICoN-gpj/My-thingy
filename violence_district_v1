@@ -4600,4 +4600,5 @@ do
 end
 
 print(string.format("[Violence District Tactical v1.2.3 | Zero-Stutter | PC Only] Loaded! SkillCheck=%s (SilentMuted: gen=%d heal=%d)",
-	tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns)))
+	tostring(Config.scMethod), countTbl(State.mutedGenScConns), countTbl(State.mutedHealScConns)))/
+	
